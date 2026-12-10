@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { setImmediate as othersFirst } from 'node:timers/promises';
 import sharp from 'sharp';
 
 // A new photograph of the sun every day, from NASA's Solar Dynamics Observatory. Nothing about the
@@ -52,6 +53,8 @@ export async function develop(jpeg, taken) {
   let sky = 0;
   let outside = 0;
   for (let y = 0, i = 0; y < SIDE; y += 1) {
+    // Half a second of work in all, so requests get their turn in between.
+    if (y % 64 === 0) await othersFirst();
     const aboveCaption = y > 1850 ? smooth((1938 - y) / 88) : 1;
     for (let x = 0; x < SIDE; x += 1, i += 1) {
       const light = Math.max(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]) / 255;

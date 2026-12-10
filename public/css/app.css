@@ -568,7 +568,7 @@ thead th { border: 0; color: var(--ink-2); font-size: 0.875rem; }
 .disc.alive img { opacity: 0; }
 .disc > * { position: absolute; top: calc(50% - var(--size) / 2); right: calc(50% + 1rem); width: var(--size); max-width: none; height: auto; aspect-ratio: 1; }
 /* Its own background, because in a low window the sun comes this far down. */
-.portrait figcaption { position: absolute; left: 0.75rem; bottom: 0.5rem; display: flex; align-items: center; gap: 0.25rem; max-width: calc(50% - 1.5rem); min-height: 2.75rem; padding: 0 0.75rem; background: var(--space); box-shadow: 0 0 0.75rem 0.5rem var(--space); color: var(--ink-2); font-size: 0.8125rem; line-height: 1.35; }
+.portrait figcaption { position: absolute; left: 0.75rem; bottom: 0.5rem; display: flex; align-items: center; gap: 0.25rem; max-width: calc(50% - 1.5rem); min-height: 2.75rem; padding: 0 0.75rem; border-radius: var(--radius-s); background: var(--space); color: var(--ink-2); font-size: 0.8125rem; line-height: 1.35; }
 .portrait .button { flex: none; font-size: inherit; pointer-events: auto; }
 .welcome-side { position: relative; z-index: 1; grid-column: 2; }
 .wordmark { font-size: 3.5rem; font-weight: 500; letter-spacing: 0.12em; line-height: 1; }
@@ -611,7 +611,7 @@ thead th { border: 0; color: var(--ink-2); font-size: 0.875rem; }
   .portrait { --size: 34rem; display: contents; }
   .disc { bottom: auto; height: 17rem; }
   .disc > * { top: -18rem; right: calc(50% - var(--size) / 2); }
-  .portrait figcaption { position: static; grid-row: 2; flex-wrap: wrap; max-width: none; margin-top: 1rem; padding: 0; background: none; box-shadow: none; }
+  .portrait figcaption { position: static; grid-row: 2; flex-wrap: wrap; max-width: none; margin-top: 1rem; padding: 0; background: none; }
   .portrait .button { margin-left: -0.75rem; }
   .wordmark { font-size: 2.5rem; }
   .welcome-intro { margin: 0.75rem 0 1.5rem; font-size: 1.0625rem; }
