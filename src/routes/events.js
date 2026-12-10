@@ -33,6 +33,7 @@ export function eventRoutes({ db, now }) {
   const update = db.prepare(`UPDATE events SET date = @date, time = @time, title = @title
     WHERE id = @id AND user_id = @userId RETURNING id, date, time, title, source`);
   const remove = db.prepare('DELETE FROM events WHERE id = ? AND user_id = ?');
+  const importedCount = db.prepare("SELECT COUNT(*) FROM events WHERE user_id = ? AND source = 'ics'").pluck();
 
   router.get('/calendar/:month', (req, res) => {
     const { month } = req.params;
@@ -43,6 +44,7 @@ export function eventRoutes({ db, now }) {
       today: localDate(now(), req.user.timezone),
       days: daysBetween.all(req.user.id, first, last),
       events: eventsBetween(req.user.id, first, last),
+      importedCount: importedCount.get(req.user.id),
     });
   });
 

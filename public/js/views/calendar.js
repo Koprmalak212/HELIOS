@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { eventForm } from '../event-form.js';
 import { addDays, addMonths, longDate, monthName, plural, RATING, shortDate } from '../format.js';
+import { importCard } from '../import-card.js';
 import { icon, sun, toast } from '../ui.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -72,6 +73,7 @@ export async function calendarView(app, { params: [wanted] }) {
                 toast(`${event.title} added on ${shortDate(event.date)}.`);
                 await app.go(`/calendar/${event.date.slice(0, 7)}`, { replace: event.date.startsWith(month) });
               },
-            }))))),
+            })),
+          importCard(app, data.importedCount)))),
   };
 }

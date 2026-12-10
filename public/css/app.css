@@ -447,6 +447,23 @@ textarea { resize: vertical; line-height: 1.55; }
 .key.manual { background: var(--amber); }
 .key.ics { background: var(--imported); }
 
+.import form + form, .import-remove { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.import-result:not(:empty) { margin-bottom: 1.25rem; padding: 0.75rem 0.9rem; border-radius: var(--radius-s); background: rgb(147 199 245 / 0.14); }
+.import-remove .confirm { margin-left: -0.75rem; }
+.import-remove .confirm > span { margin-left: 0.75rem; }
+input[type="file"] { padding: 0.4rem; color: var(--ink-2); }
+::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+
 /* Notes */
 
 .search { grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; margin-bottom: 1.25rem; }

@@ -70,3 +70,15 @@ test('links never cross between users, even with the same titles and dates', asy
   assert.deepEqual((await bob.get('/api/day/2026-12-09')).body.evening.links, {});
   assert.deepEqual((await ada.get('/api/day/2026-12-10')).body.evening.backlinks, []);
 });
+
+test('importing or removing the same calendar leaves the other user’s copy alone', async (t) => {
+  const { ada, bob, adaRows } = await twoUsers(t);
+  const calendar = (title) => ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:shared', 'DTSTART:20261212T100000Z', `SUMMARY:${title}`,
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const upload = (user, title) => user.post('/api/import/file', calendar(title), { 'Content-Type': 'text/calendar' });
+  await upload(ada, 'Secret meeting');
+  const before = adaRows();
+  assert.equal((await upload(bob, 'Other title')).body.added, 1);
+  assert.deepEqual((await bob.del('/api/imported-events')).body, { removed: 1 });
+  assert.equal(adaRows(), before);
+});

@@ -95,8 +95,8 @@ function showProblem(form, error) {
  * A form that sends its values to `submit`. While that runs the button is off, and if it
  * fails the message appears by the fields while everything typed stays in place.
  */
-export function form({ submit, action, busy = 'Saving…', extra, guard = false, ...props }, ...children) {
-  const button = h('button', { class: 'button primary' }, action);
+export function form({ submit, action, busy = 'Saving…', extra, guard = false, primary = true, ...props }, ...children) {
+  const button = h('button', { class: primary ? 'button primary' : 'button' }, action);
   const node = h('form', {
     novalidate: true,
     ...props,

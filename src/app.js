@@ -5,6 +5,7 @@ import { ROOT } from './config.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
 import { entryRoutes } from './routes/entries.js';
 import { eventRoutes } from './routes/events.js';
+import { importRoutes } from './routes/import.js';
 import { noteRoutes } from './routes/notes.js';
 import { SqliteStore } from './session-store.js';
 import { HttpError } from './validate.js';
@@ -35,9 +36,11 @@ export function createApp({
   loginLimit = 10,
   registerLimit = 20,
   now = () => new Date(),
+  allowPrivateFeeds = false,
+  importTimeout = 10_000,
 }) {
   const app = express();
-  const context = { db, bcryptRounds, loginLimit, registerLimit, now };
+  const context = { db, bcryptRounds, loginLimit, registerLimit, now, allowPrivateFeeds, importTimeout };
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     res.set(SECURITY_HEADERS);
@@ -66,6 +69,7 @@ export function createApp({
   api.use(entryRoutes(context));
   api.use(eventRoutes(context));
   api.use(noteRoutes(context));
+  api.use(importRoutes(context));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
