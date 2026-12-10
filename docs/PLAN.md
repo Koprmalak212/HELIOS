@@ -1,77 +1,96 @@
 # HELIOS: plan
 
-A journal with two moments a day, a morning check-in and an evening wrap-up, set
-against the daylight at the user's location.
+A place to write markdown notes together. Notes are stars, projects are galaxies, and the links
+between notes form constellations. Until 10 December 2026 HELIOS was a mood journal; its accounts,
+settings, sky and sun stay, and the journal goes.
+
+| Word | Means |
+|---|---|
+| Galaxy | a project that holds notes |
+| Sector | a folder in a galaxy, can hold other sectors |
+| Star | a markdown note |
+| Crew | the members of a galaxy: owner, editor or viewer |
+| Star Map | the map of all stars and their links |
 
 ## Build order
 
-1. **Auth**: register, login, logout, settings, sessions stored in SQLite, login rate limit
-2. **Entries and day view**: the two forms, sunrise/sunset/day length, SVG sun arc with entry dots
-3. **Calendar**: month grid of suns, manual events, attach a note to an event
-4. **Linking**: `[[links]]`, `#tags`, backlinks, search
-5. **ICS import**: file upload or feed URL, parsed on the server
-6. **Insights**: weekday averages, mood against day length, streak, best and worst day
-7. **Export**: JSON and Markdown
-8. **Seed, README, design review**
+1. **Galaxies, crew, permissions**: Vite front end, roles, invite links, the journal removed
+2. **Stars**: tree of sectors and stars, markdown editor and preview
+3. **Links**: `[[links]]`, backlinks, `#tags`, search, "Warp to…", daily star
+4. **Together**: live editing with Yjs, cursors, who is online
+5. **Star Map**: galaxy view, then orbit view
+6. **History**: versions and restoring
+7. **Import and export**: zip or folder of .md files
+8. **Seed, README, review**
 
 Each step is run, tested and committed before the next one starts.
+
+## Data model
+
+```
+users        email, password_hash, display_name, color, lat, lon, timezone
+sessions     express-session
+galaxies     name
+crew         galaxy, user, role (owner | editor | viewer)
+invites      token, galaxy, email, role (editor | viewer), expires, used by
+sectors      galaxy, parent sector, name
+stars        galaxy, sector, title, doc (Yjs state), body (its text), updated by
+star_links   from star, target as written, to star (empty while there is none)
+star_tags    star, tag, position
+star_versions  star, title, body, saved at, edited by, reason
+star_search  full-text index (FTS5) on title and body
+```
+
+`body`, `star_links`, `star_tags` and `star_search` are derived from `doc`. A star's sector must be in the
+star's own galaxy, and the database enforces that. The tables of the journal (`entries`, `events`,
+`tags`, `links`, `entry_tags`) are no longer read, but an existing database keeps them.
 
 ## File structure
 
 ```
 src/
-  server.js          starts the app on localhost:3000
-  app.js             createApp(): middleware, routes, error handling (used by tests)
+  server.js          starts everything on localhost:3000
+  app.js             createHelios(): web server, API and live connections (used by tests)
   db.js              opens SQLite and creates the schema
-  session-store.js   express-session store on SQLite, so a restart keeps you signed in
-  validate.js        input rules shared by every route
-  time.js            dates and clock times in the user's timezone
-  sun.js             sunrise, sunset and day length (suncalc)
-  sun-photo.js       downloads and recolours NASA's photograph of the sun, once a day
-  links.js           rebuilds #tags and [[links]] from note text
-  ics/               feed download, parser, and the worker the parser runs in
-  routes/            auth, entries, events, notes, import, insights, export
-public/
-  index.html         one page shell
-  css/app.css
-  js/                ES modules: router, API client, DOM helpers, one file per view
-  js/note-syntax.js  the [[link]] and #tag grammar, imported by server and browser
-  js/sky.js          places the real stars and the planet's edge, for arc.js and the page header
-  js/dome.js         the turning sky behind the sun on the sign-in page
-  js/places.js       the place of each timezone, and the timezone this browser remembers
-  js/sun-show.js     the moving sun, the wave when signing in or out (WebGL), and pausing
-  data/, img/        star catalogue, timezone places and first sun photograph, each with its source and licence
-scripts/seed.js      demo user with 30 days of entries
+  access.js          who may do what in which galaxy, for the API and for live connections
+  docs.js            the Yjs documents: loading, editing, saving, snapshots
+  note-index.js      links, tags and where each [[link]] goes
+  tree.js            creating, renaming, moving and deleting sectors and stars
+  live.js            the WebSocket: editing together and who is online
+  vault.js           zip files in and out
+  routes/            the API, one file per subject
+shared/              used by the server and the browser
+  syntax.js          the grammar of [[links]], #tags and titles
+  markdown.js        markdown to a tree of allowed elements
+client/              built by Vite into dist/
+  index.html, css/
+  public/            star catalogue, timezone places, sun photograph
+  js/                router, API client, sky and sun
+  js/views/          sign in, galaxies, settings, joining
+  js/galaxy/         everything inside a galaxy: tree, editor, live connection, Star Map
+scripts/seed.js      two demo users who share a galaxy
 test/                node --test, each run on its own temporary database
 ```
 
 ## Decisions
 
-- **Dates belong to the user.** "Today", streaks and entry dates use the timezone in
-  Settings, never the server's clock.
-- **The arc continues below the horizon.** Most wrap-ups are written after sunset, so
-  an arc that stopped at sunset would have nowhere to put them. The sunrise to sunset
-  arc is drawn bright and the night on either side is drawn faint.
-- **The sky is calculated, not decorated.** Stars and sun share one projection: time of day across,
-  height above the horizon up. Low heights get more room, or a winter sun would be almost flat.
-  Time always runs to the right, so in the southern hemisphere the sky is mirrored. The stars turn on
-  from the time shown, while the sun stays where it is now, because it marks the time between the entries.
-- **The sign-in page knows a timezone, not a person.** Only the name of the last timezone is kept in the
-  browser, never the location. Each timezone has the place of the city it is named after. Users without
-  a location also get that sky above their pages.
-- **The sun photograph is an extra.** It is downloaded by the server, so the browser never contacts NASA.
-  A picture is checked before it replaces the last one: twice a year the Earth blocks the satellite's
-  view for part of the day. New ones are kept in `data/sun`, and `public/img` has one to start with.
-- **The wave never holds up signing in or out.** The next page is in place before the wave starts and is
-  revealed behind it with a view transition. A click or a key ends it. Without WebGL or with reduced
-  motion the pages fade over, and without view transitions too the page simply changes. The pages share one
-  WebGL sun and one wave, because browsers allow only a few and making them takes a moment.
-- **`[[links]]` point to a date or a title.** `[[2026-12-10]]` opens that day's wrap-up (or its
-  check-in if there is no wrap-up), `[[2026-12-10 morning]]` is explicit, and `[[Garden plan]]`
-  finds the note with that title. Entries therefore get an optional `title`.
-- **Ownership is checked on writes too.** Every statement carries `user_id`, including
-  attaching an event to a note and resolving a link.
-- **ICS parsing runs in a worker with a time limit.** A recurrence rule that can never
-  match makes the parser loop forever, which would otherwise freeze the app for everyone.
-- **Feed URLs cannot reach private addresses**, so the import cannot be used to probe
-  the network the server runs on.
+- **The server's Yjs document is the only source of a note's text.** Importing, renaming a link and restoring
+  a version are edits to that document, so they reach everybody who has it open. The browser never
+  fills an empty document, because two browsers doing that would double the text.
+- **One live connection per tab and galaxy.** For every message the server checks again that the session is
+  valid, that the user is in the crew, that the star is in that galaxy, and for a change that the user
+  may edit. Names and colours come from the account, not from the message.
+- **Outsiders get "not found"**, the same answer as for a galaxy that does not exist.
+- **An invite link works once, for seven days, and for whoever opens it.** The email address is only a label:
+  HELIOS does not verify addresses, so binding a link to one would not make it safer. An invite never
+  makes somebody an owner, and a galaxy always keeps at least one owner.
+- **Links keep pointing at the same star.** When a rename, move or new star would change where a `[[link]]` goes,
+  the link's text is changed instead.
+- **Titles follow Obsidian's rules for file names**, so an export is lossless. A title is unique within its
+  sector. `[[Title]]` prefers a star in the same sector, then the one highest in the tree.
+- **Markdown never becomes an HTML string.** It is parsed to a tree of allowed elements, and the page is built
+  from that. HTML in a note shows as text, and pictures from other sites show as links, because loading them would
+  tell that site who reads the note.
+- **Deleting a sector deletes what is in it**, after a question that says how many stars that is.
+- **Dates belong to the user.** The daily star uses the timezone in Settings, never the server's clock.
+- **The sky is calculated, not decorated**, and the wave belongs to signing in and out. See DESIGN.md.
