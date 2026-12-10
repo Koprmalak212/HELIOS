@@ -47,12 +47,12 @@ const movesOn = {
     inputs[inputs.indexOf(event.target) + 1].focus();
   },
 };
-const email = () => h('input', { name: 'email', type: 'email', autocomplete: 'email', required: true, ...movesOn });
+const email = (props) => h('input', { name: 'email', type: 'email', autocomplete: 'email', required: true, ...movesOn, ...props });
 const withNext = (path, query) => (query.get('next') ? `${path}?next=${encodeURIComponent(query.get('next'))}` : path);
 
 export function loginView(app, { query }) {
   return page(app, 'Sign in', { send: (values) => api.post('/login', values), action: 'Sign in', busy: 'Signing in…' }, [
-    field('Email', email()),
+    field('Email', email({ autofocus: true })),
     field('Password', h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true })),
   ], h('p', { class: 'switch' }, 'New here? ', h('a', { href: withNext('/register', query) }, 'Create an account')));
 }

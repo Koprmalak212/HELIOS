@@ -100,7 +100,8 @@ async function show({ keepScroll = false, through } = {}) {
     const target = hash && document.getElementById(hash.slice(1));
     if (target) target.scrollIntoView();
     else scrollTo(0, 0);
-    (target || main).focus({ preventScroll: true });
+    // On the sign-in page you can start typing at once.
+    (target || main.querySelector('[autofocus]') || main).focus({ preventScroll: true });
   };
   await (through ? through(swap) : swap());
 }
