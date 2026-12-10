@@ -39,7 +39,7 @@ public/
   js/sky.js          places the real stars and the planet's edge, for arc.js and the page header
   js/dome.js         the turning sky behind the sun on the sign-in page
   js/places.js       the place of each timezone, and the timezone this browser remembers
-  js/sun-show.js     the moving sun on the sign-in page and the wave after signing in (WebGL)
+  js/sun-show.js     the moving sun, the wave when signing in or out (WebGL), and pausing
   data/, img/        star catalogue, timezone places and first sun photograph, each with its source and licence
 scripts/seed.js      demo user with 30 days of entries
 test/                node --test, each run on its own temporary database
@@ -54,16 +54,18 @@ test/                node --test, each run on its own temporary database
   arc is drawn bright and the night on either side is drawn faint.
 - **The sky is calculated, not decorated.** Stars and sun share one projection: time of day across,
   height above the horizon up. Low heights get more room, or a winter sun would be almost flat.
-  Time always runs to the right, so in the southern hemisphere the sky is mirrored.
+  Time always runs to the right, so in the southern hemisphere the sky is mirrored. The stars turn on
+  from the time shown, while the sun stays where it is now, because it marks the time between the entries.
 - **The sign-in page knows a timezone, not a person.** Only the name of the last timezone is kept in the
   browser, never the location. Each timezone has the place of the city it is named after. Users without
   a location also get that sky above their pages.
 - **The sun photograph is an extra.** It is downloaded by the server, so the browser never contacts NASA.
   A picture is checked before it replaces the last one: twice a year the Earth blocks the satellite's
   view for part of the day. New ones are kept in `data/sun`, and `public/img` has one to start with.
-- **The wave never holds up signing in.** The next page is in place before the wave starts and is
+- **The wave never holds up signing in or out.** The next page is in place before the wave starts and is
   revealed behind it with a view transition. A click or a key ends it. Without WebGL or with reduced
-  motion the pages fade over, and without view transitions too the page simply changes.
+  motion the pages fade over, and without view transitions too the page simply changes. The pages share one
+  WebGL sun and one wave, because browsers allow only a few and making them takes a moment.
 - **`[[links]]` point to a date or a title.** `[[2026-12-10]]` opens that day's wrap-up (or its
   check-in if there is no wrap-up), `[[2026-12-10 morning]]` is explicit, and `[[Garden plan]]`
   finds the note with that title. Entries therefore get an optional `title`.

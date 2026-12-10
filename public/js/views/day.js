@@ -5,6 +5,7 @@ import { eventForm } from '../event-form.js';
 import { addDays, clock, ENERGY, fullDate, KIND, longDate, MOOD, RATING, shortDate } from '../format.js';
 import { findLocation } from '../location.js';
 import { noteText, suggestLinks } from '../note-text.js';
+import { pauseButton } from '../sun-show.js';
 import { choices, confirmButton, empty, field, form, icon, scale, star, toast } from '../ui.js';
 
 const DONE = [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']];
@@ -34,8 +35,11 @@ export async function dayView(app, { params: [date] }) {
 
   /** Today shows the sky as it is now, another day the sky at its last entry, or at noon without one. */
   const skyMoment = () => day.now ?? day.evening?.written.minutes ?? day.morning?.written.minutes ?? day.sun.noon.minutes;
-  const drawSkyNote = () => redraw('skyNote', () => h('p', { class: 'sky-note', hidden: !day.sun },
-    day.sun && `The stars over you at ${clock(skyMoment())}`));
+  const drawSkyNote = () => redraw('skyNote', () => {
+    const pause = pauseButton();
+    return h('div', { class: 'sky-note', hidden: !day.sun },
+      day.sun && h('p', {}, pause.hidden ? `The stars over you at ${clock(skyMoment())}` : `The stars over you from ${clock(skyMoment())} on`), pause);
+  });
   const drawSky = () => {
     if (parts.skyNote) drawSkyNote();
     return redraw('sky', () => (day.sun ? sunArc(day, skyMoment(), app.user.lat) : askLocation()));

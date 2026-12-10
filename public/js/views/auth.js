@@ -2,44 +2,34 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { plainDate } from '../format.js';
 import { rememberedPlace } from '../places.js';
-import { sunShow } from '../sun-show.js';
+import { burst, EDGE, gather, liveSun, pauseButton, sunPhoto } from '../sun-show.js';
 import { field, form } from '../ui.js';
-
-/** When the photograph was taken. There is a new one every day. */
-async function taken() {
-  try {
-    return (await (await fetch('/img/sun.json')).json()).taken;
-  } catch {
-    return null;
-  }
-}
 
 /** A page next to the sun. `send` gives the new session's user, who then enters on the sun's wave. */
 async function page(app, title, { send, action, busy }, fields, other) {
-  const date = await taken();
-  const photo = h('img', {
-    // With the time in the address, the picture always belongs to the date below it.
-    src: date ? `/img/sun.webp?taken=${encodeURIComponent(date)}` : '/img/sun.webp',
+  const { taken, src } = await sunPhoto();
+  const disc = h('div', { class: 'disc' }, h('img', {
+    src,
     alt: 'The Sun in extreme ultraviolet light, with bright loops over its active regions',
     width: 1400,
     height: 1400,
-  });
-  const pause = h('button', { type: 'button', class: 'button text' });
-  const sun = sunShow(photo, pause);
+    'data-sun': EDGE,
+  }));
+  liveSun(disc, src);
   const submit = async (values) => {
-    sun.gather(true);
+    gather(true);
     try {
-      await app.signedIn((await send(values)).user, sun.burst);
+      await app.signedIn((await send(values)).user, burst);
     } catch (error) {
-      sun.gather(false);
+      gather(false);
       throw error;
     }
   };
   return {
     title,
     content: h('div', { class: 'welcome' },
-      h('figure', { class: 'portrait' }, h('div', { class: 'disc' }, photo),
-        h('figcaption', {}, `The Sun${date ? ` on ${plainDate(date.slice(0, 10))}` : ''}, in front of the stars over ${rememberedPlace().name}. Sun image: NASA/SDO and the AIA, EVE, and HMI science teams.`, pause)),
+      h('figure', { class: 'portrait' }, disc,
+        h('figcaption', {}, `The Sun${taken ? ` on ${plainDate(taken.slice(0, 10))}` : ''}, in front of the stars over ${rememberedPlace().name}. Sun image: NASA/SDO and the AIA, EVE, and HMI science teams.`, pauseButton())),
       h('div', { class: 'welcome-side' },
         h('p', { class: 'wordmark' }, 'HELIOS'),
         h('p', { class: 'welcome-intro' }, 'Check in each morning, wrap up each evening, and see how your mood and energy follow the daylight.'),

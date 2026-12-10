@@ -40,10 +40,13 @@ Once a day HELIOS downloads a new photograph of the sun from NASA's Solar Dynami
 sign-in page and the Today page. It needs no key and sends nothing about you. Without internet the last
 photograph stays. This and importing a calendar feed are the only times HELIOS goes online.
 
-On the sign-in page the photograph moves, and signing in sends a wave of it across the window. Behind it
-are the real stars over your timezone: Amsterdam, until you sign in with or save another timezone. They
-start at this moment and turn a full day in four minutes. The browser remembers the timezone for this
-after you sign out. You can pause the movement, and it is off when your system asks for reduced motion.
+On both pages the photograph moves and the stars turn, a full day in four minutes. Signing in or out makes
+the sun burst: a wave of it crosses the window, with the next page behind it. "Pause animation" stops all of
+this, and it is off when your system asks for reduced motion.
+
+The stars are the real ones, starting at the time shown. The Today page uses your location. The sign-in page
+uses your timezone: Amsterdam, until you sign in with or save another one. The browser remembers it after you
+sign out.
 
 ### Links and tags in notes
 

@@ -569,12 +569,12 @@
       {
         "name": "sky-turn",
         "value": "1800ms, 1 - (1 - t)^4",
-        "purpose": "In JavaScript. The sky turns 150 minutes into place, once per app load, only for today and not with reduced motion."
+        "purpose": "In JavaScript. The sun comes 150 minutes along its path to its place, once per app load, only for today and not with reduced motion."
       },
       {
         "name": "solar-wave",
-        "value": "at most 1600ms, 1 - (1 - t)^1.6 after the first tenth",
-        "purpose": "In WebGL. The sun's gas crosses the window after signing in, with the next page behind it. Not with reduced motion."
+        "value": "160ms, or 420ms for a small sun that swells first, then at most 1440ms, 1 - (1 - t)^1.6",
+        "purpose": "In WebGL. The sun's gas crosses the window after signing in or out, with the next page behind it. Not with reduced motion or when paused."
       }
     ],
     "breakpoints": [
@@ -736,17 +736,17 @@
       },
       {
         "name": "The One Turn Rule",
-        "body": "In the app, the sky moves once per load: the first time a day's sky is drawn, and only if that day is today. Stars and sun then turn the last two and a half hours into place, in 1.8 seconds. After that the sky stands still. With reduced motion, in a hidden tab, or behind the solar wave, it does not move at all.",
+        "body": "On the day page the sun marks the present, so it comes to its place only once per load: the first time a day's sky is drawn, and only if that day is today. Sun and stars then cover the last two and a half hours in 1.8 seconds. After that only the stars go on. With reduced motion, when paused, in a hidden tab, or behind the solar wave, the sun is in place at once.",
         "section": "components"
       },
       {
         "name": "The Turning Sky Rule",
-        "body": "The sky on the sign-in page turns around the celestial pole, and the pole lies behind the sun. It shows the stars over the visitor's timezone, starts at this moment and passes a day in four minutes. Never add stars or make them move in another way.",
+        "body": "On the sign-in page and the day page the stars start at the time shown and turn along their real paths, a day in four minutes. On the sign-in page they turn around the celestial pole, which lies behind the sun. On the day page they rise on the left and set on the right, with their constellations. The strip on other pages stands still. Never add stars or make them move in another way.",
         "section": "components"
       },
       {
         "name": "The Solar Wave Rule",
-        "body": "The wave belongs to signing in and creating an account, and to nothing else. It is made of the photographed sun itself, in the photograph's own colours, and starts at its edge. It takes about a second and a half, the next page shows behind it from the first quarter on, and a click or a key ends it.",
+        "body": "The wave belongs to signing in, creating an account and signing out, and to nothing else. It is made of the photographed sun itself, in the photograph's own colours, and starts from the largest sun in view. A small sun first swells, in 420ms. The wave takes about a second and a half, the next page shows behind it from the first quarter on, and a click or a key ends it.",
         "section": "components"
       }
     ],
@@ -766,7 +766,7 @@
       "Don't use the score colours for anything other than scores.",
       "Don't use `gold` or `air` for chart series.",
       "Don't give an empty star ring a gold outline unless the day was written but not rated.",
-      "Don't make the sky in the app move again after it has settled.",
+      "Don't let the sun on the day page leave its place. It marks the present.",
       "Don't use the solar wave for other page changes.",
       "Don't add shadows or glow to cards and buttons."
     ]

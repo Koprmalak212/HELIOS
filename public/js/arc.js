@@ -1,17 +1,29 @@
 import { drawn, h, s } from './dom.js';
 import { clock, duration, KIND, shortDate } from './format.js';
-import { altitude, daylightStops, edge, lifter, overlap, settle, skyCanvas, sunAmongStars } from './sky.js';
+import { altitude, daylightStops, edge, keepTurning, lifter, overlap, PACE, settle, skyCanvas, sunAmongStars } from './sky.js';
+import { EDGE, isWave, liveSun } from './sun-show.js';
 import { star } from './ui.js';
 
-// The sky turns into place once, when the app opens. After that it would only be in the way,
-// and so it would be behind the wave that comes with signing in.
+// The sun comes along its path to its place once, when the app opens. After that it would only be in
+// the way, and so it would be behind the wave that comes with signing in.
 let arrived = false;
+
+// The stars start at the moment shown and turn on from there, a day in four minutes.
+const PER_SECOND = PACE / 60;
+const sky = { date: null, shown: 0, turned: 0, speed: 0, names: new Map() };
+
+/** When the same day is drawn again, after saving an entry for example, the stars go on where they were. */
+function continueSky(date, shown) {
+  if (sky.date === date) sky.turned -= (shown - sky.shown) / PER_SECOND;
+  else Object.assign(sky, { turned: 0, speed: 0, names: new Map() });
+  Object.assign(sky, { date, shown });
+}
 
 function draw(width, { date, sun, now, entries, shown }, lat) {
   const small = width < 560;
   const height = small ? 372 : 486;
   const horizon = small ? 300 : 390;
-  const size = small ? 50 : 62;
+  const size = small ? 76 : 104;
   const marks = entries.map((entry) => entry.written.minutes);
   const start = Math.min(5 * 60, ...marks.map((m) => m - 45), ...(sun.sunrise ? [sun.sunrise.minutes - 45] : []));
   const end = Math.max(24 * 60, ...marks.map((m) => m + 45), ...(sun.sunset ? [sun.sunset.minutes + 45] : []));
@@ -81,26 +93,25 @@ function draw(width, { date, sun, now, entries, shown }, lat) {
   });
 
   // Above the horizon "now" is the sun, partly behind the planet when it is low. Below it, a line across the path.
-  const picture = s('image', { href: '/img/sun-small.webp', width: size, height: size });
+  const picture = h('div', { class: 'arc-sun', 'data-sun': EDGE }, h('img', { src: '/img/sun-small.webp', alt: '' }));
+  picture.style.width = `${size}px`;
   const tick = now !== null && s('g', { class: 'arc-now' },
-    s('path', { d: `M${x(now)} ${y(now) - 13}v26` }),
+    s('path', { d: `M${x(now)} ${y(now) - 13}v26`, 'data-sun': 0.5 }),
     !isUp(now) && s('text', placeLabel(x(now), y(now), 17), 'Now'));
   const moveSun = (m) => {
-    picture.setAttribute('x', x(m) - size / 2);
-    picture.setAttribute('y', y(m) - size / 2);
-    picture.setAttribute('visibility', isUp(m) ? 'visible' : 'hidden');
+    picture.style.translate = `${x(m) - size / 2}px ${y(m) - size / 2}px`;
+    picture.hidden = !isUp(m);
     tick.setAttribute('transform', `translate(${x(m) - x(now)} ${y(m) - y(now)})`);
     tick.setAttribute('visibility', isUp(m) ? 'hidden' : 'visible');
   };
 
   const sidereal = (m) => ra + hourAngle(m);
-  const sky = skyCanvas(width, height, {
+  const stars = skyCanvas(width, height, {
     limb,
     lift,
     left: hourAngle(start),
     scale: (width * 4) / (end - start),
     lat,
-    sidereal: sidereal(shown),
     light: daylightStops(sun.state, sun.sunrise && x(sun.sunrise.minutes) / width, sun.sunset && x(sun.sunset.minutes) / width, Math.max(40 / (end - start), 22 / width)),
     faintest: small ? 4 : 5,
     // Names keep clear of the heading, the buttons, the sun's path, the planet and the entries.
@@ -108,30 +119,39 @@ function draw(width, { date, sun, now, entries, shown }, lat) {
     named: (px, py) => !small && px > 60 && px < width - 60 && py > 170 && py < limb(px) - 46
       && Math.abs(py - y(start + (px / width) * (end - start))) > 34,
   });
-  if (now !== null) {
-    moveSun(now);
-    if (!arrived && !document.querySelector('.solar-wave')) {
-      settle(1800, (part) => {
-        const m = now - 150 * (1 - part);
-        sky.draw(sidereal(m));
-        moveSun(m);
-      });
-    }
-  }
-  arrived = true;
+  continueSky(date, shown);
+  let behind = 0;
+  const drawStars = () => stars.draw(sidereal(shown - behind + sky.turned * PER_SECOND), sky);
+  drawStars();
 
-  return h('div', {}, sky.canvas,
-    s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': 'The sun’s path on this day' },
-      s('defs', {}, s('clipPath', { id: 'above' }, s('path', {
-        d: `M0 0H${width}V${limb(width)}${Array.from({ length: 41 }, (_, i) => `L${width * (1 - i / 40)} ${limb(width * (1 - i / 40))}`).join('')}Z`,
-      }))),
+  const sunlit = h('div', { class: 'arc-above' }, now !== null && picture);
+  sunlit.style.clipPath = `path('M0 0H${width}V${limb(width)}${Array.from({ length: 41 }, (_, i) => `L${width * (1 - i / 40)} ${limb(width * (1 - i / 40))}`).join('')}Z')`;
+  const layer = (props, ...children) => s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, ...props }, ...children);
+  const box = h('div', {}, stars.canvas,
+    layer({ 'aria-hidden': 'true' },
       nights.map((night) => s('path', { class: 'arc-night', d: line(...night) })),
       day && s('path', { class: passed === null ? 'arc-day' : 'arc-day ahead', d: line(...day) }),
-      passed !== null && passed > day[0] && s('path', { class: 'arc-day', d: line(day[0], passed) }),
+      passed !== null && passed > day[0] && s('path', { class: 'arc-day', d: line(day[0], passed) })),
+    sunlit,
+    layer({ role: 'group', 'aria-label': 'The sun’s path on this day' },
       ticks.map((m) => s('text', { class: 'arc-tick', x: x(m), y: height - 10, 'text-anchor': 'middle' }, clock(m))),
-      now !== null && s('g', { 'clip-path': 'url(#above)' }, picture),
       dots,
       tick));
+
+  // Thirty times a second is enough for stars this slow.
+  keepTurning(box, sky, drawStars, 30);
+  if (now !== null) {
+    moveSun(now);
+    const coming = !arrived && !isWave() && settle(1800, (part) => {
+      behind = 150 * (1 - part);
+      moveSun(now - behind);
+      drawStars();
+    });
+    // Afterwards, because getting the moving sun ready would make it stutter on its way.
+    Promise.resolve(coming).then(() => { if (isUp(now)) liveSun(picture); });
+  }
+  arrived = true;
+  return box;
 }
 
 function change(minutes) {

@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { dome } from './dome.js';
 import { placesReady, rememberTimezone } from './places.js';
 import { band } from './sky.js';
+import { burst, gather, prepareSun } from './sun-show.js';
 import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
 import { calendarView } from './views/calendar.js';
@@ -41,7 +42,7 @@ function drawNav(current) {
   if (!app.user) return bar.replaceChildren(dome());
   rememberTimezone(app.user.timezone);
   bar.replaceChildren(band(app.user), h('header', { class: 'bar' },
-    h('a', { class: 'brand', href: '/' }, h('img', { src: '/favicon.svg', alt: '', width: 30, height: 30 }), 'HELIOS'),
+    h('a', { class: 'brand', href: '/' }, h('img', { src: '/favicon.svg', alt: '', width: 30, height: 30, 'data-sun': 7.5 / 32 }), 'HELIOS'),
     h('nav', { 'aria-label': 'Main' }, NAV.map(([href, label, name]) => h('a', {
       href, 'aria-current': href === current && 'page',
     }, icon(name), h('span', {}, label)))),
@@ -51,7 +52,7 @@ function drawNav(current) {
 }
 
 /** Draws the page for the current address. `through` can put a transition around the change. */
-async function show({ keepScroll = false, through = (swap) => swap() } = {}) {
+async function show({ keepScroll = false, through } = {}) {
   const thisVisit = visit += 1;
   const { pathname, search, hash } = location;
   shownPath = pathname + search;
@@ -64,7 +65,8 @@ async function show({ keepScroll = false, through = (swap) => swap() } = {}) {
   }
   if (app.user && options?.open) return go('/', { replace: true, through });
 
-  main.setAttribute('aria-busy', 'true');
+  // Dims the page while it waits. Before the solar wave, the sun brightens instead.
+  if (!through) main.setAttribute('aria-busy', 'true');
   let content;
   let title = 'Not found';
   try {
@@ -85,7 +87,7 @@ async function show({ keepScroll = false, through = (swap) => swap() } = {}) {
     content = empty('This page could not be loaded', error.status === undefined ? 'Something went wrong.' : error.message,
       h('button', { type: 'button', class: 'button', onclick: () => show() }, 'Try again'));
   }
-  await through(() => {
+  const swap = () => {
     // Another page was opened while this one was loading.
     if (thisVisit !== visit) return;
 
@@ -99,7 +101,8 @@ async function show({ keepScroll = false, through = (swap) => swap() } = {}) {
     if (target) target.scrollIntoView();
     else scrollTo(0, 0);
     (target || main).focus({ preventScroll: true });
-  });
+  };
+  await (through ? through(swap) : swap());
 }
 
 function go(path, { replace = false, through } = {}) {
@@ -116,11 +119,20 @@ async function signedIn(user, through) {
 
 const mayLeave = () => !hasUnsavedWork() || confirm('You have not saved what you wrote. Leave anyway?');
 
+let isLeaving = false;
+
 async function signOut() {
-  if (!mayLeave()) return;
-  await api.post('/logout').catch(() => {});
+  if (isLeaving || !mayLeave()) return;
+  isLeaving = true;
+  gather(true);
+  // Right after opening the app the wave may not be ready yet. Nobody has to wait long for it.
+  await Promise.all([
+    api.post('/logout').catch(() => {}),
+    Promise.race([prepareSun(), new Promise((done) => { setTimeout(done, 600); })]),
+  ]);
   app.user = null;
-  await go('/login');
+  isLeaving = false;
+  await go('/login', { through: burst });
 }
 
 addEventListener('popstate', () => {
@@ -143,6 +155,9 @@ document.addEventListener('click', (event) => {
 try {
   [{ user: app.user }] = await Promise.all([api.get('/me'), placesReady]);
   await show();
+  // For the wave when signing out, which is possible on every page. Later, because it takes a moment
+  // and would make the sun on the day page stutter on the way to its place.
+  setTimeout(() => prepareSun(), 2500);
 } catch (error) {
   main.replaceChildren(empty('HELIOS could not start', error.message,
     h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again')));

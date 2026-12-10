@@ -33,12 +33,14 @@ constellations, the sun's path at its true height, and the planet's edge lit fro
 stretch is the day length. Entries are dots on the path. Sunrise, day length and sunset follow, then the
 check-in and wrap-up. Navigation is a normal top bar, or tabs at the bottom of a phone.
 
-SIGNATURE: The sky is calculated, not drawn. It turns two and a half hours into place once, when the app opens,
-and stands still after that or with reduced motion. Other pages only have a low strip of the same sky without
-constellations. On the sign-in page the sky over the visitor's timezone
-(Amsterdam by default) turns around the sun, a day in four minutes. The photographed sun moves, and signing in throws its gas across the window
-as a wave with the day page behind it (owner, 2026-12-10: "animate the login page, when you log in correctly make
-the sun blast a solar wave as you log in"). Insights shows the last 30 days as a constellation, with the rating as height.
+SIGNATURE: The sky is calculated, not drawn. On the day page the sun comes to its place once, when the app opens,
+and the stars turn on from that moment, a day in four minutes. Other pages only have a low, still strip of the same
+sky without constellations. On the sign-in page the sky over the visitor's timezone (Amsterdam by default) turns
+around the sun at the same pace. The photographed sun moves on both pages. Signing in throws its gas across the
+window as a wave with the day page behind it (owner, 2026-12-10: "animate the login page, when you log in correctly
+make the sun blast a solar wave as you log in"), and signing out does the same the other way round (owner,
+2026-12-10: "animate the home page in the same way and when logging out make the displaying sun burst into the login
+page"). One button pauses all of it, and with reduced motion nothing moves. Insights shows the last 30 days as a constellation, with the rating as height.
 
 FORM: Day page under a calculated sky. seed:47a0bd67ca40fbd1
 

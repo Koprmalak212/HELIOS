@@ -1,22 +1,16 @@
 import { h } from './dom.js';
 import { rememberedPlace } from './places.js';
-import { catalogue, loaded, siderealTime, starColor, starPath, textBoxes } from './sky.js';
-import { isStill } from './sun-show.js';
+import { catalogue, clearOf, drawStar, keepTurning, PACE, siderealTime, textBoxes } from './sky.js';
 
 // The sky behind the sun on the sign-in page: every star above the horizon in the reader's
 // timezone, as seen when looking straight up. It starts at this moment and turns around the
 // celestial pole, which lies behind the sun.
 
 const RAD = Math.PI / 180;
-// A day passes in four minutes.
-const PACE = 360;
-// Degrees of its path that a star leaves behind it at full speed.
-const TAIL = 5;
 
 // Kept while going back and forth between signing in and creating an account.
 const opened = Date.now();
-let turned = 0;
-let speed = 0;
+const sky = { turned: 0, speed: 0 };
 
 /**
  * Where the top of the sky is in the window, and how far from it the horizon. The pole goes
@@ -49,7 +43,6 @@ export function dome() {
   const [sinLat, cosLat] = [Math.sin(place.lat * RAD), Math.cos(place.lat * RAD)];
   let width = 0;
   let height = 0;
-  let last = 0;
 
   function draw() {
     const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -62,8 +55,8 @@ export function dome() {
     const sun = document.querySelector('.disc img')?.getBoundingClientRect();
     if (!sun) return;
     const { top, horizon, toPole, toWest, side } = frame(width, height, [sun.left + sun.width / 2, sun.top + scrollY + sun.height / 2], place.lat);
-    const boxes = textBoxes();
-    const now = siderealTime(opened + turned * 1000 * PACE, place.lon);
+    const clear = clearOf(textBoxes());
+    const now = siderealTime(opened + sky.turned * 1000 * PACE, place.lon);
 
     const spot = (ra, sinDec, cosDec, time) => {
       const hour = (time - ra) * RAD;
@@ -75,72 +68,26 @@ export function dome() {
       const west = cosDec * Math.sin(hour) * scale;
       return [top[0] + toPole[0] * pole + toWest[0] * west, top[1] + toPole[1] * pole + toWest[1] * west, up];
     };
-    // Stars fade on their way to a text, so none is ever behind it.
-    const clear = (x, y) => {
-      let least = 1;
-      for (const { left, right, top: above, bottom } of boxes) {
-        const gap = Math.hypot(Math.max(left - x, 0, x - right), Math.max(above - y, 0, y - bottom));
-        least = Math.min(least, gap / 30);
-      }
-      return least;
-    };
 
-    c.lineCap = 'round';
-    catalogue.stars.forEach(([ra, dec, magnitude, color], i) => {
+    catalogue.stars.forEach(([ra, dec], i) => {
       const [sinDec, cosDec] = [Math.sin(dec * RAD), Math.cos(dec * RAD)];
       const at = spot(ra, sinDec, cosDec, now);
       if (!at || at[0] < -80 || at[0] > width + 80 || at[1] < -80 || at[1] > height + 80) return;
       const [x, y, up] = at;
-      // Low stars twinkle most, because their light comes through more air.
-      const twinkle = 1 - speed * (0.15 + 0.5 * (1 - up) ** 2) * (0.5 + 0.5 * Math.sin(turned * (3 + (i % 7)) + i * 2.4));
-      const alpha = Math.min(1, 1.35 - 0.14 * magnitude) * twinkle * clear(x, y) * Math.min(1, up * 8);
-      if (alpha <= 0.02) return;
-      c.fillStyle = starColor(color);
-      const half = speed > 0.02 && spot(ra, sinDec, cosDec, now - (TAIL * speed) / 2);
-      const end = half && spot(ra, sinDec, cosDec, now - TAIL * speed);
-      if (end) {
-        c.strokeStyle = c.fillStyle;
-        c.lineWidth = Math.max(0.7, 1.9 - 0.25 * magnitude);
-        c.globalAlpha = alpha * 0.28;
-        c.beginPath();
-        c.moveTo(end[0], end[1]);
-        c.quadraticCurveTo(2 * half[0] - (x + end[0]) / 2, 2 * half[1] - (y + end[1]) / 2, x, y);
-        c.stroke();
-        c.globalAlpha = alpha * 0.4;
-        c.beginPath();
-        c.moveTo(half[0], half[1]);
-        c.lineTo(x, y);
-        c.stroke();
-      }
-      c.globalAlpha = alpha;
-      c.beginPath();
-      starPath(c, x, y, magnitude);
-      c.fill();
+      drawStar(c, i, at, {
+        up,
+        clear: clear(x, y) * Math.min(1, up * 8),
+        ...sky,
+        before: (degrees) => spot(ra, sinDec, cosDec, now - degrees),
+      });
     });
     c.globalAlpha = 1;
   }
-
-  const next = (time) => {
-    if (!box.isConnected) return;
-    requestAnimationFrame(next);
-    const passed = Math.min(0.1, (time - last) / 1000);
-    last = time;
-    const wanted = isStill() ? 0 : 1;
-    if (!wanted && !speed) return;
-    // Starts slowly, and stops soon after "Pause".
-    speed = wanted ? Math.min(1, speed + passed / 2.5) : Math.max(0, speed - passed / 0.4);
-    turned += passed * speed ** 2;
-    draw();
-  };
 
   new ResizeObserver(() => {
     ({ clientWidth: width, clientHeight: height } = box);
     if (width) draw();
   }).observe(box);
-  loaded.then(() => {
-    if (!box.isConnected) return;
-    draw();
-    requestAnimationFrame(next);
-  });
+  keepTurning(box, sky, draw);
   return box;
 }

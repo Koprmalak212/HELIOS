@@ -1,5 +1,6 @@
 import { drawn, h } from './dom.js';
 import { placeOf } from './places.js';
+import { isStill, isWave } from './sun-show.js';
 
 // The real stars over the reader, placed by hour angle (how long ago a star stood at its
 // highest) and altitude (degrees above the horizon). The sun is placed in the same way, so it
@@ -14,7 +15,10 @@ const daysSince2000 = (time) => time / 86_400_000 - 10_957.5;
 export const siderealTime = (time, lon) => turn(280.4606 + 360.98564737 * daysSince2000(time) + lon);
 
 const STAR_COLORS = ['#ff9b7a', '#ffc08a', '#ffe6bd', '#fbf8f2', '#c6daff'];
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+/** While a sky turns, a day passes in four minutes. */
+export const PACE = 360;
+// Degrees of its path that a star then leaves behind it.
+const TAIL = 5;
 
 export let catalogue = { stars: [], lines: [], names: [] };
 // Without the file the sky stays empty. Nothing else depends on it. The font is for the constellation names.
@@ -53,24 +57,81 @@ export const textBoxes = () => [...document.querySelectorAll('.bar > *, main h1,
   return { left: left - 10, right: right + 10, top: top - 6, bottom: bottom + 6 };
 });
 
-/** Whether a point on the page lies behind text. */
-function behindText() {
-  const boxes = textBoxes().map(({ left, right, top, bottom }) => ({
-    left: left + scrollX, right: right + scrollX, top: top + scrollY, bottom: bottom + scrollY,
-  }));
-  return (x, y) => boxes.some((box) => x > box.left && x < box.right && y > box.top && y < box.bottom);
+/** How visible something at a point may be. It fades on its way to a text, so nothing is ever behind one. */
+export function clearOf(boxes) {
+  return (x, y) => {
+    let least = 1;
+    for (const { left, right, top, bottom } of boxes) {
+      const gap = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+      least = Math.min(least, gap / 30);
+    }
+    return least;
+  };
 }
 
-export const starColor = (color) => STAR_COLORS[color];
-
-/** The outline of a star: larger when it is brighter, and with rays for the few brightest. */
-export function starPath(c, x, y, magnitude) {
+/**
+ * Draws star number i: larger when it is brighter, and with rays for the few brightest. `up` is the
+ * sine of its altitude and `clear` how visible it may be. While the sky turns it twinkles, and it
+ * leaves a trail through the places that before(degrees) gives.
+ */
+export function drawStar(c, i, [x, y], { up, clear, turned, speed, before }) {
+  const [, , magnitude, color] = catalogue.stars[i];
+  // Low stars twinkle most, because their light comes through more air.
+  const twinkle = 1 - speed * (0.15 + 0.5 * (1 - up) ** 2) * (0.5 + 0.5 * Math.sin(turned * (3 + (i % 7)) + i * 2.4));
+  const alpha = Math.min(1, 1.35 - 0.14 * magnitude) * twinkle * clear;
+  if (alpha <= 0.02) return;
+  c.fillStyle = STAR_COLORS[color];
+  const half = speed > 0.02 && before((TAIL * speed) / 2);
+  const end = half && before(TAIL * speed);
+  if (end) {
+    c.strokeStyle = STAR_COLORS[color];
+    c.lineCap = 'round';
+    c.lineWidth = Math.max(0.7, 1.9 - 0.25 * magnitude);
+    c.globalAlpha = alpha * 0.28;
+    c.beginPath();
+    c.moveTo(end[0], end[1]);
+    c.quadraticCurveTo(2 * half[0] - (x + end[0]) / 2, 2 * half[1] - (y + end[1]) / 2, x, y);
+    c.stroke();
+    c.globalAlpha = alpha * 0.4;
+    c.beginPath();
+    c.moveTo(half[0], half[1]);
+    c.lineTo(x, y);
+    c.stroke();
+  }
   const size = Math.max(0.7, 2.9 - 0.47 * magnitude);
+  c.globalAlpha = alpha;
+  c.beginPath();
   c.arc(x, y, size, 0, 7);
-  if (magnitude >= 0.7) return;
-  const ray = size * 3.6;
-  c.moveTo(x, y - ray);
-  for (const [px, py] of [[ray, 0], [0, ray], [-ray, 0], [0, -ray]]) c.quadraticCurveTo(x, y, x + px, y + py);
+  if (magnitude < 0.7) {
+    const ray = size * 3.6;
+    c.moveTo(x, y - ray);
+    for (const [px, py] of [[ray, 0], [0, ray], [-ray, 0], [0, -ray]]) c.quadraticCurveTo(x, y, x + px, y + py);
+  }
+  c.fill();
+}
+
+/**
+ * Keeps a sky turning for as long as `node` is on the page: sky.turned counts the seconds, and
+ * sky.speed goes from 0 to 1. It waits while it is out of view or behind the solar wave. `rest` is the
+ * least time between two drawings.
+ */
+export async function keepTurning(node, sky, draw, rest = 0) {
+  await loaded;
+  draw();
+  let last = performance.now();
+  const next = (now) => {
+    if (!node.isConnected) return;
+    requestAnimationFrame(next);
+    if (now - last < rest) return;
+    const passed = Math.min(0.1, Math.max(0, now - last) / 1000);
+    last = now;
+    if (isWave() || (isStill() && !sky.speed) || node.getBoundingClientRect().bottom < 0) return;
+    // Starts slowly, and stops soon after "Pause".
+    sky.speed = isStill() ? Math.max(0, sky.speed - passed / 0.4) : Math.min(1, sky.speed + passed / 2.5);
+    sky.turned += passed * sky.speed ** 2;
+    draw();
+  };
+  requestAnimationFrame(next);
 }
 
 function prepare(canvas, width, height) {
@@ -84,72 +145,14 @@ function prepare(canvas, width, height) {
   return c;
 }
 
-/**
- * left is the hour angle at the left side and scale the pixels per degree. light says which part
- * of the planet's edge is in daylight, as stops along the width. Only with named(x, y) are the
- * constellations drawn and, where it allows, named, clear of the boxes in labels.
- */
-function paint(c, { width, height, limb, lift, left, scale, lat, sidereal, light, faintest, named, labels }, turned = sidereal) {
-  const quiet = behindText();
-  const place = (ra, dec, time = turned) => {
-    const hourAngle = time - ra;
-    const x = turn(hourAngle - left) * scale;
-    return [x, limb(x) - lift(altitude(lat, dec, hourAngle))];
-  };
+/** The planet, which covers what is below its edge, and its air, which lights up where it is day. */
+function ground({ width, height, limb, light }) {
+  const canvas = h('canvas');
+  const c = prepare(canvas, width, height);
   const along = (shift) => {
     c.beginPath();
     for (let x = 0; x <= width + 8; x += 8) c.lineTo(x, limb(x) + shift);
   };
-
-  c.clearRect(0, 0, width, height);
-
-  c.strokeStyle = 'rgb(140 170 255 / 0.2)';
-  c.lineWidth = 1;
-  c.beginPath();
-  for (const line of named ? catalogue.lines : []) {
-    let from;
-    for (let i = 0; i < line.length; i += 2) {
-      // Towards the poles this projection pulls a figure apart.
-      const to = Math.abs(line[i + 1]) < 62 ? place(line[i], line[i + 1]) : null;
-      if (from && to && Math.abs(from[0] - to[0]) < 40 * scale && !quiet(...from) && !quiet(...to)) {
-        c.moveTo(...from);
-        c.lineTo(...to);
-      }
-      from = to;
-    }
-  }
-  c.stroke();
-
-  for (const [ra, dec, magnitude, color] of catalogue.stars) {
-    if (magnitude > faintest) break;
-    const [x, y] = place(ra, dec);
-    if (x > width || y > limb(x) || quiet(x, y)) continue;
-    c.globalAlpha = Math.min(1, 1.2 - 0.14 * magnitude);
-    c.fillStyle = STAR_COLORS[color];
-    c.beginPath();
-    starPath(c, x, y, magnitude);
-    c.fill();
-  }
-
-  if (named) {
-    c.globalAlpha = 1;
-    c.fillStyle = '#8c9ccd';
-    c.font = '500 13px Jost, sans-serif';
-    c.textAlign = 'center';
-    const taken = [...labels];
-    for (const [name, ra, dec] of catalogue.names) {
-      // Chosen for where the sky comes to rest, so no name flickers while it turns.
-      const [x, y] = place(ra, dec, sidereal);
-      const half = c.measureText(name).width / 2 + 6;
-      const box = { left: x - half, right: x + half, top: y - 16, bottom: y + 8 };
-      if (!named(x, y) || taken.some((other) => overlap(box, other))) continue;
-      taken.push(box);
-      c.fillText(name, ...place(ra, dec));
-    }
-  }
-
-  // The planet covers what is below its edge, and its air lights up where it is day.
-  c.globalAlpha = 1;
   along(0);
   c.lineTo(width + 8, height);
   c.lineTo(0, height);
@@ -174,6 +177,92 @@ function paint(c, { width, height, limb, lift, left, scale, lat, sidereal, light
   c.globalAlpha = 1;
   along(0);
   c.stroke();
+  return canvas;
+}
+
+/**
+ * `left` is the hour angle at the left side and `scale` the pixels per degree. Only with named(x, y)
+ * are the constellations drawn and, where it allows, named, clear of the boxes in `labels`. `names`
+ * keeps how visible each name is, so that names come and go gently while the sky turns.
+ */
+function paint(c, { width, height, limb, lift, left, scale, lat, faintest, named, labels, planet }, sidereal, { turned, speed, names }) {
+  const clear = clearOf(textBoxes().map((box) => ({
+    left: box.left + scrollX, right: box.right + scrollX, top: box.top + scrollY, bottom: box.bottom + scrollY,
+  })));
+  const place = (ra, dec) => {
+    const hourAngle = sidereal - ra;
+    const x = turn(hourAngle - left) * scale;
+    const alt = altitude(lat, dec, hourAngle);
+    return [x, limb(x) - lift(alt), alt];
+  };
+
+  c.clearRect(0, 0, width, height);
+
+  if (named) {
+    // Like the stars, lines fade on their way to a text.
+    const faded = [new Path2D(), new Path2D(), new Path2D()];
+    for (const line of catalogue.lines) {
+      let from;
+      for (let i = 0; i < line.length; i += 2) {
+        // Towards the poles this projection pulls a figure apart.
+        const to = Math.abs(line[i + 1]) < 62 ? place(line[i], line[i + 1]) : null;
+        if (from && to && Math.abs(from[0] - to[0]) < 40 * scale) {
+          const path = faded[Math.ceil(Math.min(clear(from[0], from[1]), clear(to[0], to[1])) * 3) - 1];
+          path?.moveTo(from[0], from[1]);
+          path?.lineTo(to[0], to[1]);
+        }
+        from = to;
+      }
+    }
+    c.strokeStyle = 'rgb(140 170 255 / 0.2)';
+    c.lineWidth = 1;
+    faded.forEach((path, i) => {
+      c.globalAlpha = (i + 1) / 3;
+      c.stroke(path);
+    });
+  }
+
+  for (let i = 0; i < catalogue.stars.length && catalogue.stars[i][2] <= faintest; i += 1) {
+    const [ra, dec, magnitude] = catalogue.stars[i];
+    const [x, y, alt] = place(ra, dec);
+    // A little further than can be seen, because of the trails.
+    if (x > width + TAIL * scale || alt < -TAIL) continue;
+    drawStar(c, i, [x, y], {
+      up: Math.max(0, sin(alt)),
+      clear: clear(x, y),
+      turned,
+      speed,
+      // Here the stars are close together. With a trail for each, they would look like rain.
+      before: (degrees) => {
+        if (magnitude > 3.6) return null;
+        const then = x - degrees * scale;
+        return [then, limb(then) - lift(altitude(lat, dec, sidereal - degrees - ra))];
+      },
+    });
+  }
+
+  if (named) {
+    c.fillStyle = '#8c9ccd';
+    c.font = '500 13px Jost, sans-serif';
+    c.textAlign = 'center';
+    const taken = [...labels];
+    // Names that are there already go first. Otherwise two that meet could take turns.
+    for (const [name, ra, dec] of catalogue.names.toSorted((a, b) => (names.get(b[0]) ?? 0) - (names.get(a[0]) ?? 0))) {
+      const [x, y] = place(ra, dec);
+      const half = c.measureText(name).width / 2 + 6;
+      const box = { left: x - half, right: x + half, top: y - 16, bottom: y + 8 };
+      const fits = named(x, y) && !taken.some((other) => overlap(box, other));
+      const visible = speed ? Math.min(1, Math.max(0, (names.get(name) ?? 0) + (fits ? 0.05 : -0.1))) : Number(fits);
+      names.set(name, visible);
+      if (!visible) continue;
+      taken.push(box);
+      c.globalAlpha = visible * clear(x, y);
+      c.fillText(name, x, y);
+    }
+  }
+
+  c.globalAlpha = 1;
+  c.drawImage(planet, 0, 0, width, height);
 }
 
 const AIR = { night: '#24408a', day: '#62b5ff', low: '#ff9a57' };
@@ -187,28 +276,29 @@ export function daylightStops(state, sunrise, sunset, margin) {
   ];
 }
 
-/** Draws the sky now, and again as soon as the stars have arrived. */
+/** A sky to draw on. draw() shows it at a sidereal time, at rest or while it turns. */
 export function skyCanvas(width, height, view) {
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   const c = prepare(canvas, width, height);
-  const draw = (turned) => paint(c, { width, height, ...view }, turned);
-  draw();
-  if (!catalogue.stars.length) loaded.then(() => draw());
-  return { canvas, draw };
+  const all = { width, height, ...view, planet: ground({ width, height, ...view }) };
+  return { canvas, draw: (sidereal, sky = { turned: 0, speed: 0 }) => paint(c, all, sidereal, sky) };
 }
 
-/** Runs step(0 to 1) over the duration, easing out. With reduced motion, or in a hidden tab, it goes straight to the end. */
+/** Runs step(0 to 1) over the duration, easing out. When nothing may move, or in a hidden tab, it goes straight to the end. */
 export async function settle(duration, step) {
-  if (REDUCED.matches || document.hidden) return step(1);
+  if (isStill() || document.hidden) return step(1);
   step(0);
   await loaded;
   const start = performance.now();
-  const frame = (time) => {
-    const part = Math.min(1, Math.max(0, time - start) / duration);
-    step(1 - (1 - part) ** 4);
-    if (part < 1) requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
+  await new Promise((done) => {
+    const frame = (time) => {
+      const part = Math.min(1, Math.max(0, time - start) / duration);
+      step(1 - (1 - part) ** 4);
+      if (part < 1) requestAnimationFrame(frame);
+      else done();
+    };
+    requestAnimationFrame(frame);
+  });
 }
 
 /** The strip of sky above every page that does not have its own. Without a location it is the sky of the timezone. */
@@ -220,15 +310,17 @@ export function band(user) {
   return drawn('band', (width) => {
     const small = width < 560;
     const scale = Math.max(5, width / 285);
-    return skyCanvas(width, 190, {
+    const sky = skyCanvas(width, 190, {
       limb: edge(width, small ? 128 : 134, small ? 10 : 22),
       lift: (alt) => alt * scale,
       left: -width / 2 / scale,
       scale,
       lat,
-      sidereal,
       light: [[0, AIR.night], [0.5, isDay ? '#4c8fe8' : '#2f55b4'], [1, AIR.night]],
       faintest: 5,
-    }).canvas;
+    });
+    sky.draw(sidereal);
+    if (!catalogue.stars.length) loaded.then(() => sky.draw(sidereal));
+    return sky.canvas;
   });
 }

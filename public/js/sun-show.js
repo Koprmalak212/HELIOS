@@ -1,13 +1,13 @@
 import { h } from './dom.js';
 
-// The sign-in page's sun. The photograph itself moves: gas circles over its face and streams off
-// its edge. When signing in succeeds, a wave leaves the sun and the next page appears behind it.
-// Without WebGL the photograph stays still and the pages fade over.
+// The moving sun of the sign-in page and the day page. The photograph itself moves: gas circles
+// over its face and streams off its edge. Signing in or out makes the sun burst, and the next page
+// appears behind the wave. Without WebGL the photograph stays still and the pages fade over.
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 // The sun's radius as a share of the picture's width, as src/sun-photo.js makes it.
-const EDGE = 822 / 2048;
-const WAVE = 1600;
+export const EDGE = 822 / 2048;
+const WAVE = 1440;
 // In pixels drawn. Beyond this, a large or dense screen gains nothing but heat.
 const MOST = 1_000_000;
 
@@ -44,7 +44,7 @@ float heatOf(vec3 c) {
 
 const SUN = `${NOISE}
 uniform sampler2D photo;
-uniform float time, heat;
+uniform float time, heat, bold;
 float swirl(vec2 p) { return noise(vec3(p * 15. + 40.3, time * .12)) + .5 * noise(vec3(p * 34. + 90.3, time * .2)); }
 // Loops of gas that rise from the sun's edge, three at a time and each in another place.
 float loops(vec2 p) {
@@ -57,7 +57,7 @@ float loops(vec2 p) {
     float angle = 6.2832 * hash(vec3(floor(turn), k * 7. + 1., 5.));
     vec2 foot = vec2(cos(angle), sin(angle)) * .96;
     float size = .04 + .2 * sqrt(age);
-    float off = (length(p - foot + waver * .09) - size) / (.014 + .022 * age);
+    float off = (length(p - foot + waver * .09) - size) / ((.014 + .022 * age) * bold);
     sum += exp(-off * off) * smoothstep(0., .1, age) * smoothstep(1., .5, age);
   }
   return min(1., sum * threads);
@@ -67,7 +67,7 @@ void main() {
   float r = length(p) / ${EDGE.toFixed(4)};
   vec2 outward = normalize(p + 1e-5);
   vec2 circling = vec2(swirl(p + vec2(0, .004)) - swirl(p - vec2(0, .004)), swirl(p - vec2(.004, 0)) - swirl(p + vec2(.004, 0)));
-  vec2 drift = mix(circling * .12 * smoothstep(1., .9, r), outward * .075, smoothstep(.995, 1.07, r));
+  vec2 drift = mix(circling * .12 * smoothstep(1., .9, r), outward * .075, smoothstep(.995, 1.07, r)) * sqrt(bold);
   // Two copies drift half a round apart. Each starts over while only the other is visible.
   float round_ = time / 4.2 + noise(vec3(p * 6. + 20.3, 3.));
   float one = fract(round_), two = fract(round_ + .5);
@@ -149,13 +149,12 @@ function painter(shader) {
       }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
-    // Browsers allow only a few of these at a time.
-    end: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
   };
 }
 
 function usePhoto(gl, photo) {
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.deleteTexture(gl.getParameter(gl.TEXTURE_BINDING_2D));
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
   gl.generateMipmap(gl.TEXTURE_2D);
@@ -164,149 +163,242 @@ function usePhoto(gl, photo) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
 
-// Kept while going back and forth between signing in and creating an account.
-let paused = false;
-let time = 0;
+/* Pausing */
 
-/** Whether nothing on the sign-in page may move. */
+const PAUSED = 'helios.paused';
+let paused = false;
+try {
+  paused = localStorage.getItem(PAUSED) === 'yes';
+} catch {
+  // Storage can be turned off. Pausing then lasts until the next reload.
+}
+
+/** Whether nothing may move: the reader paused it, or their system asks for less motion. */
 export const isStill = () => paused || REDUCED.matches;
 
-/** Brings the photograph to life. `pause` is the button for it and for the sky behind it. */
-export function sunShow(photo, pause) {
-  let sun = null;
-  let wave = null;
-  let heat = 0;
-  let wanted = 0;
-  let last = 0;
-  let isLeaving = false;
-
-  const label = () => {
-    pause.hidden = REDUCED.matches;
-    pause.textContent = paused ? 'Play animation' : 'Pause animation';
-  };
-  const frame = (now) => {
-    if (!sun) return;
-    if (!photo.isConnected) {
-      sun.end();
-      sun = null;
-      if (!isLeaving) wave?.end();
-      return;
+/** Stops and starts the sun and the sky. With reduced motion there is nothing to stop. */
+export function pauseButton() {
+  const label = () => (paused ? 'Play animation' : 'Pause animation');
+  const button = h('button', { type: 'button', class: 'button text', hidden: REDUCED.matches, onclick: () => {
+    paused = !paused;
+    button.textContent = label();
+    try {
+      localStorage.setItem(PAUSED, paused ? 'yes' : 'no');
+    } catch {
+      // See above.
     }
-    requestAnimationFrame(frame);
-    // Thirty times a second is enough for something this slow.
-    if (now - last < 30) return;
-    const passed = Math.min(0.1, (now - last) / 1000);
-    last = now;
-    const { width, height, bottom } = photo.getBoundingClientRect();
-    if (bottom < 0 || (isStill() && photo.parentNode.classList.contains('alive'))) return;
-    time += passed;
-    heat += (wanted - heat) * (1 - Math.exp(-passed * 7));
-    sun.draw(width, height, { time, heat });
-    photo.parentNode.classList.add('alive');
-  };
+  } }, label());
+  return button;
+}
 
-  label();
-  pause.addEventListener('click', () => { paused = !paused; label(); });
-  photo.decode().then(() => {
-    if (REDUCED.matches || !photo.isConnected) return;
-    sun = painter(SUN);
-    if (!sun) return;
-    usePhoto(sun.gl, photo);
-    sun.canvas.addEventListener('webglcontextlost', () => {
-      sun = null;
-      photo.parentNode?.classList.remove('alive');
+/* The photograph */
+
+/** Today's photograph and when it was taken. With the time in the address, the two always belong together. */
+export async function sunPhoto() {
+  try {
+    const { taken } = await (await fetch('/img/sun.json')).json();
+    return { taken, src: `/img/sun.webp?taken=${encodeURIComponent(taken)}` };
+  } catch {
+    return { taken: null, src: '/img/sun.webp' };
+  }
+}
+
+// One sun and one wave for as long as the app is open. The pages hand them on, because making them
+// takes a moment and browsers allow only a few.
+let sun = null;
+let wave = null;
+let ready = null;
+let source;
+
+function lost() {
+  sun?.canvas.parentNode?.classList.remove('alive');
+  sun?.canvas.remove();
+  [sun, wave, ready] = [null, null, null];
+}
+
+async function make(src) {
+  source = src ?? (await sunPhoto()).src;
+  const photo = new Image();
+  photo.src = source;
+  await photo.decode();
+  if (!sun || !wave) {
+    [sun, wave] = [painter(SUN), painter(FRONT)];
+    if (!sun || !wave) return;
+    for (const { canvas } of [sun, wave]) canvas.addEventListener('webglcontextlost', lost);
+  }
+  usePhoto(sun.gl, photo);
+  usePhoto(wave.gl, photo);
+  // The first use of a shader takes a moment too.
+  wave.draw(8, 8, { size: [8, 8], centre: [0, 0], radius: 1, front: 1, opened: 0, lit: 0, time: 0 });
+}
+
+/** Gets the sun and its wave ready, once for every photograph. */
+export function prepareSun(src) {
+  if (REDUCED.matches) return Promise.resolve();
+  if (!ready || (src && src !== source)) {
+    source = src;
+    ready = make(src).catch(() => {});
+  }
+  return ready;
+}
+
+/* The moving sun */
+
+let time = 0;
+let heat = 0;
+let wanted = 0;
+let last = 0;
+let isRunning = false;
+
+/** The sun brightens while the server is busy with signing in or out, and cools down when that fails. */
+export function gather(isOn) { wanted = isOn ? 1 : 0; }
+
+/** Whether the solar wave is crossing the window. What is behind it waits until it has passed. */
+export const isWave = () => document.documentElement.classList.contains('wave');
+
+function frame(now) {
+  const host = sun?.canvas.parentNode;
+  isRunning = Boolean(host?.isConnected);
+  if (!isRunning) return;
+  requestAnimationFrame(frame);
+  // Thirty times a second is enough for something this slow.
+  if (now - last < 30) return;
+  const passed = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  const { width, height, bottom } = sun.canvas.getBoundingClientRect();
+  if (!width || bottom < 0 || ((isStill() || isWave()) && host.classList.contains('alive'))) return;
+  time += passed;
+  heat += (wanted - heat) * (1 - Math.exp(-passed * 7));
+  // On a small sun, details of the same proportions would be too thin to see.
+  sun.draw(width, height, { time, heat, bold: Math.min(3, Math.max(1, 130 / (width * EDGE))) });
+  host.classList.add('alive');
+}
+
+/** Puts the moving sun in `host`, over the photograph that is there, once both are on the page. */
+export function liveSun(host, src) {
+  const seen = new ResizeObserver(async () => {
+    if (!host.isConnected) return;
+    seen.disconnect();
+    await prepareSun(src);
+    if (!sun || !host.isConnected) return;
+    sun.canvas.parentNode?.classList.remove('alive');
+    host.append(sun.canvas);
+    if (isRunning) return;
+    isRunning = true;
+    requestAnimationFrame(frame);
+  });
+  seen.observe(host);
+}
+
+/* The wave */
+
+/**
+ * The sun to burst: the largest in view. Elements with data-sun show one, and its value is the radius
+ * as a share of their height. When all are scrolled away, the one in the logo rises at the window's edge.
+ */
+function findSun() {
+  const suns = [...document.querySelectorAll('[data-sun]')].map((node) => {
+    const { left, top, width, height } = node.getBoundingClientRect();
+    return { centre: [left + width / 2, top + height / 2], radius: height * node.dataset.sun };
+  }).filter(({ radius }) => radius).sort((a, b) => b.radius - a.radius);
+  const inside = ([x, y], margin) => x > -margin && x < innerWidth + margin && y > -margin && y < innerHeight + margin;
+  const found = suns.find(({ centre, radius }) => inside(centre, radius));
+  if (found || !suns.length) return found;
+  const { centre: [x, y], radius } = suns.at(-1);
+  return { centre: [Math.min(innerWidth, Math.max(0, x)), Math.min(innerHeight, Math.max(0, y))], radius };
+}
+
+/** Goes to the next page: swap() replaces the page that is there now. */
+export async function burst(swap) {
+  const from = findSun();
+  const change = async () => {
+    await swap();
+    [wanted, heat] = [0, 0];
+  };
+  if (!wave || !from || isStill() || document.hidden) {
+    if (!document.startViewTransition) return change();
+    const fade = document.startViewTransition(change);
+    fade.ready.catch(() => {});
+    return fade.updateCallbackDone;
+  }
+
+  const root = document.documentElement;
+  const { canvas } = wave;
+  const { centre } = from;
+  // A small sun first swells to the size of the one on the sign-in page, ever faster, and bursts then.
+  const full = Math.max(from.radius, Math.min(innerWidth, innerHeight) * 0.4);
+  const lead = full > from.radius * 1.5 ? 420 : 160;
+  const farthest = Math.hypot(Math.max(centre[0], innerWidth - centre[0]), Math.max(centre[1], innerHeight - centre[1])) / full;
+  const begin = time;
+  const step = (passed) => {
+    const radius = from.radius + (full - from.radius) * Math.min(1, passed / lead) ** 2;
+    const gone = Math.min(1, Math.max(0, (passed - lead) / WAVE));
+    const front = 1 + (farthest + 0.6) * (1 - (1 - gone) ** 1.6);
+    // Never quite closed, so the next page is painted before the wave needs it.
+    const opened = Math.max(1 / radius, front - 1 + 0.4 * gone);
+    root.style.setProperty('--opened', `${opened * radius}px`);
+    wave?.draw(innerWidth, innerHeight, {
+      size: [innerWidth, innerHeight], centre, radius, front, opened, lit: Math.min(1, passed / 160), time: begin + passed / 1000,
     });
-    photo.after(sun.canvas);
-    requestAnimationFrame(frame);
-    // Made ready now, because the first use of a shader takes a moment.
-    wave = painter(FRONT);
-    if (!wave) return;
-    usePhoto(wave.gl, photo);
-    wave.draw(8, 8, { size: [8, 8], centre: [0, 0], radius: 1, front: 1, opened: 0, lit: 0, time: 0 });
-  }).catch(() => {});
-
-  return {
-    /** The sun brightens while the server checks the password, and cools down if it was wrong. */
-    gather(isOn) { wanted = isOn ? 1 : 0; },
-
-    /** Goes to the next page: swap() replaces the page that is there now. */
-    async burst(swap) {
-      const root = document.documentElement;
-      if (!wave || isStill() || document.hidden) {
-        if (!document.startViewTransition) return swap();
-        const fade = document.startViewTransition(swap);
-        fade.ready.catch(() => {});
-        return fade.updateCallbackDone;
-      }
-
-      isLeaving = true;
-      const box = photo.getBoundingClientRect();
-      const centre = [box.left + box.width / 2, box.top + box.height / 2];
-      const radius = box.width * EDGE;
-      const farthest = Math.hypot(Math.max(centre[0], innerWidth - centre[0]), Math.max(centre[1], innerHeight - centre[1])) / radius;
-      const begin = time;
-      const step = (part) => {
-        const gone = Math.max(0, (part - 0.1) / 0.9);
-        const front = 1 + (farthest + 0.6) * (1 - (1 - gone) ** 1.6);
-        // Never quite closed, so the next page is painted before the wave needs it.
-        const opened = Math.max(1 / radius, front - 1 + 0.4 * gone);
-        root.style.setProperty('--opened', `${opened * radius}px`);
-        wave.draw(innerWidth, innerHeight, {
-          size: [innerWidth, innerHeight], centre, radius, front, opened, lit: Math.min(1, part / 0.1), time: begin + (part * WAVE) / 1000,
-        });
-        // Whether the last of the gas has left the window.
-        return part === 1 || opened - 0.65 > farthest;
-      };
-      const enter = async () => {
-        wave.canvas.className = 'solar-wave';
-        document.body.append(wave.canvas);
-        step(0);
-        await swap();
-      };
-      const run = () => new Promise((done) => {
-        let gone = 0;
-        let before = null;
-        const next = (now) => {
-          // After a slow frame, as the new page's first ones are, the wave goes on where it was.
-          gone += Math.min(34, now - (before ?? now));
-          before = now;
-          const isOver = step(Math.min(1, gone / WAVE));
-          if (!isOver && wave.canvas.isConnected) requestAnimationFrame(next);
-          else done();
-        };
-        requestAnimationFrame(next);
-      });
-      const clear = () => {
-        wave.canvas.remove();
-        wave.end();
-        root.classList.remove('wave');
-        root.removeAttribute('style');
-        removeEventListener('pointerdown', skip);
-        removeEventListener('keydown', skip);
-      };
-      let transition;
-      // Whoever wants to get on with it does not have to wait.
-      const skip = (event) => { if (!event.repeat) { transition?.skipTransition(); wave.canvas.remove(); } };
-
-      root.classList.add('wave');
-      root.style.setProperty('--sun', `${centre[0]}px ${centre[1]}px`);
-      addEventListener('pointerdown', skip);
-      addEventListener('keydown', skip);
-      if (!document.startViewTransition) {
-        await enter();
-        run().then(clear);
-        return;
-      }
-      transition = document.startViewTransition(enter);
-      transition.ready.then(() => {
-        // The browser keeps both pages for as long as something on them is animated.
-        root.animate({ opacity: [1, 1] }, { duration: WAVE * 2, pseudoElement: '::view-transition-new(root)' });
-        return run();
-      }).catch(() => {}).finally(() => {
-        transition.skipTransition();
-        clear();
-      });
-      await transition.updateCallbackDone;
-    },
+    // Whether the last of the gas has left the window.
+    return gone === 1 || opened - 0.65 > farthest;
   };
+
+  let transition;
+  let isOver = false;
+  const clear = () => {
+    if (isOver) return;
+    isOver = true;
+    canvas.remove();
+    root.classList.remove('wave');
+    root.removeAttribute('style');
+    removeEventListener('pointerdown', skip);
+    removeEventListener('keydown', skip);
+  };
+  // Whoever wants to get on with it does not have to wait.
+  const skip = (event) => {
+    if (event.repeat) return;
+    transition?.skipTransition();
+    clear();
+  };
+  const enter = async () => {
+    if (!isOver) {
+      canvas.className = 'solar-wave';
+      document.body.append(canvas);
+      step(0);
+    }
+    await change();
+  };
+  const run = () => new Promise((done) => {
+    let passed = 0;
+    let before = null;
+    const next = (now) => {
+      // After a slow frame, as the new page's first ones are, the wave goes on where it was.
+      passed += Math.min(34, now - (before ?? now));
+      before = now;
+      if (isOver || step(passed)) done();
+      else requestAnimationFrame(next);
+    };
+    requestAnimationFrame(next);
+  });
+
+  root.classList.add('wave');
+  root.style.setProperty('--sun', `${centre[0]}px ${centre[1]}px`);
+  addEventListener('pointerdown', skip);
+  addEventListener('keydown', skip);
+  if (!document.startViewTransition) {
+    await enter();
+    run().then(clear);
+    return;
+  }
+  transition = document.startViewTransition(enter);
+  transition.ready.then(() => {
+    // The browser keeps both pages for as long as something on them is animated.
+    root.animate({ opacity: [1, 1] }, { duration: WAVE * 3, pseudoElement: '::view-transition-new(root)' });
+    return run();
+  }).catch(() => {}).finally(() => {
+    transition.skipTransition();
+    clear();
+  });
+  await transition.updateCallbackDone;
 }

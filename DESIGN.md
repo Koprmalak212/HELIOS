@@ -255,7 +255,7 @@ Icons are drawn on a 24px grid with a 1.75 stroke, round ends and the current te
 ### Sky
 All skies come from `public/js/sky.js`. The stars are the 1,627 in `public/data/sky.json`, the catalogue up to magnitude 5. Only those above the planet's edge are drawn.
 
-- **Place and time:** the day page shows today's sky as it is now, and another day's sky at its last entry, or at noon without one. A line under the date says which time. The strip on other pages shows the stars over the user at that moment. Without a location it uses the place of the user's timezone. The sign-in page uses the last timezone in this browser, or Amsterdam.
+- **Place and time:** the day page shows today's sky as it is now, and another day's sky at its last entry, or at noon without one. The stars turn on from there. A line under the date says from which time. The strip on other pages shows the stars over the user at that moment. Without a location it uses the place of the user's timezone. The sign-in page uses the last timezone in this browser, or Amsterdam.
 - **Stars:** brighter stars are larger and more opaque. Those brighter than magnitude 0.7 have rays. A day sky narrower than 560px stops at magnitude 4.
 - **Constellations:** the lines are drawn at every width, the names only from 560px. Names stay clear of the heading, the sun's path, the planet and the entries.
 - **Text on the sky:** `textBoxes` in `sky.js` lists the headings, navigation and other text that lie on the sky. No stars or constellation lines are drawn behind them, with a margin of 10px at the sides and 6px above and below.
@@ -271,7 +271,7 @@ Lies over the day page's sky, once a location is set.
 
 - **Path:** `gold` (2.5px) by day and `line-strong` (2px) by night. On today's page the daylight still to come is at 40% opacity.
 - **Day length:** the planet's edge is lit from sunrise to sunset, with orange at both ends.
-- **Sun:** only today. It is the photograph, 62px wide or 50px on a small sky, and goes behind the planet when it is low. While it is below the horizon, a short line across the path says "Now" instead.
+- **Sun:** only today. It is the photograph, 104px wide or 76px on a small sky, moves like the one on the sign-in page, and goes behind the planet when it is low. While it is below the horizon, a short line across the path says "Now" instead.
 - **Entries:** the star of the score in a dark disc, at the time of writing, with a name and time. The check-in shows its mood and the wrap-up its rating. Labels go where they cover least and have a dark outline. Each entry links to its card and has a 44px target. An entry written on another day is mentioned below the sky instead.
 
 ### Sun photograph
@@ -325,14 +325,16 @@ An empty ring, a short heading, one sentence and, where there is a next step, a 
 ### Motion
 Colour changes take 150ms. The toast fades and slides in over 200 to 250ms and stays for 4 seconds. Button presses and the toast's slide use `cubic-bezier(0.22, 1, 0.36, 1)`. With reduced motion on, transitions are instant.
 
-**The One Turn Rule.** In the app, the sky moves once per load: the first time a day's sky is drawn, and only if that day is today. Stars and sun then turn the last two and a half hours into place, in 1.8 seconds. After that the sky stands still. With reduced motion, in a hidden tab, or behind the solar wave, it does not move at all.
+**The One Turn Rule.** On the day page the sun marks the present, so it comes to its place only once per load: the first time a day's sky is drawn, and only if that day is today. Sun and stars then cover the last two and a half hours in 1.8 seconds. After that only the stars go on. With reduced motion, when paused, in a hidden tab, or behind the solar wave, the sun is in place at once.
 
-**The Solar Wave Rule.** The wave belongs to signing in and creating an account, and to nothing else. It is made of the photographed sun itself, in the photograph's own colours, and starts at its edge. It takes about a second and a half, the next page shows behind it from the first quarter on, and a click or a key ends it.
+**The Solar Wave Rule.** The wave belongs to signing in, creating an account and signing out, and to nothing else. It is made of the photographed sun itself, in the photograph's own colours, and starts from the largest sun in view. A small sun first swells, in 420ms. The wave takes about a second and a half, the next page shows behind it from the first quarter on, and a click or a key ends it.
 
-**The Turning Sky Rule.** The sky on the sign-in page turns around the celestial pole, and the pole lies behind the sun. It shows the stars over the visitor's timezone, starts at this moment and passes a day in four minutes. Never add stars or make them move in another way.
+**The Turning Sky Rule.** On the sign-in page and the day page the stars start at the time shown and turn along their real paths, a day in four minutes. On the sign-in page they turn around the celestial pole, which lies behind the sun. On the day page they rise on the left and set on the right, with their constellations. The strip on other pages stands still. Never add stars or make them move in another way.
 
-- **The sky on the sign-in page:** `dome.js` draws what you see when looking straight up, so constellations keep their shape. Each star leaves 5° of its path behind it, and low stars twinkle most. Stars fade out before they reach a text. The sky takes 2.5 seconds to get up to speed.
-- **The sun on the sign-in page:** gas circles over its face and streams off its edge, and loops of gas rise from the edge. It brightens while the password is checked and cools down if that was wrong. "Pause animation" next to the credit stops the sun and the sky.
+- **Turning stars:** each star leaves 5° of its path behind it, and low stars twinkle most. On the day page, where stars are closer together, only those brighter than magnitude 3.6 leave a trail. Stars, lines and names fade out before they reach a text. A sky takes 2.5 seconds to get up to speed. `dome.js` draws the sign-in page's sky as you see it when looking straight up, so constellations keep their shape.
+- **The moving sun:** gas circles over its face and streams off its edge, and loops of gas rise from the edge. On a small sun these are drawn thicker. It brightens while the server is busy with signing in or out, and cools down if the password was wrong.
+- **Where the wave starts when signing out:** at the sun on its path, at the "Now" line while the sun is below the horizon, or at the sun in the logo on every other page. These elements have `data-sun`.
+- **Pausing:** "Pause animation", next to the credit on the sign-in page and under the date on the day page, stops sun and stars on both. The browser remembers it.
 - **Without it:** with reduced motion or when paused, sun and sky stand still and the pages fade over in 250ms. Without WebGL only the sun does.
 
 ## Do's and Don'ts
@@ -353,6 +355,6 @@ Colour changes take 150ms. The toast fades and slides in over 200 to 250ms and s
 - **Don't** use the score colours for anything other than scores.
 - **Don't** use `gold` or `air` for chart series.
 - **Don't** give an empty star ring a gold outline unless the day was written but not rated.
-- **Don't** make the sky in the app move again after it has settled.
+- **Don't** let the sun on the day page leave its place. It marks the present.
 - **Don't** use the solar wave for other page changes.
 - **Don't** add shadows or glow to cards and buttons.

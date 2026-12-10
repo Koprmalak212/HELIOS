@@ -314,7 +314,8 @@ textarea { resize: vertical; line-height: 1.55; }
 .day-top:has(.sky) > * { grid-area: 1 / 1; }
 .day-top:has(.sky) > .page-head { z-index: 2; align-self: start; align-items: flex-start; margin-top: calc(1rem + var(--bar)); }
 .sky { width: 100vw; margin-left: calc(50% - 50vw); background: var(--planet); }
-.sky-note { margin-top: 0.15rem; color: var(--ink-2); }
+.sky-note { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; margin-top: 0.15rem; color: var(--ink-2); }
+.sky-note .button { margin: -0.6rem 0; padding: 0; font-size: 0.875rem; }
 .sun-facts, .arc-later { width: min(100% - 2rem, 68rem); margin: 0 auto; }
 .sun-facts { display: flex; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; }
 .sun-facts > :nth-child(2) { text-align: center; }
@@ -323,7 +324,9 @@ textarea { resize: vertical; line-height: 1.55; }
 .sun-facts dd { font-size: 1.625rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .sun-facts small { display: block; margin-top: 0.2rem; color: var(--ink-2); font-weight: 400; }
 .arc { position: relative; min-height: 486px; background: var(--space); }
-.arc svg { position: absolute; inset: 0; }
+.arc svg, .arc-above { position: absolute; inset: 0; }
+.arc-sun, .arc-sun > * { position: absolute; top: 0; left: 0; aspect-ratio: 1; }
+.arc-sun > * { width: 100%; height: 100%; }
 .arc svg, .chart svg { display: block; }
 .arc-day, .arc-night { fill: none; stroke-linecap: round; }
 .arc-day { stroke: var(--gold); stroke-width: 2.5; }
@@ -567,7 +570,7 @@ thead th { border: 0; color: var(--ink-2); font-size: 0.875rem; }
 .welcome { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); align-items: center; min-height: calc(100dvh - 5rem); }
 .portrait { --size: max(46rem, 62vw); position: fixed; inset: 0; margin: 0; pointer-events: none; }
 .disc { position: absolute; inset: 0; overflow: clip; }
-.disc.alive img { opacity: 0; }
+.alive img { opacity: 0; }
 .disc > * { position: absolute; top: calc(50% - var(--size) / 2); right: calc(50% + 1rem); width: var(--size); max-width: none; height: auto; aspect-ratio: 1; }
 /* Its own background, because in a low window the sun comes this far down. */
 .portrait figcaption { position: absolute; left: 0.75rem; bottom: 0.5rem; display: flex; align-items: center; gap: 0.25rem; max-width: calc(50% - 1.5rem); min-height: 2.75rem; padding: 0 0.75rem; border-radius: var(--radius-s); background: var(--space); color: var(--ink-2); font-size: 0.8125rem; line-height: 1.35; }
@@ -647,6 +650,10 @@ thead th { border: 0; color: var(--ink-2); font-size: 0.875rem; }
   .sun-facts dd { font-size: 1.3125rem; }
   .sun-facts small { font-size: 0.8125rem; max-width: 15ch; margin-inline: auto; }
   .arc { min-height: 372px; }
+  /* The line about the stars gets the full width, below the heading and its buttons. */
+  .day-top .page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 1rem; }
+  .day-top .page-head > :first-child { display: contents; }
+  .sky-note { grid-area: 2 / 1 / auto / -1; margin: 0; font-size: 0.9375rem; }
   .entry .pair { grid-template-columns: minmax(0, 1fr); }
   .calendar { padding: 0.75rem 0.5rem; }
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
