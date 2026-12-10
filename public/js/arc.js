@@ -1,40 +1,27 @@
 import { drawn, h, s } from './dom.js';
-import { duration, KIND, shortDate } from './format.js';
+import { clock, duration, KIND, shortDate } from './format.js';
+import { altitude, daylightStops, edge, lifter, settle, skyCanvas, sunAmongStars } from './sky.js';
 
-const clock = (minutes) => `${String(((Math.floor(minutes / 60) % 24) + 24) % 24).padStart(2, '0')}:00`;
+// The sky turns into place once, when the app opens. After that it would only be in the way.
+let arrived = false;
 
-/** Height of the sun's path in pixels above the horizon, for a moment in minutes since midnight. */
-function sunPath(sun, dayHeight, nightDepth) {
-  if (sun.state !== 'normal') {
-    const wave = (m) => Math.cos(((m - sun.noon.minutes) / 1440) * 2 * Math.PI);
-    return sun.state === 'up'
-      ? (m) => dayHeight * (0.6 + 0.4 * wave(m))
-      : (m) => -nightDepth * (0.6 - 0.4 * wave(m));
-  }
-  const { minutes: rise } = sun.sunrise;
-  const { minutes: set } = sun.sunset;
-  // The night starts at the slope the day ends with, so the path crosses the horizon smoothly.
-  const slope = (dayHeight * Math.PI) / (set - rise);
-  const night = (distance) => -nightDepth * Math.tanh((slope * distance) / nightDepth);
-  return (m) => {
-    if (m < rise) return night(rise - m);
-    if (m > set) return night(m - set);
-    return dayHeight * Math.sin((Math.PI * (m - rise)) / (set - rise));
-  };
-}
-
-function draw(width, { sun, now, entries }) {
+function draw(width, { date, sun, now, entries, shown }, lat) {
   const small = width < 560;
-  const height = small ? 240 : 288;
-  const horizon = Math.round(height * (small ? 0.6 : 0.64));
+  const height = small ? 372 : 486;
+  const horizon = small ? 300 : 390;
+  const size = small ? 50 : 62;
   const marks = entries.map((entry) => entry.written.minutes);
   const start = Math.min(5 * 60, ...marks.map((m) => m - 45), ...(sun.sunrise ? [sun.sunrise.minutes - 45] : []));
   const end = Math.max(24 * 60, ...marks.map((m) => m + 45), ...(sun.sunset ? [sun.sunset.minutes + 45] : []));
   const x = (m) => ((m - start) / (end - start)) * width;
-  // A longer day makes a higher arc as well as a wider one.
-  const dayHeight = (horizon - (small ? 44 : 52)) * (0.62 + 0.38 * Math.min(1, sun.dayLength / 1000));
-  const above = sunPath(sun, dayHeight, height * 0.17);
-  const y = (m) => horizon - above(m);
+  const margin = Math.max(16, (width - 1088) / 2);
+  const limb = edge(width, horizon, small ? 14 : 36);
+  const lift = lifter(small ? 150 : 264, small ? 26 : 34);
+  const { ra, dec } = sunAmongStars(date);
+  const hourAngle = (m) => (m - sun.noon.minutes) / 4;
+  // Sunrise counts from the top edge of the sun and the air bends its light, hence the 0.83 degrees.
+  const above = (m) => lift(altitude(lat, dec, hourAngle(m)) + 0.83);
+  const y = (m) => limb(x(m)) - above(m);
   const line = (from, to) => {
     const steps = Math.max(2, Math.ceil((x(to) - x(from)) / 3));
     return Array.from({ length: steps + 1 }, (_, i) => {
@@ -65,9 +52,9 @@ function draw(width, { sun, now, entries }) {
         + (onPath ? 4 : 0)
         + (spots.some((dot) => hits(dot.cx - 8, dot.cy - 8, dot.cx + 8, dot.cy + 8)) ? 4 : 0)
         + (placed.some((other) => hits(other.x - 48, other.y - 14, other.x + 48, other.y + 6)) ? 4 : 0)
-        + (hits(0, horizon, width, horizon) ? 2 : 0);
+        + (hits(0, limb(labelX), width, limb(labelX)) ? 2 : 0);
     };
-    const options = [cy - 15, cy + 23, horizon - 8, horizon + 19].filter((top) => Math.abs(top - cy) < 60)
+    const options = [cy - 15, cy + 23, limb(cx) - 8, limb(cx) + 19].filter((top) => Math.abs(top - cy) < 60)
       .flatMap((labelY) => [0, -24, 24, -46, 46, -60, 60].map((aside) => ({
         x: cx + aside, y: labelY, cost: covered(cx + aside, labelY) + Math.hypot(aside, labelY - cy) / 100,
       })));
@@ -85,18 +72,60 @@ function draw(width, { sun, now, entries }) {
         s('tspan', { class: 'arc-time' }, entry.written.time)));
   });
 
-  return s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': 'The sun’s path on this day' },
-    s('defs', {}, s('linearGradient', { id: 'daylight', x1: 0, y1: 0, x2: 0, y2: 1 },
-      s('stop', { class: 'daylight-top', offset: '0' }), s('stop', { class: 'daylight-low', offset: '1' }))),
-    day && s('path', { class: 'arc-light', d: `${line(...day)}L${x(day[1])} ${horizon}L${x(day[0])} ${horizon}Z` }),
-    s('rect', { class: 'arc-ground', x: 0, y: horizon, width, height: height - horizon }),
-    nights.map((night) => s('path', { class: 'arc-night', d: line(...night) })),
-    day && s('path', { class: passed === null ? 'arc-day' : 'arc-day ahead', d: line(...day) }),
-    passed !== null && passed > day[0] && s('path', { class: 'arc-day', d: line(day[0], passed) }),
-    s('path', { class: 'arc-horizon', d: `M0 ${horizon}H${width}` }),
-    ticks.map((m) => s('text', { class: 'arc-tick', x: x(m), y: height - 10, 'text-anchor': 'middle' }, clock(m))),
-    now !== null && s('circle', { class: above(now) >= 0 ? 'arc-sun' : 'arc-sun set', cx: x(now), cy: y(now), r: 13 }),
-    dots);
+  const sunAt = now === null ? null : [
+    // Low on the horizon, part of it is behind the planet.
+    s('g', { 'clip-path': 'url(#above)' }, s('image', { href: '/img/sun-small.webp', width: size, height: size })),
+    s('circle', { class: 'arc-set', r: 8 }),
+  ];
+  const moveSun = (m) => {
+    const [picture, ring] = [sunAt[0].firstChild, sunAt[1]];
+    const up = above(m) >= 0;
+    picture.setAttribute('x', x(m) - size / 2);
+    picture.setAttribute('y', y(m) - size / 2);
+    picture.setAttribute('visibility', up ? 'visible' : 'hidden');
+    ring.setAttribute('cx', x(m));
+    ring.setAttribute('cy', y(m));
+    ring.setAttribute('visibility', up ? 'hidden' : 'visible');
+  };
+
+  const sidereal = (m) => ra + hourAngle(m);
+  const sky = skyCanvas(width, height, {
+    limb,
+    lift,
+    left: hourAngle(start),
+    scale: (width * 4) / (end - start),
+    lat,
+    sidereal: sidereal(shown),
+    light: daylightStops(sun.state, sun.sunrise && x(sun.sunrise.minutes) / width, sun.sunset && x(sun.sunset.minutes) / width, Math.max(40 / (end - start), 22 / width)),
+    faintest: small ? 4 : 5,
+    quiet: (px, py) => py < (small ? 160 : 166) && px > margin - 14 && px < margin + (small ? 250 : 390),
+    // Names keep clear of the heading, the buttons, the sun's path and the planet.
+    named: (px, py) => !small && px > 60 && px < width - 60 && py > 170 && py < limb(px) - 46
+      && Math.abs(py - y(start + (px / width) * (end - start))) > 34,
+  });
+  if (sunAt) {
+    moveSun(now);
+    if (!arrived) {
+      settle(1800, (part) => {
+        const m = now - 150 * (1 - part);
+        sky.draw(sidereal(m));
+        moveSun(m);
+      });
+    }
+  }
+  arrived = true;
+
+  return h('div', {}, sky.canvas,
+    s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': 'The sun’s path on this day' },
+      s('defs', {}, s('clipPath', { id: 'above' }, s('path', {
+        d: `M0 0H${width}V${limb(width)}${Array.from({ length: 41 }, (_, i) => `L${width * (1 - i / 40)} ${limb(width * (1 - i / 40))}`).join('')}Z`,
+      }))),
+      nights.map((night) => s('path', { class: 'arc-night', d: line(...night) })),
+      day && s('path', { class: passed === null ? 'arc-day' : 'arc-day ahead', d: line(...day) }),
+      passed !== null && passed > day[0] && s('path', { class: 'arc-day', d: line(day[0], passed) }),
+      ticks.map((m) => s('text', { class: 'arc-tick', x: x(m), y: height - 10, 'text-anchor': 'middle' }, clock(m))),
+      sunAt,
+      dots));
 }
 
 function change(minutes) {
@@ -107,19 +136,20 @@ function change(minutes) {
 }
 
 /** Sunrise, sunset and day length, with the arc and the day's entries on it. */
-export function sunArc({ sun, now, morning, evening }) {
+export function sunArc(day, shown, lat) {
+  const { sun, morning, evening } = day;
   const written = [morning, evening].filter(Boolean);
   const entries = written.filter((entry) => entry.written.minutes !== null);
   const later = written.filter((entry) => entry.written.minutes === null);
   const fact = (name, value, note) => h('div', {}, h('dt', {}, name), h('dd', {}, value, note && h('small', {}, note)));
 
-  return h('section', { class: 'card sky', 'aria-label': 'Daylight' },
+  return h('section', { class: 'sky', 'aria-label': 'Daylight' },
+    drawn('arc', (width) => draw(width, { ...day, entries, shown }, lat)),
     h('dl', { class: 'sun-facts' },
       sun.state === 'normal' && fact('Sunrise', sun.sunrise.time),
       fact('Day length', sun.state === 'up' ? 'Sun up all day' : sun.state === 'down' ? 'No sunrise' : duration(sun.dayLength),
         sun.state === 'normal' && change(sun.change)),
       sun.state === 'normal' && fact('Sunset', sun.sunset.time)),
-    drawn('arc', (width) => draw(width, { sun, now, entries })),
     later.map((entry) => h('p', { class: 'arc-later' },
       `${KIND[entry.kind]} added on ${shortDate(entry.written.date)}, so it is not on this day’s arc.`)));
 }

@@ -1,22 +1,17 @@
 import { api } from '../api.js';
-import { h, s } from '../dom.js';
+import { h } from '../dom.js';
 import { field, form } from '../ui.js';
-
-const horizon = () => s('svg', { class: 'horizon', viewBox: '0 0 400 130', preserveAspectRatio: 'xMinYMid meet', 'aria-hidden': 'true' },
-  s('path', { class: 'arc-night', d: 'M0 124 C34 124 57 122 70 100' }),
-  s('path', { class: 'arc-night', d: 'M330 100 C343 122 366 124 400 124' }),
-  s('path', { class: 'arc-day', d: 'M70 100 C130 0 270 0 330 100' }),
-  s('path', { class: 'arc-horizon', d: 'M0 100 H400' }),
-  s('circle', { class: 'arc-sun', cx: 116, cy: 50, r: 13 }));
 
 const page = (title, ...children) => ({
   title,
   content: h('div', { class: 'welcome' },
-    h('div', { class: 'welcome-intro' },
+    h('figure', { class: 'portrait' },
+      h('img', { src: '/img/sun.webp', alt: 'The Sun in extreme ultraviolet light, with bright loops over its active regions', width: 1400, height: 1400 }),
+      h('figcaption', {}, 'The Sun on 10 December 2026. Image: NASA/SDO and the AIA, EVE, and HMI science teams.')),
+    h('div', { class: 'welcome-side' },
       h('p', { class: 'wordmark' }, 'HELIOS'),
-      horizon(),
-      h('p', {}, 'Check in each morning, wrap up each evening, and see how your mood and energy follow the daylight.')),
-    h('section', { class: 'card' }, h('h1', {}, title), ...children)),
+      h('p', { class: 'welcome-intro' }, 'Check in each morning, wrap up each evening, and see how your mood and energy follow the daylight.'),
+      h('section', { class: 'card' }, h('h1', {}, title), ...children))),
 });
 
 /** Enter moves on to the next field. Only in the last one, the password, does it send the form. */

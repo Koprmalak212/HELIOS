@@ -3,7 +3,7 @@ import { h } from '../dom.js';
 import { eventForm } from '../event-form.js';
 import { addDays, addMonths, longDate, monthName, plural, RATING, shortDate } from '../format.js';
 import { importCard } from '../import-card.js';
-import { icon, sun, toast } from '../ui.js';
+import { icon, star, toast } from '../ui.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SHOWN = 2;
@@ -19,7 +19,7 @@ function dayCell(date, { rating, written, events, today }) {
   const classes = ['cell', date === today && 'today', date > today && 'future', written && !rating && 'written'];
 
   return h('li', {}, h('a', { class: classes.filter(Boolean).join(' '), href: `/day/${date}`, 'aria-label': label },
-    h('span', { class: `day-sun level-${level}` }, sun(level, 44), h('span', {}, String(Number(date.slice(8))))),
+    h('span', { class: `day-star level-${level}` }, star(level, 46), h('span', {}, String(Number(date.slice(8))))),
     events.length > 0 && h('span', { class: 'chips' },
       events.slice(0, SHOWN).map((event) => h('span', { class: `chip ${event.source}` }, event.title)),
       events.length > SHOWN && h('span', { class: 'more' },
@@ -27,8 +27,8 @@ function dayCell(date, { rating, written, events, today }) {
 }
 
 const legend = () => h('div', { class: 'legend' },
-  h('span', {}, 'Rough', [1, 2, 3, 4, 5].map((level) => sun(level, 22)), 'Great'),
-  h('span', { class: 'legend-written' }, sun(0, 22), 'Written, not rated'),
+  h('span', {}, 'Rough', [1, 2, 3, 4, 5].map((level) => star(level, 24)), 'Great'),
+  h('span', { class: 'legend-written' }, star(0, 24), 'Written, not rated'),
   h('span', {}, h('i', { class: 'key manual' }), 'Your events'),
   h('span', {}, h('i', { class: 'key ics' }), 'Imported events'));
 

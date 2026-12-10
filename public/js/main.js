@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { h } from './dom.js';
+import { band } from './sky.js';
 import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
 import { calendarView } from './views/calendar.js';
@@ -35,9 +36,9 @@ let shownPath;
 function drawNav(current) {
   const bar = document.getElementById('nav');
   document.body.classList.toggle('signed-in', Boolean(app.user));
-  if (!app.user) return bar.replaceChildren();
-  bar.replaceChildren(h('header', { class: 'bar' },
-    h('a', { class: 'brand', href: '/' }, h('img', { src: '/favicon.svg', alt: '', width: 28, height: 28 }), 'HELIOS'),
+  if (!app.user) return bar.replaceChildren(band());
+  bar.replaceChildren(band(app.user), h('header', { class: 'bar' },
+    h('a', { class: 'brand', href: '/' }, h('img', { src: '/favicon.svg', alt: '', width: 30, height: 30 }), 'HELIOS'),
     h('nav', { 'aria-label': 'Main' }, NAV.map(([href, label, name]) => h('a', {
       href, 'aria-current': href === current && 'page',
     }, icon(name), h('span', {}, label)))),

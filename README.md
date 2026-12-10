@@ -26,9 +26,9 @@ because anyone can guess this login. The name is only a name: the account has no
 ## What it does
 
 - **Today**: the check-in (mood, energy, sleep, "Today I want to...") and the wrap-up (day
-  rating, one win, a note, whether you did what you wanted). The arc shows the sun's path,
-  with a dot at the time you wrote each entry.
-- **Calendar**: every day is a small sun that is brighter for a better day. Add events, and
+  rating, one win, a note, whether you did what you wanted). Above them is the real sky over
+  your location: the stars, the sun's path, and a dot at the time you wrote each entry.
+- **Calendar**: every day is a star, from a red dwarf for a rough day to a blue-white star for a great one. Add events, and
   attach your wrap-up to one.
 - **Notes**: search by keyword or by `#tag`.
 - **Insights**: streak, best and hardest day, mood and energy by weekday, mood against day length.
@@ -77,3 +77,9 @@ npm test        automated tests, on temporary databases
 ```
 
 The file structure and the reasons behind the main choices are in [docs/PLAN.md](docs/PLAN.md).
+
+## Credits
+
+- Sun photograph: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams (`public/img/CREDITS.txt`)
+- Stars and constellations: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn (`public/data/LICENSE.txt`)
+- Font: [Jost](https://github.com/indestructible-type/Jost) by indestructible type, SIL Open Font License 1.1

@@ -20,6 +20,12 @@ export function addMonths(month, count) {
   return new Date(Date.UTC(year, number - 1 + count, 1)).toISOString().slice(0, 7);
 }
 
+/** Minutes since midnight as a time. Below 0 and above 1440 it is the day before or after. */
+export function clock(minutes) {
+  const total = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
 export function duration(minutes) {
   const total = Math.round(minutes);
   const hours = Math.floor(total / 60);

@@ -20,12 +20,19 @@ export const icon = (name, size = 22) => s('svg', {
   'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
 }, ICONS[name].map((d) => s('path', { d })));
 
-/** A sun whose size and brightness follow a score from 1 to 5. Without a score it is an empty ring. */
-export const sun = (level, size = 28) => s('svg', {
-  class: level ? `sun sun-${level}` : 'sun sun-none', viewBox: '0 0 32 32', width: size, height: size, 'aria-hidden': 'true',
-},
-  level >= 4 && s('circle', { class: 'sun-glow', cx: 16, cy: 16, r: 15.5 }),
-  s('circle', { class: 'sun-disc', cx: 16, cy: 16, r: level ? 6 + level : 8 }));
+/**
+ * A star for a score from 1 to 5, in the order of real stars: a small red dwarf is the coolest, a
+ * large blue-white one the hottest. Without a score it is an empty ring.
+ */
+export function star(level, size = 28) {
+  const rays = { 4: 13.5, 5: 16 }[level];
+  const ray = (dx, dy) => `Q16 16 ${16 + dx} ${16 + dy}`;
+  return s('svg', {
+    class: level ? `star star-${level}` : 'star star-none', viewBox: '0 0 32 32', width: size, height: size, 'aria-hidden': 'true',
+  },
+  rays && s('path', { d: `M16 ${16 - rays}${ray(rays, 0)}${ray(0, rays)}${ray(-rays, 0)}${ray(0, -rays)}Z` }),
+  s('circle', { class: 'star-disc', cx: 16, cy: 16, r: [7, 5, 6, 7, 7.75, 8.5][level ?? 0] }));
+}
 
 /** A labelled control with room for a hint and an error. */
 export function field(label, control, { hint, optional } = {}) {
@@ -38,7 +45,7 @@ export function field(label, control, { hint, optional } = {}) {
     hint && h('p', { class: 'hint', id: hintId }, hint));
 }
 
-/** Five suns to pick from. Real radio buttons, so arrow keys and screen readers work. */
+/** Five stars to pick from. Real radio buttons, so arrow keys and screen readers work. */
 export function scale(name, legend, words, value) {
   const said = h('span', { class: 'scale-word' }, value ? words[value - 1] : '');
   return h('fieldset', { class: 'scale' },
@@ -48,7 +55,7 @@ export function scale(name, legend, words, value) {
         type: 'radio', name, value: String(index + 1), required: true, checked: value === index + 1,
         'aria-label': `${index + 1}, ${word}`, onchange: () => { said.textContent = word; },
       }),
-      sun(index + 1, 34),
+      star(index + 1, 34),
       h('span', { 'aria-hidden': 'true' }, String(index + 1))))));
 }
 
@@ -168,4 +175,4 @@ export function confirmButton(label, question, action) {
 }
 
 export const empty = (title, body, ...actions) => h('div', { class: 'empty' },
-  sun(0, 40), h('h3', {}, title), h('p', {}, body), actions.length > 0 && h('div', { class: 'form-actions' }, actions));
+  star(0, 40), h('h3', {}, title), h('p', {}, body), actions.length > 0 && h('div', { class: 'form-actions' }, actions));

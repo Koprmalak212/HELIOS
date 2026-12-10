@@ -2,16 +2,16 @@ import { api } from '../api.js';
 import { sunArc } from '../arc.js';
 import { h } from '../dom.js';
 import { eventForm } from '../event-form.js';
-import { addDays, ENERGY, fullDate, KIND, longDate, MOOD, RATING, shortDate } from '../format.js';
+import { addDays, clock, ENERGY, fullDate, KIND, longDate, MOOD, RATING, shortDate } from '../format.js';
 import { findLocation } from '../location.js';
 import { noteText, suggestLinks } from '../note-text.js';
-import { choices, confirmButton, empty, field, form, icon, scale, sun, toast } from '../ui.js';
+import { choices, confirmButton, empty, field, form, icon, scale, star, toast } from '../ui.js';
 
 const DONE = [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']];
 
 const fact = (name, value) => h('div', { class: 'scored' }, h('div', {}, h('dt', {}, name), h('dd', {}, value)));
 const scored = (name, value, words) => h('div', { class: 'scored' },
-  sun(value, 34), h('div', {}, h('dt', {}, name), h('dd', {}, words[value - 1], ' ', h('small', {}, `${value} of 5`))));
+  star(value, 34), h('div', {}, h('dt', {}, name), h('dd', {}, words[value - 1], ' ', h('small', {}, `${value} of 5`))));
 const said = (name, content, className, titled = false) => content && h('div', { class: 'said' },
   h('h3', { class: titled && 'titled' }, name), h('p', { class: className }, content));
 
@@ -32,7 +32,14 @@ export async function dayView(app, { params: [date] }) {
 
   /* Daylight */
 
-  const drawSky = () => redraw('sky', () => (day.sun ? sunArc(day) : askLocation()));
+  /** Today shows the sky as it is now, another day the sky at its last entry, or at noon without one. */
+  const skyMoment = () => day.now ?? day.evening?.written.minutes ?? day.morning?.written.minutes ?? day.sun.noon.minutes;
+  const drawSkyNote = () => redraw('skyNote', () => h('p', { class: 'sky-note', hidden: !day.sun },
+    day.sun && `The stars over you at ${clock(skyMoment())}`));
+  const drawSky = () => {
+    if (parts.skyNote) drawSkyNote();
+    return redraw('sky', () => (day.sun ? sunArc(day, skyMoment(), app.user.lat) : askLocation()));
+  };
 
   function askLocation() {
     const problem = h('p', { class: 'form-error', role: 'alert', hidden: true });
@@ -252,13 +259,16 @@ export async function dayView(app, { params: [date] }) {
   return {
     title: isToday ? 'Today' : longDate(day.date),
     content: h('div', {},
-      h('div', { class: 'page-head' },
-        h('h1', {}, day.date.slice(0, 4) === day.today.slice(0, 4) ? longDate(day.date) : fullDate(day.date)),
-        h('div', { class: 'stepper' },
-          !isToday && h('a', { class: 'button', href: '/' }, 'Today'),
-          h('a', { class: 'button square', href: `/day/${addDays(day.date, -1)}`, 'aria-label': 'Previous day' }, icon('previous')),
-          h('a', { class: 'button square', href: `/day/${addDays(day.date, 1)}`, 'aria-label': 'Next day' }, icon('next')))),
-      drawSky(),
+      h('div', { class: 'day-top' },
+        h('div', { class: 'page-head' },
+          h('div', {},
+            h('h1', {}, day.date.slice(0, 4) === day.today.slice(0, 4) ? longDate(day.date) : fullDate(day.date)),
+            drawSkyNote()),
+          h('div', { class: 'stepper' },
+            !isToday && h('a', { class: 'button', href: '/' }, 'Today'),
+            h('a', { class: 'button square', href: `/day/${addDays(day.date, -1)}`, 'aria-label': 'Previous day' }, icon('previous')),
+            h('a', { class: 'button square', href: `/day/${addDays(day.date, 1)}`, 'aria-label': 'Next day' }, icon('next')))),
+        drawSky()),
       isFuture
         ? h('div', { class: 'columns' },
           h('section', { class: 'card' }, empty('This day has not started yet', 'You can write its check-in and wrap-up once it does.')),

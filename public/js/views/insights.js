@@ -1,17 +1,16 @@
 import { api } from '../api.js';
-import { daylightChart, weekdayChart } from '../charts.js';
+import { daylightChart, monthChart, weekdayChart } from '../charts.js';
 import { h } from '../dom.js';
 import { duration, plural, RATING, shortDate } from '../format.js';
-import { empty, sun } from '../ui.js';
+import { empty, star } from '../ui.js';
 
 const ENOUGH = 10;
 
 const fact = (name, value, note) => h('div', {}, h('dt', {}, name), h('dd', {}, value, h('small', {}, note)));
-const dayFact = (name, day) => fact([h('span', { class: 'boxed' }, sun(day.rating, 30)), name], h('a', { href: `/day/${day.date}` }, shortDate(day.date)),
+const dayFact = (name, day) => fact(name, h('a', { href: `/day/${day.date}` }, star(day.rating, 26), shortDate(day.date)),
   `${RATING[day.rating - 1]}, ${day.rating} of 5`);
 
 function lastMonth({ streak, best, worst, last30 }) {
-  const label = (day) => `${shortDate(day.date)}: ${day.rating ? `${RATING[day.rating - 1]}, ${day.rating} of 5` : day.written ? 'written, not rated' : 'nothing written'}`;
   return h('section', { class: 'card', 'aria-labelledby': 'month-title' },
     h('h2', { id: 'month-title' }, 'Streak and last 30 days'),
     h('dl', { class: 'facts' },
@@ -19,15 +18,9 @@ function lastMonth({ streak, best, worst, last30 }) {
         streak.includesToday ? 'Today included' : streak.days ? 'Write today to keep it going' : 'Write today to start one'),
       best && dayFact('Best day', best),
       worst && dayFact('Hardest day', worst)),
-    h('div', { class: 'strip-dates' },
-      h('span', { class: 'strip-from' }, shortDate(last30[0].date)),
-      h('ol', { class: 'strip' }, last30.map((day) => h('li', {}, h('a', {
-        href: `/day/${day.date}`,
-        title: label(day),
-        'aria-label': label(day),
-        class: [day.date === best?.date && 'best', day.date === worst?.date && 'worst', day.written && !day.rating && 'written'].filter(Boolean).join(' '),
-      }, sun(day.rating ?? 0, 30))))),
-      h('span', { class: 'strip-to' }, 'Today')),
+    monthChart(last30, { best, worst }),
+    last30.some((day) => day.written && !day.rating) && h('p', { class: 'legend' },
+      h('span', { class: 'legend-written' }, star(0, 22), 'Written, not rated')),
     !best && h('p', { class: 'quiet' }, 'Your best and hardest day appear once two days have a different rating.'));
 }
 

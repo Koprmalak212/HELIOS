@@ -1,6 +1,6 @@
 import { drawn, h, s } from './dom.js';
-import { duration, MOOD, shortDate } from './format.js';
-import { icon } from './ui.js';
+import { duration, MOOD, RATING, shortDate } from './format.js';
+import { icon, star } from './ui.js';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SERIES = [['mood', 'Mood'], ['energy', 'Energy']];
@@ -44,6 +44,49 @@ const bar = (x, top, width, base) => {
   const r = Math.min(4, width / 2, base - top);
   return `M${x} ${base}V${top + r}q0 ${-r} ${r} ${-r}h${width - 2 * r}q${r} 0 ${r} ${r}V${base}Z`;
 };
+
+/** The last 30 days as a constellation: a star per rated day, higher for a better one, joined to the day before. */
+export function monthChart(days, { best, worst }) {
+  const label = (day) => `${shortDate(day.date)}: ${day.rating ? `${RATING[day.rating - 1]}, ${day.rating} of 5` : day.written ? 'written, not rated' : 'nothing written'}`;
+  return drawn('constellation', (width) => {
+    const small = width < 560;
+    const height = 232;
+    const left = 48;
+    const base = height - 30;
+    const slot = (width - left) / days.length;
+    const x = (index) => left + slot * (index + 0.5);
+    const y = (rating) => base - 26 - ((rating - 1) / 4) * (base - 62);
+    const size = small ? 20 : 34;
+    const name = (day) => (day.date === best?.date ? 'Best' : day.date === worst?.date ? 'Hardest' : null);
+
+    return s('svg', { width, height, role: 'group', 'aria-label': 'Rating of each of the last 30 days' },
+      [1, 2, 3, 4, 5].map((rating) => [
+        s('path', { class: 'grid', d: `M${left} ${y(rating)}H${width}` }),
+        s('text', { class: 'axis', x: 0, y: y(rating) + 4 }, RATING[rating - 1]),
+      ]),
+      s('path', { class: 'joined', d: days.map((day, index) => {
+        const before = days[index - 1];
+        return day.rating && before?.rating ? `M${x(index - 1)} ${y(before.rating)}L${x(index)} ${y(day.rating)}` : '';
+      }).join('') }),
+      days.map((day, index) => {
+        const shape = star(day.rating ?? 0, day.rating ? size : size * 0.6);
+        const half = shape.getAttribute('width') / 2;
+        const middle = day.rating ? y(day.rating) : base;
+        shape.setAttribute('x', x(index) - half);
+        shape.setAttribute('y', middle - half);
+        return s('a', { href: `/day/${day.date}`, class: day.written && !day.rating ? 'mark written' : 'mark', 'aria-label': label(day) },
+          s('title', {}, label(day)),
+          s('rect', { class: 'hit', x: x(index) - slot / 2 + 1, y: 1, width: slot - 2, height: base + 10, rx: 4 }),
+          shape,
+          name(day) && s('text', {
+            class: 'named', x: Math.min(x(index), width - 26), y: middle + (day.date === best?.date ? -half - 4 : half + 14), 'text-anchor': 'middle',
+          }, name(day)));
+      }),
+      days.map((day, index) => (days.length - 1 - index) % 7 === 0 && s('text', {
+        class: 'axis', x: Math.min(x(index), width - 18), y: height - 2, 'text-anchor': 'middle',
+      }, index === days.length - 1 ? 'Today' : shortDate(day.date).split(' ').slice(1).join(' '))));
+  });
+}
 
 /** Average mood and energy for each day of the week. */
 export function weekdayChart(weekdays) {

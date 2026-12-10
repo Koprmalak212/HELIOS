@@ -11,25 +11,32 @@ Mode: Operate. All signed-in views (Today/day, Calendar, Notes, Insights, Settin
 share one shell. Audience and job: see PRODUCT.md. Primary action on the day view: save the check-in or
 the wrap-up. Constraints: no framework, no chart library, works on a phone.
 
-This contract was written down after the build, from the decisions taken at its start in docs/PLAN.md.
+The owner asked for a redesign on 2026-12-10: "redesign the front end make it space themed". They prefer
+results over question rounds, so the direction was chosen without a decision page. Product behaviour, copy
+and server code stayed as they were.
 
 ## Direction contract
 
-THESIS: Every entry sits on that day's real sun. Refuses the mood-tracker default of emoji faces and a grid of stat tiles.
+THESIS: A star atlas of the sky over the reader. The stars, the sun and the length of the day are real for
+their place, date and time. Refuses the space default of a random starfield, neon edges and a cockpit.
 
-OWN-WORLD: A fixed sky that runs from deep navy to dusk, solid navy cards with 1px indigo lines and large
-corners, amber for actions and links, and a five-step sun (small and dull to large and glowing) as the only
-symbol for a score. Blue marks imported events and energy. Figtree throughout.
+OWN-WORLD: Near-black space above, a blue-black planet below, and between them the planet's curved edge with
+its lit air. Ultramarine cards with large corners. Gold for actions, sky blue for imported events. Real star
+colours carry the scores, from a small red dwarf (1) to a large blue-white star with rays (5). Jost throughout,
+a relative of the Futura on the Apollo plaques. The sun is a NASA/SDO photograph.
 
-STORY: The visitor sees how much light the day has, writes in under a minute, and later recognises good and
-hard days by their brightness.
+STORY: The visitor opens the day and sees their own sky, writes in under a minute, and later recognises good
+and hard days by the kind of star.
 
-FIRST VIEWPORT: The date, then a full-width sun arc card with sunrise, day length and sunset above it and the
-entries as dots on the path. The check-in and wrap-up sit directly below, side by side on desktop and stacked
-on a phone, each with its own save button.
+FIRST VIEWPORT: The date lies over a sky as wide as the window: about 1,600 catalogue stars and the
+constellations, the sun's path at its true height, and the planet's edge lit from sunrise to sunset, so the lit
+stretch is the day length. Entries are dots on the path. Sunrise, day length and sunset follow, then the
+check-in and wrap-up. Navigation is a normal top bar, or tabs at the bottom of a phone.
 
-FORM: Day page with an arc on top. seed: none (pinned), by the brief: "Warm sun theme: a deep navy-to-dusk
-background, amber/gold accents, rounded cards, clean sans-serif font" and "day view with sunrise/sunset/day
-length and SVG sun arc, entries as dots at time written".
+SIGNATURE: The sky is calculated, not drawn. It turns two and a half hours into place once, when the app opens,
+and stands still after that or with reduced motion. Other pages only have a low strip of the same sky without
+constellations. Insights shows the last 30 days as a constellation, with the rating as height.
+
+FORM: Day page under a calculated sky. seed:47a0bd67ca40fbd1
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

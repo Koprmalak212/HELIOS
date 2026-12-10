@@ -43,8 +43,9 @@ Every entry sits on the actual sun of that day at the user's own location.
 ## Brand Commitments
 
 - Name: HELIOS
-- Pinned in the brief: "Warm sun theme: a deep navy-to-dusk background, amber/gold accents,
-  rounded cards, clean sans-serif font"
+- Space theme, asked for by the owner on 2026-12-10: "redesign the front end make it space themed".
+  It replaces the "warm sun theme" and its "deep navy-to-dusk background" from the build brief
+- Still pinned by the build brief: "amber/gold accents, rounded cards, clean sans-serif font"
 
 ## Evidence on Hand
 
