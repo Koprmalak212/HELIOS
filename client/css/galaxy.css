@@ -182,6 +182,8 @@ a.chip:hover { background: var(--card); }
 .place { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 1.75rem; padding: 0; border: 0; background: none; color: var(--ink-2); text-align: left; }
 button.place { cursor: pointer; }
 button.place:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+a.last-change { color: inherit; text-decoration: none; }
+a.last-change:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
 .save-state.warning { color: var(--gold-light); }
 
 .modes { display: flex; padding: 3px; border-radius: 999px; background: var(--card); }
@@ -196,6 +198,34 @@ button.place:hover { color: var(--ink); text-decoration: underline; text-underli
 .work > * { min-height: 0; }
 .reading { overflow: auto; }
 .reading:focus-visible { outline: none; box-shadow: inset 0 2px 0 var(--gold-light); }
+
+/* Its history */
+
+.history { --measure: 46rem; --side: 1.75rem; display: flex; flex-direction: column; height: 100%; }
+.history-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem 0.75rem 0.5rem; border-bottom: 1px solid var(--line); }
+.history-head h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-head .button { flex: none; }
+.history-body { display: flex; flex: 1; min-height: 0; }
+.versions { flex: none; width: 17rem; padding: 0.5rem; overflow: auto; border-right: 1px solid var(--line); }
+.versions button { display: grid; width: 100%; padding: 0.5rem 0.75rem; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink-2); font-size: 0.875rem; line-height: 1.45; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.versions button:hover { background: var(--card); }
+.versions button[aria-current] { background: var(--raised); }
+.versions button:focus-visible { outline-offset: -2px; }
+.versions strong { color: var(--ink); font-size: 0.9375rem; font-weight: 500; }
+.versions strong::first-letter { text-transform: uppercase; }
+.versions .reason { color: var(--gold-light); }
+.version { flex: 1; min-width: 0; overflow: auto; }
+.version:focus { outline: none; }
+.version-head { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem 1rem 0.75rem 1.5rem; background: var(--planet); }
+.version-note { padding: 0.25rem var(--side) 1rem; color: var(--ink-2); }
+.changes { margin: 0 var(--side) 3rem; padding: 0.75rem 0; border-radius: var(--radius-s); background: var(--ground); font: 400 1.0625rem/1.6 var(--font-note); overflow-wrap: anywhere; white-space: pre-wrap; }
+.changes > * { position: relative; display: block; padding: 0 1rem 0 2.25rem; text-decoration: none; }
+.changes > :is(ins, del)::before { position: absolute; left: 0.9rem; font-family: var(--font-ui); font-weight: 600; }
+.changes > ins { background: #11352f; color: #b5f2d4; }
+.changes > ins::before { content: '+'; }
+.changes > del { background: #43202b; color: #ffc9c0; }
+.changes > del::before { content: '−'; }
+.changes > .skipped { padding-block: 0.4rem; color: var(--ink-3); font: 400 0.875rem var(--font-ui); }
 
 /* Links and tags, next to a note */
 
@@ -361,7 +391,10 @@ button.star-link:hover { color: var(--ink); }
   .sidebar { border-width: 1px 1px 0 0; border-radius: 0 var(--radius) 0 0; }
   .drawer-open #side { visibility: visible; transform: none; transition-delay: 0s; }
   .drawer-open main { opacity: 0.35; }
-  .star-page { --side: 1.1rem; }
+  .star-page, .history { --side: 1.1rem; }
+  .history-body { flex-direction: column; }
+  .versions { width: auto; max-height: 32%; border-right: 0; border-bottom: 1px solid var(--line); }
+  .version-head { padding: 0.6rem 0.75rem; }
   .star-head { gap: 0 0.5rem; padding: 0.35rem 0.4rem 0.5rem 1.1rem; }
   .star-head h1 { grid-area: 1 / 1; }
   .star-tools { display: contents; }
@@ -388,6 +421,7 @@ button.star-link:hover { color: var(--ink); }
 }
 
 @media (max-width: 35rem) {
+  .history-head > .button:not(.square) { display: none; }  /* Also in the menu of the star. */
   .page { padding: 1rem 0.75rem 2rem; }
   .invite-form { grid-template-columns: minmax(0, 1fr); }
 }

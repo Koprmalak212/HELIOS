@@ -8,6 +8,7 @@ import { ask, empty, icon, toast } from '../ui.js';
 import { crewView } from './crew.js';
 import { galaxySettingsView } from './galaxy-settings.js';
 import { searchView, tagsView } from './explore.js';
+import { historyView } from './history.js';
 import { connect } from './live.js';
 import { presenceBar } from './presence.js';
 import { starView } from './star.js';
@@ -17,6 +18,7 @@ import { warp } from './warp.js';
 const VIEWS = [
   [/^\/$/, startView],
   [/^\/star\/(\d+)$/, starView],
+  [/^\/star\/(\d+)\/history$/, historyView],
   [/^\/tags((?:\/.+)?)$/, tagsView],
   [/^\/search$/, searchView],
   [/^\/crew$/, crewView],
@@ -68,7 +70,7 @@ export async function openWorkspace(app, id) {
     starsIn: (sectorId) => space.stars.filter((star) => star.sectorId === sectorId),
     star: (star) => space.names.star(star),
     sector: (sector) => space.names.sector(sector),
-    currentStar: () => space.star(Number(/^\/star\/(\d+)$/.exec(space.current)?.[1])),
+    currentStar: () => space.star(Number(/^\/star\/(\d+)(?:\/history)?$/.exec(space.current)?.[1])),
     /** The ids of a sector and everything above it. */
     above(sectorId) {
       const ids = [];
@@ -145,6 +147,13 @@ export async function openWorkspace(app, id) {
     async addSector(parentId) {
       const name = freeName('New sector', space.sectorsIn(parentId).map((sector) => sector.name));
       return (await attempt(() => api.post(`${path}/sectors`, { name, parentId }))).id;
+    },
+    /** Keeps the text of a star as it is now. */
+    async keepVersion(star) {
+      // What you typed just before has to be in it.
+      await live.settled(1500);
+      const kept = await attempt(() => api.post(`${path}/stars/${star}/versions`));
+      if (kept) toast(kept.isNew ? 'This version is kept in the history.' : 'The last version in the history is already the same.');
     },
     changeStar: (star, change) => attempt(() => api.put(`${path}/stars/${star.id}`, { title: star.title, sectorId: star.sectorId, ...change })),
     changeSector: (sector, change) => attempt(() => api.put(`${path}/sectors/${sector.id}`, { name: sector.name, parentId: sector.parentId, ...change })),

@@ -152,7 +152,7 @@ export async function starView(space, { params: [param], query }) {
     },
   });
   const place = h('span', {});
-  const changed = h('span', { class: 'last-change' });
+  const changed = h('a', { class: 'last-change', href: `${space.starPath(id)}/history`, title: 'See the history' });
   const state = h('span', { class: 'save-state' });
 
   function drawPlace() {
@@ -176,10 +176,14 @@ export async function starView(space, { params: [param], query }) {
       h('h1', {}, title),
       h('div', { class: 'star-tools' },
         modes,
-        h('div', { class: 'star-buttons' }, panelButton, h('a', { class: 'button text square', href: `${space.base}?orbit=${id}`, 'aria-label': 'See its orbit on the Star Map', title: 'See its orbit' }, icon('orbit')), space.mayEdit && menuButton({ class: 'button text square', 'aria-label': 'More for this star', title: 'More' }, icon('more'), () => [
-          ['Rename', () => { title.focus(); title.select(); }],
-          ['Move…', () => moveDialog(space, star(), false)],
-          ['Delete…', () => space.deleteStar(star()), { class: 'danger' }],
+        h('div', { class: 'star-buttons' }, panelButton, h('a', { class: 'button text square', href: `${space.base}?orbit=${id}`, 'aria-label': 'See its orbit on the Star Map', title: 'See its orbit' }, icon('orbit')), menuButton({ class: 'button text square', 'aria-label': 'More for this star', title: 'More' }, icon('more'), () => [
+          ['History', () => space.app.go(`${space.starPath(id)}/history`)],
+          ...space.mayEdit ? [
+            ['Keep a version now', () => space.keepVersion(id)],
+            ['Rename', () => { title.focus(); title.select(); }],
+            ['Move…', () => moveDialog(space, star(), false)],
+            ['Delete…', () => space.deleteStar(star()), { class: 'danger' }],
+          ] : [],
         ]))),
       h('p', { class: 'star-facts' }, place, changed, state)),
     h('div', { class: 'star-body' }, work, panel.dom));

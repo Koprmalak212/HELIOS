@@ -41,11 +41,12 @@ function difference(from, to) {
 export function starDocs({ db, index, now }) {
   const events = new EventEmitter();
   const rooms = new Map();
-  const load = db.prepare('SELECT id, galaxy_id, title, doc, body FROM stars WHERE id = ?');
+  const load = db.prepare('SELECT id, galaxy_id, doc, body, updated_at, updated_by FROM stars WHERE id = ?');
   const store = db.prepare('UPDATE stars SET doc = @doc, body = @body, updated_at = @at, updated_by = coalesce(@by, updated_by) WHERE id = @id');
-  const lastVersion = db.prepare('SELECT body, saved_at FROM star_versions WHERE star_id = ? ORDER BY id DESC LIMIT 1');
+  const lastVersion = db.prepare('SELECT id, body, reason, saved_at FROM star_versions WHERE star_id = ? ORDER BY id DESC LIMIT 1');
   const addVersion = db.prepare(`INSERT INTO star_versions (star_id, title, body, reason, edited_by, saved_at)
     SELECT id, title, @body, @reason, @editedBy, @at FROM stars WHERE id = @id`);
+  const keepForGood = db.prepare("UPDATE star_versions SET reason = 'manual' WHERE id = ?");
   const trimVersions = db.prepare(`DELETE FROM star_versions WHERE star_id = @id AND reason = 'auto' AND id NOT IN
     (SELECT id FROM star_versions WHERE star_id = @id AND reason = 'auto' ORDER BY id DESC LIMIT ${KEEP_SNAPSHOTS})`);
 
@@ -59,6 +60,8 @@ export function starDocs({ db, index, now }) {
     const room = {
       starId, galaxyId: star.galaxy_id, doc, saved: star.body, members: new Set(), editors: new Set(), lastEditor: null, timer: null,
       changes: 0, bytes: star.doc.length,
+      // How it was before anybody changes it now.
+      before: { body: star.body, at: star.updated_at, editedBy: JSON.stringify(star.updated_by ? [star.updated_by] : []) },
     };
     doc.on('update', (update, origin) => {
       room.changes += 1;
@@ -72,12 +75,26 @@ export function starDocs({ db, index, now }) {
 
   function snapshot(room, reason) {
     const body = textOf(room.doc).toString();
-    if (lastVersion.get(room.starId)?.body === body) return false;
+    const last = lastVersion.get(room.starId);
+    if (last?.body === body) {
+      // Somebody wants to keep it, so it may not go when there are many newer ones.
+      if (reason === 'manual' && last.reason === 'auto') return Boolean(keepForGood.run(last.id).changes);
+      return false;
+    }
     addVersion.run({ id: room.starId, body, reason, editedBy: JSON.stringify([...room.editors]), at: now().toISOString() });
     trimVersions.run({ id: room.starId });
     room.editors.clear();
     events.emit('versions', room.starId, room.galaxyId);
     return true;
+  }
+
+  /** An imported star has no version yet, and its text must not be lost with the first change. */
+  function keepBefore(room) {
+    const { before } = room;
+    room.before = null;
+    if (!before?.body || lastVersion.get(room.starId)?.body === before.body) return;
+    addVersion.run({ id: room.starId, reason: 'auto', ...before });
+    events.emit('versions', room.starId, room.galaxyId);
   }
 
   function save(room, { isClosing = false } = {}) {
@@ -92,7 +109,10 @@ export function starDocs({ db, index, now }) {
         const state = Y.encodeStateAsUpdate(room.doc);
         room.bytes = state.length;
         store.run({ id: room.starId, doc: state, body, at: now().toISOString(), by: room.lastEditor });
-        if (body !== room.saved) isIndexed = index.read(room.starId);
+        if (body !== room.saved) {
+          isIndexed = index.read(room.starId);
+          keepBefore(room);
+        }
         room.saved = body;
       }
       const last = lastVersion.get(room.starId);

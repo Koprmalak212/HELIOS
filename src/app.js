@@ -13,6 +13,7 @@ import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
 import { exploreRoutes } from './routes/explore.js';
 import { galaxyRoutes } from './routes/galaxies.js';
 import { starRoutes } from './routes/stars.js';
+import { versionRoutes } from './routes/versions.js';
 import { SqliteStore } from './session-store.js';
 import { starTree } from './tree.js';
 import { HttpError } from './validate.js';
@@ -100,7 +101,7 @@ export function createHelios({
   api.use(authRoutes(context));
   api.use(requireUser(db));
   api.use(settingsRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), exploreRoutes(context)]));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
