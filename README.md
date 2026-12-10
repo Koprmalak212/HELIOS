@@ -16,12 +16,12 @@ npm start
 
 Open http://localhost:3000 and sign in with the demo account, or create your own:
 
-- Email: `demo@helios.local`
-- Password: `helios-demo`
+- Email: `admin`
+- Password: `admin`
 
 The demo account has 30 days of invented entries. Running `npm run seed` again resets that
 account and leaves all others alone. Do not seed a server that other people can reach,
-because the demo password is public.
+because anyone can guess this login. The name is only a name: the account has no extra rights.
 
 ## What it does
 

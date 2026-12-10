@@ -9,7 +9,9 @@ import { noteIndex } from '../src/links.js';
 import { dayLength } from '../src/sun.js';
 import { addDays, localDate, toInstant, weekday } from '../src/time.js';
 
-export const DEMO = { email: 'demo@helios.local', password: 'helios-demo' };
+// Easy to type and easy to guess, so only for a copy that nobody else can reach. Nobody can
+// register this name, because registering needs a real email address.
+export const DEMO = { email: 'admin', password: 'admin' };
 const PLACE = { lat: 52.37, lon: 4.9, timezone: 'Europe/Amsterdam' };
 const DAYS = 30;
 
