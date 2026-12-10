@@ -6,6 +6,7 @@ import { tagLink } from '../note-text.js';
 import { empty } from '../ui.js';
 
 const EXCERPT = 220;
+const TAGS_ON_PHONE = 12;
 
 /** The part of a text around the first match, with the matches marked. */
 function excerpt(text, words) {
@@ -45,6 +46,19 @@ function result(note, words) {
     note.tags.length > 0 && h('p', { class: 'tags' }, note.tags.map((tag) => tagLink(tag))));
 }
 
+/** Most used first. A phone starts with the first dozen, so the notes stay in reach. */
+function tagList(tags) {
+  const list = h('ul', { class: 'tag-list' }, tags.map(({ name, count }) => h('li', {}, tagLink(name), h('span', { class: 'quiet' }, String(count)))));
+  if (tags.length <= TAGS_ON_PHONE) return list;
+  list.classList.add('shortened');
+  const all = h('button', { type: 'button', class: 'button text all-tags', onclick: () => {
+    list.classList.remove('shortened');
+    all.remove();
+    list.children[TAGS_ON_PHONE].querySelector('a').focus();
+  } }, `Show all ${tags.length} tags`);
+  return [list, all];
+}
+
 export async function notesView(app, { query }) {
   const q = query.get('q')?.trim() ?? '';
   const [{ results, words, more }, { tags }] = await Promise.all([
@@ -72,7 +86,7 @@ export async function notesView(app, { query }) {
         h('section', { class: 'card', 'aria-labelledby': 'tags-title' },
           h('h2', { id: 'tags-title' }, 'Tags'),
           tags.length
-            ? h('ul', { class: 'tag-list' }, tags.map(({ name, count }) => h('li', {}, tagLink(name), h('span', { class: 'quiet' }, String(count)))))
+            ? tagList(tags)
             : h('p', { class: 'quiet' }, 'Write #something in a note and it becomes a tag you can filter by.')),
         h('section', { class: 'card', 'aria-label': q ? 'Search results' : 'Latest notes' },
           results.length > 0 && h('p', { class: 'quiet', role: 'status' },

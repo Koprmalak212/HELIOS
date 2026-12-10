@@ -490,6 +490,7 @@ input[type="file"] { padding: 0.4rem; color: var(--ink-2); }
 mark { padding: 0 0.1em; border-radius: 3px; background: rgb(246 183 60 / 0.3); color: inherit; }
 .tag-list li { display: flex; align-items: center; justify-content: space-between; }
 .tag-list a { flex: 1; padding: 0.35rem 0; }
+.button.all-tags { display: none; }
 
 /* Insights */
 
@@ -592,7 +593,9 @@ thead th { border: 0; color: var(--ink-2); font-size: 0.875rem; }
   .columns.day > .card, .aside-first > .card { grid-area: auto; }
   .aside-first > :first-child { padding-block: 1rem; }
   .aside-first h2 { margin-bottom: 0.25rem; }
-  .tag-list { display: flex; flex-wrap: wrap; gap: 0 1.1rem; max-height: 8.5rem; overflow-y: auto; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+  .tag-list.shortened li:nth-child(n + 13) { display: none; }
+  .button.all-tags { display: inline-flex; margin-left: -0.75rem; }
   .tag-list li { gap: 0.35rem; }
   .tag-list a { padding: 0.5rem 0; }
   .welcome { grid-template-columns: minmax(0, 26rem); justify-content: center; align-content: center; gap: 2rem; min-height: 0; padding-top: 1rem; }

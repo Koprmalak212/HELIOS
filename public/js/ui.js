@@ -91,6 +91,19 @@ function showProblem(form, error) {
   first?.focus();
 }
 
+/** A field's message goes as soon as that field changes, and the summary goes with the last one. */
+function clearProblem(form, input) {
+  const box = input.closest('.field, fieldset');
+  const message = box?.querySelector(':scope > .field-error');
+  if (!message) return;
+  message.remove();
+  for (const control of box.querySelectorAll('[aria-invalid]')) {
+    control.removeAttribute('aria-invalid');
+    control.removeAttribute('aria-errormessage');
+  }
+  if (!form.querySelector('.field-error')) form.querySelector('.form-error').hidden = true;
+}
+
 /**
  * A form that sends its values to `submit`. While that runs the button is off, and if it
  * fails the message appears by the fields while everything typed stays in place.
@@ -120,7 +133,10 @@ export function form({ submit, action, busy = 'Saving…', extra, guard = false,
         button.textContent = action;
       }
     },
-    oninput: () => { if (guard) unsaved.add(node); },
+    oninput: (event) => {
+      if (guard) unsaved.add(node);
+      clearProblem(node, event.target);
+    },
   }, ...children,
   h('p', { class: 'form-error', role: 'alert', hidden: true }),
   h('div', { class: 'form-actions' }, button, extra));

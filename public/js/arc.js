@@ -52,25 +52,35 @@ function draw(width, { sun, now, entries }) {
     if (x(m) > 18 && x(m) < width - 18) ticks.push(m);
   }
 
+  // A label goes where it covers the least: not the path, the horizon, a dot or another label.
+  const spots = entries.map((entry) => ({ entry, cx: x(entry.written.minutes), cy: y(entry.written.minutes) }));
   const placed = [];
-  const dots = entries.map((entry) => {
-    const m = entry.written.minutes;
-    const cx = x(m);
-    const cy = y(m);
-    // Labels keep clear of the horizon: above the path by day and below it by night. Two
-    // entries written close together take one side each.
-    const isNight = above(m) < 0;
-    const crowded = placed.some((other) => Math.abs(other - cx) < 110);
-    placed.push(cx);
-    const below = isNight !== crowded;
-    // Where the path is steep, the label moves to the side that the path leaves free.
-    const slope = (y(m + 10) - y(m - 10)) / (x(m + 10) - x(m - 10));
-    const aside = Math.abs(slope) < 0.2 ? 0 : (slope < 0) === below ? 44 : -44;
-    const labelX = Math.min(Math.max(cx + aside, 56), width - 56);
+  const placeLabel = ({ cx, cy }) => {
+    const covered = (labelX, labelY) => {
+      const box = { left: labelX - 48, right: labelX + 48, top: labelY - 14, bottom: labelY + 6 };
+      const hits = (left, top, right, bottom) => left < box.right && right > box.left && top < box.bottom && bottom > box.top;
+      const onPath = Array.from({ length: 25 }, (_, i) => box.left + i * 4)
+        .some((px) => { const py = y(start + (px / width) * (end - start)); return py > box.top && py < box.bottom; });
+      return (box.left < 6 || box.right > width - 6 || box.bottom > height - 20 ? 8 : 0)
+        + (onPath ? 4 : 0)
+        + (spots.some((dot) => hits(dot.cx - 8, dot.cy - 8, dot.cx + 8, dot.cy + 8)) ? 4 : 0)
+        + (placed.some((other) => hits(other.x - 48, other.y - 14, other.x + 48, other.y + 6)) ? 4 : 0)
+        + (hits(0, horizon, width, horizon) ? 2 : 0);
+    };
+    const options = [cy - 15, cy + 23, horizon - 8, horizon + 19].filter((top) => Math.abs(top - cy) < 60)
+      .flatMap((labelY) => [0, -24, 24, -46, 46, -60, 60].map((aside) => ({
+        x: cx + aside, y: labelY, cost: covered(cx + aside, labelY) + Math.hypot(aside, labelY - cy) / 100,
+      })));
+    const best = options.reduce((a, b) => (b.cost < a.cost ? b : a));
+    placed.push(best);
+    return best;
+  };
+  const dots = spots.map(({ entry, cx, cy }) => {
+    const label = placeLabel({ cx, cy });
     return s('a', { href: `#${entry.kind}`, class: `arc-entry ${entry.kind}`, 'aria-label': `${KIND[entry.kind]}, written at ${entry.written.time}` },
       s('circle', { class: 'arc-hit', cx, cy, r: 22 }),
       s('circle', { class: 'arc-dot', cx, cy, r: 7 }),
-      s('text', { x: labelX, y: below ? cy + 23 : cy - 15, 'text-anchor': 'middle' },
+      s('text', { x: label.x, y: label.y, 'text-anchor': 'middle' },
         entry.kind === 'morning' ? 'Check-in ' : 'Wrap-up ',
         s('tspan', { class: 'arc-time' }, entry.written.time)));
   });
