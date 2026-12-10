@@ -37,7 +37,8 @@ async function startView(space, options) {
 
 const emptyGalaxy = (space) => (space.mayEdit
   ? empty('This galaxy is empty', 'Light the first star. A star is a note, and the links between stars draw the map.',
-    h('button', { type: 'button', class: 'button primary', onclick: () => space.lightStar(null) }, 'Light the first star'))
+    h('button', { type: 'button', class: 'button primary', onclick: () => space.lightStar(null) }, 'Light the first star'),
+    h('a', { class: 'button text', href: `${space.base}/settings` }, 'Import notes'))
   : empty('This galaxy is empty', 'Nobody has lit a star here yet.'));
 
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });

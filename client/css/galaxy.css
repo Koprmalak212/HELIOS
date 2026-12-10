@@ -354,6 +354,9 @@ button.star-link:hover { color: var(--ink); }
 .card .in-line { display: grid; }
 .open-invites h3 { margin: 1.5rem 0 0.75rem; }
 
+
+.vault-status:not(:empty) { margin-top: 1rem; }
+
 /* Without a mouse there is no hovering. */
 @media (hover: none) {
   .row-more { opacity: 1; }
