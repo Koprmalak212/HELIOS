@@ -38,45 +38,45 @@ colors:
   constellation-name: "#8c9ccd"
 typography:
   display:
-    fontFamily: "Jost, system-ui, sans-serif"
-    fontSize: "3.5rem"
-    fontWeight: 500
+    fontFamily: "Sora, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 600
     lineHeight: 1
-    letterSpacing: "0.12em"
+    letterSpacing: "0.18em"
   headline:
-    fontFamily: "Jost, system-ui, sans-serif"
-    fontSize: "2.125rem"
-    fontWeight: 500
-    lineHeight: 1.2
-    letterSpacing: "-0.015em"
+    fontFamily: "Sora, sans-serif"
+    fontSize: "1.875rem"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.02em"
   title:
-    fontFamily: "Jost, system-ui, sans-serif"
-    fontSize: "1.375rem"
-    fontWeight: 500
-    lineHeight: 1.2
-    letterSpacing: "-0.005em"
+    fontFamily: "Sora, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.01em"
   figure:
-    fontFamily: "Jost, system-ui, sans-serif"
-    fontSize: "1.625rem"
-    fontWeight: 500
-    lineHeight: 1.2
-  lead:
-    fontFamily: "Jost, system-ui, sans-serif"
-    fontSize: "1.125rem"
+    fontFamily: "Sora, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.3
+  journal:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "1.1rem"
     fontWeight: 400
-    lineHeight: 1.45
+    lineHeight: 1.6
   body:
-    fontFamily: "Jost, system-ui, sans-serif"
-    fontSize: "1.0625rem"
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "Jost, system-ui, sans-serif"
-    fontSize: "1.0625rem"
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "1rem"
     fontWeight: 500
     lineHeight: 1.5
   small:
-    fontFamily: "Jost, system-ui, sans-serif"
+    fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
@@ -161,7 +161,7 @@ The colours from `space` to `series-energy` are the custom properties in `public
 - Solid ultramarine cards with large corners
 - Gold for actions, sky blue for imported events
 - One five-step star for every score
-- One typeface, Jost
+- Sora for headings, Inter for the interface, Newsreader for the user's own words
 - One dark theme, without shadows
 
 ## Colors
@@ -198,21 +198,23 @@ Blue-black surfaces, gold for what you can do, and star colours for how it went.
 
 ## Typography
 
-**Font:** Jost, self-hosted as a variable font, with system-ui and sans-serif as fallbacks.
+**Fonts:** Sora, Inter and Newsreader, loaded from Google Fonts in `public/index.html`. In CSS, use only the variables `--font-heading`, `--font-ui` and `--font-journal`. Without a connection the fallbacks take over.
 
-**Character:** A geometric sans-serif related to Futura, the typeface on the Apollo plaques. Size and colour set the hierarchy. Text uses weight 400 or 500; only the title in a chart tooltip is bold.
+**Character:** Wide, geometric Sora names things, neutral Inter runs the app, and Newsreader, a typeface for reading, is the user's own voice.
+
+**The Own Words Rule.** Newsreader is for what the user writes: the intention, the win, the note, and excerpts from them, both while typing and afterwards. Use the class `journal`. Nothing the app says is in Newsreader. A note's title is a heading, so it is in Sora.
 
 ### Hierarchy
-- **Display** (500, 3.5rem; 2.5rem below 52rem): the HELIOS wordmark on the sign-in page. In the top bar it is 1.1875rem with 0.14em letter spacing.
-- **Headline** (500, 2.125rem; 1.4375rem below 35rem): the page title. On the sign-in card it is 1.625rem.
-- **Title** (500, 1.375rem): card headings.
-- **Figure** (500, 1.625rem; 1.3125rem below 35rem): sunrise, day length, sunset, streak, and best and hardest day.
-- **Lead** (400, 1.125rem): the intention and the win in a saved entry. Note titles, search results and empty states use the same size in 500.
-- **Body** (400, 1.0625rem): everything else. Notes stop at 68ch.
-- **Label** (500, 1.0625rem): field labels, legends and buttons. "(optional)" follows in weight 400 and `ink-2`.
-- **Small** (400, 0.875rem): hints, names above values, legends and table headings. Field errors use the same size in `danger`.
+- **Display** (Sora 600, 3rem; 2.25rem below 52rem): the HELIOS wordmark on the sign-in page, in capitals with 0.18em letter spacing. In the top bar it is 1.125rem.
+- **Headline** (Sora 600, 1.875rem; 1.25rem below 35rem): the page title. On the sign-in card it is 1.5rem.
+- **Title** (Sora 600, 1.25rem): card headings. Note titles, search results and empty states are 1.0625rem.
+- **Figure** (Sora 600, 1.5rem; 1.125rem below 35rem): sunrise, day length, sunset, streak, and best and hardest day.
+- **Journal** (Newsreader 400, 1.1rem): the user's own words. They stop at 68ch.
+- **Body** (Inter 400, 1rem): everything else. The top bar is 0.9375rem.
+- **Label** (Inter 500, 1rem): field labels, legends and buttons. "(optional)" follows in weight 400 and `ink-2`.
+- **Small** (Inter 400, 0.875rem): hints, names above values, legends and table headings. Field errors use the same size in `danger`. The names above saved answers are small headings, in Sora 400 at 0.8125rem.
 
-Event labels in the calendar and the labels in the bottom navigation are 0.75rem. Times in entries, the sky, the calendar, axes and tables use tabular figures.
+Text in SVG and the names of the constellations are in Inter. Event labels in the calendar and the labels in the bottom navigation are 0.75rem. Times in entries, the sky, the calendar, axes and tables use tabular figures.
 
 ## Layout
 

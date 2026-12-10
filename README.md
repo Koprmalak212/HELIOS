@@ -38,7 +38,10 @@ because anyone can guess this login. The name is only a name: the account has no
 
 Once a day HELIOS downloads a new photograph of the sun from NASA's Solar Dynamics Observatory, for the
 sign-in page and the Today page. It needs no key and sends nothing about you. Without internet the last
-photograph stays. This and importing a calendar feed are the only times HELIOS goes online.
+photograph stays.
+
+Besides this, HELIOS goes online only when you import a calendar feed, and your browser loads the fonts from
+Google Fonts. Without internet you see your system's own fonts.
 
 On both pages the photograph moves and the stars turn, a full day in four minutes. Signing in or out makes
 the sun burst: a wave of it crosses the window, with the next page behind it. "Pause animation" stops all of
@@ -96,4 +99,5 @@ The file structure and the reasons behind the main choices are in [docs/PLAN.md]
 
 - Sun photographs: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams (`public/img/CREDITS.txt`)
 - Stars and constellations: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn (`public/data/LICENSE.txt`)
-- Font: [Jost](https://github.com/indestructible-type/Jost) by indestructible type, SIL Open Font License 1.1
+- Fonts: [Sora](https://fonts.google.com/specimen/Sora), [Inter](https://fonts.google.com/specimen/Inter) and
+  [Newsreader](https://fonts.google.com/specimen/Newsreader), SIL Open Font License 1.1

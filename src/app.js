@@ -14,7 +14,8 @@ import { HttpError } from './validate.js';
 
 const PUBLIC = path.join(ROOT, 'public');
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; "
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; "
+    + "font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; "
     + "form-action 'self'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',

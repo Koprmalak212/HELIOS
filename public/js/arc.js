@@ -49,7 +49,7 @@ function draw(width, { date, sun, now, entries, shown }, lat) {
 
   const ticks = [];
   for (let m = Math.ceil(start / 180) * 180; m <= end; m += small ? 360 : 180) {
-    if (x(m) > 18 && x(m) < width - 18) ticks.push(m);
+    if (x(m) > 22 && x(m) < width - 22) ticks.push(m);
   }
 
   // A label goes where it covers the least: not the path, the horizon, the sun, a dot or another label.
@@ -87,7 +87,7 @@ function draw(width, { date, sun, now, entries, shown }, lat) {
       s('circle', { class: 'arc-hit', cx, cy, r: 22 }),
       s('circle', { class: 'arc-dot', cx, cy, r: 12 }),
       shape,
-      s('text', placeLabel(cx, cy, 48),
+      s('text', placeLabel(cx, cy, 53),
         entry.kind === 'morning' ? 'Check-in ' : 'Wrap-up ',
         s('tspan', { class: 'arc-time' }, entry.written.time)));
   });

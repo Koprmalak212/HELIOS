@@ -42,7 +42,7 @@ function result(note, words) {
     h('h2', {}, h('a', { href: `/day/${note.date}#${note.kind}` }, excerpt(name, words))),
     h('p', { class: 'quiet' }, fullDate(note.date), name !== kind && `, ${kind.toLowerCase()}`,
       note.event && [', about ', excerpt(note.event, words)]),
-    (matching.length ? matching : lines.slice(-1)).map((line) => h('p', { class: 'excerpt' }, excerpt(line, words))),
+    (matching.length ? matching : lines.slice(-1)).map((line) => h('p', { class: 'journal excerpt' }, excerpt(line, words))),
     note.tags.length > 0 && h('p', { class: 'tags' }, note.tags.map((tag) => tagLink(tag))));
 }
 

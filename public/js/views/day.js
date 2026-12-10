@@ -13,8 +13,8 @@ const DONE = [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']];
 const fact = (name, value) => h('div', { class: 'scored' }, h('div', {}, h('dt', {}, name), h('dd', {}, value)));
 const scored = (name, value, words) => h('div', { class: 'scored' },
   star(value, 34), h('div', {}, h('dt', {}, name), h('dd', {}, words[value - 1], ' ', h('small', {}, `${value} of 5`))));
-const said = (name, content, className, titled = false) => content && h('div', { class: 'said' },
-  h('h3', { class: titled && 'titled' }, name), h('p', { class: className }, content));
+const said = (name, content, titled = false) => content && h('div', { class: 'said' },
+  h('h3', { class: titled && 'titled' }, name), h('p', { class: 'journal' }, content));
 
 export async function dayView(app, { params: [date] }) {
   let day = await api.get(`/day/${date ?? 'today'}`);
@@ -72,7 +72,7 @@ export async function dayView(app, { params: [date] }) {
   const drawIntentionQuestion = (value) => redraw('intentionQuestion', () => {
     const intention = day.morning?.intention;
     return intention
-      ? choices('intentionDone', `This morning you wanted to: “${intention}”. Did you?`, DONE, value)
+      ? choices('intentionDone', ['This morning you wanted to: ', h('q', { class: 'journal' }, intention), '. Did you?'], DONE, value)
       : h('div', { hidden: true });
   });
 
@@ -94,12 +94,12 @@ export async function dayView(app, { params: [date] }) {
       field('Hours slept', h('input', {
         name: 'sleepHours', class: 'short', inputmode: 'decimal', value: entry?.sleepHours ?? '', placeholder: '7.5',
       }), { optional: true }),
-      field('Today I want to…', h('input', { name: 'intention', maxlength: 280, value: entry?.intention ?? '' }), { optional: true }),
+      field('Today I want to…', h('input', { name: 'intention', class: 'journal', maxlength: 280, value: entry?.intention ?? '' }), { optional: true }),
     ],
     evening: (entry) => [
       scale('rating', 'How was the day?', RATING, entry?.rating),
       drawIntentionQuestion(entry?.intentionDone),
-      field('One win', h('input', { name: 'win', maxlength: 280, value: entry?.win ?? '' }), { optional: true }),
+      field('One win', h('input', { name: 'win', class: 'journal', maxlength: 280, value: entry?.win ?? '' }), { optional: true }),
       noteField(entry?.note),
       field('Note title', h('input', { name: 'title', maxlength: 120, value: entry?.title ?? '' }),
         { optional: true, hint: 'Lets you link to this note by name.' }),
@@ -125,15 +125,15 @@ export async function dayView(app, { params: [date] }) {
         scored('Mood', entry.mood, MOOD),
         scored('Energy', entry.energy, ENERGY),
         entry.sleepHours !== null && fact('Slept', `${entry.sleepHours} h`)),
-      said('Today I want to…', noteText(entry.intention, entry.links), 'lead'),
+      said('Today I want to…', noteText(entry.intention, entry.links)),
       backlinks(entry),
     ],
     evening: (entry) => [
       h('dl', { class: 'scores' },
         scored('Day', entry.rating, RATING),
         entry.intentionDone && fact('Intention done', DONE.find(([key]) => key === entry.intentionDone)[1])),
-      said('One win', noteText(entry.win, entry.links), 'lead'),
-      said(entry.title ?? 'Note', noteText(entry.note, entry.links) ?? (entry.title && 'No text yet.'), 'note', Boolean(entry.title)),
+      said('One win', noteText(entry.win, entry.links)),
+      said(entry.title ?? 'Note', noteText(entry.note, entry.links) ?? (entry.title && 'No text yet.'), Boolean(entry.title)),
       entry.event && h('p', { class: 'attached' }, icon('calendar', 18), 'About ',
         h('a', { href: `/day/${entry.event.date}#events` }, entry.event.title)),
       backlinks(entry),

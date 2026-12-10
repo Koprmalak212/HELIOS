@@ -37,8 +37,9 @@ Every entry sits on the actual sun of that day at the user's own location.
 ## Capabilities and Constraints
 
 - No external APIs or keys; sun times are calculated locally
-- One exception, asked for by the owner on 2026-12-10: the server downloads a new photograph of the sun from
+- An exception, asked for by the owner on 2026-12-10: the server downloads a new photograph of the sun from
   NASA every day. It needs no key, sends nothing about the user, and the app works the same without it
+- Also asked for by the owner on 2026-12-10: the browser loads the fonts from Google Fonts
 - Runs with a single `npm start` on localhost:3000
 - Not in the prototype: Google Calendar sync via OAuth, email reminders, a mobile PWA
 
@@ -47,7 +48,9 @@ Every entry sits on the actual sun of that day at the user's own location.
 - Name: HELIOS
 - Space theme, asked for by the owner on 2026-12-10: "redesign the front end make it space themed".
   It replaces the "warm sun theme" and its "deep navy-to-dusk background" from the build brief
-- Still pinned by the build brief: "amber/gold accents, rounded cards, clean sans-serif font"
+- Still pinned by the build brief: "amber/gold accents, rounded cards"
+- Fonts, chosen by the owner on 2026-12-10: Sora for the wordmark, headings and big numbers, Inter for the
+  interface, Newsreader for "the writing itself"
 
 ## Evidence on Hand
 

@@ -22,8 +22,8 @@ their place, date and time. Refuses the space default of a random starfield, neo
 
 OWN-WORLD: Near-black space above, a blue-black planet below, and between them the planet's curved edge with
 its lit air. Ultramarine cards with large corners. Gold for actions, sky blue for imported events. Real star
-colours carry the scores, from a small red dwarf (1) to a large blue-white star with rays (5). Jost throughout,
-a relative of the Futura on the Apollo plaques. The sun is a NASA/SDO photograph, new every day.
+colours carry the scores, from a small red dwarf (1) to a large blue-white star with rays (5). Sora for
+headings, Inter for the interface and Newsreader for the user's own words, as the owner asked on 2026-12-10. The sun is a NASA/SDO photograph, new every day.
 
 STORY: The visitor opens the day and sees their own sky, writes in under a minute, and later recognises good
 and hard days by the kind of star.

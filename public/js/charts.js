@@ -99,8 +99,9 @@ export function monthChart(days, { best, worst }) {
             class: 'named', x: Math.min(x(index), width - 26), y: middle + (name === 'Best' ? -half - 4 : half + 14), 'text-anchor': 'middle',
           }, name));
         }),
-        days.map((day, index) => (days.length - 1 - index) % 7 === 0 && s('text', {
-          class: 'axis', x: Math.min(x(index), width - 18), y: HEIGHT - 2, 'text-anchor': 'middle',
+        // Every week, or every other week where the dates would touch.
+        days.map((day, index) => (days.length - 1 - index) % (slot * 7 < 54 ? 14 : 7) === 0 && s('text', {
+          class: 'axis', x: Math.min(x(index), width - 20), y: HEIGHT - 2, 'text-anchor': 'middle',
         }, index === days.length - 1 ? 'Today' : shortDate(day.date).split(' ').slice(1).join(' '))));
     },
   });

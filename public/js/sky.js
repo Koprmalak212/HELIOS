@@ -21,9 +21,12 @@ export const PACE = 360;
 const TAIL = 5;
 
 export let catalogue = { stars: [], lines: [], names: [] };
-// Without the file the sky stays empty. Nothing else depends on it. The font is for the constellation names.
-export const loaded = Promise.all([fetch('/data/sky.json').then((response) => response.json()), document.fonts.load('500 13px Jost')])
-  .then(([data]) => { catalogue = data; }).catch(() => {});
+// Without the file the sky stays empty. Nothing else depends on it.
+export const loaded = fetch('/data/sky.json').then((response) => response.json())
+  .then((data) => { catalogue = data; }).catch(() => {});
+
+// A canvas cannot use CSS variables itself.
+const NAME_FONT = `500 13px ${getComputedStyle(document.documentElement).getPropertyValue('--font-ui')}`;
 
 /** Right ascension and declination of the sun at noon on a date, to about a hundredth of a degree. */
 export function sunAmongStars(date) {
@@ -118,6 +121,8 @@ export function drawStar(c, i, [x, y], { up, clear, turned, speed, before }) {
 export async function keepTurning(node, sky, draw, rest = 0) {
   await loaded;
   draw();
+  // A sky at rest has to be drawn once more when the font for the names arrives.
+  document.fonts.load(NAME_FONT).then(draw, () => {});
   let last = performance.now();
   const next = (now) => {
     if (!node.isConnected) return;
@@ -243,7 +248,7 @@ function paint(c, { width, height, limb, lift, left, scale, lat, faintest, named
 
   if (named) {
     c.fillStyle = '#8c9ccd';
-    c.font = '500 13px Jost, sans-serif';
+    c.font = NAME_FONT;
     c.textAlign = 'center';
     const taken = [...labels];
     // Names that are there already go first. Otherwise two that meet could take turns.
