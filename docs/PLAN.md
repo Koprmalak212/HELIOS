@@ -61,6 +61,9 @@ src/
   routes/            the API, one file per subject
 shared/              used by the server and the browser
   syntax.js          the grammar of [[links]], #tags and titles
+  resolver.js        which star a [[link]] leads to
+  frames.js          the binary messages of the live connection
+  colors.js          colours of people and of groups on the map
   markdown.js        markdown to a tree of allowed elements
 client/              built by Vite into dist/
   index.html, css/
@@ -91,6 +94,10 @@ test/                node --test, each run on its own temporary database
 - **Markdown never becomes an HTML string.** It is parsed to a tree of allowed elements, and the page is built
   from that. HTML in a note shows as text, and pictures from other sites show as links, because loading them would
   tell that site who reads the note.
+- **The history never loses a text.** Restoring keeps the text of now first, and the first change to an imported
+  note keeps the note as it came in.
+- **An import only adds.** A note that is already there with the same text is skipped, and one whose title is taken gets a
+  number.
 - **Deleting a sector deletes what is in it**, after a question that says how many stars that is.
 - **Dates belong to the user.** The daily star uses the timezone in Settings, never the server's clock.
 - **The sky is calculated, not decorated**, and the wave belongs to signing in and out. See DESIGN.md.

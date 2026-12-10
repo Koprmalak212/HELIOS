@@ -1,8 +1,7 @@
 # HELIOS
 
-A journal with two moments a day: a morning check-in and an evening wrap-up. HELIOS sets
-them against the daylight where you live, so you can see how your mood and energy line up
-with the length of the day.
+Markdown notes that you write together, in a space of their own. Every note is a star, every project is a
+galaxy, and the links between notes draw the constellations.
 
 ## Setup
 
@@ -14,60 +13,57 @@ npm run seed
 npm start
 ```
 
-Open http://localhost:3000 and sign in with the demo account, or create your own:
+Open http://localhost:3000. The seed makes two demo users who share the galaxy "Solar System", with 38 linked stars:
 
-- Email: `admin`
-- Password: `admin`
+| Email | Password | Role |
+| --- | --- | --- |
+| `admin` | `admin` | owner |
+| `sam` | `sam` | editor |
 
-The demo account has 30 days of invented entries. Running `npm run seed` again resets that
-account and leaves all others alone. Do not seed a server that other people can reach,
-because anyone can guess this login. The name is only a name: the account has no extra rights.
+To see writing together at work, sign in as `admin` in one browser and as `sam` in a private window, and open the
+same star. `npm run seed` does nothing when the demo galaxy exists. `npm run seed -- --reset` makes that galaxy new
+and leaves all others alone. Do not seed a server that other people can reach, because anyone can guess these logins.
+
+## Words
+
+| Word | Means |
+| --- | --- |
+| Galaxy | a project that holds notes |
+| Sector | a folder in a galaxy, which can hold other sectors |
+| Star | a note |
+| Crew | the members of a galaxy: owners, editors (read and write) and viewers (read) |
+| Star Map | the map of all stars and their links |
 
 ## What it does
 
-- **Today**: the check-in (mood, energy, sleep, "Today I want to...") and the wrap-up (day
-  rating, one win, a note, whether you did what you wanted). Above them is the real sky over
-  your location: the stars, the sun's path, and a dot at the time you wrote each entry.
-- **Calendar**: every day is a star, from a red dwarf for a rough day to a blue-white star for a great one. Add events, and
-  attach your wrap-up to one.
-- **Notes**: search by keyword or by `#tag`.
-- **Insights**: streak, best and hardest day, mood and energy by weekday, mood against day length.
-- **Settings**: name, location, timezone, and a download of all your data.
+- **Write**: a markdown editor with the page next to it or instead of it (`Ctrl+E`). Everything is saved as you type.
+- **Write together**: changes of others appear as they type, with their cursor, name and colour. The bar at the top
+  shows who is in the galaxy and in which star.
+- **Link**: type `[[` to link to a star and `#` for a tag. A link to a star that does not exist yet can light it.
+  Links keep working when you rename or move a star. Next to a star are the stars that point to it.
+- **Find**: "Warp to…" (`Ctrl+K`), search in all text, and a list of tags. "Today's star" opens or creates the note of today.
+- **Star Map**: the whole galaxy, or the orbit of one star with its links in rings around it. Filter by tag or sector,
+  and hide orphan stars. A star where somebody is writing pulses in their colour.
+- **History**: a version is kept every five minutes while somebody writes, when they are done, and when you ask for it.
+  Compare one with the text of now, or restore it.
+- **Invite**: an owner makes a link on the Crew page and sends it. HELIOS sends no email. A link works once, for
+  seven days, for whoever opens it and signs in.
+- **Import and export**: on the Settings page of a galaxy. A zip or folder of `.md` files, like an Obsidian vault,
+  becomes sectors and stars. The export is such a zip again.
 
-### The sun photograph
+### What you can type
 
-Once a day HELIOS downloads a new photograph of the sun from NASA's Solar Dynamics Observatory, for the
-sign-in page and the Today page. It needs no key and sends nothing about you. Without internet the last
-photograph stays.
-
-Besides this, HELIOS goes online only when you import a calendar feed, and your browser loads the fonts from
-Google Fonts. Without internet you see your system's own fonts.
-
-On both pages the photograph moves and the stars turn, a full day in four minutes. Signing in or out makes
-the sun burst: a wave of it crosses the window, with the next page behind it. "Pause animation" stops all of
-this, and it is off when your system asks for reduced motion.
-
-The stars are the real ones, starting at the time shown. The Today page uses your location. The sign-in page
-uses your timezone: Amsterdam, until you sign in with or save another one. The browser remembers it after you
-sign out.
-
-### Links and tags in notes
-
-| You type | It links to |
+| You type | It becomes |
 | --- | --- |
-| `[[2026-12-10]]` | that day's wrap-up, or its check-in if there is no wrap-up |
-| `[[2026-12-10 morning]]` | that day's check-in |
-| `[[Garden plan]]` | the note with that title |
-| `#outside` | all notes with that tag |
+| `[[Titan]]` | a link to the star Titan |
+| `[[Moons/Titan]]` | the same, when several stars have that title |
+| `[[Titan\|the orange moon]]` | a link with another text |
+| `[[Titan#Lakes]]` | a link to a heading in it |
+| `#moon`, `#moon/ice` | a tag, and a tag below it |
+| `- [ ] Look up` | a task you can tick on the page |
 
-A note also lists the notes that link to it.
-
-### Calendar import
-
-Upload an `.ics` file or paste the address of an `.ics` feed on the Calendar page. This is
-a one-time copy: later changes in the other calendar do not follow. Importing the same
-calendar again updates its events and keeps your notes attached to them. Repeating events
-are added from one year back to one year ahead.
+The rest is ordinary markdown. HTML shows as text. Pictures are not supported: a picture from another site shows
+as a link, and an import leaves picture files out.
 
 ## Settings for the server
 
@@ -82,22 +78,34 @@ All are optional environment variables.
 
 Everything is stored in the `data` folder. To back up, stop the app and copy that folder.
 
-HELIOS is a prototype for use on your own computer. Before putting it on the internet, run it
-behind a proxy with HTTPS and set Express's `trust proxy` in `src/app.js`. Without that, the
-session cookie is not marked `secure` and the sign-in limit counts all visitors as one.
+HELIOS is a prototype for use on your own computer. Before putting it on the internet, run it behind a proxy with
+HTTPS that passes on WebSockets, and set Express's `trust proxy` in `src/app.js`. Without that, the session cookie is
+not marked `secure` and the sign-in limit counts all visitors as one.
+
+### What goes online
+
+Once a day the server downloads a photograph of the sun from NASA's Solar Dynamics Observatory, for the sign-in page
+and the list of galaxies. It needs no key and sends nothing about you. Your browser loads the fonts from Google
+Fonts. Without internet the last photograph stays and you see your system's own fonts.
+
+### From the journal
+
+Until 10 December 2026 HELIOS was a mood journal. A database from that time keeps its accounts. The old entries and events
+stay in it too, but nothing shows them any more.
 
 ## Development
 
 ```
-npm run dev     restart on changes
+npm run dev     rebuilds in the browser while you work
 npm test        automated tests, on temporary databases
 ```
 
-The file structure and the reasons behind the main choices are in [docs/PLAN.md](docs/PLAN.md).
+The data model, the file structure and the reasons behind the main choices are in [docs/PLAN.md](docs/PLAN.md), and
+the design in [DESIGN.md](DESIGN.md).
 
 ## Credits
 
-- Sun photographs: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams (`public/img/CREDITS.txt`)
-- Stars and constellations: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn (`public/data/LICENSE.txt`)
+- Sun photographs: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams (`client/public/img/CREDITS.txt`)
+- Stars and constellations: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn (`client/public/data/LICENSE.txt`)
 - Fonts: [Sora](https://fonts.google.com/specimen/Sora), [Inter](https://fonts.google.com/specimen/Inter) and
   [Newsreader](https://fonts.google.com/specimen/Newsreader), SIL Open Font License 1.1

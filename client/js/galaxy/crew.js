@@ -85,12 +85,12 @@ export async function crewView(space) {
     box?.replaceChildren(...[openInvites(space, fresh.invites, reload) || []].flat());
   }
   draw(crew);
-  space.onCrew = reload;
   return {
     title: `Crew of ${space.galaxy.name}`,
     content: h('div', { class: 'page' },
       h('div', { class: 'page-head' }, h('h1', {}, 'Crew')),
       h('section', { class: 'card', 'aria-label': 'Members' }, list),
       space.isOwner && inviteCard(space, invites, reload)),
+    leave: space.on('crew', reload),
   };
 }

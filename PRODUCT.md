@@ -2,8 +2,8 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Written from the build brief of 2026-12-10, which asked for work to proceed without an
-approval round. Lines marked (inferred) were not stated in the brief.
+Written from the owner's brief of 2026-12-10, which turned HELIOS from a mood journal into a note app. Lines marked
+(inferred) were not stated in it.
 
 ## Platform
 
@@ -11,57 +11,54 @@ web
 
 ## Stack
 
-Given in the brief: Node.js and Express, SQLite via better-sqlite3, plain HTML/CSS/JS from
-`/public` with no framework and no build step, SVG charts without a chart library.
+Given in the brief: Node.js, Express and SQLite (better-sqlite3), Vite with vanilla JS, CodeMirror 6, Yjs over
+WebSockets, and canvas with d3-force for the Star Map. No heavy framework.
 
 ## Users
 
-People who keep a short journal twice a day and want to see how mood and energy line up with
-daylight. Usually on a phone, shortly after waking and before bed, often while it is dark (inferred).
+People who keep linked markdown notes, alone or with a small group, and people who come from Obsidian. Mostly at a
+desk with a keyboard, sometimes on a phone to read or add something (inferred).
 
 ## Product Purpose
 
-Record a morning check-in and an evening wrap-up each day, link those notes to each other and to
-calendar events, and show mood and energy against day length.
+Write markdown notes together in real time, link them, and find your way back through links, tags, search and a map.
 
 ## Positioning
 
-Every entry sits on the actual sun of that day at the user's own location.
+Obsidian's way of linking notes, with others in the same note at the same time, and a map that is a sky.
 
 ## Operating Context
 
-- Morning check-in: mood, energy, hours slept, "Today I want to..."
-- Evening wrap-up: day rating, one win, a note, and whether the morning intention was done
-- Calendar events are added by hand or imported from an .ics file or feed
+- A galaxy holds sectors and stars, and has a crew of owners, editors and viewers
+- Invites are links that the owner sends. HELIOS sends no email
+- Notes come in and go out as .md files
 
 ## Capabilities and Constraints
 
-- No external APIs or keys; sun times are calculated locally
-- An exception, asked for by the owner on 2026-12-10: the server downloads a new photograph of the sun from
-  NASA every day. It needs no key, sends nothing about the user, and the app works the same without it
-- Also asked for by the owner on 2026-12-10: the browser loads the fonts from Google Fonts
 - Runs with a single `npm start` on localhost:3000
-- Not in the prototype: Google Calendar sync via OAuth, email reminders, a mobile PWA
+- The Star Map stays smooth with 500 and more stars
+- The server downloads a photograph of the sun from NASA every day, and the browser loads the fonts from Google
+  Fonts. Both were asked for by the owner on 2026-12-10
+- Not built yet: pictures in notes, comments on stars, @mentions, a mobile PWA, public read-only links
 
 ## Brand Commitments
 
 - Name: HELIOS
-- Space theme, asked for by the owner on 2026-12-10: "redesign the front end make it space themed".
-  It replaces the "warm sun theme" and its "deep navy-to-dusk background" from the build brief
-- Still pinned by the build brief: "amber/gold accents, rounded cards"
-- Fonts, chosen by the owner on 2026-12-10: Sora for the wordmark, headings and big numbers, Inter for the
-  interface, Newsreader for "the writing itself"
+- The owner's words in the interface: Galaxy, Sector, Star, Crew, Star Map, "Warp to...", "Light the first star"
+- Space theme matching the sign-in page: near-black navy, amber and gold sun accent, soft starfield, rounded cards
+- Fonts: Sora for headings, Inter for the interface, Newsreader for the text of notes
 
 ## Evidence on Hand
 
-None. The demo account is synthetic and labelled as such.
+None. The demo galaxy has invented users. Its notes are about the real Solar System.
 
 ## Product Principles
 
-- A check-in takes under a minute (inferred)
-- Journal data is private: no user can read or change another user's data
-- The user can take all of their data out at any time
+- Nobody reads or writes a galaxy they are not in, and viewers cannot edit
+- No heavy animation in the editor
+- Nothing typed gets lost: saving is automatic, and there is a history (inferred)
+- The notes belong to their writers, who can take them out at any time (inferred)
 
 ## Accessibility & Inclusion
 
-Works on a phone. WCAG 2.2 AA is the working target (inferred).
+Keyboard-friendly and usable on a phone. WCAG 2.2 AA is the working target (inferred).
