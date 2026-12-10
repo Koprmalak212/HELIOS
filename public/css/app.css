@@ -217,7 +217,7 @@ main[aria-busy] > * { opacity: 0.6; transition: opacity 200ms 150ms; }
 .button.danger { color: var(--danger); }
 
 form { display: grid; gap: 1.25rem; }
-.field { display: grid; gap: 0.4rem; min-width: 0; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; }
 label, legend { font-weight: 550; }
 label .quiet { font-weight: 400; }
 input:not([type="radio"]), select, textarea {
@@ -234,7 +234,9 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
 input.short { max-width: 7rem; }
 textarea { resize: vertical; line-height: 1.55; }
 [aria-invalid] { border-color: var(--danger) !important; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; }
+.event-form .pair { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0.6rem; }
+.event-form .pair input { padding-inline: 0.6rem; }
 .group { display: grid; gap: 0.75rem; justify-items: start; }
 .group .pair { width: 100%; }
 .group legend { margin-bottom: 0.5rem; }
@@ -351,6 +353,85 @@ textarea { resize: vertical; line-height: 1.55; }
 .empty .form-actions { justify-content: center; margin-top: 0.5rem; }
 .no-sky .form-error { text-align: center; }
 
+.attached { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 1.25rem; color: var(--ink-2); }
+
+/* Events */
+
+.event-list { display: grid; margin-bottom: 1rem; }
+.event-list li { display: flex; gap: 0.9rem; padding: 0.75rem 0 0.25rem; border-top: 1px solid var(--line); }
+.event-list li > form { flex: 1; padding-bottom: 0.75rem; }
+.event-time {
+  flex: none;
+  align-self: start;
+  min-width: 4.25rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.event-time.manual, .chip.manual { background: rgb(246 183 60 / 0.18); color: var(--gold); }
+.event-time.ics, .chip.ics { background: rgb(147 199 245 / 0.18); color: var(--imported); }
+.event-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.event-body > p:first-child { font-weight: 550; }
+.event-actions { display: flex; flex-wrap: wrap; margin-left: -0.75rem; }
+.event-actions .button { font-size: 0.875rem; }
+.events .quiet { margin-bottom: 1rem; }
+.event-form .quiet { margin-bottom: 0; }
+.badge { margin-left: 0.6rem; color: var(--imported); font-size: 0.8125rem; font-weight: 500; }
+
+/* Calendar */
+
+.with-aside { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.25rem; align-items: start; }
+.calendar { padding: 1rem; }
+.weekdays, .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.weekdays { margin-bottom: 0.25rem; color: var(--ink-2); font-size: 0.875rem; text-align: center; }
+.cell {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.35rem;
+  height: 100%;
+  min-height: 6.5rem;
+  padding: 0.4rem 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.cell:hover { background: var(--raised); }
+.cell:focus-visible { outline-offset: -2px; }
+.cell.today { border-color: var(--amber); }
+.day-sun { position: relative; display: grid; place-items: center; }
+.day-sun > * { grid-area: 1 / 1; }
+.day-sun > span { font-size: 0.875rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+/* Here the suns carry the day number, so they share one size and differ in brightness only. */
+.day-sun .sun-disc { r: 11.5px; }
+.level-1 > span { color: #fff; }
+.level-2 > span, .level-3 > span, .level-4 > span, .level-5 > span { color: var(--on-amber); }
+.future .sun-disc { stroke: var(--line); }
+.written .sun-disc, .legend-written .sun-disc { stroke: var(--amber); }
+.chips { display: grid; gap: 3px; width: 100%; }
+.chip {
+  overflow: hidden;
+  padding: 0.05rem 0.4rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip-time { font-variant-numeric: tabular-nums; }
+.more { color: var(--ink-2); font-size: 0.75rem; text-align: center; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 1rem 0.35rem 0.25rem; color: var(--ink-2); font-size: 0.875rem; }
+.legend > span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.key { width: 0.75rem; height: 0.75rem; margin-right: 0.15rem; border-radius: 4px; }
+.key.manual { background: var(--amber); }
+.key.ics { background: var(--imported); }
+
 /* Signed out */
 
 .welcome { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 7vw, 6rem); align-items: center; min-height: calc(100dvh - 6rem); }
@@ -381,7 +462,7 @@ textarea { resize: vertical; line-height: 1.55; }
 .toast.shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
 
 @media (max-width: 52rem) {
-  .columns { grid-template-columns: minmax(0, 1fr); }
+  .columns, .with-aside { grid-template-columns: minmax(0, 1fr); }
   .welcome { grid-template-columns: minmax(0, 26rem); justify-content: center; align-content: center; gap: 2rem; min-height: 0; padding-top: 1rem; }
   .welcome-intro { gap: 1rem; font-size: 1.0625rem; }
   .horizon { max-height: 6rem; }
@@ -415,6 +496,16 @@ textarea { resize: vertical; line-height: 1.55; }
   .sun-facts small { font-size: 0.8125rem; max-width: 15ch; margin-inline: auto; }
   .arc { min-height: 224px; margin-top: -0.75rem; }
   .entry .pair { grid-template-columns: minmax(0, 1fr); }
+  .calendar { padding: 0.75rem 0.5rem; }
+  .weekdays, .month { gap: 2px; }
+  .cell { min-height: 4.25rem; padding: 0.25rem 0; }
+  /* No room for titles: one dot per event, and opening the day shows them. */
+  .chips { display: flex; justify-content: center; gap: 4px; }
+  .chip { width: 7px; height: 7px; padding: 0; border-radius: 50%; font-size: 0; }
+  .chip.manual { background: var(--amber); }
+  .chip.ics { background: var(--imported); }
+  .more { font-size: 0.6875rem; line-height: 7px; }
+  .more-word { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { sunFor } from '../sun.js';
 import { clockMinutes, localDate, localTime } from '../time.js';
 import { check, date, HttpError, id, number, oneOf, optional, score, text } from '../validate.js';
+import { eventLoader } from './events.js';
 
 export const KINDS = ['morning', 'evening'];
 
@@ -56,12 +57,10 @@ export function presentEntry(row, user) {
 export const ENTRY_SELECT = `SELECT e.*, v.title AS event_title, v.date AS event_date
   FROM entries e LEFT JOIN events v ON v.id = e.event_id AND v.user_id = e.user_id`;
 
-export const presentEvent = ({ id: eventId, date: day, time, title, source }) => ({ id: eventId, date: day, time, title, source });
-
 export function entryRoutes({ db, now }) {
   const router = Router();
   const entriesOn = db.prepare(`${ENTRY_SELECT} WHERE e.user_id = ? AND e.date = ?`);
-  const eventsOn = db.prepare('SELECT * FROM events WHERE user_id = ? AND date = ? ORDER BY time IS NOT NULL, time, id');
+  const eventsBetween = eventLoader(db);
   const ownEvent = db.prepare('SELECT 1 FROM events WHERE id = ? AND user_id = ?');
   const remove = db.prepare('DELETE FROM entries WHERE user_id = ? AND date = ? AND kind = ?');
   // Editing keeps created_at, so the dot stays at the time the entry was first written.
@@ -87,7 +86,7 @@ export function entryRoutes({ db, now }) {
       sun: sunFor(day, user),
       morning: entries.find((entry) => entry.kind === 'morning') ?? null,
       evening: entries.find((entry) => entry.kind === 'evening') ?? null,
-      events: eventsOn.all(user.id, day).map(presentEvent),
+      events: eventsBetween(user.id, day, day),
     };
   }
 

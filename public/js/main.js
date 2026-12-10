@@ -2,11 +2,13 @@ import { api } from './api.js';
 import { h } from './dom.js';
 import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
+import { calendarView } from './views/calendar.js';
 import { dayView } from './views/day.js';
 import { settingsView } from './views/settings.js';
 
 const NAV = [
   ['/', 'Today', 'today'],
+  ['/calendar', 'Calendar', 'calendar'],
   ['/settings', 'Settings', 'settings'],
 ];
 
@@ -15,6 +17,7 @@ const ROUTES = [
   [/^\/register$/, registerView, { open: true }],
   [/^\/$/, dayView, { nav: '/' }],
   [/^\/day\/(\d{4}-\d\d-\d\d)$/, dayView, { nav: '/' }],
+  [/^\/calendar(?:\/(\d{4}-\d\d))?$/, calendarView, { nav: '/calendar' }],
   [/^\/settings$/, settingsView, { nav: '/settings' }],
 ];
 

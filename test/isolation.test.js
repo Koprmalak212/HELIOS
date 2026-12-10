@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { client, signUp, startApp } from './helpers.js';
+
+const now = () => new Date('2026-12-10T12:00:00Z');
+const READS = ['/day/today', '/day/2026-12-10', '/calendar/2026-12'];
+
+/** Ada has private data. Bob is signed in as somebody else. */
+async function twoUsers(t) {
+  const { base, db } = await startApp(t, { now });
+  const ada = await signUp(base, 'ada');
+  const bob = await signUp(base, 'bob');
+  const { event } = (await ada.post('/api/events', { title: 'Secret clinic', date: '2026-12-10', time: '09:00' })).body;
+  await ada.put('/api/entries/2026-12-10/morning', { mood: 1, energy: 1, intention: 'Secret intention' });
+  await ada.put('/api/entries/2026-12-10/evening', {
+    rating: 5, win: 'Secret win', title: 'Secret title', note: 'Secret note #secret', eventId: event.id,
+  });
+  const adaId = db.prepare("SELECT id FROM users WHERE email = 'ada@example.com'").get().id;
+  const adaRows = () => JSON.stringify(['entries', 'events', 'tags'].map(
+    (table) => db.prepare(`SELECT * FROM ${table} WHERE user_id = ? ORDER BY id`).all(adaId)));
+  return { db, ada, bob, event, adaRows };
+}
+
+test('signed out, every data route answers 401', async (t) => {
+  const { base } = await startApp(t, { now });
+  const visitor = client(base);
+  for (const path of READS) assert.equal((await visitor.get(`/api${path}`)).status, 401, path);
+  assert.equal((await visitor.put('/api/entries/2026-12-10/morning', { mood: 3, energy: 3 })).status, 401);
+  assert.equal((await visitor.post('/api/events', { title: 'x', date: '2026-12-10' })).status, 401);
+  assert.equal((await visitor.del('/api/events/1')).status, 401);
+});
+
+test('user A’s data appears in nothing user B can read', async (t) => {
+  const { ada, bob } = await twoUsers(t);
+  for (const path of READS) {
+    assert.match(JSON.stringify((await ada.get(`/api${path}`)).body), /secret/i, `${path} shows Ada her own data`);
+    const seen = await bob.get(`/api${path}`);
+    assert.equal(seen.status, 200, path);
+    assert.doesNotMatch(JSON.stringify(seen.body), /secret/i, path);
+  }
+});
+
+test('user B cannot change, delete or attach to user A’s data', async (t) => {
+  const { bob, event, adaRows } = await twoUsers(t);
+  const before = adaRows();
+
+  assert.equal((await bob.put(`/api/events/${event.id}`, { title: 'Mine now', date: '2026-12-10' })).status, 404);
+  assert.equal((await bob.del(`/api/events/${event.id}`)).status, 404);
+  assert.equal((await bob.del('/api/entries/2026-12-10/evening')).status, 404);
+  const attach = await bob.put('/api/entries/2026-12-10/evening', { rating: 2, eventId: event.id });
+  assert.equal(attach.status, 400);
+  assert.doesNotMatch(JSON.stringify(attach.body), /secret/i);
+
+  // The same date, and someone else's ids in the body, still only touch Bob's own entry.
+  const own = await bob.put('/api/entries/2026-12-10/evening', { rating: 2, id: 1, user_id: 1, userId: 1 });
+  assert.equal(own.status, 200);
+  assert.equal(adaRows(), before);
+});
