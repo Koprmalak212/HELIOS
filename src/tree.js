@@ -38,12 +38,13 @@ export function starTree({ db, index, docs, now, changed, removed }) {
 
   /** Every change to the tree goes through here, so that no link ends up at another star. */
   function change(galaxyId, userId, work) {
-    const { result, rewrites } = db.transaction(() => {
+    docs.settle(galaxyId);
+    const result = db.transaction(() => {
       const kept = index.keepLinks(galaxyId, work);
       docs.rewriteLinks(kept.rewrites, userId);
-      return kept;
+      return kept.result;
     })();
-    changed(galaxyId, rewrites);
+    changed(galaxyId);
     return result;
   }
 

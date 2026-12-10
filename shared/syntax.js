@@ -11,6 +11,9 @@ export const TAG_HERE = new RegExp(TAG.source, 'yu');
 /** What may stand directly before a tag. "page#part" and "/#part" are no tags. */
 export const beforeTag = (character) => character === undefined || /[\s([{"'“‘,;>*~]/.test(character);
 
+/** The page of a tag, within its galaxy. A tag can contain slashes, as in #moon/ice. */
+export const tagPath = (tag) => `/tags/${tag.split('/').map(encodeURIComponent).join('/')}`;
+
 /** A tag needs something other than digits, so "#1" stays text. */
 export function cleanTag(raw) {
   const tag = raw.normalize('NFC').toLowerCase().replace(/\/{2,}/g, '/').replace(/^\/|\/$/g, '');

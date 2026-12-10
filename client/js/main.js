@@ -22,11 +22,13 @@ const ROUTES = [
 const main = document.getElementById('main');
 const bar = document.getElementById('nav');
 const side = document.getElementById('side');
-const app = { user: null, go, reload: () => show({ keepScroll: true }), signedIn, signOut, leaveGalaxy };
+const app = { user: null, go, reload: () => show({ keepScroll: true }), signedIn, signOut, sessionEnded, leaveGalaxy };
 let visit = 0;
 let shownPath;
 // The galaxy that is open. It keeps its tree and its live connection while you go from star to star.
 let workspace = null;
+// What the page on screen has to do before it goes.
+let leave;
 
 function leaveGalaxy() {
   workspace?.close();
@@ -40,17 +42,17 @@ async function galaxyView(_, { params: [id, rest], query }) {
     leaveGalaxy();
     workspace = opened;
   }
-  return workspace.view(rest ?? '/', query);
+  return workspace.view(rest || '/', query);
 }
 
 const brand = () => h('a', { class: 'brand', href: '/' },
   h('img', { src: '/favicon.svg', alt: '', width: 30, height: 30, 'data-sun': 7.5 / 32 }), 'HELIOS');
 
-function drawFrame({ nav, sky = band, isGalaxy } = {}) {
+function drawFrame({ nav, sky = band, isGalaxy } = {}, rest = '/') {
   document.body.classList.toggle('signed-in', Boolean(app.user));
   document.body.classList.toggle('in-galaxy', Boolean(app.user && isGalaxy && workspace));
   if (app.user) rememberTimezone(app.user.timezone);
-  if (app.user && isGalaxy && workspace) return workspace.drawFrame(bar, side, brand);
+  if (app.user && isGalaxy && workspace) return workspace.drawFrame(bar, side, brand, rest);
   side.replaceChildren();
   if (!app.user) return bar.replaceChildren(dome());
   bar.replaceChildren(sky(app.user), h('header', { class: 'bar' },
@@ -83,18 +85,17 @@ async function show({ keepScroll = false, through } = {}) {
   let content;
   let title = 'Not found';
   let shown;
+  let leaveNew;
   try {
     if (view) {
-      ({ title, content, shown } = await view(app, { params: pathname.match(pattern).slice(1), query: new URLSearchParams(search) }));
+      ({ title, content, shown, leave: leaveNew } = await view(app, { params: pathname.match(pattern).slice(1), query: new URLSearchParams(search) }));
     } else {
       content = empty('There is nothing at this address', 'The link may be old or mistyped.',
         h('a', { class: 'button', href: '/' }, 'Go to your galaxies'));
     }
   } catch (error) {
     if (error.status === 401) {
-      app.user = null;
-      leaveGalaxy();
-      if (thisVisit === visit) return show();
+      if (thisVisit === visit) sessionEnded();
       return;
     }
     if (error.status === undefined) console.error(error);
@@ -109,11 +110,13 @@ async function show({ keepScroll = false, through } = {}) {
   }
   const swap = () => {
     // Another page was opened while this one was loading.
-    if (thisVisit !== visit) return;
+    if (thisVisit !== visit) return leaveNew?.();
 
+    leave?.();
+    leave = leaveNew;
     forgetUnsavedWork();
     if (!frame?.isGalaxy) leaveGalaxy();
-    drawFrame(frame);
+    drawFrame(frame, pathname.replace(/^\/g\/\d+/, '') || '/');
     document.title = `${title} · HELIOS`;
     main.removeAttribute('aria-busy');
     main.replaceChildren(content);
@@ -126,7 +129,7 @@ async function show({ keepScroll = false, through } = {}) {
       main.scrollTo(0, 0);
     }
     // On the sign-in page you can start typing at once.
-    (target || main.querySelector('[autofocus]') || main).focus({ preventScroll: true });
+    if (!main.contains(document.activeElement) || document.activeElement === main) (target || main.querySelector('[autofocus]') || main).focus({ preventScroll: true });
   };
   await (through ? through(swap) : swap());
 }
@@ -143,7 +146,19 @@ async function signedIn(user, through) {
   await go(next && /^\/(?![/\\])/.test(next) ? next : '/', { replace: true, through });
 }
 
-const mayLeave = () => !hasUnsavedWork() || confirm('You have not saved what you wrote. Leave anyway?');
+/** Whether it is all right to go to that address, as far as unsaved text is concerned. */
+function mayLeave(path = '/') {
+  if (hasUnsavedWork() && !confirm('You have not saved what you wrote. Leave anyway?')) return false;
+  const isInside = workspace && `${path}/`.startsWith(`/g/${workspace.id}/`);
+  return isInside || !workspace?.hasUnsent() || confirm('You are offline, and your last changes have not reached HELIOS yet. Leave and lose them?');
+}
+
+/** The session ended somewhere else, as when signing out in another tab. */
+function sessionEnded() {
+  app.user = null;
+  leaveGalaxy();
+  show();
+}
 
 let isLeaving = false;
 
@@ -165,7 +180,7 @@ async function signOut() {
 
 addEventListener('popstate', () => {
   if (location.pathname + location.search === shownPath) return;
-  if (mayLeave()) show();
+  if (mayLeave(location.pathname)) show();
   else history.pushState(null, '', shownPath);
 });
 
@@ -176,7 +191,7 @@ document.addEventListener('click', (event) => {
   if (url.origin !== location.origin || url.pathname.startsWith('/api/') || link.hasAttribute('download')) return;
   if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
   event.preventDefault();
-  if (mayLeave()) go(url.pathname + url.search + url.hash);
+  if (mayLeave(url.pathname)) go(url.pathname + url.search + url.hash);
 });
 
 try {

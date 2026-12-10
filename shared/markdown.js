@@ -79,15 +79,15 @@ function inline(tokens) {
   return root;
 }
 
-/** "- [ ] task" becomes an item with a box. */
-function asTask(item) {
+/** "- [ ] task" becomes an item with a box, which knows its line in the note. */
+function asTask(item, line) {
   const paragraph = item.children[0];
   const first = paragraph?.tag === 'p' ? paragraph.children[0] : undefined;
   const mark = typeof first === 'string' && /^\[([ xX])\](?:\s+|$)/.exec(first);
   if (!mark) return;
   paragraph.children[0] = first.slice(mark[0].length);
   item.attrs = { class: 'task' };
-  paragraph.children.unshift({ tag: 'task-box', attrs: { checked: mark[1] !== ' ' } });
+  paragraph.children.unshift({ tag: 'task-box', attrs: { checked: mark[1] !== ' ', line } });
 }
 
 /** The tree for a note. */
@@ -95,7 +95,9 @@ export function render(text) {
   const root = [];
   const open = [{ children: root }];
   const add = (node) => open.at(-1).children.push(node);
-  for (const token of md.parse(text.slice(frontmatter(text).length), {})) {
+  const { length } = frontmatter(text);
+  const firstLine = text.slice(0, length).split('\n').length - 1;
+  for (const token of md.parse(text.slice(length), {})) {
     if (token.type === 'inline') open.at(-1).children.push(...inline(token.children));
     else if (token.type === 'fence') add({ tag: 'pre', children: [{ tag: 'code', children: [token.content.replace(/\n$/, '')] }] });
     else if (token.type === 'hr') add({ tag: 'hr' });
@@ -110,7 +112,7 @@ export function render(text) {
       if (align) node.attrs = { class: align[1] };
       if (opener.tag === 'ol' && Number(opener.attrGet('start')) > 1) node.attrs = { start: Number(opener.attrGet('start')) };
       if (opener.hidden) node.isTight = true;
-      if (opener.tag === 'li') asTask(node);
+      if (opener.tag === 'li') asTask(node, firstLine + opener.map[0]);
       add(node);
     }
   }

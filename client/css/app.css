@@ -1,12 +1,11 @@
-@import './galaxy.css';
-
 :root {
   color-scheme: dark;
 
   /* Loaded in index.html. */
   --font-heading: 'Sora', sans-serif;
   --font-ui: 'Inter', system-ui, sans-serif;
-  --font-journal: 'Newsreader', Georgia, serif;
+  --font-note: 'Newsreader', Georgia, serif;
+  --font-code: ui-monospace, 'Cascadia Code', Consolas, Menlo, monospace;
 
   --space: #03050c;
   --planet: #070c1c;
@@ -25,6 +24,9 @@
   --on-gold: #1c1300;
   --air: #7cc2ff;
   --danger: #ffa596;
+  --code: #b9dcff;
+  --selected: #2f4487;
+  --match: #4a3c1a;
 
   --bar: 4.5rem;
   --radius: 18px;
@@ -196,7 +198,7 @@ form { display: grid; gap: 1.25rem; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; }
 label, legend { font-weight: 500; }
 label .quiet { font-weight: 400; }
-input:not([type="radio"]), select {
+input:not([type="radio"], [type="checkbox"]), select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.6rem 0.85rem;
@@ -205,7 +207,7 @@ input:not([type="radio"]), select {
   background: var(--ground);
   transition: border-color 150ms;
 }
-input:not([type="radio"]):hover, select:hover { border-color: var(--ink-3); }
+input:not([type="radio"], [type="checkbox"]):hover, select:hover { border-color: var(--ink-3); }
 select {
   padding-right: 2.5rem;
   appearance: none;
@@ -300,6 +302,54 @@ input::placeholder { color: var(--ink-3); opacity: 1; }
 .welcome .card { padding: 2rem; }
 .welcome h1 { margin-bottom: 1.5rem; font-size: 1.5rem; }
 .switch { margin-top: 1.5rem; color: var(--ink-2); }
+
+/* Menus and questions */
+
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 12rem;
+  max-width: calc(100vw - 1rem);
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--raised);
+  box-shadow: 0 12px 32px rgb(3 5 12 / 0.6);
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.menu button::after { content: attr(data-keys); color: var(--ink-2); font-size: 0.8125rem; }
+.menu button:hover, .menu button:focus-visible { outline: none; background: var(--line); }
+.menu .danger { color: var(--danger); }
+
+dialog {
+  max-width: min(28rem, 100vw - 2rem);
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 24px 64px rgb(3 5 12 / 0.7);
+  color: var(--ink);
+}
+dialog::backdrop { background: rgb(3 5 12 / 0.65); }
+.ask { width: 28rem; }
+.ask h2 { margin-bottom: 0.75rem; overflow-wrap: anywhere; }
+.ask p { margin-bottom: 1.25rem; color: var(--ink-2); }
 
 .toast {
   position: fixed;

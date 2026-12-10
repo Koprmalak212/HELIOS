@@ -1,0 +1,105 @@
+import { defaultKeymap, indentLess, indentMore } from '@codemirror/commands';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
+import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
+import { EditorState } from '@codemirror/state';
+import { drawSelection, dropCursor, EditorView, keymap, placeholder } from '@codemirror/view';
+import { tags } from '@lezer/highlight';
+import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
+import * as Y from 'yjs';
+import { nameKey } from '../../../shared/syntax.js';
+
+const look = EditorView.theme({
+  '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--ink)', fontSize: '1.125rem' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-scroller': { fontFamily: 'var(--font-note)', lineHeight: '1.65', overflow: 'auto' },
+  '.cm-content': { boxSizing: 'border-box', width: '100%', maxWidth: 'var(--measure)', padding: '0.5rem var(--side) 40vh', caretColor: 'var(--gold)' },
+  '.cm-line': { padding: '0' },
+  '.cm-cursor': { borderLeft: '2px solid var(--gold)', marginLeft: '-1px' },
+  '.cm-dropCursor': { borderLeft: '2px solid var(--gold-light)' },
+  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: 'var(--selected)' },
+  '.cm-placeholder': { color: 'var(--ink-3)' },
+  '.cm-selectionMatch, .cm-searchMatch': { backgroundColor: 'var(--match)' },
+  '.cm-searchMatch-selected': { backgroundColor: 'var(--gold)', color: 'var(--on-gold)' },
+  '.cm-panels': { backgroundColor: 'var(--ground)', color: 'var(--ink)', fontFamily: 'var(--font-ui)' },
+  '.cm-panels-bottom': { borderTop: '1px solid var(--line)' },
+}, { dark: true });
+
+const heading = { fontFamily: 'var(--font-heading)', fontWeight: '600', lineHeight: '1.35', letterSpacing: '-0.01em' };
+const colors = HighlightStyle.define([
+  { tag: tags.heading1, ...heading, fontSize: '1.5rem' },
+  { tag: tags.heading2, ...heading, fontSize: '1.25rem' },
+  { tag: tags.heading3, ...heading, fontSize: '1.0625rem' },
+  { tag: [tags.heading4, tags.heading5, tags.heading6], ...heading, fontSize: '1rem' },
+  { tag: tags.strong, fontWeight: '600' },
+  { tag: tags.emphasis, fontStyle: 'italic' },
+  { tag: tags.strikethrough, textDecoration: 'line-through' },
+  { tag: [tags.link, tags.url], color: 'var(--gold-light)' },
+  { tag: tags.labelName, color: 'var(--air)' },
+  { tag: tags.monospace, fontFamily: 'var(--font-code)', fontSize: '0.9em', color: 'var(--code)' },
+  { tag: tags.quote, color: 'var(--ink-2)', fontStyle: 'italic' },
+  { tag: [tags.processingInstruction, tags.contentSeparator, tags.meta], color: 'var(--ink-3)' },
+]);
+
+const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
+/** Tab indents lists and selected lines. Anywhere else it goes to the next control, as on every page. */
+const tabInLists = (command) => (view) => {
+  const { doc, selection: { main } } = view.state;
+  const isMany = doc.lineAt(main.from).number !== doc.lineAt(main.to).number;
+  return (isMany || LIST_ITEM.test(doc.lineAt(main.head).text)) && command(view);
+};
+
+/** The markdown editor for a note that other people can have open as well. */
+export function createEditor({ note, label, extensions = [] }) {
+  const undoManager = new Y.UndoManager(note.text);
+  const view = new EditorView({
+    state: EditorState.create({
+      doc: note.text.toString(),
+      extensions: [
+        EditorView.cspNonce.of(document.querySelector('meta[property=csp-nonce]')?.nonce ?? ''),
+        // Positions have to be the same here and in the shared text, so nothing else may count as a line end.
+        EditorState.lineSeparator.of('\n'),
+        EditorView.lineWrapping,
+        EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'true', autocorrect: 'on', autocapitalize: 'sentences' }),
+        drawSelection(),
+        dropCursor(),
+        highlightSelectionMatches({ minSelectionLength: 3 }),
+        indentUnit.of('    '),
+        placeholder('Write in markdown…'),
+        extensions,
+        markdown({
+          base: markdownLanguage,
+          completeHTMLTags: false,
+          // The page does not read these either. See shared/markdown.js.
+          extensions: { remove: ['IndentedCode', 'HTMLBlock', 'HTMLTag'] },
+        }),
+        yCollab(note.text, null, { undoManager }),
+        keymap.of([
+          { key: 'Tab', run: tabInLists(indentMore), shift: tabInLists(indentLess) },
+          ...yUndoManagerKeymap, ...searchKeymap, ...defaultKeymap,
+        ]),
+        look,
+        syntaxHighlighting(colors),
+      ],
+    }),
+  });
+  return {
+    view,
+    dom: view.dom,
+    /** Scrolls to a heading. */
+    goTo(name) {
+      const key = nameKey(name);
+      for (let n = 1; n <= view.state.doc.lines; n += 1) {
+        const line = view.state.doc.line(n);
+        const match = /^#{1,6}\s+(.*?)\s*#*$/.exec(line.text);
+        if (!match || nameKey(match[1]) !== key) continue;
+        view.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'start', yMargin: 16 }) });
+        return;
+      }
+    },
+    destroy() {
+      view.destroy();
+      undoManager.destroy();
+    },
+  };
+}

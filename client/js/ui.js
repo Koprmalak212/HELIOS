@@ -7,6 +7,7 @@ export const uniqueId = (prefix) => `${prefix}-${nextId += 1}`;
 const ICONS = {
   star: ['M12 3.5c.9 5 3.5 7.6 8.5 8.5-5 .9-7.6 3.5-8.5 8.5-.9-5-3.5-7.6-8.5-8.5 5-.9 7.6-3.5 8.5-8.5z'],
   sector: ['M4 7.5a1 1 0 0 1 1-1h4.2l2 2.2H19a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z'],
+  newSector: ['M4 7.5a1 1 0 0 1 1-1h4.2l2 2.2H19a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z', 'M12 11.2v5', 'M9.5 13.7h5'],
   map: ['M6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M11 8.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M18 15.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M6.9 15.7l3.3-7.4', 'M12.5 7.8l4 4.3', 'M7.9 16.9l8.2-2.8'],
   today: ['M4 17h16', 'M7 17a5 5 0 0 1 10 0', 'M12 5v3', 'M4.9 9.9 6.6 11.6', 'M19.1 9.9l-1.7 1.7', 'M8 20.5h8'],
   tag: ['M9.5 4.5l-2 15', 'M16.5 4.5l-2 15', 'M5 9.5h15', 'M4 14.5h15'],
@@ -170,44 +171,53 @@ export function confirmButton(label, question, action) {
 }
 
 /**
- * A button that opens a list of actions: [label, action, props] or nothing. Arrow keys move, Escape closes,
- * and the browser closes it on a click elsewhere.
+ * A list of actions next to an element or a point: [label, action, props] or nothing. Arrow keys move,
+ * Escape closes, and the browser closes it on a click elsewhere.
  */
-export function menuButton(props, content, items) {
-  const id = uniqueId('menu');
-  const list = h('div', { class: 'menu', id, role: 'menu', popover: 'auto' });
-  const button = h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', popovertarget: id, ...props }, content);
-  const entries = () => [...list.querySelectorAll('[role=menuitem]')];
-  list.addEventListener('beforetoggle', (event) => {
-    if (event.newState !== 'open') return;
-    list.replaceChildren(...items().filter(Boolean).map(([label, action, extra]) => h('button', {
-      type: 'button', role: 'menuitem', tabindex: -1, ...extra, onclick: () => { list.hidePopover(); action(); },
-    }, label)));
-  });
+export function openMenu(at, items, { back = document.activeElement, closed } = {}) {
+  const entries = items.filter(Boolean).map(([label, action, props]) => h('button', {
+    type: 'button', role: 'menuitem', tabindex: -1, ...props, onclick: () => { list.hidePopover(); action(); },
+  }, label));
+  const list = h('div', { class: 'menu', role: 'menu', popover: 'auto' }, entries);
   list.addEventListener('toggle', (event) => {
-    const isOpen = event.newState === 'open';
-    button.setAttribute('aria-expanded', String(isOpen));
-    if (!isOpen) {
-      // Only when the focus was in the list. A click elsewhere has moved it already.
-      if (!document.activeElement || document.activeElement === document.body) button.focus();
-      return;
-    }
-    const from = button.getBoundingClientRect();
-    const { offsetWidth: width, offsetHeight: height } = list;
-    list.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, from.right - width))}px`;
-    list.style.top = `${from.bottom + height + 8 > innerHeight ? Math.max(8, from.top - height - 4) : from.bottom + 4}px`;
-    entries()[0]?.focus();
+    if (event.newState !== 'closed') return;
+    // A click elsewhere has moved the focus already.
+    const isLost = !document.activeElement || document.activeElement === document.body || list.contains(document.activeElement);
+    list.remove();
+    if (isLost && back?.isConnected) back.focus();
+    closed?.();
   });
   list.addEventListener('keydown', (event) => {
-    const all = entries();
-    const at = all.indexOf(document.activeElement);
-    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
     if (event.key === 'Tab') list.hidePopover();
+    const now = entries.indexOf(document.activeElement);
+    const to = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: entries.length - 1 }[event.key];
     if (to === undefined) return;
     event.preventDefault();
-    all[(to + all.length) % all.length].focus();
+    entries[(to + entries.length) % entries.length].focus();
   });
-  return h('span', { class: 'menu-box' }, button, list);
+  document.body.append(list);
+  list.showPopover();
+  const from = at instanceof Element ? at.getBoundingClientRect() : { right: at.x + list.offsetWidth, top: at.y, bottom: at.y };
+  list.style.left = `${Math.max(8, Math.min(innerWidth - list.offsetWidth - 8, from.right - list.offsetWidth))}px`;
+  list.style.top = `${from.bottom + list.offsetHeight + 8 > innerHeight ? Math.max(8, from.top - list.offsetHeight - 4) : from.bottom + 4}px`;
+  entries[0].focus();
+}
+
+export function menuButton(props, content, items) {
+  let closedAt = 0;
+  const button = h('button', {
+    type: 'button',
+    'aria-haspopup': 'menu',
+    'aria-expanded': 'false',
+    ...props,
+    onclick: () => {
+      // The press that closed the menu is also the start of this click.
+      if (performance.now() - closedAt < 250) return;
+      button.setAttribute('aria-expanded', 'true');
+      openMenu(button, items(), { back: button, closed: () => { closedAt = performance.now(); button.setAttribute('aria-expanded', 'false'); } });
+    },
+  }, content);
+  return button;
 }
 
 /** A window over the page. Resolves when it closes. */
@@ -219,6 +229,18 @@ export function openDialog(props, ...children) {
   document.body.append(dialog);
   dialog.showModal();
   return { dialog, closed };
+}
+
+/** Asks a question in a window. Resolves to whether the answer was yes. */
+export async function ask(title, body, action) {
+  let isYes = false;
+  const { dialog, closed } = openDialog({ class: 'ask', 'aria-label': title },
+    h('h2', {}, title), h('p', {}, body),
+    h('div', { class: 'form-actions' },
+      h('button', { type: 'button', class: 'button primary', onclick: () => { isYes = true; dialog.close(); } }, action),
+      h('button', { type: 'button', class: 'button text', autofocus: true, onclick: () => dialog.close() }, 'Cancel')));
+  await closed;
+  return isYes;
 }
 
 export const empty = (title, body, ...actions) => h('div', { class: 'empty' },

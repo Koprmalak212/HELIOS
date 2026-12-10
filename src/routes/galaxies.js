@@ -90,8 +90,6 @@ export function galaxyRoutes({ db, access, live, now }, inside) {
   const one = Router({ mergeParams: true });
   router.use('/galaxies/:galaxy', access.enter, one);
 
-  one.get('/', (req, res) => res.json({ galaxy: req.galaxy }));
-
   one.put('/', needs('owner'), (req, res) => {
     const input = check(req.body, { name });
     rename.run(input.name, req.galaxy.id);

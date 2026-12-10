@@ -35,7 +35,8 @@ function difference(from, to) {
 }
 
 /**
- * Events: 'saved' ({ starId, galaxyId, room, isIndexed }) after a save, and 'versions' (starId, galaxyId).
+ * Events: 'update' (room, update, origin) for every change, 'saved' ({ starId, galaxyId, room, isIndexed })
+ * after a save, and 'versions' (starId, galaxyId) when there is a new version.
  */
 export function starDocs({ db, index, now }) {
   const events = new EventEmitter();
@@ -57,8 +58,14 @@ export function starDocs({ db, index, now }) {
     Y.applyUpdate(doc, star.doc);
     const room = {
       starId, galaxyId: star.galaxy_id, doc, saved: star.body, members: new Set(), editors: new Set(), lastEditor: null, timer: null,
+      changes: 0, bytes: star.doc.length,
     };
-    doc.on('update', () => { room.timer ??= setTimeout(() => save(room), SAVE_AFTER).unref(); });
+    doc.on('update', (update, origin) => {
+      room.changes += 1;
+      room.bytes += update.length;
+      room.timer ??= setTimeout(() => save(room), SAVE_AFTER).unref();
+      events.emit('update', room, update, origin);
+    });
     rooms.set(starId, room);
     return room;
   }
@@ -82,7 +89,9 @@ export function starDocs({ db, index, now }) {
     db.transaction(() => {
       const body = textOf(room.doc).toString();
       if (wasWaiting) {
-        store.run({ id: room.starId, doc: Y.encodeStateAsUpdate(room.doc), body, at: now().toISOString(), by: room.lastEditor });
+        const state = Y.encodeStateAsUpdate(room.doc);
+        room.bytes = state.length;
+        store.run({ id: room.starId, doc: state, body, at: now().toISOString(), by: room.lastEditor });
         if (body !== room.saved) isIndexed = index.read(room.starId);
         room.saved = body;
       }
@@ -100,8 +109,11 @@ export function starDocs({ db, index, now }) {
     room.doc.destroy();
   }
 
-  /** Remembers who changed the document, for "edited by" and the history. */
-  function credit(room, userId) {
+  /** Runs a change, and remembers who made it if it was one. */
+  function credit(room, userId, change) {
+    const before = room.changes;
+    change();
+    if (room.changes === before) return;
     room.lastEditor = userId;
     room.editors.add(userId);
   }
@@ -112,13 +124,12 @@ export function starDocs({ db, index, now }) {
     const text = textOf(room.doc);
     const changes = edits(text.toString());
     if (changes.length) {
-      credit(room, userId);
-      room.doc.transact(() => {
+      credit(room, userId, () => room.doc.transact(() => {
         for (const { from, to, insert } of changes.toReversed()) {
           text.delete(from, to - from);
           text.insert(from, insert);
         }
-      });
+      }));
     }
     save(room);
     if (!room.members.size) {
@@ -162,6 +173,10 @@ export function starDocs({ db, index, now }) {
         rooms.delete(starId);
         room.doc.destroy();
       }
+    },
+    /** Saves what was typed in the last moment in this galaxy. */
+    settle(galaxyId) {
+      for (const room of rooms.values()) if (room.galaxyId === galaxyId && room.timer !== null) save(room);
     },
     /** Saves everything, before the server stops. */
     flush() {
