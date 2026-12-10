@@ -4,10 +4,12 @@ import { h } from '../dom.js';
 import { moment } from '../format.js';
 import { icon, menuButton, toast } from '../ui.js';
 import { showMarkdown } from './markdown-view.js';
+import { starPanel } from './panel.js';
 import { moveDialog } from './tree-view.js';
 
 const MODES = { edit: 'Edit', split: 'Split', read: 'Read' };
 const narrow = matchMedia('(max-width: 52rem)');
+const wide = matchMedia('(min-width: 75rem)');
 
 /** One note: its title, the editor, the page it makes, or both. */
 export async function starView(space, { params: [param], query }) {
@@ -89,7 +91,7 @@ export async function starView(space, { params: [param], query }) {
   }
   function drawMode() {
     const shown = shownMode();
-    if (shown !== 'read' && !editor) editor = createEditor({ note, label: 'Text of the star', space, star });
+    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open });
     if (work.dataset.mode !== shown) {
       work.dataset.mode = shown;
       work.replaceChildren(...[shown !== 'read' && editor.dom, shown !== 'edit' && reading].filter(Boolean));
@@ -99,6 +101,32 @@ export async function starView(space, { params: [param], query }) {
     modes.hidden = !space.mayEdit || !note.isSynced;
     for (const button of modes.children) button.setAttribute('aria-pressed', String(button.dataset.mode === shown));
   }
+
+  /** Follows a [[link]] from the editor. */
+  function open({ target, heading }) {
+    const found = target ? space.names.resolve(target, star().sectorId) : id;
+    const hash = heading ? `#${encodeURIComponent(heading)}` : '';
+    if (found === id) {
+      if (heading) editor.goTo(heading);
+    } else if (found) space.app.go(space.starPath(found) + hash);
+    else space.follow(target, id);
+  }
+
+  /* Links and tags */
+
+  const panel = starPanel(space, id, loaded, text);
+  const panelButton = h('button', { type: 'button', class: 'button text square', 'aria-label': 'Links and tags', title: 'Links and tags', onclick: () => setPanel(panel.dom.hidden) }, icon('link'));
+  function showPanel(isOpen) {
+    panel.dom.hidden = !isOpen;
+    panelButton.setAttribute('aria-expanded', String(isOpen));
+  }
+  function setPanel(isOpen) {
+    showPanel(isOpen);
+    // On a small screen it covers the note, so it only opens when asked for.
+    if (wide.matches) localStorage.setItem('helios.panel', isOpen ? 'open' : 'closed');
+  }
+  const showUsualPanel = () => showPanel(wide.matches && localStorage.getItem('helios.panel') !== 'closed');
+  showUsualPanel();
 
   /* Title and state */
 
@@ -148,13 +176,14 @@ export async function starView(space, { params: [param], query }) {
       h('h1', {}, title),
       h('div', { class: 'star-tools' },
         modes,
+        panelButton,
         space.mayEdit && menuButton({ class: 'button text square', 'aria-label': 'More for this star', title: 'More' }, icon('more'), () => [
           ['Rename', () => { title.focus(); title.select(); }],
           ['Move…', () => moveDialog(space, star(), false)],
           ['Delete…', () => space.deleteStar(star()), { class: 'danger' }],
         ])),
       h('p', { class: 'star-facts' }, place, changed, state)),
-    work);
+    h('div', { class: 'star-body' }, work, panel.dom));
 
   content.addEventListener('keydown', (event) => {
     if (event.key.toLowerCase() !== 'e' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || modes.hidden) return;
@@ -185,10 +214,12 @@ export async function starView(space, { params: [param], query }) {
   note.text.observe(onText);
   note.ready.then(() => { if (!isLeft) drawAll(); });
   narrow.addEventListener('change', drawMode);
+  wide.addEventListener('change', showUsualPanel);
   addEventListener('hashchange', goToHeading);
   const clock = setInterval(drawState, 30_000);
   offs.push(
     live.on('state', (about) => { if (!about || about === note) drawState(); }),
+    live.on('links', panel.refresh),
     live.on('refused', ({ star: refused, reason }) => {
       if (refused !== id) return;
       toast(reason === 'full' ? 'This star is full, so your last change was not kept. Split it into several stars.' : 'You can only read this galaxy, so your last change was not kept.');
@@ -204,6 +235,8 @@ export async function starView(space, { params: [param], query }) {
       document.title = `${star().title} · HELIOS`;
       drawPlace();
       // Links can lead somewhere else now.
+      panel.refresh();
+      editor?.redrawLinks();
       if (shownMode() !== 'edit') drawPage();
     }),
   );
@@ -228,6 +261,8 @@ export async function starView(space, { params: [param], query }) {
       clearInterval(clock);
       note.text.unobserve(onText);
       narrow.removeEventListener('change', drawMode);
+      wide.removeEventListener('change', showUsualPanel);
+      panel.stop();
       removeEventListener('hashchange', goToHeading);
       offs.forEach((off) => off());
       editor?.destroy();

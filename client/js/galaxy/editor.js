@@ -8,6 +8,7 @@ import { tags } from '@lezer/highlight';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { nameKey } from '../../../shared/syntax.js';
+import { redrawLinks, starExtensions, starSyntax } from './editor-links.js';
 
 const look = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--ink)', fontSize: '1.125rem' },
@@ -21,6 +22,14 @@ const look = EditorView.theme({
   '.cm-placeholder': { color: 'var(--ink-3)' },
   '.cm-selectionMatch, .cm-searchMatch': { backgroundColor: 'var(--match)' },
   '.cm-searchMatch-selected': { backgroundColor: 'var(--gold)', color: 'var(--on-gold)' },
+  '.cm-star-link': { textDecoration: 'none' },
+  '.cm-star-link.missing': { textDecoration: 'underline dashed 1px var(--ink-3)', textUnderlineOffset: '0.2em' },
+  '.cm-tooltip': { overflow: 'hidden', border: '1px solid var(--line)', borderRadius: 'var(--radius-s)', backgroundColor: 'var(--raised)', boxShadow: '0 12px 32px rgb(3 5 12 / 0.6)', color: 'var(--ink)' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul': { maxHeight: '17rem', maxWidth: 'min(30rem, 92vw)', padding: '0.3rem', fontFamily: 'var(--font-ui)', fontSize: '0.9375rem' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { display: 'flex', alignItems: 'baseline', gap: '1rem', padding: '0.35rem 0.65rem', borderRadius: '6px', lineHeight: '1.4' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--line)', color: 'var(--ink)' },
+  '.cm-completionLabel': { overflow: 'hidden', textOverflow: 'ellipsis' },
+  '.cm-completionDetail': { flex: 'none', marginLeft: 'auto', color: 'var(--ink-2)', fontSize: '0.8125rem', fontStyle: 'normal' },
   '.cm-panels': { backgroundColor: 'var(--ground)', color: 'var(--ink)', fontFamily: 'var(--font-ui)' },
   '.cm-panels-bottom': { borderTop: '1px solid var(--line)' },
 }, { dark: true });
@@ -49,8 +58,8 @@ const tabInLists = (command) => (view) => {
   return (isMany || LIST_ITEM.test(doc.lineAt(main.head).text)) && command(view);
 };
 
-/** The markdown editor for a note that other people can have open as well. */
-export function createEditor({ note, label, extensions = [] }) {
+/** The markdown editor for a note that other people can have open as well. open(link) follows a [[link]]. */
+export function createEditor({ space, star, note, label, open }) {
   const undoManager = new Y.UndoManager(note.text);
   const view = new EditorView({
     state: EditorState.create({
@@ -66,12 +75,12 @@ export function createEditor({ note, label, extensions = [] }) {
         highlightSelectionMatches({ minSelectionLength: 3 }),
         indentUnit.of('    '),
         placeholder('Write in markdown…'),
-        extensions,
+        starExtensions({ space, star, open }),
         markdown({
           base: markdownLanguage,
           completeHTMLTags: false,
           // The page does not read these either. See shared/markdown.js.
-          extensions: { remove: ['IndentedCode', 'HTMLBlock', 'HTMLTag'] },
+          extensions: [starSyntax, { remove: ['IndentedCode', 'HTMLBlock', 'HTMLTag'] }],
         }),
         yCollab(note.text, null, { undoManager }),
         keymap.of([
@@ -86,6 +95,8 @@ export function createEditor({ note, label, extensions = [] }) {
   return {
     view,
     dom: view.dom,
+    /** After stars were added, renamed or deleted. */
+    redrawLinks: () => redrawLinks(view),
     /** Scrolls to a heading. */
     goTo(name) {
       const key = nameKey(name);

@@ -1,18 +1,40 @@
 import { Router } from 'express';
+import { findLinks } from '../../shared/syntax.js';
 import { needs } from '../access.js';
 import { check, id, optional, text, treeName } from '../validate.js';
 
 const sectorName = treeName('Give the sector a name.');
 const starTitle = treeName('Give the star a title.');
 
+const HERE = '\u0001';
+const AROUND = 80;
+
+/** Only the words of a line: "- **See** [[Titan|the moon]]" becomes "See the moon". */
+const plain = (line) => line
+  .replace(/!?\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g, (_, target, alias) => alias || target.replace('#', ' › '))
+  .replace(/^[\s>#*+-]+(?=\s)|[*`|]|\[[ xX]\] /g, '').trim();
+
+/** The line around a link, so you see why a star points somewhere. */
+function contextOf(body, link) {
+  const from = body.lastIndexOf('\n', link.from - 1) + 1;
+  const end = body.indexOf('\n', link.to);
+  const line = plain(body.slice(from, link.from) + HERE + body.slice(link.from, end < 0 ? body.length : end));
+  const at = line.indexOf(HERE);
+  const words = line.replace(HERE, '');
+  // Cuts between words.
+  const start = at > AROUND ? words.indexOf(' ', at - AROUND) + 1 : 0;
+  const stop = words.length > at + 2 * AROUND ? words.lastIndexOf(' ', at + 2 * AROUND) : words.length;
+  return `${start ? '…' : ''}${words.slice(start, Math.max(stop, at + 1))}${stop < words.length ? '…' : ''}`;
+}
+
 /** The tree of a galaxy and its stars. Their text goes over the live connection. */
-export function starRoutes({ db, tree }) {
+export function starRoutes({ db, docs, index, tree }) {
   const router = Router({ mergeParams: true });
   const details = db.prepare(`SELECT s.id, s.title, s.sector_id AS sectorId, s.body, s.created_at AS createdAt, s.updated_at AS updatedAt, u.display_name AS updatedBy
     FROM stars s LEFT JOIN users u ON u.id = s.updated_by WHERE s.id = ? AND s.galaxy_id = ?`);
   const tags = db.prepare('SELECT tag FROM star_tags WHERE star_id = ? ORDER BY position').pluck();
   const links = db.prepare('SELECT target, to_id AS star FROM star_links WHERE from_id = ? ORDER BY target');
-  const backlinks = db.prepare(`SELECT s.id, s.title FROM star_links l JOIN stars s ON s.id = l.from_id
+  const backlinks = db.prepare(`SELECT s.id, s.title, s.sector_id AS sectorId, s.body FROM star_links l JOIN stars s ON s.id = l.from_id
     WHERE l.to_id = @id AND s.galaxy_id = @galaxyId AND s.id <> @id GROUP BY s.id ORDER BY s.title COLLATE NOCASE`);
 
   const only = (req) => check(req.params, { id }).id;
@@ -46,11 +68,16 @@ export function starRoutes({ db, tree }) {
   router.get('/stars/:id', (req, res) => {
     const starId = only(req);
     tree.getStar(req.galaxy.id, starId);
+    docs.settle(req.galaxy.id);
+    const names = index.resolverFor(req.galaxy.id);
     res.json({
       star: details.get(starId, req.galaxy.id),
       tags: tags.all(starId),
       links: links.all(starId),
-      backlinks: backlinks.all({ id: starId, galaxyId: req.galaxy.id }),
+      backlinks: backlinks.all({ id: starId, galaxyId: req.galaxy.id }).map((from) => {
+        const link = findLinks(from.body).find(({ target }) => names.resolve(target, from.sectorId) === starId);
+        return { id: from.id, title: from.title, context: link ? contextOf(from.body, link) : '' };
+      }),
     });
   });
   router.put('/stars/:id', needs('editor'), (req, res) => {

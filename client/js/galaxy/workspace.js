@@ -7,13 +7,17 @@ import { plural } from '../format.js';
 import { ask, empty, icon, toast } from '../ui.js';
 import { crewView } from './crew.js';
 import { galaxySettingsView } from './galaxy-settings.js';
+import { searchView, tagsView } from './explore.js';
 import { connect } from './live.js';
 import { starView } from './star.js';
 import { treeView } from './tree-view.js';
+import { warp } from './warp.js';
 
 const VIEWS = [
   [/^\/$/, startView],
   [/^\/star\/(\d+)$/, starView],
+  [/^\/tags((?:\/.+)?)$/, tagsView],
+  [/^\/search$/, searchView],
   [/^\/crew$/, crewView],
   [/^\/settings$/, galaxySettingsView],
 ];
@@ -114,10 +118,19 @@ export async function openWorkspace(app, id) {
   }
   Object.assign(space, {
     attempt,
-    async lightStar(sectorId) {
-      const title = freeName('Untitled', space.starsIn(sectorId).map((star) => star.title));
-      const made = await attempt(() => api.post(`${path}/stars`, { title, sectorId }));
-      if (made) app.go(`${space.starPath(made.id)}?new`);
+    /** Creates a star and opens it. Without a title you are asked for one on its page. */
+    async lightStar(sectorId, title) {
+      const free = title ?? freeName('Untitled', space.starsIn(sectorId).map((star) => star.title));
+      const made = await attempt(() => api.post(`${path}/stars`, { title: free, sectorId }));
+      if (made) app.go(`${space.starPath(made.id)}?${title ? 'write' : 'new'}`);
+    },
+    /** Creates the star of a link that is being typed, and stays where you are. */
+    async lightFromLink(target, from) {
+      if (await attempt(() => api.post(`${path}/follow`, { target, from }))) toast(`“${target}” is a new star.`);
+    },
+    async openToday() {
+      const found = await attempt(() => api.post(`${path}/today`));
+      if (found) app.go(`${space.starPath(found.id)}${found.isNew ? '?write' : ''}`);
     },
     /** Opens the star a [[target]] leads to, and lights it when there is none. */
     async follow(target, from) {
@@ -149,6 +162,20 @@ export async function openWorkspace(app, id) {
     },
   });
 
+  /* What was opened lately, and the tags. Both help when typing. */
+
+  const recentKey = `helios.recent.${id}`;
+  const recentIds = () => JSON.parse(localStorage.getItem(recentKey) ?? '[]');
+  let tags = null;
+  Object.assign(space, {
+    /** Without the star on screen: you are there already. */
+    recent: () => recentIds().filter((star) => star !== space.currentStar()?.id).map((star) => space.stars.find((one) => one.id === star)).filter(Boolean),
+    tags: () => {
+      tags ??= api.get(`${path}/tags`).then((found) => found.tags, () => { tags = null; return []; });
+      return tags;
+    },
+  });
+
   /* The live connection */
 
   const live = connect(id);
@@ -156,6 +183,7 @@ export async function openWorkspace(app, id) {
   let drawn = null;
   let wasOffline = false;
   live.on('tree', () => space.refresh().catch(() => {}));
+  live.on('links', () => { tags = null; });
   live.on('crew', () => emit('crew'));
   live.on('role', ({ role }) => {
     if (role === space.galaxy.role) return;
@@ -195,6 +223,10 @@ export async function openWorkspace(app, id) {
   }
   const toggleDrawer = () => setDrawer(!document.body.classList.contains('drawer-open'));
   function onKey(event) {
+    if (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      return warp(space);
+    }
     if (event.key !== 'Escape' || !document.body.classList.contains('drawer-open') || document.querySelector('dialog, [popover]:popover-open')) return;
     setDrawer(false);
     document.querySelector('.drawer-button').focus();
@@ -217,7 +249,9 @@ export async function openWorkspace(app, id) {
 
     drawFrame(bar, side, brand, rest) {
       space.current = rest;
-      live.look(space.currentStar()?.id ?? null);
+      const star = space.currentStar();
+      live.look(star?.id ?? null);
+      if (star) localStorage.setItem(recentKey, JSON.stringify([star.id, ...recentIds().filter((one) => one !== star.id)].slice(0, 8)));
       if (!drawn || drawn !== bar.firstChild) {
         bar.replaceChildren(dome(app.user, { isStill: true }), header(space, brand, toggleDrawer));
         side.replaceChildren(sidebar(space));
@@ -226,7 +260,8 @@ export async function openWorkspace(app, id) {
       setDrawer(false);
       space.drawName();
       for (const link of side.querySelectorAll('nav a')) {
-        if (link.getAttribute('href') === space.base + (rest === '/' ? '' : rest)) link.setAttribute('aria-current', 'page');
+        const href = link.getAttribute('href').slice(space.base.length);
+        if (href === (rest === '/' ? '' : rest) || (href && rest.startsWith(`${href}/`))) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
       }
       emit('page');
@@ -254,6 +289,14 @@ const header = (space, brand, toggleDrawer) => h('header', { class: 'bar' },
     h('a', { class: 'quiet-link', href: '/settings' }, space.app.user.displayName),
     h('button', { type: 'button', class: 'button text', onclick: space.app.signOut }, 'Sign out')));
 
+const navLink = (space, href, label, name) => h('a', { href: space.base + href }, icon(name, 20), label);
+
 const sidebar = (space) => h('div', { class: 'sidebar' },
-  h('nav', { 'aria-label': 'Galaxy' }, [['/crew', 'Crew', 'crew'], ['/settings', 'Galaxy settings', 'settings']].map(([href, label, name]) => h('a', { href: space.base + href }, icon(name, 20), label))),
-  treeView(space));
+  h('button', { type: 'button', class: 'warp-button', onclick: () => warp(space) }, icon('search', 18), h('span', {}, 'Warp to…'), h('kbd', {}, navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K')),
+  h('nav', { 'aria-label': 'Galaxy' },
+    navLink(space, '', 'Star Map', 'map'),
+    h('button', { type: 'button', onclick: space.openToday }, icon('today', 20), 'Today’s star'),
+    navLink(space, '/tags', 'Tags', 'tag'),
+    navLink(space, '/search', 'Search', 'search')),
+  treeView(space),
+  h('nav', { class: 'side-foot', 'aria-label': 'Crew and settings' }, navLink(space, '/crew', 'Crew', 'crew'), navLink(space, '/settings', 'Settings', 'settings')));
