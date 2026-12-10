@@ -57,18 +57,20 @@ function draw(width, { sun, now, entries }) {
     const m = entry.written.minutes;
     const cx = x(m);
     const cy = y(m);
-    const anchor = cx < 70 ? 'start' : cx > width - 70 ? 'end' : 'middle';
-    const labelX = anchor === 'start' ? Math.max(8, cx - 8) : anchor === 'end' ? Math.min(width - 8, cx + 8) : cx;
     // Labels keep clear of the horizon: above the path by day and below it by night. Two
     // entries written close together take one side each.
     const isNight = above(m) < 0;
     const crowded = placed.some((other) => Math.abs(other - cx) < 110);
     placed.push(cx);
-    const labelY = isNight !== crowded ? cy + 23 : cy - 15;
+    const below = isNight !== crowded;
+    // Where the path is steep, the label moves to the side that the path leaves free.
+    const slope = (y(m + 10) - y(m - 10)) / (x(m + 10) - x(m - 10));
+    const aside = Math.abs(slope) < 0.2 ? 0 : (slope < 0) === below ? 44 : -44;
+    const labelX = Math.min(Math.max(cx + aside, 56), width - 56);
     return s('a', { href: `#${entry.kind}`, class: `arc-entry ${entry.kind}`, 'aria-label': `${KIND[entry.kind]}, written at ${entry.written.time}` },
       s('circle', { class: 'arc-hit', cx, cy, r: 22 }),
       s('circle', { class: 'arc-dot', cx, cy, r: 7 }),
-      s('text', { x: labelX, y: labelY, 'text-anchor': anchor },
+      s('text', { x: labelX, y: below ? cy + 23 : cy - 15, 'text-anchor': 'middle' },
         entry.kind === 'morning' ? 'Check-in ' : 'Wrap-up ',
         s('tspan', { class: 'arc-time' }, entry.written.time)));
   });

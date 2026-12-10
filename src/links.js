@@ -54,11 +54,13 @@ export function noteIndex(db) {
 
 /** For showing entries: where their [[links]] go, and which entries link to them. */
 export function linkReader(db) {
+  // CROSS JOIN makes SQLite start from the links. Left to choose, it reads all of the user's
+  // entries for each entry, which makes a large export take seconds.
   const outgoing = db.prepare(`SELECT t.id, t.date, t.kind, t.title FROM links l
-    JOIN entries f ON f.id = l.from_entry_id JOIN entries t ON t.id = l.to_entry_id
+    CROSS JOIN entries f ON f.id = l.from_entry_id CROSS JOIN entries t ON t.id = l.to_entry_id
     WHERE f.id = @id AND f.user_id = @userId AND t.user_id = @userId ORDER BY t.date, t.kind DESC`);
   const incoming = db.prepare(`SELECT f.id, f.date, f.kind, f.title FROM links l
-    JOIN entries f ON f.id = l.from_entry_id JOIN entries t ON t.id = l.to_entry_id
+    CROSS JOIN entries f ON f.id = l.from_entry_id CROSS JOIN entries t ON t.id = l.to_entry_id
     WHERE t.id = @id AND t.user_id = @userId AND f.user_id = @userId ORDER BY f.date DESC, f.kind`);
 
   return (entry, userId) => {
