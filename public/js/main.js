@@ -1,5 +1,7 @@
 import { api } from './api.js';
 import { h } from './dom.js';
+import { dome } from './dome.js';
+import { placesReady, rememberTimezone } from './places.js';
 import { band } from './sky.js';
 import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
@@ -36,7 +38,8 @@ let shownPath;
 function drawNav(current) {
   const bar = document.getElementById('nav');
   document.body.classList.toggle('signed-in', Boolean(app.user));
-  if (!app.user) return bar.replaceChildren(band());
+  if (!app.user) return bar.replaceChildren(dome());
+  rememberTimezone(app.user.timezone);
   bar.replaceChildren(band(app.user), h('header', { class: 'bar' },
     h('a', { class: 'brand', href: '/' }, h('img', { src: '/favicon.svg', alt: '', width: 30, height: 30 }), 'HELIOS'),
     h('nav', { 'aria-label': 'Main' }, NAV.map(([href, label, name]) => h('a', {
@@ -138,7 +141,7 @@ document.addEventListener('click', (event) => {
 });
 
 try {
-  app.user = (await api.get('/me')).user;
+  [{ user: app.user }] = await Promise.all([api.get('/me'), placesReady]);
   await show();
 } catch (error) {
   main.replaceChildren(empty('HELIOS could not start', error.message,

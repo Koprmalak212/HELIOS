@@ -37,8 +37,10 @@ public/
   js/                ES modules: router, API client, DOM helpers, one file per view
   js/note-syntax.js  the [[link]] and #tag grammar, imported by server and browser
   js/sky.js          places the real stars and the planet's edge, for arc.js and the page header
+  js/dome.js         the turning sky behind the sun on the sign-in page
+  js/places.js       the place of each timezone, and the timezone this browser remembers
   js/sun-show.js     the moving sun on the sign-in page and the wave after signing in (WebGL)
-  data/, img/        star catalogue and first sun photograph, each with its source and licence
+  data/, img/        star catalogue, timezone places and first sun photograph, each with its source and licence
 scripts/seed.js      demo user with 30 days of entries
 test/                node --test, each run on its own temporary database
 ```
@@ -53,6 +55,9 @@ test/                node --test, each run on its own temporary database
 - **The sky is calculated, not decorated.** Stars and sun share one projection: time of day across,
   height above the horizon up. Low heights get more room, or a winter sun would be almost flat.
   Time always runs to the right, so in the southern hemisphere the sky is mirrored.
+- **The sign-in page knows a timezone, not a person.** Only the name of the last timezone is kept in the
+  browser, never the location. Each timezone has the place of the city it is named after. Users without
+  a location also get that sky above their pages.
 - **The sun photograph is an extra.** It is downloaded by the server, so the browser never contacts NASA.
   A picture is checked before it replaces the last one: twice a year the Earth blocks the satellite's
   view for part of the day. New ones are kept in `data/sun`, and `public/img` has one to start with.

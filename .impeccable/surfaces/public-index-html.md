@@ -35,7 +35,8 @@ check-in and wrap-up. Navigation is a normal top bar, or tabs at the bottom of a
 
 SIGNATURE: The sky is calculated, not drawn. It turns two and a half hours into place once, when the app opens,
 and stands still after that or with reduced motion. Other pages only have a low strip of the same sky without
-constellations. On the sign-in page the photographed sun moves, and signing in throws its gas across the window
+constellations. On the sign-in page the sky over the visitor's timezone
+(Amsterdam by default) turns around the sun, a day in four minutes. The photographed sun moves, and signing in throws its gas across the window
 as a wave with the day page behind it (owner, 2026-12-10: "animate the login page, when you log in correctly make
 the sun blast a solar wave as you log in"). Insights shows the last 30 days as a constellation, with the rating as height.
 

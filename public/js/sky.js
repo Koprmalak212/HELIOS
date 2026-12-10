@@ -1,4 +1,5 @@
 import { drawn, h } from './dom.js';
+import { placeOf } from './places.js';
 
 // The real stars over the reader, placed by hour angle (how long ago a star stood at its
 // highest) and altitude (degrees above the horizon). The sun is placed in the same way, so it
@@ -9,13 +10,15 @@ const sin = (angle) => Math.sin(angle * RAD);
 const cos = (angle) => Math.cos(angle * RAD);
 const turn = (angle) => ((angle % 360) + 360) % 360;
 const daysSince2000 = (time) => time / 86_400_000 - 10_957.5;
+/** The right ascension that is highest in the sky at a moment. */
+export const siderealTime = (time, lon) => turn(280.4606 + 360.98564737 * daysSince2000(time) + lon);
 
 const STAR_COLORS = ['#ff9b7a', '#ffc08a', '#ffe6bd', '#fbf8f2', '#c6daff'];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 
-let catalogue = { stars: [], lines: [], names: [] };
+export let catalogue = { stars: [], lines: [], names: [] };
 // Without the file the sky stays empty. Nothing else depends on it. The font is for the constellation names.
-const loaded = Promise.all([fetch('/data/sky.json').then((response) => response.json()), document.fonts.load('500 13px Jost')])
+export const loaded = Promise.all([fetch('/data/sky.json').then((response) => response.json()), document.fonts.load('500 13px Jost')])
   .then(([data]) => { catalogue = data; }).catch(() => {});
 
 /** Right ascension and declination of the sun at noon on a date, to about a hundredth of a degree. */
@@ -44,13 +47,30 @@ export const edge = (width, horizon, sag) => (x) => horizon + sag * (x / (width 
 
 export const overlap = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
-/** Whether a point on the page lies behind a heading, the navigation or other text on the sky. */
+/** The places of the headings, the navigation and other text on the sky, with a margin. */
+export const textBoxes = () => [...document.querySelectorAll('.bar > *, main h1, .sky-note, .stepper, .wordmark, .welcome-intro, .portrait figcaption')].map((node) => {
+  const { left, right, top, bottom } = node.getBoundingClientRect();
+  return { left: left - 10, right: right + 10, top: top - 6, bottom: bottom + 6 };
+});
+
+/** Whether a point on the page lies behind text. */
 function behindText() {
-  const boxes = [...document.querySelectorAll('.bar > *, main h1, .sky-note, .stepper, .welcome-side, .portrait figcaption')].map((node) => {
-    const { left, right, top, bottom } = node.getBoundingClientRect();
-    return { left: left + scrollX - 10, right: right + scrollX + 10, top: top + scrollY - 6, bottom: bottom + scrollY + 6 };
-  });
+  const boxes = textBoxes().map(({ left, right, top, bottom }) => ({
+    left: left + scrollX, right: right + scrollX, top: top + scrollY, bottom: bottom + scrollY,
+  }));
   return (x, y) => boxes.some((box) => x > box.left && x < box.right && y > box.top && y < box.bottom);
+}
+
+export const starColor = (color) => STAR_COLORS[color];
+
+/** The outline of a star: larger when it is brighter, and with rays for the few brightest. */
+export function starPath(c, x, y, magnitude) {
+  const size = Math.max(0.7, 2.9 - 0.47 * magnitude);
+  c.arc(x, y, size, 0, 7);
+  if (magnitude >= 0.7) return;
+  const ray = size * 3.6;
+  c.moveTo(x, y - ray);
+  for (const [px, py] of [[ray, 0], [0, ray], [-ray, 0], [0, -ray]]) c.quadraticCurveTo(x, y, x + px, y + py);
 }
 
 function prepare(canvas, width, height) {
@@ -104,16 +124,10 @@ function paint(c, { width, height, limb, lift, left, scale, lat, sidereal, light
     if (magnitude > faintest) break;
     const [x, y] = place(ra, dec);
     if (x > width || y > limb(x) || quiet(x, y)) continue;
-    const size = Math.max(0.7, 2.9 - 0.47 * magnitude);
     c.globalAlpha = Math.min(1, 1.2 - 0.14 * magnitude);
     c.fillStyle = STAR_COLORS[color];
     c.beginPath();
-    c.arc(x, y, size, 0, 7);
-    if (magnitude < 0.7) {
-      const ray = size * 3.6;
-      c.moveTo(x, y - ray);
-      for (const [px, py] of [[ray, 0], [0, ray], [-ray, 0], [0, -ray]]) c.quadraticCurveTo(x, y, x + px, y + py);
-    }
+    starPath(c, x, y, magnitude);
     c.fill();
   }
 
@@ -197,20 +211,18 @@ export async function settle(duration, step) {
   requestAnimationFrame(frame);
 }
 
-/** The strip of sky above every page that does not have its own. On the sign-in page it fills the window. */
+/** The strip of sky above every page that does not have its own. Without a location it is the sky of the timezone. */
 export function band(user) {
-  const { lat, lon } = user?.lat != null ? user : { lat: 50, lon: 5 };
-  const sidereal = turn(280.4606 + 360.98564737 * daysSince2000(Date.now()) + lon);
+  const { lat, lon } = user.lat != null ? user : placeOf(user.timezone);
+  const sidereal = siderealTime(Date.now(), lon);
   const sun = sunAmongStars(new Date().toISOString().slice(0, 10));
   const isDay = altitude(lat, sun.dec, sidereal - sun.ra) > -0.83;
-  return drawn(user ? 'band' : 'band whole', (width) => {
+  return drawn('band', (width) => {
     const small = width < 560;
-    const height = user ? 190 : Math.max(innerHeight, 900);
     const scale = Math.max(5, width / 285);
-    const horizon = user ? (small ? 128 : 134) : height + 100;
-    return skyCanvas(width, height, {
-      limb: edge(width, horizon, small ? 10 : 22),
-      lift: user ? (alt) => alt * scale : lifter(horizon, 0),
+    return skyCanvas(width, 190, {
+      limb: edge(width, small ? 128 : 134, small ? 10 : 22),
+      lift: (alt) => alt * scale,
       left: -width / 2 / scale,
       scale,
       lat,

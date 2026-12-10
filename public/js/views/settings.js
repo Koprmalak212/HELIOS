@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { findLocation } from '../location.js';
+import { rememberTimezone } from '../places.js';
 import { field, form, toast } from '../ui.js';
 
 function timezoneSelect(current) {
@@ -45,6 +46,7 @@ export function settingsView(app) {
           // Dutch and many other keyboards type a comma as the decimal sign.
           const decimal = (text) => text.trim().replace(',', '.');
           app.user = (await api.put('/settings', { ...values, lat: decimal(values.lat), lon: decimal(values.lon) })).user;
+          rememberTimezone(app.user.timezone);
           toast('Settings saved.');
           document.querySelector('.account span').textContent = app.user.displayName;
         },
@@ -55,7 +57,7 @@ export function settingsView(app) {
         h('div', { class: 'pair' }, field('Latitude', lat), field('Longitude', lon)),
         locate,
         locationNote),
-      field('Timezone', timezone, { hint: 'Decides when your day starts and ends.' }))),
+      field('Timezone', timezone, { hint: 'Decides when your day starts and ends, and which sky is on the sign-in page.' }))),
       h('section', { class: 'card', 'aria-labelledby': 'export-title' },
         h('h2', { id: 'export-title' }, 'Your data'),
         h('p', {}, 'Download every entry, event, tag and link. JSON is for other programs, Markdown is for reading or for note apps.'),

@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { plainDate } from '../format.js';
+import { rememberedPlace } from '../places.js';
 import { sunShow } from '../sun-show.js';
 import { field, form } from '../ui.js';
 
@@ -38,7 +39,7 @@ async function page(app, title, { send, action, busy }, fields, other) {
     title,
     content: h('div', { class: 'welcome' },
       h('figure', { class: 'portrait' }, h('div', { class: 'disc' }, photo),
-        h('figcaption', {}, `The Sun${date ? ` on ${plainDate(date.slice(0, 10))}` : ''}. Image: NASA/SDO and the AIA, EVE, and HMI science teams.`, pause)),
+        h('figcaption', {}, `The Sun${date ? ` on ${plainDate(date.slice(0, 10))}` : ''}, in front of the stars over ${rememberedPlace().name}. Sun image: NASA/SDO and the AIA, EVE, and HMI science teams.`, pause)),
       h('div', { class: 'welcome-side' },
         h('p', { class: 'wordmark' }, 'HELIOS'),
         h('p', { class: 'welcome-intro' }, 'Check in each morning, wrap up each evening, and see how your mood and energy follow the daylight.'),

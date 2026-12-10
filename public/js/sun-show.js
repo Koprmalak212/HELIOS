@@ -45,21 +45,41 @@ float heatOf(vec3 c) {
 const SUN = `${NOISE}
 uniform sampler2D photo;
 uniform float time, heat;
-float swirl(vec2 p) { return noise(vec3(p * 15. + 40.3, time * .06)) + .5 * noise(vec3(p * 34. + 90.3, time * .1)); }
+float swirl(vec2 p) { return noise(vec3(p * 15. + 40.3, time * .12)) + .5 * noise(vec3(p * 34. + 90.3, time * .2)); }
+// Loops of gas that rise from the sun's edge, three at a time and each in another place.
+float loops(vec2 p) {
+  vec2 waver = vec2(noise(vec3(p * 8. + 30.3, time * .6)), noise(vec3(p * 8. + 70.3, time * .6))) - .5;
+  float threads = .45 + .75 * noise(vec3(p * 26. + 50.3, time * 1.5));
+  float sum = 0.;
+  for (float k = 0.; k < 3.; k++) {
+    float turn = time / 8. + k / 3.;
+    float age = fract(turn);
+    float angle = 6.2832 * hash(vec3(floor(turn), k * 7. + 1., 5.));
+    vec2 foot = vec2(cos(angle), sin(angle)) * .96;
+    float size = .04 + .2 * sqrt(age);
+    float off = (length(p - foot + waver * .09) - size) / (.014 + .022 * age);
+    sum += exp(-off * off) * smoothstep(0., .1, age) * smoothstep(1., .5, age);
+  }
+  return min(1., sum * threads);
+}
 void main() {
   vec2 p = at - .5;
   float r = length(p) / ${EDGE.toFixed(4)};
   vec2 outward = normalize(p + 1e-5);
   vec2 circling = vec2(swirl(p + vec2(0, .004)) - swirl(p - vec2(0, .004)), swirl(p - vec2(.004, 0)) - swirl(p + vec2(.004, 0)));
-  vec2 drift = mix(circling * .08 * smoothstep(1., .9, r), outward * .05, smoothstep(.995, 1.07, r));
+  vec2 drift = mix(circling * .12 * smoothstep(1., .9, r), outward * .075, smoothstep(.995, 1.07, r));
   // Two copies drift half a round apart. Each starts over while only the other is visible.
-  float round_ = time / 6. + noise(vec3(p * 6. + 20.3, 3.));
+  float round_ = time / 4.2 + noise(vec3(p * 6. + 20.3, 3.));
   float one = fract(round_), two = fract(round_ + .5);
   vec2 from = at - outward * heat * .035 * smoothstep(.98, 1.1, r);
   vec4 c = mix(texture(photo, from - drift * (two - .5)), texture(photo, from - drift * (one - .5)), 1. - abs(1. - 2. * one));
   float own = heatOf(c.rgb / max(c.a, .01));
-  float flare = own * own * (noise(vec3(p * 12. + 60.3, time * .7)) - .45) * .7;
+  float flare = own * own * (noise(vec3(p * 12. + 60.3, time * 1.3)) - .45) * .9;
   color = vec4(glow(own + flare + heat * .22) * c.a, c.a);
+  if (r > .75 && r < 1.3) {
+    float risen = loops(p / ${EDGE.toFixed(4)}) * smoothstep(.78, 1., r) * smoothstep(1.245, 1.12, r);
+    color = mix(color, vec4(glow(.5 + .45 * risen), 1), risen);
+  }
 }`;
 
 const FRONT = `${NOISE}
@@ -77,11 +97,11 @@ void main() {
   float billow = layers(vec3(p / front * 8. + bend * 4. + 70.3, time * .8));
   float rim = front * (1. + bend.x * .2 * freed);
   float behind = rim - d;
-  vec4 halo = vec4(vec3(1, .62, .18), 1) * .55 * exp(min(0., behind) * 4.);
-  // The gas is the photographed sun itself: its face, drawn out into a ring.
+  // Light that is only added, so the photograph's own edge stays bright beneath it.
+  vec4 halo = vec4(vec3(1, .42, .16) * .5 * exp(min(0., behind) * 4.), 0);
   float part = (d - opened) / (rim - opened);
-  vec2 way = p / max(d, 1e-4);
-  vec2 from = way * mix(part, .3 + .68 * part, freed) + bend * .9 * freed;
+  // The gas is the photographed sun itself, growing and churning.
+  vec2 from = p / front + bend * .9 * freed;
   from /= max(1., length(from) / .97);
   float heat = heatOf(texture(photo, .5 + from * ${EDGE.toFixed(4)}).rgb) + .12;
   heat += freed * ((billow - .5) * 1.1 - .16 * smoothstep(.6, -.5, part));
@@ -148,7 +168,10 @@ function usePhoto(gl, photo) {
 let paused = false;
 let time = 0;
 
-/** Brings the photograph to life. `pause` is its button, invisible as long as nothing moves. */
+/** Whether nothing on the sign-in page may move. */
+export const isStill = () => paused || REDUCED.matches;
+
+/** Brings the photograph to life. `pause` is the button for it and for the sky behind it. */
 export function sunShow(photo, pause) {
   let sun = null;
   let wave = null;
@@ -156,11 +179,9 @@ export function sunShow(photo, pause) {
   let wanted = 0;
   let last = 0;
   let isLeaving = false;
-  const isStill = () => paused || REDUCED.matches;
 
   const label = () => {
-    // Keeps its place, because the sky leaves out the stars behind it.
-    pause.style.visibility = sun && !REDUCED.matches ? '' : 'hidden';
+    pause.hidden = REDUCED.matches;
     pause.textContent = paused ? 'Play animation' : 'Pause animation';
   };
   const frame = (now) => {
@@ -194,10 +215,8 @@ export function sunShow(photo, pause) {
     sun.canvas.addEventListener('webglcontextlost', () => {
       sun = null;
       photo.parentNode?.classList.remove('alive');
-      label();
     });
     photo.after(sun.canvas);
-    label();
     requestAnimationFrame(frame);
     // Made ready now, because the first use of a shader takes a moment.
     wave = painter(FRONT);
@@ -229,11 +248,14 @@ export function sunShow(photo, pause) {
       const step = (part) => {
         const gone = Math.max(0, (part - 0.1) / 0.9);
         const front = 1 + (farthest + 0.6) * (1 - (1 - gone) ** 1.6);
-        const opened = Math.max(0, front - 1 + 0.4 * gone);
+        // Never quite closed, so the next page is painted before the wave needs it.
+        const opened = Math.max(1 / radius, front - 1 + 0.4 * gone);
         root.style.setProperty('--opened', `${opened * radius}px`);
         wave.draw(innerWidth, innerHeight, {
           size: [innerWidth, innerHeight], centre, radius, front, opened, lit: Math.min(1, part / 0.1), time: begin + (part * WAVE) / 1000,
         });
+        // Whether the last of the gas has left the window.
+        return part === 1 || opened - 0.65 > farthest;
       };
       const enter = async () => {
         wave.canvas.className = 'solar-wave';
@@ -242,17 +264,14 @@ export function sunShow(photo, pause) {
         await swap();
       };
       const run = () => new Promise((done) => {
-        // The new page's first frame takes longer. The wave starts after it, or it would skip ahead.
-        let start = null;
-        let waiting = 2;
+        let gone = 0;
+        let before = null;
         const next = (now) => {
-          if (waiting) {
-            waiting -= 1;
-            start = now;
-          }
-          const part = Math.min(1, (now - start) / WAVE);
-          step(part);
-          if (part < 1 && wave.canvas.isConnected) requestAnimationFrame(next);
+          // After a slow frame, as the new page's first ones are, the wave goes on where it was.
+          gone += Math.min(34, now - (before ?? now));
+          before = now;
+          const isOver = step(Math.min(1, gone / WAVE));
+          if (!isOver && wave.canvas.isConnected) requestAnimationFrame(next);
           else done();
         };
         requestAnimationFrame(next);
