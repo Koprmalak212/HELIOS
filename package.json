@@ -1,0 +1,25 @@
+{
+  "name": "helios",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A morning check-in and evening wrap-up, set against the daylight.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "ical.js": "^2.2.1",
+    "suncalc": "^2.1.4"
+  }
+}

@@ -1,0 +1,136 @@
+import bcrypt from 'bcrypt';
+import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { isTimezone } from '../time.js';
+import { check, email, HttpError, newPassword, number, optional, password, text, timezone } from '../validate.js';
+
+const displayName = text({ max: 60, required: 'Enter the name you want to see here.' });
+
+export function publicUser(user) {
+  return {
+    email: user.email,
+    displayName: user.display_name,
+    lat: user.lat,
+    lon: user.lon,
+    timezone: user.timezone,
+  };
+}
+
+/** Starts a fresh session id, so an id planted before login is useless afterwards. */
+function signIn(req, userId) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((error) => {
+      if (error) return reject(error);
+      req.session.userId = userId;
+      req.session.save((saveError) => (saveError ? reject(saveError) : resolve()));
+    });
+  });
+}
+
+const limiter = (limit, message, options = {}) => rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (req, res) => res.status(429).json({ error: message }),
+  ...options,
+});
+
+export function authRoutes({ db, bcryptRounds, loginLimit, registerLimit }) {
+  const router = Router();
+  const byEmail = db.prepare('SELECT * FROM users WHERE email = ?');
+  const byId = db.prepare('SELECT * FROM users WHERE id = ?');
+  const insert = db.prepare(`INSERT INTO users (email, password_hash, display_name, timezone, created_at)
+    VALUES (@email, @hash, @displayName, @timezone, @createdAt)`);
+  // Compared against when the email is unknown, so both cases take equally long.
+  const decoyHash = bcrypt.hashSync('no account uses this password', bcryptRounds);
+
+  const tooManyLogins = limiter(loginLimit,
+    'Too many failed attempts. Wait 15 minutes, then try again.', { skipSuccessfulRequests: true });
+  const tooManyAccounts = limiter(registerLimit,
+    'Too many sign-ups from this connection. Wait 15 minutes, then try again.');
+
+  router.post('/register', tooManyAccounts, async (req, res) => {
+    const input = check(req.body, { email, password: newPassword, displayName });
+    const taken = () => new HttpError(409, 'There is already an account with this email. Sign in instead.',
+      { email: 'There is already an account with this email.' });
+    if (byEmail.get(input.email)) throw taken();
+
+    const hash = await bcrypt.hash(input.password, bcryptRounds);
+    const zone = req.body.timezone;
+    let user;
+    try {
+      const { lastInsertRowid } = insert.run({
+        email: input.email,
+        hash,
+        displayName: input.displayName,
+        timezone: typeof zone === 'string' && zone.length <= 64 && isTimezone(zone) ? zone : 'UTC',
+        createdAt: new Date().toISOString(),
+      });
+      user = byId.get(lastInsertRowid);
+    } catch (error) {
+      if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') throw taken();
+      throw error;
+    }
+    await signIn(req, user.id);
+    res.status(201).json({ user: publicUser(user) });
+  });
+
+  router.post('/login', tooManyLogins, async (req, res) => {
+    const input = check(req.body, { email, password });
+    const user = byEmail.get(input.email);
+    const matches = await bcrypt.compare(input.password, user?.password_hash ?? decoyHash);
+    if (!user || !matches) throw new HttpError(401, 'That email and password do not match. Try again.');
+    await signIn(req, user.id);
+    res.json({ user: publicUser(user) });
+  });
+
+  router.post('/logout', (req, res, next) => {
+    req.session.destroy((error) => {
+      if (error) return next(error);
+      res.clearCookie('helios.sid');
+      res.status(204).end();
+    });
+  });
+
+  // 200 with null rather than 401: being signed out is a normal state when the page loads.
+  router.get('/me', (req, res) => {
+    const user = req.session.userId ? byId.get(req.session.userId) : null;
+    res.json({ user: user ? publicUser(user) : null });
+  });
+
+  return router;
+}
+
+/** Everything registered after this can rely on req.user. */
+export function requireUser(db) {
+  const byId = db.prepare('SELECT id, email, display_name, lat, lon, timezone, created_at FROM users WHERE id = ?');
+  return (req, res, next) => {
+    req.user = req.session.userId ? byId.get(req.session.userId) : undefined;
+    if (!req.user) throw new HttpError(401, 'Your session has ended. Sign in to continue.');
+    next();
+  };
+}
+
+export function settingsRoutes({ db }) {
+  const router = Router();
+  const update = db.prepare(`UPDATE users SET display_name = @displayName, lat = @lat, lon = @lon, timezone = @timezone
+    WHERE id = @userId RETURNING *`);
+
+  router.put('/settings', (req, res) => {
+    const input = check(req.body, {
+      displayName,
+      lat: optional(number({ min: -90, max: 90, message: 'Latitude runs from -90 to 90.' })),
+      lon: optional(number({ min: -180, max: 180, message: 'Longitude runs from -180 to 180.' })),
+      timezone,
+    });
+    if ((input.lat === null) !== (input.lon === null)) {
+      const missing = input.lat === null ? 'lat' : 'lon';
+      throw new HttpError(400, 'Fill in both latitude and longitude, or leave both empty.',
+        { [missing]: 'This is needed as well.' });
+    }
+    res.json({ user: publicUser(update.get({ ...input, userId: req.user.id })) });
+  });
+
+  return router;
+}

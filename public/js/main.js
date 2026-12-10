@@ -1,0 +1,129 @@
+import { api } from './api.js';
+import { h } from './dom.js';
+import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
+import { loginView, registerView } from './views/auth.js';
+import { settingsView } from './views/settings.js';
+
+const NAV = [
+  ['/settings', 'Settings', 'settings'],
+];
+
+const ROUTES = [
+  [/^\/login$/, loginView, { open: true }],
+  [/^\/register$/, registerView, { open: true }],
+  [/^\/(settings)?$/, settingsView, { nav: '/settings' }],
+];
+
+const main = document.getElementById('main');
+const app = { user: null, go, reload: () => show({ keepScroll: true }), signedIn, signOut };
+let visit = 0;
+let shownPath;
+
+function drawNav(current) {
+  const bar = document.getElementById('nav');
+  document.body.classList.toggle('signed-in', Boolean(app.user));
+  if (!app.user) return bar.replaceChildren();
+  bar.replaceChildren(h('header', { class: 'bar' },
+    h('a', { class: 'brand', href: '/' }, h('img', { src: '/favicon.svg', alt: '', width: 28, height: 28 }), 'HELIOS'),
+    h('nav', { 'aria-label': 'Main' }, NAV.map(([href, label, name]) => h('a', {
+      href, 'aria-current': href === current && 'page',
+    }, icon(name), h('span', {}, label)))),
+    h('div', { class: 'account' },
+      h('span', {}, app.user.displayName),
+      h('button', { type: 'button', class: 'button text', onclick: signOut }, 'Sign out'))));
+}
+
+async function show({ keepScroll = false } = {}) {
+  const thisVisit = visit += 1;
+  const { pathname, search, hash } = location;
+  shownPath = pathname + search;
+  const route = ROUTES.find(([pattern]) => pattern.test(pathname));
+  const [pattern, view, options] = route ?? [];
+
+  if (!app.user && !options?.open) {
+    const next = pathname === '/' ? '' : `?next=${encodeURIComponent(pathname + search)}`;
+    return go(`/login${next}`, { replace: true });
+  }
+  if (app.user && options?.open) return go('/', { replace: true });
+
+  main.setAttribute('aria-busy', 'true');
+  let content;
+  let title = 'Not found';
+  try {
+    if (view) {
+      ({ title, content } = await view(app, { params: pathname.match(pattern).slice(1), query: new URLSearchParams(search) }));
+    } else {
+      content = empty('There is nothing at this address', 'The link may be old or mistyped.',
+        h('a', { class: 'button', href: '/' }, 'Go to today'));
+    }
+  } catch (error) {
+    if (error.status === 401) {
+      app.user = null;
+      if (thisVisit === visit) return show();
+      return;
+    }
+    if (error.status === undefined) console.error(error);
+    title = 'Could not load';
+    content = empty('This page could not be loaded', error.status === undefined ? 'Something went wrong.' : error.message,
+      h('button', { type: 'button', class: 'button', onclick: () => show() }, 'Try again'));
+  }
+  // Another page was opened while this one was loading.
+  if (thisVisit !== visit) return;
+
+  forgetUnsavedWork();
+  drawNav(options?.nav);
+  document.title = `${title} · HELIOS`;
+  main.removeAttribute('aria-busy');
+  main.replaceChildren(content);
+  if (keepScroll) return;
+  const target = hash && document.getElementById(hash.slice(1));
+  if (target) target.scrollIntoView();
+  else scrollTo(0, 0);
+  (target || main).focus({ preventScroll: true });
+}
+
+function go(path, { replace = false } = {}) {
+  history[replace ? 'replaceState' : 'pushState'](null, '', path);
+  return show();
+}
+
+async function signedIn(user) {
+  app.user = user;
+  const next = new URLSearchParams(location.search).get('next');
+  // Only paths inside the app: "//example.com" would be another site.
+  await go(next && /^\/(?![/\\])/.test(next) ? next : '/', { replace: true });
+}
+
+const mayLeave = () => !hasUnsavedWork() || confirm('You have not saved what you wrote. Leave anyway?');
+
+async function signOut() {
+  if (!mayLeave()) return;
+  await api.post('/logout').catch(() => {});
+  app.user = null;
+  await go('/login');
+}
+
+addEventListener('popstate', () => {
+  if (location.pathname + location.search === shownPath) return;
+  if (mayLeave()) show();
+  else history.pushState(null, '', shownPath);
+});
+
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href]');
+  if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  // getAttribute, because the href property of an SVG link is an object.
+  const url = new URL(link.getAttribute('href'), location.href);
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/') || link.hasAttribute('download')) return;
+  if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+  event.preventDefault();
+  if (mayLeave()) go(url.pathname + url.search + url.hash);
+});
+
+try {
+  app.user = (await api.get('/me')).user;
+  await show();
+} catch (error) {
+  main.replaceChildren(empty('HELIOS could not start', error.message,
+    h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again')));
+}

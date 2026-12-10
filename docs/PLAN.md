@@ -1,0 +1,57 @@
+# HELIOS: plan
+
+A journal with two moments a day, a morning check-in and an evening wrap-up, set
+against the daylight at the user's location.
+
+## Build order
+
+1. **Auth**: register, login, logout, settings, sessions stored in SQLite, login rate limit
+2. **Entries and day view**: the two forms, sunrise/sunset/day length, SVG sun arc with entry dots
+3. **Calendar**: month grid of suns, manual events, attach a note to an event
+4. **Linking**: `[[links]]`, `#tags`, backlinks, search
+5. **ICS import**: file upload or feed URL, parsed on the server
+6. **Insights**: weekday averages, mood against day length, streak, best and worst day
+7. **Export**: JSON and Markdown
+8. **Seed, README, design review**
+
+Each step is run, tested and committed before the next one starts.
+
+## File structure
+
+```
+src/
+  server.js          starts the app on localhost:3000
+  app.js             createApp(): middleware, routes, error handling (used by tests)
+  db.js              opens SQLite and creates the schema
+  session-store.js   express-session store on SQLite, so a restart keeps you signed in
+  validate.js        input rules shared by every route
+  time.js            dates and clock times in the user's timezone
+  sun.js             sunrise, sunset and day length (suncalc)
+  links.js           rebuilds #tags and [[links]] from note text
+  ics/               feed download, parser, and the worker the parser runs in
+  routes/            auth, entries, events, notes, import, insights, export
+public/
+  index.html         one page shell
+  css/app.css
+  js/                ES modules: router, API client, DOM helpers, one file per view
+  js/note-syntax.js  the [[link]] and #tag grammar, imported by server and browser
+scripts/seed.js      demo user with 30 days of entries
+test/                node --test, each run on its own temporary database
+```
+
+## Decisions
+
+- **Dates belong to the user.** "Today", streaks and entry dates use the timezone in
+  Settings, never the server's clock.
+- **The arc continues below the horizon.** Most wrap-ups are written after sunset, so
+  an arc that stopped at sunset would have nowhere to put them. The sunrise to sunset
+  arc is drawn bright and the night on either side is drawn faint.
+- **`[[links]]` point to a date or a title.** `[[2026-12-10]]` opens that day's wrap-up (or its
+  check-in if there is no wrap-up), `[[2026-12-10 morning]]` is explicit, and `[[Garden plan]]`
+  finds the note with that title. Entries therefore get an optional `title`.
+- **Ownership is checked on writes too.** Every statement carries `user_id`, including
+  attaching an event to a note and resolving a link.
+- **ICS parsing runs in a worker with a time limit.** A recurrence rule that can never
+  match makes the parser loop forever, which would otherwise freeze the app for everyone.
+- **Feed URLs cannot reach private addresses**, so the import cannot be used to probe
+  the network the server runs on.
