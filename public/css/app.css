@@ -31,7 +31,6 @@
   --gold: #ffbe3d;
   --gold-light: #ffd685;
   --on-gold: #1c1300;
-  --low-sun: #ff9a57;
   --air: #7cc2ff;
   --danger: #ffa596;
 
@@ -123,7 +122,6 @@ main {
 }
 main[aria-busy] > * { opacity: 0.6; transition: opacity 200ms 150ms; }
 .narrow { max-width: 38rem; margin: 0 auto; }
-.narrow > h1 { margin-bottom: 1.25rem; }
 
 .bar {
   display: flex;
@@ -324,23 +322,23 @@ textarea { resize: vertical; line-height: 1.55; }
 .sun-facts small { display: block; margin-top: 0.2rem; color: var(--ink-2); font-weight: 400; }
 .arc { position: relative; min-height: 486px; background: var(--space); }
 .arc svg { position: absolute; inset: 0; }
-.arc svg, .chart svg, .constellation svg { display: block; }
+.arc svg, .chart svg { display: block; }
 .arc-day, .arc-night { fill: none; stroke-linecap: round; }
 .arc-day { stroke: var(--gold); stroke-width: 2.5; }
 .arc-day.ahead { stroke-opacity: 0.4; }
 .arc-night { stroke: var(--line-strong); stroke-width: 2; }
 .arc-tick { fill: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
-.arc-set { fill: var(--planet); stroke: var(--gold); stroke-width: 2; }
 .arc-entry { color: var(--ink); text-decoration: none; }
 .arc-entry text { fill: var(--ink); font-size: 14px; font-weight: 500; paint-order: stroke; stroke: var(--space); stroke-width: 4px; stroke-opacity: 0.7; }
 .arc-entry .arc-time { fill: var(--ink-2); font-weight: 400; font-variant-numeric: tabular-nums; }
 .arc-hit { fill: transparent; }
-.arc-dot { stroke: var(--space); stroke-width: 2; transition: stroke 150ms; }
+.arc-dot { fill: var(--planet); stroke: var(--line-strong); stroke-width: 1.5; transition: stroke 150ms; }
 .arc-entry:hover .arc-dot { stroke: var(--ink); }
 .arc-entry:focus-visible { outline: none; }
 .arc-entry:focus-visible .arc-dot { stroke: var(--ink); stroke-width: 3; }
-.morning .arc-dot { fill: var(--gold-light); }
-.evening .arc-dot { fill: var(--low-sun); }
+.arc-now { pointer-events: none; }
+.arc-now path { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.arc-now text { fill: var(--ink); font-size: 14px; font-weight: 500; }
 .arc-later { padding-top: 0.75rem; color: var(--ink-2); font-size: 0.875rem; }
 
 /* Entries */
@@ -502,8 +500,7 @@ mark { padding: 0 0.1em; border-radius: 3px; background: rgb(255 190 61 / 0.3); 
 .facts small { display: block; color: var(--ink-2); font-weight: 400; }
 .facts dd a { display: flex; align-items: center; gap: 0.35rem; width: fit-content; }
 .facts .star { margin-left: -0.2rem; }
-.constellation { min-height: 232px; }
-.constellation + .quiet { margin-top: 1rem; }
+.facts + div .legend { margin: 0; }
 .joined { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
 .mark.written .star-disc { stroke: var(--gold); }
 .named { fill: var(--ink); font-size: 14px; font-weight: 500; paint-order: stroke; stroke: var(--card); stroke-width: 4px; }

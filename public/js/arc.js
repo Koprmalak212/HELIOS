@@ -1,6 +1,7 @@
 import { drawn, h, s } from './dom.js';
 import { clock, duration, KIND, shortDate } from './format.js';
-import { altitude, daylightStops, edge, lifter, settle, skyCanvas, sunAmongStars } from './sky.js';
+import { altitude, daylightStops, edge, lifter, overlap, settle, skyCanvas, sunAmongStars } from './sky.js';
+import { star } from './ui.js';
 
 // The sky turns into place once, when the app opens. After that it would only be in the way.
 let arrived = false;
@@ -14,7 +15,6 @@ function draw(width, { date, sun, now, entries, shown }, lat) {
   const start = Math.min(5 * 60, ...marks.map((m) => m - 45), ...(sun.sunrise ? [sun.sunrise.minutes - 45] : []));
   const end = Math.max(24 * 60, ...marks.map((m) => m + 45), ...(sun.sunset ? [sun.sunset.minutes + 45] : []));
   const x = (m) => ((m - start) / (end - start)) * width;
-  const margin = Math.max(16, (width - 1088) / 2);
   const limb = edge(width, horizon, small ? 14 : 36);
   const lift = lifter(small ? 150 : 264, small ? 26 : 34);
   const { ra, dec } = sunAmongStars(date);
@@ -39,53 +39,57 @@ function draw(width, { date, sun, now, entries, shown }, lat) {
     if (x(m) > 18 && x(m) < width - 18) ticks.push(m);
   }
 
-  // A label goes where it covers the least: not the path, the horizon, a dot or another label.
-  const spots = entries.map((entry) => ({ entry, cx: x(entry.written.minutes), cy: y(entry.written.minutes) }));
+  // A label goes where it covers the least: not the path, the horizon, the sun, a dot or another label.
+  const spots = entries.map((entry) => ({ entry, cx: x(entry.written.minutes), cy: y(entry.written.minutes), r: 12 }));
+  const isUp = (m) => above(m) >= 0;
+  const around = ({ cx, cy, r }) => ({ left: cx - r, right: cx + r, top: cy - r, bottom: cy + r });
+  const marked = spots.map(around);
+  if (now !== null) marked.push(around({ cx: x(now), cy: y(now), r: isUp(now) ? size * 0.42 : 10 }));
   const placed = [];
-  const placeLabel = ({ cx, cy }) => {
+  const placeLabel = (cx, cy, half) => {
+    const boxAt = (labelX, labelY) => ({ left: labelX - half, right: labelX + half, top: labelY - 14, bottom: labelY + 6 });
     const covered = (labelX, labelY) => {
-      const box = { left: labelX - 48, right: labelX + 48, top: labelY - 14, bottom: labelY + 6 };
-      const hits = (left, top, right, bottom) => left < box.right && right > box.left && top < box.bottom && bottom > box.top;
-      const onPath = Array.from({ length: 25 }, (_, i) => box.left + i * 4)
+      const box = boxAt(labelX, labelY);
+      const onPath = Array.from({ length: Math.ceil(half / 2) + 1 }, (_, i) => box.left + i * 4)
         .some((px) => { const py = y(start + (px / width) * (end - start)); return py > box.top && py < box.bottom; });
       return (box.left < 6 || box.right > width - 6 || box.bottom > height - 20 ? 8 : 0)
         + (onPath ? 4 : 0)
-        + (spots.some((dot) => hits(dot.cx - 8, dot.cy - 8, dot.cx + 8, dot.cy + 8)) ? 4 : 0)
-        + (placed.some((other) => hits(other.x - 48, other.y - 14, other.x + 48, other.y + 6)) ? 4 : 0)
-        + (hits(0, limb(labelX), width, limb(labelX)) ? 2 : 0);
+        + (marked.some((mark) => overlap(box, mark)) ? 4 : 0)
+        + (placed.some((other) => overlap(box, other)) ? 6 : 0)
+        + (limb(labelX) > box.top && limb(labelX) < box.bottom ? 2 : 0);
     };
-    const options = [cy - 15, cy + 23, limb(cx) - 8, limb(cx) + 19].filter((top) => Math.abs(top - cy) < 60)
-      .flatMap((labelY) => [0, -24, 24, -46, 46, -60, 60].map((aside) => ({
+    const options = [cy - 18, cy + 27, limb(cx) - 8, limb(cx) + 19].filter((top) => Math.abs(top - cy) < 60)
+      .flatMap((labelY) => [0, -24, 24, -46, 46, -64, 64].map((aside) => ({
         x: cx + aside, y: labelY, cost: covered(cx + aside, labelY) + Math.hypot(aside, labelY - cy) / 100,
       })));
     const best = options.reduce((a, b) => (b.cost < a.cost ? b : a));
-    placed.push(best);
-    return best;
+    placed.push(boxAt(best.x, best.y));
+    return { x: best.x, y: best.y, 'text-anchor': 'middle' };
   };
   const dots = spots.map(({ entry, cx, cy }) => {
-    const label = placeLabel({ cx, cy });
-    return s('a', { href: `#${entry.kind}`, class: `arc-entry ${entry.kind}`, 'aria-label': `${KIND[entry.kind]}, written at ${entry.written.time}` },
+    const shape = star(entry.mood ?? entry.rating, 22);
+    shape.setAttribute('x', cx - 11);
+    shape.setAttribute('y', cy - 11);
+    return s('a', { href: `#${entry.kind}`, class: 'arc-entry', 'aria-label': `${KIND[entry.kind]}, written at ${entry.written.time}` },
       s('circle', { class: 'arc-hit', cx, cy, r: 22 }),
-      s('circle', { class: 'arc-dot', cx, cy, r: 7 }),
-      s('text', { x: label.x, y: label.y, 'text-anchor': 'middle' },
+      s('circle', { class: 'arc-dot', cx, cy, r: 12 }),
+      shape,
+      s('text', placeLabel(cx, cy, 48),
         entry.kind === 'morning' ? 'Check-in ' : 'Wrap-up ',
         s('tspan', { class: 'arc-time' }, entry.written.time)));
   });
 
-  const sunAt = now === null ? null : [
-    // Low on the horizon, part of it is behind the planet.
-    s('g', { 'clip-path': 'url(#above)' }, s('image', { href: '/img/sun-small.webp', width: size, height: size })),
-    s('circle', { class: 'arc-set', r: 8 }),
-  ];
+  // Above the horizon "now" is the sun, partly behind the planet when it is low. Below it, a line across the path.
+  const picture = s('image', { href: '/img/sun-small.webp', width: size, height: size });
+  const tick = now !== null && s('g', { class: 'arc-now' },
+    s('path', { d: `M${x(now)} ${y(now) - 13}v26` }),
+    !isUp(now) && s('text', placeLabel(x(now), y(now), 17), 'Now'));
   const moveSun = (m) => {
-    const [picture, ring] = [sunAt[0].firstChild, sunAt[1]];
-    const up = above(m) >= 0;
     picture.setAttribute('x', x(m) - size / 2);
     picture.setAttribute('y', y(m) - size / 2);
-    picture.setAttribute('visibility', up ? 'visible' : 'hidden');
-    ring.setAttribute('cx', x(m));
-    ring.setAttribute('cy', y(m));
-    ring.setAttribute('visibility', up ? 'hidden' : 'visible');
+    picture.setAttribute('visibility', isUp(m) ? 'visible' : 'hidden');
+    tick.setAttribute('transform', `translate(${x(m) - x(now)} ${y(m) - y(now)})`);
+    tick.setAttribute('visibility', isUp(m) ? 'hidden' : 'visible');
   };
 
   const sidereal = (m) => ra + hourAngle(m);
@@ -98,12 +102,12 @@ function draw(width, { date, sun, now, entries, shown }, lat) {
     sidereal: sidereal(shown),
     light: daylightStops(sun.state, sun.sunrise && x(sun.sunrise.minutes) / width, sun.sunset && x(sun.sunset.minutes) / width, Math.max(40 / (end - start), 22 / width)),
     faintest: small ? 4 : 5,
-    quiet: (px, py) => py < (small ? 160 : 166) && px > margin - 14 && px < margin + (small ? 250 : 390),
-    // Names keep clear of the heading, the buttons, the sun's path and the planet.
+    // Names keep clear of the heading, the buttons, the sun's path, the planet and the entries.
+    labels: placed,
     named: (px, py) => !small && px > 60 && px < width - 60 && py > 170 && py < limb(px) - 46
       && Math.abs(py - y(start + (px / width) * (end - start))) > 34,
   });
-  if (sunAt) {
+  if (now !== null) {
     moveSun(now);
     if (!arrived) {
       settle(1800, (part) => {
@@ -124,8 +128,9 @@ function draw(width, { date, sun, now, entries, shown }, lat) {
       day && s('path', { class: passed === null ? 'arc-day' : 'arc-day ahead', d: line(...day) }),
       passed !== null && passed > day[0] && s('path', { class: 'arc-day', d: line(day[0], passed) }),
       ticks.map((m) => s('text', { class: 'arc-tick', x: x(m), y: height - 10, 'text-anchor': 'middle' }, clock(m))),
-      sunAt,
-      dots));
+      now !== null && s('g', { 'clip-path': 'url(#above)' }, picture),
+      dots,
+      tick));
 }
 
 function change(minutes) {

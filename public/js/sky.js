@@ -42,6 +42,17 @@ export function lifter(zenith, depth) {
 /** The planet's edge: highest in the middle, lower towards both sides. */
 export const edge = (width, horizon, sag) => (x) => horizon + sag * (x / (width / 2) - 1) ** 2;
 
+export const overlap = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+/** Whether a point on the page lies behind a heading, the navigation or other text on the sky. */
+function behindText() {
+  const boxes = [...document.querySelectorAll('.bar > *, main h1, .sky-note, .stepper, .welcome-side, .portrait figcaption')].map((node) => {
+    const { left, right, top, bottom } = node.getBoundingClientRect();
+    return { left: left + scrollX - 10, right: right + scrollX + 10, top: top + scrollY - 6, bottom: bottom + scrollY + 6 };
+  });
+  return (x, y) => boxes.some((box) => x > box.left && x < box.right && y > box.top && y < box.bottom);
+}
+
 function prepare(canvas, width, height) {
   const ratio = Math.min(devicePixelRatio || 1, 2);
   canvas.width = width * ratio;
@@ -55,12 +66,13 @@ function prepare(canvas, width, height) {
 
 /**
  * left is the hour angle at the left side and scale the pixels per degree. light says which part
- * of the planet's edge is in daylight, as stops along the width. quiet(x, y) keeps stars from behind
- * text, and only with named(x, y) are the constellations drawn and, where it allows, named.
+ * of the planet's edge is in daylight, as stops along the width. Only with named(x, y) are the
+ * constellations drawn and, where it allows, named, clear of the boxes in labels.
  */
-function paint(c, { width, height, limb, lift, left, scale, lat, sidereal, light, faintest, quiet, named }) {
-  const place = (ra, dec) => {
-    const hourAngle = sidereal - ra;
+function paint(c, { width, height, limb, lift, left, scale, lat, sidereal, light, faintest, named, labels }, turned = sidereal) {
+  const quiet = behindText();
+  const place = (ra, dec, time = turned) => {
+    const hourAngle = time - ra;
     const x = turn(hourAngle - left) * scale;
     return [x, limb(x) - lift(altitude(lat, dec, hourAngle))];
   };
@@ -79,7 +91,7 @@ function paint(c, { width, height, limb, lift, left, scale, lat, sidereal, light
     for (let i = 0; i < line.length; i += 2) {
       // Towards the poles this projection pulls a figure apart.
       const to = Math.abs(line[i + 1]) < 62 ? place(line[i], line[i + 1]) : null;
-      if (from && to && Math.abs(from[0] - to[0]) < 40 * scale && !quiet?.(...from) && !quiet?.(...to)) {
+      if (from && to && Math.abs(from[0] - to[0]) < 40 * scale && !quiet(...from) && !quiet(...to)) {
         c.moveTo(...from);
         c.lineTo(...to);
       }
@@ -91,7 +103,7 @@ function paint(c, { width, height, limb, lift, left, scale, lat, sidereal, light
   for (const [ra, dec, magnitude, color] of catalogue.stars) {
     if (magnitude > faintest) break;
     const [x, y] = place(ra, dec);
-    if (x > width || y > limb(x) || quiet?.(x, y)) continue;
+    if (x > width || y > limb(x) || quiet(x, y)) continue;
     const size = Math.max(0.7, 2.9 - 0.47 * magnitude);
     c.globalAlpha = Math.min(1, 1.2 - 0.14 * magnitude);
     c.fillStyle = STAR_COLORS[color];
@@ -110,9 +122,15 @@ function paint(c, { width, height, limb, lift, left, scale, lat, sidereal, light
     c.fillStyle = '#8c9ccd';
     c.font = '500 13px Jost, sans-serif';
     c.textAlign = 'center';
+    const taken = [...labels];
     for (const [name, ra, dec] of catalogue.names) {
-      const [x, y] = place(ra, dec);
-      if (named(x, y)) c.fillText(name, x, y);
+      // Chosen for where the sky comes to rest, so no name flickers while it turns.
+      const [x, y] = place(ra, dec, sidereal);
+      const half = c.measureText(name).width / 2 + 6;
+      const box = { left: x - half, right: x + half, top: y - 16, bottom: y + 8 };
+      if (!named(x, y) || taken.some((other) => overlap(box, other))) continue;
+      taken.push(box);
+      c.fillText(name, ...place(ra, dec));
     }
   }
 
@@ -159,7 +177,7 @@ export function daylightStops(state, sunrise, sunset, margin) {
 export function skyCanvas(width, height, view) {
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   const c = prepare(canvas, width, height);
-  const draw = (sidereal = view.sidereal) => paint(c, { width, height, ...view, sidereal });
+  const draw = (turned) => paint(c, { width, height, ...view }, turned);
   draw();
   if (!catalogue.stars.length) loaded.then(() => draw());
   return { canvas, draw };
@@ -183,18 +201,13 @@ export async function settle(duration, step) {
 export function band(user) {
   const { lat, lon } = user?.lat != null ? user : { lat: 50, lon: 5 };
   const sidereal = turn(280.4606 + 360.98564737 * daysSince2000(Date.now()) + lon);
+  const sun = sunAmongStars(new Date().toISOString().slice(0, 10));
+  const isDay = altitude(lat, sun.dec, sidereal - sun.ra) > -0.83;
   return drawn(user ? 'band' : 'band whole', (width) => {
     const small = width < 560;
     const height = user ? 190 : Math.max(innerHeight, 900);
     const scale = Math.max(5, width / 285);
     const horizon = user ? (small ? 128 : 134) : height + 100;
-    const margin = Math.max(16, (width - 1088) / 2);
-    const inColumn = (x, from, to = width) => x > margin + from - 14 && x < Math.min(to + margin, width - margin) + 14;
-    // No stars behind the navigation and the heading, or behind the text of the sign-in page.
-    const quiet = user
-      ? (x, y) => (y > 12 && y < (small ? 48 : 60) && (small ? x < 150 || x > width - 130 : inColumn(x, 0)))
-        || (y > (small ? 74 : 84) && inColumn(x, 0, 250))
-      : (x, y) => inColumn(x, width < 832 ? 0 : 672) || (x < 420 && y > innerHeight - 70);
     return skyCanvas(width, height, {
       limb: edge(width, horizon, small ? 10 : 22),
       lift: user ? (alt) => alt * scale : lifter(horizon, 0),
@@ -202,9 +215,8 @@ export function band(user) {
       scale,
       lat,
       sidereal,
-      light: [[0, AIR.night], [0.5, user ? '#4c8fe8' : AIR.night], [1, AIR.night]],
+      light: [[0, AIR.night], [0.5, isDay ? '#4c8fe8' : '#2f55b4'], [1, AIR.night]],
       faintest: 5,
-      quiet,
     }).canvas;
   });
 }

@@ -35,6 +35,8 @@ public/
   css/app.css
   js/                ES modules: router, API client, DOM helpers, one file per view
   js/note-syntax.js  the [[link]] and #tag grammar, imported by server and browser
+  js/sky.js          places the real stars and the planet's edge, for arc.js and the page header
+  data/, img/        star catalogue and sun photograph, each with its source and licence
 scripts/seed.js      demo user with 30 days of entries
 test/                node --test, each run on its own temporary database
 ```
@@ -46,6 +48,9 @@ test/                node --test, each run on its own temporary database
 - **The arc continues below the horizon.** Most wrap-ups are written after sunset, so
   an arc that stopped at sunset would have nowhere to put them. The sunrise to sunset
   arc is drawn bright and the night on either side is drawn faint.
+- **The sky is calculated, not decorated.** Stars and sun share one projection: time of day across,
+  height above the horizon up. Low heights get more room, or a winter sun would be almost flat.
+  Time always runs to the right, so in the southern hemisphere the sky is mirrored.
 - **`[[links]]` point to a date or a title.** `[[2026-12-10]]` opens that day's wrap-up (or its
   check-in if there is no wrap-up), `[[2026-12-10 morning]]` is explicit, and `[[Garden plan]]`
   finds the note with that title. Entries therefore get an optional `title`.

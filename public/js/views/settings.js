@@ -15,7 +15,7 @@ export function settingsView(app) {
   const lon = h('input', { name: 'lon', inputmode: 'decimal', value: user.lon ?? '', placeholder: '4.90' });
   const timezone = timezoneSelect(user.timezone);
   const locationNote = h('p', { class: 'hint', role: 'status' },
-    'Used only to work out sunrise and sunset. It stays in your HELIOS account.');
+    'Used only to work out sunrise, sunset and the stars above you. It stays in your HELIOS account.');
 
   const locate = h('button', { type: 'button', class: 'button', onclick: async () => {
     locate.disabled = true;
@@ -37,7 +37,7 @@ export function settingsView(app) {
   return {
     title: 'Settings',
     content: h('div', { class: 'narrow' },
-      h('h1', {}, 'Settings'),
+      h('div', { class: 'page-head' }, h('h1', {}, 'Settings')),
       h('section', { class: 'card' }, form({
         action: 'Save settings',
         guard: true,

@@ -19,8 +19,6 @@ function lastMonth({ streak, best, worst, last30 }) {
       best && dayFact('Best day', best),
       worst && dayFact('Hardest day', worst)),
     monthChart(last30, { best, worst }),
-    last30.some((day) => day.written && !day.rating) && h('p', { class: 'legend' },
-      h('span', { class: 'legend-written' }, star(0, 22), 'Written, not rated')),
     !best && h('p', { class: 'quiet' }, 'Your best and hardest day appear once two days have a different rating.'));
 }
 

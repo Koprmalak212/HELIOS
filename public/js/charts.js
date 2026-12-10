@@ -47,44 +47,62 @@ const bar = (x, top, width, base) => {
 
 /** The last 30 days as a constellation: a star per rated day, higher for a better one, joined to the day before. */
 export function monthChart(days, { best, worst }) {
-  const label = (day) => `${shortDate(day.date)}: ${day.rating ? `${RATING[day.rating - 1]}, ${day.rating} of 5` : day.written ? 'written, not rated' : 'nothing written'}`;
-  return drawn('constellation', (width) => {
-    const small = width < 560;
-    const height = 232;
-    const left = 48;
-    const base = height - 30;
-    const slot = (width - left) / days.length;
-    const x = (index) => left + slot * (index + 0.5);
-    const y = (rating) => base - 26 - ((rating - 1) / 4) * (base - 62);
-    const size = small ? 20 : 34;
-    const name = (day) => (day.date === best?.date ? 'Best' : day.date === worst?.date ? 'Hardest' : null);
+  const said = (day) => (day.rating ? `${RATING[day.rating - 1]}, ${day.rating} of 5` : day.written ? 'Written, not rated' : 'Nothing written');
+  let tapped;
+  return figure({
+    legend: days.some((day) => day.written && !day.rating)
+      && h('span', { class: 'legend-written' }, star(0, 22), 'Written, not rated'),
+    table: table('Rating of the last 30 days', ['Day', 'Rating'],
+      days.toReversed().map((day) => [h('a', { href: `/day/${day.date}` }, shortDate(day.date)), said(day)])),
+    draw: (width, { show, hide }) => {
+      const left = 48;
+      const base = HEIGHT - 30;
+      const slot = (width - left) / days.length;
+      const x = (index) => left + slot * (index + 0.5);
+      const y = (rating) => base - 26 - ((rating - 1) / 4) * (base - 62);
+      const size = width < 560 ? 20 : 34;
 
-    return s('svg', { width, height, role: 'group', 'aria-label': 'Rating of each of the last 30 days' },
-      [1, 2, 3, 4, 5].map((rating) => [
-        s('path', { class: 'grid', d: `M${left} ${y(rating)}H${width}` }),
-        s('text', { class: 'axis', x: 0, y: y(rating) + 4 }, RATING[rating - 1]),
-      ]),
-      s('path', { class: 'joined', d: days.map((day, index) => {
-        const before = days[index - 1];
-        return day.rating && before?.rating ? `M${x(index - 1)} ${y(before.rating)}L${x(index)} ${y(day.rating)}` : '';
-      }).join('') }),
-      days.map((day, index) => {
-        const shape = star(day.rating ?? 0, day.rating ? size : size * 0.6);
-        const half = shape.getAttribute('width') / 2;
-        const middle = day.rating ? y(day.rating) : base;
-        shape.setAttribute('x', x(index) - half);
-        shape.setAttribute('y', middle - half);
-        return s('a', { href: `/day/${day.date}`, class: day.written && !day.rating ? 'mark written' : 'mark', 'aria-label': label(day) },
-          s('title', {}, label(day)),
+      return s('svg', { width, height: HEIGHT, role: 'group', 'aria-label': 'Rating of each of the last 30 days. The table below has the same days.' },
+        [1, 2, 3, 4, 5].map((rating) => [
+          s('path', { class: 'grid', d: `M${left} ${y(rating)}H${width}` }),
+          s('text', { class: 'axis', x: 0, y: y(rating) + 4 }, RATING[rating - 1]),
+        ]),
+        s('path', { class: 'joined', d: days.map((day, index) => {
+          const before = days[index - 1];
+          return day.rating && before?.rating ? `M${x(index - 1)} ${y(before.rating)}L${x(index)} ${y(day.rating)}` : '';
+        }).join('') }),
+        days.map((day, index) => {
+          const shape = star(day.rating ?? 0, day.rating ? size : size * 0.6);
+          const half = shape.getAttribute('width') / 2;
+          const middle = day.rating ? y(day.rating) : base;
+          shape.setAttribute('x', x(index) - half);
+          shape.setAttribute('y', middle - half);
+          const name = day.date === best?.date ? 'Best' : day.date === worst?.date && 'Hardest';
+          const open = (...more) => show(x(index), middle - half - 4, shortDate(day.date), [[null, said(day), ''], ...more]);
+          return s('a', {
+            href: `/day/${day.date}`,
+            class: day.written && !day.rating ? 'mark written' : 'mark',
+            'aria-label': `${shortDate(day.date)}: ${said(day)}`,
+            onpointerenter: () => open(),
+            onpointerleave: hide,
+            // The days are narrower than a finger, so a first tap only says which one it is.
+            onclick: (event) => {
+              if (event.pointerType !== 'touch' || tapped === day.date) return;
+              event.preventDefault();
+              tapped = day.date;
+              open([null, '', 'Tap again to open']);
+            },
+          },
           s('rect', { class: 'hit', x: x(index) - slot / 2 + 1, y: 1, width: slot - 2, height: base + 10, rx: 4 }),
           shape,
-          name(day) && s('text', {
-            class: 'named', x: Math.min(x(index), width - 26), y: middle + (day.date === best?.date ? -half - 4 : half + 14), 'text-anchor': 'middle',
-          }, name(day)));
-      }),
-      days.map((day, index) => (days.length - 1 - index) % 7 === 0 && s('text', {
-        class: 'axis', x: Math.min(x(index), width - 18), y: height - 2, 'text-anchor': 'middle',
-      }, index === days.length - 1 ? 'Today' : shortDate(day.date).split(' ').slice(1).join(' '))));
+          name && s('text', {
+            class: 'named', x: Math.min(x(index), width - 26), y: middle + (name === 'Best' ? -half - 4 : half + 14), 'text-anchor': 'middle',
+          }, name));
+        }),
+        days.map((day, index) => (days.length - 1 - index) % 7 === 0 && s('text', {
+          class: 'axis', x: Math.min(x(index), width - 18), y: HEIGHT - 2, 'text-anchor': 'middle',
+        }, index === days.length - 1 ? 'Today' : shortDate(day.date).split(' ').slice(1).join(' '))));
+    },
   });
 }
 
