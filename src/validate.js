@@ -38,13 +38,14 @@ export function check(input, rules) {
 
 export const optional = (rule) => (value) => (isBlank(value) ? null : rule(value));
 
-export const text = ({ max, required, multiline = false }) => (value) => {
+export const text = ({ max, required, multiline = false, without }) => (value) => {
   if (!isBlank(value) && typeof value !== 'string') fail('This should be text.');
   let cleaned = (value ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '');
   if (!multiline) cleaned = cleaned.replace(/\s+/g, ' ');
   cleaned = cleaned.trim();
   if (!cleaned) return required ? fail(required) : null;
   if (cleaned.length > max) fail(`Keep this under ${max.toLocaleString('en')} characters.`);
+  if (without?.pattern.test(cleaned)) fail(without.message);
   return cleaned;
 };
 

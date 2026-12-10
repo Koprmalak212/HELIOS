@@ -4,11 +4,13 @@ import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
 import { calendarView } from './views/calendar.js';
 import { dayView } from './views/day.js';
+import { notesView } from './views/notes.js';
 import { settingsView } from './views/settings.js';
 
 const NAV = [
   ['/', 'Today', 'today'],
   ['/calendar', 'Calendar', 'calendar'],
+  ['/notes', 'Notes', 'notes'],
   ['/settings', 'Settings', 'settings'],
 ];
 
@@ -18,6 +20,7 @@ const ROUTES = [
   [/^\/$/, dayView, { nav: '/' }],
   [/^\/day\/(\d{4}-\d\d-\d\d)$/, dayView, { nav: '/' }],
   [/^\/calendar(?:\/(\d{4}-\d\d))?$/, calendarView, { nav: '/calendar' }],
+  [/^\/notes$/, notesView, { nav: '/notes' }],
   [/^\/settings$/, settingsView, { nav: '/settings' }],
 ];
 

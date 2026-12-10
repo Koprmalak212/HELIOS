@@ -3,7 +3,7 @@
 
 const formatDate = (options) => {
   const formatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options });
-  return (date) => formatter.format(new Date(`${date.length === 7 ? `${date}-01` : date}T00:00:00Z`));
+  return (date) => formatter.format(new Date(`${date.length === 7 ? `${date}-01` : date}T00:00:00Z`)).replaceAll(',', '');
 };
 
 export const longDate = formatDate({ weekday: 'long', day: 'numeric', month: 'long' });

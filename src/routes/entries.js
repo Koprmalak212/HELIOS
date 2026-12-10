@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { linkReader, noteIndex } from '../links.js';
 import { sunFor } from '../sun.js';
 import { clockMinutes, localDate, localTime } from '../time.js';
 import { check, date, HttpError, id, number, oneOf, optional, score, text } from '../validate.js';
@@ -16,7 +17,7 @@ const RULES = {
   evening: {
     rating: score('Rate the day from 1 to 5.'),
     win: text({ max: 280 }),
-    title: text({ max: 120 }),
+    title: text({ max: 120, without: { pattern: /[[\]]/, message: 'Leave out square brackets, they mark links.' } }),
     note: text({ max: 10_000, multiline: true }),
     intentionDone: optional(oneOf(['yes', 'partly', 'no'], 'Choose yes, partly or no.')),
     eventId: optional(id),
@@ -61,6 +62,8 @@ export function entryRoutes({ db, now }) {
   const router = Router();
   const entriesOn = db.prepare(`${ENTRY_SELECT} WHERE e.user_id = ? AND e.date = ?`);
   const eventsBetween = eventLoader(db);
+  const index = noteIndex(db);
+  const linksOf = linkReader(db);
   const ownEvent = db.prepare('SELECT 1 FROM events WHERE id = ? AND user_id = ?');
   const remove = db.prepare('DELETE FROM entries WHERE user_id = ? AND date = ? AND kind = ?');
   // Editing keeps created_at, so the dot stays at the time the entry was first written.
@@ -78,7 +81,7 @@ export function entryRoutes({ db, now }) {
 
   function loadDay(user, day) {
     const today = localDate(now(), user.timezone);
-    const entries = entriesOn.all(user.id, day).map((row) => presentEntry(row, user));
+    const entries = entriesOn.all(user.id, day).map((row) => ({ ...presentEntry(row, user), ...linksOf(row, user.id) }));
     return {
       date: day,
       today,
@@ -108,14 +111,20 @@ export function entryRoutes({ db, now }) {
       throw new HttpError(400, 'That event is no longer in your calendar.', { eventId: 'Choose another event.' });
     }
     const blank = Object.fromEntries(FIELDS.map((name) => [name, null]));
-    save.run({ ...blank, ...input, ...key, userId: req.user.id, now: now().toISOString() });
+    db.transaction(() => {
+      save.run({ ...blank, ...input, ...key, userId: req.user.id, now: now().toISOString() });
+      index.rebuild(req.user.id);
+    })();
     res.json(loadDay(req.user, key.date));
   });
 
   router.delete('/entries/:date/:kind', (req, res) => {
     const key = entryKey(req.params);
-    const { changes } = remove.run(req.user.id, key.date, key.kind);
-    if (!changes) throw new HttpError(404, 'That entry is already gone.');
+    db.transaction(() => {
+      const { changes } = remove.run(req.user.id, key.date, key.kind);
+      if (!changes) throw new HttpError(404, 'That entry is already gone.');
+      index.rebuild(req.user.id);
+    })();
     res.status(204).end();
   });
 

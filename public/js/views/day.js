@@ -4,6 +4,7 @@ import { h } from '../dom.js';
 import { eventForm } from '../event-form.js';
 import { addDays, ENERGY, fullDate, KIND, longDate, MOOD, RATING, shortDate } from '../format.js';
 import { findLocation } from '../location.js';
+import { noteText, suggestLinks } from '../note-text.js';
 import { choices, confirmButton, empty, field, form, icon, scale, sun, toast } from '../ui.js';
 
 const DONE = [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']];
@@ -11,8 +12,8 @@ const DONE = [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']];
 const fact = (name, value) => h('div', { class: 'scored' }, h('div', {}, h('dt', {}, name), h('dd', {}, value)));
 const scored = (name, value, words) => h('div', { class: 'scored' },
   sun(value, 34), h('div', {}, h('dt', {}, name), h('dd', {}, words[value - 1], ' ', h('small', {}, `${value} of 5`))));
-const said = (name, content, className) => content && h('div', { class: 'said' },
-  h('h3', {}, name), h('p', { class: className }, content));
+const said = (name, content, className, titled = false) => content && h('div', { class: 'said' },
+  h('h3', { class: titled && 'titled' }, name), h('p', { class: className }, content));
 
 export async function dayView(app, { params: [date] }) {
   let day = await api.get(`/day/${date ?? 'today'}`);
@@ -88,10 +89,25 @@ export async function dayView(app, { params: [date] }) {
       scale('rating', 'How was the day?', RATING, entry?.rating),
       drawIntentionQuestion(entry?.intentionDone),
       field('One win', h('input', { name: 'win', maxlength: 280, value: entry?.win ?? '' }), { optional: true }),
-      field('Note', h('textarea', { name: 'note', rows: 6, maxlength: 10_000, value: entry?.note ?? '' }), { optional: true }),
+      noteField(entry?.note),
+      field('Note title', h('input', { name: 'title', maxlength: 120, value: entry?.title ?? '' }),
+        { optional: true, hint: 'Lets you link to this note by name.' }),
       drawEventChoice(entry?.event),
     ],
   };
+
+  function noteField(value) {
+    const textarea = h('textarea', { name: 'note', rows: 6, maxlength: 10_000, value: value ?? '' });
+    const node = field('Note', textarea, { optional: true, hint: 'Type [[ to link to another note, or [[2026-12-01]] for a date. Add a #tag anywhere.' });
+    textarea.after(suggestLinks(textarea));
+    return node;
+  }
+
+  const backlinks = (entry) => entry.backlinks.length > 0 && h('div', { class: 'said backlinks' },
+    h('h3', {}, 'Linked from'),
+    h('ul', {}, entry.backlinks.map((link) => h('li', {}, icon('link', 18),
+      h('a', { href: `/day/${link.date}#${link.kind}` }, link.title ?? KIND[link.kind]),
+      h('span', { class: 'quiet' }, shortDate(link.date))))));
 
   const contents = {
     morning: (entry) => [
@@ -99,16 +115,18 @@ export async function dayView(app, { params: [date] }) {
         scored('Mood', entry.mood, MOOD),
         scored('Energy', entry.energy, ENERGY),
         entry.sleepHours !== null && fact('Slept', `${entry.sleepHours} h`)),
-      said('Today I want to…', entry.intention, 'lead'),
+      said('Today I want to…', noteText(entry.intention, entry.links), 'lead'),
+      backlinks(entry),
     ],
     evening: (entry) => [
       h('dl', { class: 'scores' },
         scored('Day', entry.rating, RATING),
         entry.intentionDone && fact('Intention done', DONE.find(([key]) => key === entry.intentionDone)[1])),
-      said('One win', entry.win, 'lead'),
-      said('Note', entry.note, 'note'),
+      said('One win', noteText(entry.win, entry.links), 'lead'),
+      said(entry.title ?? 'Note', noteText(entry.note, entry.links) ?? (entry.title && 'No text yet.'), 'note', Boolean(entry.title)),
       entry.event && h('p', { class: 'attached' }, icon('calendar', 18), 'About ',
         h('a', { href: `/day/${entry.event.date}#events` }, entry.event.title)),
+      backlinks(entry),
     ],
   };
 
