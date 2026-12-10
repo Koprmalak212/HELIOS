@@ -2,9 +2,9 @@ import { api } from '../api.js';
 import { h, s } from '../dom.js';
 import { field, form } from '../ui.js';
 
-const horizon = () => s('svg', { class: 'horizon', viewBox: '0 0 400 130', 'aria-hidden': 'true' },
-  s('path', { class: 'arc-night', d: 'M0 122 Q40 120 70 100' }),
-  s('path', { class: 'arc-night', d: 'M330 100 Q360 120 400 122' }),
+const horizon = () => s('svg', { class: 'horizon', viewBox: '0 0 400 130', preserveAspectRatio: 'xMinYMid meet', 'aria-hidden': 'true' },
+  s('path', { class: 'arc-night', d: 'M0 124 C34 124 57 122 70 100' }),
+  s('path', { class: 'arc-night', d: 'M330 100 C343 122 366 124 400 124' }),
   s('path', { class: 'arc-day', d: 'M70 100 C130 0 270 0 330 100' }),
   s('path', { class: 'arc-horizon', d: 'M0 100 H400' }),
   s('circle', { class: 'arc-sun', cx: 116, cy: 50, r: 13 }));

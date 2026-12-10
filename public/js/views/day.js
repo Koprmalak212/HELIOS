@@ -106,8 +106,7 @@ export async function dayView(app, { params: [date] }) {
   const backlinks = (entry) => entry.backlinks.length > 0 && h('div', { class: 'said backlinks' },
     h('h3', {}, 'Linked from'),
     h('ul', {}, entry.backlinks.map((link) => h('li', {}, icon('link', 18),
-      h('a', { href: `/day/${link.date}#${link.kind}` }, link.title ?? KIND[link.kind]),
-      h('span', { class: 'quiet' }, shortDate(link.date))))));
+      h('a', { href: `/day/${link.date}#${link.kind}` }, `${link.title ?? KIND[link.kind]}, ${shortDate(link.date)}`)))));
 
   const contents = {
     morning: (entry) => [
@@ -145,7 +144,7 @@ export async function dayView(app, { params: [date] }) {
     const entry = day[kind];
     const title = h('h2', { id: `${kind}-title` }, KIND[kind]);
     const card = (...children) => h('section', {
-      class: 'card entry', id: kind, tabindex: '-1', 'aria-labelledby': title.id,
+      class: `card entry ${kind}-card`, id: kind, tabindex: '-1', 'aria-labelledby': title.id,
     }, ...children);
 
     if (editing) {
@@ -205,7 +204,8 @@ export async function dayView(app, { params: [date] }) {
         ...event.notes.map((note) => h('p', {}, h('a', { href: `/day/${note.date}#${note.kind}` },
           note.date === day.date ? KIND[note.kind] : `${KIND[note.kind]}, ${shortDate(note.date)}`))),
         h('div', { class: 'event-actions' },
-          !isFuture && !event.notes.length
+          // A wrap-up belongs to one event, so a second button would quietly take it from the first.
+          !isFuture && !event.notes.length && !day.evening?.event
             && h('button', { type: 'button', class: 'button text', onclick: () => writeNoteAbout(event) }, 'Write a note'),
           event.source === 'manual' && h('button', { type: 'button', class: 'button text', onclick: edit }, 'Edit'),
           confirmButton('Delete', 'Delete this event?', async () => {
@@ -259,11 +259,10 @@ export async function dayView(app, { params: [date] }) {
           h('a', { class: 'button square', href: `/day/${addDays(day.date, -1)}`, 'aria-label': 'Previous day' }, icon('previous')),
           h('a', { class: 'button square', href: `/day/${addDays(day.date, 1)}`, 'aria-label': 'Next day' }, icon('next')))),
       drawSky(),
-      h('div', { class: 'columns' }, isFuture
-        ? [
+      isFuture
+        ? h('div', { class: 'columns' },
           h('section', { class: 'card' }, empty('This day has not started yet', 'You can write its check-in and wrap-up once it does.')),
-          drawEvents(),
-        ]
-        : [h('div', { class: 'stack' }, drawEntry('morning'), drawEvents()), drawEntry('evening')])),
+          drawEvents())
+        : h('div', { class: 'columns day' }, drawEntry('morning'), drawEntry('evening'), drawEvents())),
   };
 }

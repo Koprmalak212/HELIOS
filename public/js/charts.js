@@ -1,5 +1,6 @@
 import { drawn, h, s } from './dom.js';
 import { duration, MOOD, shortDate } from './format.js';
+import { icon } from './ui.js';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SERIES = [['mood', 'Mood'], ['energy', 'Energy']];
@@ -24,7 +25,7 @@ function figure({ legend, draw, table }) {
       hide();
       return draw(width, { show, hide });
     }), tip),
-    h('details', {}, h('summary', {}, 'Show as table'), h('div', { class: 'table-scroll' }, table)));
+    h('details', {}, h('summary', {}, icon('next', 18), 'Show as table'), h('div', { class: 'table-scroll' }, table)));
 }
 
 const table = (caption, head, rows) => h('table', {},
@@ -130,8 +131,8 @@ export function daylightChart(points, open) {
       s('rect', { class: 'hit', x: 0, y: 0, width, height: HEIGHT }),
       scoreLines(y, left, width),
       steps.map((minutes) => s('text', { class: 'axis', x: x(minutes), y: base + 18, 'text-anchor': 'middle' },
-        minutes % 60 ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : `${minutes / 60} h`)),
-      s('text', { class: 'axis', x: left + (width - left) / 2, y: HEIGHT - 6, 'text-anchor': 'middle' }, 'Hours of daylight'),
+        `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60}` : ''}`)),
+      s('text', { class: 'axis', x: left + (width - left) / 2, y: HEIGHT - 6, 'text-anchor': 'middle' }, 'Length of the day'),
       points.map((point) => s('circle', { class: 'dot', cx: x(point.dayLength), cy: y(point.mood), r: 5 })),
       focus);
     },

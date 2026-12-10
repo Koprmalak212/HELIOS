@@ -7,7 +7,7 @@ import { empty, sun } from '../ui.js';
 const ENOUGH = 10;
 
 const fact = (name, value, note) => h('div', {}, h('dt', {}, name), h('dd', {}, value, h('small', {}, note)));
-const dayFact = (name, day) => fact(name, h('a', { href: `/day/${day.date}` }, shortDate(day.date)),
+const dayFact = (name, day) => fact([h('span', { class: 'boxed' }, sun(day.rating, 30)), name], h('a', { href: `/day/${day.date}` }, shortDate(day.date)),
   `${RATING[day.rating - 1]}, ${day.rating} of 5`);
 
 function lastMonth({ streak, best, worst, last30 }) {
@@ -19,12 +19,15 @@ function lastMonth({ streak, best, worst, last30 }) {
         streak.includesToday ? 'Today included' : streak.days ? 'Write today to keep it going' : 'Write today to start one'),
       best && dayFact('Best day', best),
       worst && dayFact('Hardest day', worst)),
-    h('ol', { class: 'strip' }, last30.map((day) => h('li', {}, h('a', {
-      href: `/day/${day.date}`,
-      title: label(day),
-      'aria-label': label(day),
-      class: [day.date === best?.date && 'best', day.date === worst?.date && 'worst', day.written && !day.rating && 'written'].filter(Boolean).join(' '),
-    }, sun(day.rating ?? 0, 30))))),
+    h('div', { class: 'strip-dates' },
+      h('span', { class: 'strip-from' }, shortDate(last30[0].date)),
+      h('ol', { class: 'strip' }, last30.map((day) => h('li', {}, h('a', {
+        href: `/day/${day.date}`,
+        title: label(day),
+        'aria-label': label(day),
+        class: [day.date === best?.date && 'best', day.date === worst?.date && 'worst', day.written && !day.rating && 'written'].filter(Boolean).join(' '),
+      }, sun(day.rating ?? 0, 30))))),
+      h('span', { class: 'strip-to' }, 'Today')),
     !best && h('p', { class: 'quiet' }, 'Your best and hardest day appear once two days have a different rating.'));
 }
 

@@ -31,12 +31,15 @@ function plainText(text) {
 }
 
 function result(note, words) {
-  const name = note.title ?? KIND[note.kind];
-  const lines = [note.intention, note.win, note.note].map(plainText).filter(Boolean);
+  const kind = KIND[note.kind];
+  // Without a title, the intention or the win says more than "Evening wrap-up" does.
+  const said = plainText(note.intention ?? note.win);
+  const name = note.title || said || kind;
+  const lines = [note.title && said, plainText(note.note)].filter(Boolean);
   const matching = lines.filter((line) => words.some((word) => line.toLowerCase().includes(word.toLowerCase())));
   return h('li', {},
     h('h2', {}, h('a', { href: `/day/${note.date}#${note.kind}` }, excerpt(name, words))),
-    h('p', { class: 'quiet' }, fullDate(note.date), note.title && `, ${KIND[note.kind].toLowerCase()}`,
+    h('p', { class: 'quiet' }, fullDate(note.date), name !== kind && `, ${kind.toLowerCase()}`,
       note.event && [', about ', excerpt(note.event, words)]),
     (matching.length ? matching : lines.slice(-1)).map((line) => h('p', { class: 'excerpt' }, excerpt(line, words))),
     note.tags.length > 0 && h('p', { class: 'tags' }, note.tags.map((tag) => tagLink(tag))));
@@ -65,15 +68,15 @@ export async function notesView(app, { query }) {
     content: h('div', {},
       h('div', { class: 'page-head' }, h('h1', {}, 'Notes')),
       search,
-      h('div', { class: 'with-aside' },
-        h('section', { class: 'card', 'aria-label': q ? 'Search results' : 'Latest notes' },
-          results.length > 0 && h('p', { class: 'quiet', role: 'status' },
-            more ? `The newest ${results.length} ${q ? 'matches' : 'notes'}` : q ? plural(results.length, 'match', 'matches') : plural(results.length, 'note')),
-          found),
+      h('div', { class: 'with-aside aside-first' },
         h('section', { class: 'card', 'aria-labelledby': 'tags-title' },
           h('h2', { id: 'tags-title' }, 'Tags'),
           tags.length
             ? h('ul', { class: 'tag-list' }, tags.map(({ name, count }) => h('li', {}, tagLink(name), h('span', { class: 'quiet' }, String(count)))))
-            : h('p', { class: 'quiet' }, 'Write #something in a note and it becomes a tag you can filter by.')))),
+            : h('p', { class: 'quiet' }, 'Write #something in a note and it becomes a tag you can filter by.')),
+        h('section', { class: 'card', 'aria-label': q ? 'Search results' : 'Latest notes' },
+          results.length > 0 && h('p', { class: 'quiet', role: 'status' },
+            more ? `The newest ${results.length} ${q ? 'matches' : 'notes'}` : q ? plural(results.length, 'match', 'matches') : plural(results.length, 'note')),
+          found))),
   };
 }
