@@ -104,7 +104,13 @@ export function connect(galaxy) {
 
   const handlers = {
     welcome({ id }) { live.id = id; },
-    people({ people }) { live.people = people; },
+    people({ people }) {
+      live.people = people;
+      // Whoever left does not take their cursor along.
+      for (const cursors of live.cursors.values()) {
+        for (const id of cursors.keys()) if (!people.some((one) => one.id === id)) cursors.delete(id);
+      }
+    },
     saved({ star, received, by }) {
       const note = notes.get(star);
       if (!note) return;
@@ -201,9 +207,17 @@ export function connect(galaxy) {
     setTimeout(() => { if (socket === current && live.isOnline && heardAt < asked) drop(); }, 5000);
   }
   const onOffline = () => { if (live.isOnline) drop(); };
+  // A browser can keep a page that you left, to go back to. Nobody is there any more.
+  function onHide() {
+    onOffline();
+    clearTimeout(retry);
+  }
+  const onShow = ({ persisted }) => { if (persisted) wake(); };
   document.addEventListener('visibilitychange', wake);
   addEventListener('online', wake);
   addEventListener('offline', onOffline);
+  addEventListener('pagehide', onHide);
+  addEventListener('pageshow', onShow);
 
   function stop() {
     isStopped = true;
@@ -212,6 +226,8 @@ export function connect(galaxy) {
     document.removeEventListener('visibilitychange', wake);
     removeEventListener('online', wake);
     removeEventListener('offline', onOffline);
+    removeEventListener('pagehide', onHide);
+    removeEventListener('pageshow', onShow);
     socket.close();
   }
 

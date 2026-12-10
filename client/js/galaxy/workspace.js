@@ -9,6 +9,7 @@ import { crewView } from './crew.js';
 import { galaxySettingsView } from './galaxy-settings.js';
 import { searchView, tagsView } from './explore.js';
 import { connect } from './live.js';
+import { presenceBar } from './presence.js';
 import { starView } from './star.js';
 import { treeView } from './tree-view.js';
 import { warp } from './warp.js';
@@ -204,7 +205,8 @@ export async function openWorkspace(app, id) {
   });
   live.on('state', () => {
     if (!live.isOnline) wasOffline = true;
-    document.body.classList.toggle('is-offline', !live.isOnline);
+    const line = document.querySelector('.offline-note');
+    if (line) line.textContent = live.isOnline ? '' : 'Offline, reconnecting…';
   });
   live.on('ended', (reason) => {
     if (reason === 'signed-out') return app.sessionEnded();
@@ -276,7 +278,6 @@ export async function openWorkspace(app, id) {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onPress);
       setDrawer(false);
-      document.body.classList.remove('is-offline');
     },
   });
 }
@@ -285,6 +286,8 @@ const header = (space, brand, toggleDrawer) => h('header', { class: 'bar' },
   h('button', { type: 'button', class: 'button text square drawer-button', 'aria-label': 'Stars and sectors', 'aria-expanded': 'false', onclick: toggleDrawer }, icon('menu')),
   brand(),
   h('a', { class: 'galaxy-name', href: space.base }, space.galaxy.name),
+  h('p', { class: 'offline-note', role: 'status' }),
+  presenceBar(space),
   h('div', { class: 'account' },
     h('a', { class: 'quiet-link', href: '/settings' }, space.app.user.displayName),
     h('button', { type: 'button', class: 'button text', onclick: space.app.signOut }, 'Sign out')));

@@ -8,6 +8,7 @@ import { tags } from '@lezer/highlight';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { nameKey } from '../../../shared/syntax.js';
+import { sharedCursors } from './editor-cursors.js';
 import { redrawLinks, starExtensions, starSyntax } from './editor-links.js';
 
 const look = EditorView.theme({
@@ -83,6 +84,8 @@ export function createEditor({ space, star, note, label, open }) {
           extensions: [starSyntax, { remove: ['IndentedCode', 'HTMLBlock', 'HTMLTag'] }],
         }),
         yCollab(note.text, null, { undoManager }),
+        // After the text itself, so that it already has the new letters when it looks up a cursor.
+        sharedCursors(space.live, note),
         keymap.of([
           { key: 'Tab', run: tabInLists(indentMore), shift: tabInLists(indentLess) },
           ...yUndoManagerKeymap, ...searchKeymap, ...defaultKeymap,

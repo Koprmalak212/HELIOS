@@ -86,6 +86,29 @@ kbd { color: var(--ink-3); font: 500 0.8125rem var(--font-ui); }
 .sidebar nav a[aria-current] { background: var(--raised); color: var(--ink); }
 .sidebar nav a[aria-current] .icon { color: var(--gold); }
 
+/* Who is here */
+
+.presence { display: flex; align-items: center; gap: 0.25rem; min-width: 0; margin-left: auto; }
+.presence + .account { margin-left: 0; }
+.presence > li { min-width: 0; }
+.chip { display: flex; align-items: center; gap: 0.55rem; min-width: 0; padding: 0.2rem 0.75rem 0.2rem 0.25rem; border-radius: 999px; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.25; text-decoration: none; }
+a.chip:hover { background: var(--card); }
+.chip .avatar { width: 1.875rem; height: 1.875rem; }
+.chip.editing .avatar { animation: glow 1.8s ease-in-out infinite alternate; }
+@keyframes glow { from { box-shadow: 0 0 0 1px var(--space), 0 0 0 2px var(--person); } to { box-shadow: 0 0 0 2px var(--space), 0 0 0 4px var(--person); } }
+.chip-text { display: grid; min-width: 0; max-width: 9rem; }
+.chip-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-text strong { color: var(--ink); font-weight: 500; }
+.offline-note { color: var(--gold-light); white-space: nowrap; }
+.offline-note:empty { display: none; }
+.row-people { display: flex; flex: none; gap: 3px; margin-left: auto; padding: 2px; }
+.row-people i { width: 0.5rem; height: 0.5rem; border-radius: 50%; }
+
+/* Names of others at their cursors go after a while, and come back when they move. */
+.cm-person-name { animation: leave 300ms 4s forwards; }
+.cm-person:hover .cm-person-name { animation: none; }
+@keyframes leave { to { opacity: 0; visibility: hidden; } }
+
 /* Tree */
 
 .tree-box { display: flex; flex: 1; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); }
@@ -284,6 +307,8 @@ button.star-link:hover { color: var(--ink); }
 
 /* No room for the links next to the note, so they go over it. */
 @media (max-width: 75rem) {
+  .chip { padding: 0.2rem; }
+  .chip-text { display: none; }
   .star-panel { position: absolute; inset: 0 0 0 auto; z-index: 2; width: min(20rem, 100%); box-shadow: -16px 0 40px rgb(3 5 12 / 0.6); }
 }
 
@@ -321,6 +346,11 @@ button.star-link:hover { color: var(--ink); }
   .last-change { display: none; }
   .star-title.star-title { font-size: 1.25rem; }
   .modes [data-mode="split"] { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-person-name { animation-duration: 0s; }
+  .chip.editing .avatar { animation: none; box-shadow: 0 0 0 2px var(--space), 0 0 0 4px var(--person); }
 }
 
 @media (max-width: 35rem) {

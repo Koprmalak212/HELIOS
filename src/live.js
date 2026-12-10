@@ -8,6 +8,7 @@ import { MAX_TEXT, textOf } from './docs.js';
 const MAX_MESSAGE = 4 * 1024 * 1024;
 const MAX_STATE = 16 * 1024 * 1024;
 const MAX_TABS = 50;
+const MAX_OPEN = 20;
 const HEARTBEAT = 30_000;
 const EDITING_FOR = 12_000;
 
@@ -101,7 +102,7 @@ export function liveGalaxies({ db, server, sessions, access, docs, isSameOrigin 
   function onText(connection, { type, star, cursor }) {
     // Every message about a star has to be about one in this galaxy.
     if (star !== null && !(Number.isSafeInteger(star) && access.isStarIn(star, connection.galaxyId))) return send(connection, { type: 'gone', star });
-    if (type === 'open' && star !== null && !connection.rooms.has(star)) open(connection, star);
+    if (type === 'open' && star !== null && !connection.rooms.has(star) && connection.rooms.size < MAX_OPEN) open(connection, star);
     else if (type === 'close') leave(connection, star);
     else if (type === 'look') {
       connection.star = star;

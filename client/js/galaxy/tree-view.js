@@ -1,5 +1,6 @@
 import { h } from '../dom.js';
 import { icon, openDialog, openMenu } from '../ui.js';
+import { othersOnline } from './presence.js';
 
 const OPEN_AFTER = 600;
 
@@ -128,7 +129,7 @@ export function treeView(space) {
     else if (isSector(key)) {
       body = h('button', { type: 'button', ...props, 'aria-expanded': String(open.has(item.id)), onclick: () => toggle(item.id) }, icon('open', 16), h('span', {}, name));
     } else {
-      body = h('a', { href: space.starPath(item.id), draggable: 'false', ...props, 'aria-current': item.id === space.currentStar()?.id && 'page' }, icon('star', 14), h('span', {}, name));
+      body = h('a', { href: space.starPath(item.id), draggable: 'false', ...props, 'aria-current': item.id === space.currentStar()?.id && 'page' }, icon('star', 14), h('span', {}, name), h('span', { class: 'row-people' }));
     }
     const canChange = space.mayEdit && !isRenamed;
     const node = h('div', { class: 'tree-row', role: 'none', 'data-key': key, draggable: canChange && 'true' }, body,
@@ -146,6 +147,16 @@ export function treeView(space) {
     ...space.starsIn(parentId).map(({ id }) => row(`n${id}`, level)),
   ];
 
+  /** A dot in somebody's colour behind the star they are in. */
+  function drawPeople() {
+    for (const box of list.querySelectorAll('.row-people')) if (box.firstChild) box.replaceChildren();
+    for (const person of othersOnline(space)) {
+      const dot = h('i', { title: person.name });
+      dot.style.backgroundColor = person.color;
+      rowOf(`n${person.star}`)?.querySelector('.row-people')?.append(dot);
+    }
+  }
+
   function draw() {
     if (renaming && !find(renaming)) renaming = null;
     // A tree that changes must not take away a name somebody is typing.
@@ -153,6 +164,7 @@ export function treeView(space) {
     const hadFocus = list.contains(document.activeElement);
     list.replaceChildren(...rows(null, 0));
     if (!list.children.length) list.append(h('p', { class: 'quiet' }, 'No stars yet.'));
+    drawPeople();
     const star = space.currentStar();
     const reached = (focused && rowOf(focused)) || (star && rowOf(`n${star.id}`)) || list.querySelector('.tree-row');
     const target = reached?.querySelector('[role=treeitem]');
@@ -263,6 +275,7 @@ export function treeView(space) {
   });
 
   let shown = null;
+  space.live.on('people', drawPeople);
   space.on('tree', () => { if (!dragged) draw(); });
   space.on('page', () => {
     const star = space.currentStar();
