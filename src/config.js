@@ -8,7 +8,10 @@ export const DB_FILE = path.resolve(process.env.HELIOS_DB || path.join(ROOT, 'da
 
 /** Where the daily photograph of the sun is kept, and the copy that comes with HELIOS. */
 export const SUN_DIR = path.join(path.dirname(DB_FILE), 'sun');
-export const BUNDLED_SUN_DIR = path.join(ROOT, 'public', 'img');
+export const BUNDLED_SUN_DIR = path.join(ROOT, 'client', 'public', 'img');
+
+/** The front end, as Vite built it. */
+export const DIST = path.join(ROOT, 'dist');
 
 /** SESSION_SECRET if set, otherwise a random one kept next to the database. */
 export function sessionSecret() {

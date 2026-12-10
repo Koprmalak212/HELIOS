@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
+import { CREW_COLORS } from '../shared/colors.js';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -23,74 +24,118 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_expires ON sessions(expires);
 
-CREATE TABLE IF NOT EXISTS events (
+CREATE TABLE IF NOT EXISTS galaxies (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS crew (
+  galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role      TEXT NOT NULL CHECK (role IN ('owner', 'editor', 'viewer')),
+  joined_at TEXT NOT NULL,
+  PRIMARY KEY (galaxy_id, user_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS crew_by_user ON crew(user_id);
+
+CREATE TABLE IF NOT EXISTS invites (
   id         INTEGER PRIMARY KEY,
-  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  date       TEXT NOT NULL,
-  time       TEXT,
-  title      TEXT NOT NULL,
-  source     TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('manual', 'ics')),
-  ics_uid    TEXT,  -- UID in the imported file, shared by all repeats of one event
-  ics_key    TEXT,  -- identifies one occurrence, so importing again updates it
+  token      TEXT NOT NULL UNIQUE,
+  galaxy_id  INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  email      TEXT NOT NULL,
+  role       TEXT NOT NULL CHECK (role IN ('editor', 'viewer')),
+  invited_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   created_at TEXT NOT NULL,
-  UNIQUE (user_id, ics_key)
+  expires_at TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS events_by_day ON events(user_id, date);
+CREATE INDEX IF NOT EXISTS invites_by_galaxy ON invites(galaxy_id);
 
-CREATE TABLE IF NOT EXISTS entries (
-  id             INTEGER PRIMARY KEY,
-  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  date           TEXT NOT NULL,
-  kind           TEXT NOT NULL CHECK (kind IN ('morning', 'evening')),
-  mood           INTEGER CHECK (mood BETWEEN 1 AND 5),
-  energy         INTEGER CHECK (energy BETWEEN 1 AND 5),
-  sleep_hours    REAL CHECK (sleep_hours BETWEEN 0 AND 24),
-  intention      TEXT,
-  rating         INTEGER CHECK (rating BETWEEN 1 AND 5),
-  win            TEXT,
-  title          TEXT,
-  note           TEXT,
-  intention_done TEXT CHECK (intention_done IN ('yes', 'partly', 'no')),
-  event_id       INTEGER REFERENCES events(id) ON DELETE SET NULL,
-  created_at     TEXT NOT NULL,
-  updated_at     TEXT NOT NULL,
-  UNIQUE (user_id, date, kind)
+-- *_key is the folded name that decides whether two names are the same.
+CREATE TABLE IF NOT EXISTS sectors (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  parent_id INTEGER,
+  name      TEXT NOT NULL,
+  name_key  TEXT NOT NULL,
+  UNIQUE (galaxy_id, id),
+  -- With the galaxy in the key, a sector can never end up inside another galaxy's sector.
+  FOREIGN KEY (galaxy_id, parent_id) REFERENCES sectors(galaxy_id, id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS entries_by_event ON entries(event_id);
+CREATE UNIQUE INDEX IF NOT EXISTS sectors_by_name ON sectors(galaxy_id, coalesce(parent_id, 0), name_key);
+CREATE INDEX IF NOT EXISTS sectors_by_parent ON sectors(galaxy_id, parent_id);
 
-CREATE TABLE IF NOT EXISTS tags (
-  id      INTEGER PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name    TEXT NOT NULL,
-  UNIQUE (user_id, name)
+CREATE TABLE IF NOT EXISTS stars (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  galaxy_id  INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  sector_id  INTEGER,
+  title      TEXT NOT NULL,
+  title_key  TEXT NOT NULL,
+  doc        BLOB NOT NULL,            -- the Yjs document
+  body       TEXT NOT NULL DEFAULT '', -- its text
+  created_at TEXT NOT NULL,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TEXT NOT NULL,
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  FOREIGN KEY (galaxy_id, sector_id) REFERENCES sectors(galaxy_id, id) ON DELETE CASCADE
 );
+CREATE UNIQUE INDEX IF NOT EXISTS stars_by_title ON stars(galaxy_id, coalesce(sector_id, 0), title_key);
+CREATE INDEX IF NOT EXISTS stars_by_sector ON stars(galaxy_id, sector_id);
 
-CREATE TABLE IF NOT EXISTS entry_tags (
-  entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
-  tag_id   INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
-  PRIMARY KEY (entry_id, tag_id)
+CREATE TABLE IF NOT EXISTS star_links (
+  from_id INTEGER NOT NULL REFERENCES stars(id) ON DELETE CASCADE,
+  target  TEXT NOT NULL,  -- folded, as in [[target]]
+  to_id   INTEGER REFERENCES stars(id) ON DELETE SET NULL,
+  PRIMARY KEY (from_id, target)
 ) WITHOUT ROWID;
-CREATE INDEX IF NOT EXISTS entry_tags_by_tag ON entry_tags(tag_id);
+CREATE INDEX IF NOT EXISTS star_links_by_target ON star_links(to_id);
 
-CREATE TABLE IF NOT EXISTS links (
-  from_entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
-  to_entry_id   INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
-  PRIMARY KEY (from_entry_id, to_entry_id)
+CREATE TABLE IF NOT EXISTS star_tags (
+  star_id  INTEGER NOT NULL REFERENCES stars(id) ON DELETE CASCADE,
+  tag      TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (star_id, tag)
 ) WITHOUT ROWID;
-CREATE INDEX IF NOT EXISTS links_by_target ON links(to_entry_id);
+
+CREATE TABLE IF NOT EXISTS star_versions (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  star_id   INTEGER NOT NULL REFERENCES stars(id) ON DELETE CASCADE,
+  title     TEXT NOT NULL,
+  body      TEXT NOT NULL,
+  reason    TEXT NOT NULL CHECK (reason IN ('auto', 'manual', 'restore')),
+  edited_by TEXT NOT NULL,  -- JSON list of user ids
+  saved_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS star_versions_by_star ON star_versions(star_id, id);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS star_search USING fts5(
+  title, body, content='stars', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
+);
+CREATE TRIGGER IF NOT EXISTS stars_added AFTER INSERT ON stars BEGIN
+  INSERT INTO star_search(rowid, title, body) VALUES (new.id, new.title, new.body);
+END;
+CREATE TRIGGER IF NOT EXISTS stars_removed AFTER DELETE ON stars BEGIN
+  INSERT INTO star_search(star_search, rowid, title, body) VALUES ('delete', old.id, old.title, old.body);
+END;
+CREATE TRIGGER IF NOT EXISTS stars_changed AFTER UPDATE OF title, body ON stars BEGIN
+  INSERT INTO star_search(star_search, rowid, title, body) VALUES ('delete', old.id, old.title, old.body);
+  INSERT INTO star_search(rowid, title, body) VALUES (new.id, new.title, new.body);
+END;
 `;
-
-/** Lower case without accents, so a search for "cafe" also finds "Café". */
-export function fold(text) {
-  return text == null ? '' : String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
-}
 
 export function openDb(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new Database(file);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
-  db.function('fold', { deterministic: true }, fold);
-  db.exec(SCHEMA);
+  db.transaction(() => {
+    db.exec(SCHEMA);
+    // Accounts from the time of the journal have no colour yet.
+    if (!db.pragma('table_info(users)').some((column) => column.name === 'color')) {
+      db.exec('ALTER TABLE users ADD COLUMN color TEXT');
+      const give = db.prepare('UPDATE users SET color = ? WHERE id % ? = ?');
+      CREW_COLORS.forEach((color, i) => give.run(color, CREW_COLORS.length, i));
+    }
+  })();
   return db;
 }

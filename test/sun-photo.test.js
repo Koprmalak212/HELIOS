@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import sharp from 'sharp';
 import { develop, refreshSunPhoto, takenAt } from '../src/sun-photo.js';
+import { BUNDLED_SUN_DIR } from '../src/config.js';
 import { client, startApp } from './helpers.js';
 
 const TAKEN = new Date('2026-12-11T06:00:10Z');
@@ -73,7 +74,7 @@ test('a failed or bad download leaves the last photograph in place', async (t) =
 
 test('the bundled photograph is served until there is a newer one', async (t) => {
   const places = folders(t);
-  const { base } = await startApp(t, { sunDir: places.dir });
+  const { base } = await startApp(t, { sunDir: places.dir, dist: path.dirname(BUNDLED_SUN_DIR) });
   const visitor = client(base);
   assert.match((await visitor.get('/img/sun.json')).body.taken, /^2026-12-10/);
   await refreshSunPhoto({ ...places, get: source(await picture()), now: TAKEN });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 
-const zones = JSON.parse(fs.readFileSync(new URL('../public/data/zones.json', import.meta.url), 'utf8'));
+const zones = JSON.parse(fs.readFileSync(new URL('../client/public/data/zones.json', import.meta.url), 'utf8'));
 
 test('timezones have a place, under their old names too', () => {
   assert.deepEqual(zones['Europe/Amsterdam'], [52.4, 4.9]);

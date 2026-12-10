@@ -1,4 +1,5 @@
-import { isDate, isTimezone } from './time.js';
+import { MAX_NAME, nameProblem } from '../shared/syntax.js';
+import { isTimezone } from './time.js';
 
 /** An error whose message is safe and useful to show to the user. */
 export class HttpError extends Error {
@@ -38,16 +39,19 @@ export function check(input, rules) {
 
 export const optional = (rule) => (value) => (isBlank(value) ? null : rule(value));
 
-export const text = ({ max, required, multiline = false, without }) => (value) => {
+export const text = ({ max, required, multiline = false, problem }) => (value) => {
   if (!isBlank(value) && typeof value !== 'string') fail('This should be text.');
   let cleaned = (value ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '');
   if (!multiline) cleaned = cleaned.replace(/\s+/g, ' ');
   cleaned = cleaned.trim();
   if (!cleaned) return required ? fail(required) : null;
   if (cleaned.length > max) fail(`Keep this under ${max.toLocaleString('en')} characters.`);
-  if (without?.pattern.test(cleaned)) fail(without.message);
-  return cleaned;
+  const wrong = problem?.(cleaned);
+  return wrong ? fail(wrong) : cleaned;
 };
+
+/** For a star or a sector. */
+export const treeName = (required) => text({ max: MAX_NAME, required, problem: nameProblem });
 
 export const number = ({ min, max, message, integer = false }) => (value) => {
   const parsed = typeof value === 'string' && value.trim() ? Number(value) : value;
@@ -56,19 +60,11 @@ export const number = ({ min, max, message, integer = false }) => (value) => {
   return valid ? parsed : fail(message);
 };
 
-export const score = (message) => number({ min: 1, max: 5, integer: true, message });
-
 export const id = number({
   min: 1, max: Number.MAX_SAFE_INTEGER, integer: true, message: 'That item could not be found.',
 });
 
 export const oneOf = (values, message) => (value) => (values.includes(value) ? value : fail(message));
-
-export const date = (value) => (isDate(value) ? value : fail('Enter a valid date.'));
-
-export const time = (value) => (
-  typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fail('Enter a time like 14:30.')
-);
 
 export const timezone = (value) => (
   typeof value === 'string' && value.length <= 64 && isTimezone(value) ? value : fail('Choose a timezone from the list.')

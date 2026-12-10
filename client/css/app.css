@@ -1,0 +1,376 @@
+@import './galaxy.css';
+
+:root {
+  color-scheme: dark;
+
+  /* Loaded in index.html. */
+  --font-heading: 'Sora', sans-serif;
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-journal: 'Newsreader', Georgia, serif;
+
+  --space: #03050c;
+  --planet: #070c1c;
+  --card: #0f1835;
+  --raised: #1c2955;
+  --ground: #0a1128;
+  --line: #27356a;
+  --line-strong: #6f82c4;
+
+  --ink: #f3f6ff;
+  --ink-2: #bcc8ea;
+  --ink-3: #98a7d4;
+
+  --gold: #ffbe3d;
+  --gold-light: #ffd685;
+  --on-gold: #1c1300;
+  --air: #7cc2ff;
+  --danger: #ffa596;
+
+  --bar: 4.5rem;
+  --radius: 18px;
+  --radius-s: 10px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--planet);
+  scrollbar-color: var(--line-strong) transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  position: relative;
+  z-index: 0;
+  min-height: 100dvh;
+  overflow-x: clip;
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--font-ui);
+  accent-color: var(--gold);
+  caret-color: var(--gold);
+}
+
+.band { position: absolute; inset: 0 0 auto; z-index: -1; overflow: hidden; background: var(--space); }
+.band.whole { position: fixed; bottom: 0; }
+.band canvas { display: block; }
+.band.whole canvas { width: 100%; height: 100%; }
+
+::selection { background: var(--gold); color: var(--on-gold); }
+
+:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 3px;
+}
+main:focus, .card:focus { outline: none; }
+
+h1, h2, h3, p, dl, dd, ul, ol, fieldset, legend { margin: 0; padding: 0; }
+h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: 1.875rem; letter-spacing: -0.02em; }
+h2 { font-size: 1.25rem; letter-spacing: -0.01em; }
+h3 { font-size: 1rem; }
+strong { font-weight: 600; }
+p { text-wrap: pretty; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+small { font-size: 0.875rem; }
+a { color: var(--gold-light); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+svg text { font-family: var(--font-ui); }
+[hidden] { display: none !important; }
+
+.quiet, .hint { color: var(--ink-2); }
+.hint { font-size: 0.875rem; }
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 30;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-s);
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.skip:focus { top: 1rem; }
+
+/* Frame */
+
+main {
+  width: min(100% - 2rem, 68rem);
+  margin: 0 auto;
+  padding: 1rem 0 4rem;
+}
+/* Not the sign-in page: its sun brightens instead. */
+main[aria-busy] > :not(.welcome) { opacity: 0.6; transition: opacity 200ms 150ms; }
+.narrow { max-width: 38rem; margin: 0 auto; }
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  width: min(100% - 2rem, 68rem);
+  height: var(--bar);
+  margin: 0 auto;
+  position: relative;
+  z-index: 3;
+  font-size: 0.9375rem;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink);
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+.brand, .wordmark { font-family: var(--font-heading); font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+.bar nav { display: flex; gap: 0.25rem; }
+.bar nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-s);
+  color: var(--ink-2);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 150ms, color 150ms;
+}
+.bar nav a:hover { background: var(--card); color: var(--ink); }
+.bar nav a[aria-current] { background: var(--raised); color: var(--ink); }
+.bar nav a[aria-current] .icon { color: var(--gold); }
+.account { display: flex; align-items: center; gap: 0.5rem; min-width: 0; margin-left: auto; color: var(--ink-2); }
+.account .button { flex: none; }
+.account span { min-width: 0; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon { flex: none; }
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+  margin-bottom: 1.5rem;
+}
+.card {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.card + .card { margin-top: 1.25rem; }
+.card > h2 { margin-bottom: 1rem; }
+.card > p + .button, .card > p + .form-actions { margin-top: 1rem; }
+/* Controls */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms, transform 150ms var(--ease);
+}
+.button:hover { background: var(--raised); }
+.button:active { transform: scale(0.98); }
+.button:disabled { opacity: 0.6; cursor: default; transform: none; }
+.button.primary { border-color: transparent; background: var(--gold); color: var(--on-gold); }
+.button.primary:hover { background: var(--gold-light); }
+.button.square { width: 2.75rem; padding: 0; }
+.button.text { min-height: 2.75rem; padding: 0 0.75rem; border-color: transparent; color: var(--ink-2); font-weight: 500; }
+.button.text:hover { color: var(--ink); }
+.button.danger { color: var(--danger); }
+
+form { display: grid; gap: 1.25rem; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; }
+label, legend { font-weight: 500; }
+label .quiet { font-weight: 400; }
+input:not([type="radio"]), select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--ground);
+  transition: border-color 150ms;
+}
+input:not([type="radio"]):hover, select:hover { border-color: var(--ink-3); }
+select {
+  padding-right: 2.5rem;
+  appearance: none;
+  background: var(--ground) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bcc8ea' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1.25rem;
+}
+input::placeholder { color: var(--ink-3); opacity: 1; }
+[aria-invalid] { border-color: var(--danger) !important; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; }
+.group { display: grid; gap: 0.75rem; justify-items: start; }
+.group .pair { width: 100%; }
+.group legend { margin-bottom: 0.5rem; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.form-error, .field-error { color: var(--danger); }
+.field-error { font-size: 0.875rem; font-weight: 400; }
+.confirm { display: inline-flex; flex-wrap: wrap; align-items: center; color: var(--ink-2); }
+
+.empty { display: grid; justify-items: center; gap: 0.5rem; padding: 1.5rem 0; text-align: center; }
+.empty p { max-width: 44ch; color: var(--ink-2); }
+.empty h2 { font-size: 1.125rem; }
+.empty .form-actions { justify-content: center; margin-top: 0.75rem; }
+.unlit { fill: none; stroke: var(--line-strong); stroke-width: 1.25; stroke-linejoin: round; }
+
+.in-line { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem; }
+.in-line .form-error { grid-area: 2 / 1 / auto / -1; }
+
+/* Round samples of the crew colours. */
+.swatches > div { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.5rem 0 0.25rem -0.4rem; }
+.swatches label { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+.swatches span { width: 1.75rem; height: 1.75rem; border-radius: 50%; }
+.swatches input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.swatches label:hover { border-color: var(--line-strong); }
+.swatches label:has(:checked) { border-color: var(--ink); }
+.swatches label:has(:focus-visible) { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: #0a1128;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Galaxies */
+
+.home { min-height: calc(100dvh - 8rem); }
+.home-list { position: relative; z-index: 1; max-width: 38rem; }
+.galaxies { display: grid; gap: 0.75rem; margin-bottom: 1.25rem; }
+.galaxy-row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.75rem 1.25rem 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background-color 150ms, border-color 150ms;
+}
+.galaxy-row:hover { border-color: var(--line-strong); background: var(--raised); }
+.galaxy-picture { flex: none; width: 5.5rem; height: 5.5rem; border-radius: 12px; background: var(--space); }
+.galaxy-text { display: grid; min-width: 0; font-size: 0.9375rem; }
+.galaxy-text strong { margin-bottom: 0.15rem; color: var(--ink); font-family: var(--font-heading); font-size: 1.25rem; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+
+/* The sun, and the wave when signing in or out */
+
+/* A wave from the sun crosses the window, with the page that is left ahead of it and the next one behind it. */
+.solar-wave { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; pointer-events: none; view-transition-name: solar-wave; }
+.wave::view-transition-group(*), .wave::view-transition-old(*), .wave::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+.wave::view-transition-new(root) { clip-path: circle(var(--opened) at var(--sun)); }
+
+.welcome { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); align-items: center; min-height: calc(100dvh - 5rem); }
+.portrait { --size: max(46rem, 62vw); position: fixed; inset: 0; margin: 0; pointer-events: none; }
+.disc { position: absolute; inset: 0; overflow: clip; }
+.alive img { opacity: 0; }
+.disc > * { position: absolute; top: calc(50% - var(--size) / 2); right: calc(50% + 1rem); width: var(--size); max-width: none; height: auto; aspect-ratio: 1; }
+/* Its own background, because in a low window the sun comes this far down. */
+.portrait figcaption { position: absolute; left: 0.75rem; bottom: 0.5rem; display: flex; align-items: center; gap: 0.25rem; max-width: calc(50% - 1.5rem); min-height: 2.75rem; padding: 0 0.75rem; border-radius: var(--radius-s); background: var(--space); color: var(--ink-2); font-size: 0.8125rem; line-height: 1.35; }
+.portrait .button { flex: none; font-size: inherit; pointer-events: auto; }
+/* On the list of galaxies the sun is at the other side and smaller. */
+.home .portrait { --size: max(34rem, 46vw); }
+.home .disc > * { right: calc(var(--size) * -0.42); }
+.home .portrait figcaption { right: 0.75rem; left: auto; max-width: 24rem; }
+.welcome-side { position: relative; z-index: 1; grid-column: 2; }
+.wordmark { font-size: 3rem; line-height: 1; }
+.welcome-intro { margin: 1rem 0 2rem; color: var(--ink-2); font-size: 1.125rem; }
+.welcome .card { padding: 2rem; }
+.welcome h1 { margin-bottom: 1.5rem; font-size: 1.5rem; }
+.switch { margin-top: 1.5rem; color: var(--ink-2); }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 2rem;
+  z-index: 20;
+  max-width: calc(100vw - 2rem);
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--space);
+  font-weight: 500;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 0.75rem);
+  transition: opacity 200ms, transform 250ms var(--ease), visibility 0s 250ms;
+}
+.toast.shown { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+
+@media (max-width: 52rem) {
+  .welcome { grid-template-columns: minmax(0, 26rem); justify-content: center; align-content: start; min-height: 0; padding-top: 12.5rem; }
+  .welcome-side { grid-column: 1; }
+  .portrait { --size: 34rem; display: contents; }
+  .disc { bottom: auto; height: 17rem; }
+  .disc > * { top: -18rem; right: calc(50% - var(--size) / 2); }
+  .portrait figcaption { position: static; grid-row: 2; flex-wrap: wrap; max-width: none; margin-top: 1rem; padding: 0; background: none; }
+  .portrait .button { margin-left: -0.75rem; }
+  .wordmark { font-size: 2.25rem; }
+  .welcome-intro { margin: 0.75rem 0 1.5rem; font-size: 1rem; }
+  .home { display: grid; }
+  .home .portrait { --size: 22rem; }
+  .home .disc > * { top: -13.5rem; right: -8rem; }
+  .home-list { grid-row: 1; max-width: none; }
+}
+
+/* Below this the bar has no room for everything, so the navigation moves within reach of a thumb. */
+@media (max-width: 45rem) {
+  .signed-in:not(.in-galaxy) main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+  .bar { justify-content: space-between; }
+  .bar nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    justify-content: space-around;
+    gap: 0;
+    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--ground);
+  }
+  .bar nav a { flex: 1; flex-direction: column; justify-content: center; gap: 0.15rem; min-height: 3.25rem; padding: 0; font-size: 0.75rem; }
+  .bar .account .button { display: none; }  /* Also in Settings. */
+  body:has(.home) .account { display: none; }  /* The sun is there. */
+  .signed-in:not(.in-galaxy) .toast { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 35rem) {
+  :root { --bar: 3.75rem; }
+  h1 { font-size: 1.25rem; }
+  .card { padding: 1.25rem; }
+  .welcome .card { padding: 1.5rem; }
+  .in-line { grid-template-columns: minmax(0, 1fr); }
+  .in-line .form-error { grid-row: auto; }
+  .galaxy-row { gap: 0.9rem; padding: 0.6rem 0.9rem 0.6rem 0.6rem; }
+  .galaxy-picture { width: 4.5rem; height: 4.5rem; }
+  .galaxy-text strong { font-size: 1.0625rem; }
+}
+
+@media (max-width: 22rem) {
+  .page-head { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
+}

@@ -1,0 +1,19 @@
+import { h } from './dom.js';
+import { plainDate } from './format.js';
+import { rememberedPlace } from './places.js';
+import { EDGE, liveSun, pauseButton, sunPhoto } from './sun-show.js';
+
+/** Today's sun, moving, in front of the stars that dome() draws. For the sign-in page and the list of galaxies. */
+export async function sunPortrait() {
+  const { taken, src } = await sunPhoto();
+  const disc = h('div', { class: 'disc' }, h('img', {
+    src,
+    alt: 'The Sun in extreme ultraviolet light, with bright loops over its active regions',
+    width: 1400,
+    height: 1400,
+    'data-sun': EDGE,
+  }));
+  liveSun(disc, src);
+  return h('figure', { class: 'portrait' }, disc,
+    h('figcaption', {}, `The Sun${taken ? ` on ${plainDate(taken.slice(0, 10))}` : ''}, in front of the stars over ${rememberedPlace().name}. Sun image: NASA/SDO and the AIA, EVE, and HMI science teams.`, pauseButton()));
+}

@@ -1,54 +1,82 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import session from 'express-session';
-import { ROOT } from './config.js';
+import { galaxyAccess } from './access.js';
+import { DIST } from './config.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
-import { entryRoutes } from './routes/entries.js';
-import { eventRoutes } from './routes/events.js';
-import { exportRoutes } from './routes/export.js';
-import { importRoutes } from './routes/import.js';
-import { insightRoutes } from './routes/insights.js';
-import { noteRoutes } from './routes/notes.js';
+import { galaxyRoutes } from './routes/galaxies.js';
 import { SqliteStore } from './session-store.js';
 import { HttpError } from './validate.js';
 
-const PUBLIC = path.join(ROOT, 'public');
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; "
-    + "font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; "
-    + "form-action 'self'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
+  // An invite link is a secret, so no other site may see the address of a page.
   'Referrer-Policy': 'same-origin',
   'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()',
 };
 
+/** The editor adds its own style sheet, which the browser only accepts with the nonce. */
+const contentPolicy = (nonce) => `default-src 'self'; img-src 'self' data:; style-src 'self' ${nonce ? `'nonce-${nonce}' ` : ''}https://fonts.googleapis.com; `
+  + "font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+/** Whether a request comes from this site itself. Browsers always send the origin with a write and a WebSocket. */
+export function isSameOrigin({ headers: { origin, host } }) {
+  return URL.canParse(origin) && new URL(origin).host === host;
+}
+
 /** SameSite treats every port on localhost as one site, so writes also need a matching origin. */
 function sameOriginWrites(req, res, next) {
-  const { origin, host } = req.headers;
-  if (req.method === 'GET' || req.method === 'HEAD' || !origin) return next();
-  if (!URL.canParse(origin) || new URL(origin).host !== host) {
-    throw new HttpError(403, 'This request came from another site, so it was not carried out.');
-  }
+  if (req.method === 'GET' || req.method === 'HEAD' || !req.headers.origin) return next();
+  if (!isSameOrigin(req)) throw new HttpError(403, 'This request came from another site, so it was not carried out.');
   next();
 }
 
-export function createApp({
+/** The page shell, with a new nonce every time. */
+function pageShell(dist) {
+  const file = path.join(dist, 'index.html');
+  const html = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'The front end is not built yet. Run: npm run build';
+  return (req, res) => {
+    const nonce = crypto.randomBytes(16).toString('base64');
+    res.set('Content-Security-Policy', contentPolicy(nonce)).set('Cache-Control', 'no-cache').type('html').send(html.replaceAll('%NONCE%', nonce));
+  };
+}
+
+/** The whole application. `server` still has to listen, and close() saves what is open. */
+export function createHelios({
   db,
   secret,
   bcryptRounds = 12,
   loginLimit = 10,
   registerLimit = 20,
   now = () => new Date(),
-  allowPrivateFeeds = false,
-  importTimeout = 10_000,
   sunDir,
+  dist = DIST,
+  vite,
 }) {
   const app = express();
-  const context = { db, bcryptRounds, loginLimit, registerLimit, now, allowPrivateFeeds, importTimeout };
+  const server = http.createServer(app);
+  const access = galaxyAccess(db);
+  const live = { tell() {}, endGalaxy() {}, endSession() {}, roleChanged() {}, removeMember() {}, profileChanged() {} };
+  const context = { db, access, live, bcryptRounds, loginLimit, registerLimit, now };
+
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     res.set(SECURITY_HEADERS);
+    if (!vite) res.set('Content-Security-Policy', contentPolicy());
     next();
+  });
+
+  const sessions = session({
+    name: 'helios.sid',
+    secret,
+    store: new SqliteStore(db),
+    resave: false,
+    saveUninitialized: false,
+    rolling: true,
+    cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 30 * 24 * 60 * 60 * 1000 },
   });
 
   const api = express.Router();
@@ -57,36 +85,27 @@ export function createApp({
     next();
   });
   api.use(sameOriginWrites);
-  api.use(session({
-    name: 'helios.sid',
-    secret,
-    store: new SqliteStore(db),
-    resave: false,
-    saveUninitialized: false,
-    rolling: true,
-    cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 30 * 24 * 60 * 60 * 1000 },
-  }));
+  api.use(sessions);
   api.use(express.json({ limit: '100kb' }));
   api.use(authRoutes(context));
   api.use(requireUser(db));
   api.use(settingsRoutes(context));
-  api.use(entryRoutes(context));
-  api.use(eventRoutes(context));
-  api.use(noteRoutes(context));
-  api.use(importRoutes(context));
-  api.use(insightRoutes(context));
-  api.use(exportRoutes(context));
+  api.use(galaxyRoutes(context, []));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
-  // Today's photograph of the sun goes before the one in public/img.
+  // Today's photograph of the sun goes before the one that came with HELIOS.
   if (sunDir) app.use('/img', express.static(sunDir));
-  app.use(express.static(PUBLIC));
-  // Views have their own addresses, so a reload or a bookmark has to load the page shell.
-  app.get('/{*path}', (req, res, next) => {
-    if (path.extname(req.path)) return next();
-    res.sendFile(path.join(PUBLIC, 'index.html'));
-  });
+  if (vite) app.use(vite);
+  else {
+    const shell = pageShell(dist);
+    // Vite puts a hash of the content in these names.
+    app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
+    app.get('/', shell);
+    app.use(express.static(dist, { index: false }));
+    // Views have their own addresses, so a reload or a bookmark has to load the page shell.
+    app.get('/{*path}', (req, res, next) => (path.extname(req.path) ? next() : shell(req, res)));
+  }
   app.use((req, res) => res.status(404).type('text').send('Not found'));
 
   app.use((error, req, res, next) => {
@@ -104,5 +123,5 @@ export function createApp({
     res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
   });
 
-  return app;
+  return { app, server, close() {} };
 }

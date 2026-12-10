@@ -1,8 +1,10 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { CREW_COLORS } from '../../shared/colors.js';
 import { isTimezone } from '../time.js';
-import { check, email, HttpError, newPassword, number, optional, password, text, timezone } from '../validate.js';
+import { check, email, HttpError, newPassword, number, oneOf, optional, password, text, timezone } from '../validate.js';
 
 // Looser than `email`, because the demo account signs in as "admin".
 const signInName = text({ max: 254, required: 'Enter your email address.' });
@@ -12,6 +14,7 @@ export function publicUser(user) {
   return {
     email: user.email,
     displayName: user.display_name,
+    color: user.color,
     lat: user.lat,
     lon: user.lon,
     timezone: user.timezone,
@@ -38,12 +41,12 @@ const limiter = (limit, message, options = {}) => rateLimit({
   ...options,
 });
 
-export function authRoutes({ db, bcryptRounds, loginLimit, registerLimit }) {
+export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }) {
   const router = Router();
   const byEmail = db.prepare('SELECT * FROM users WHERE email = ?');
   const byId = db.prepare('SELECT * FROM users WHERE id = ?');
-  const insert = db.prepare(`INSERT INTO users (email, password_hash, display_name, timezone, created_at)
-    VALUES (@email, @hash, @displayName, @timezone, @createdAt)`);
+  const insert = db.prepare(`INSERT INTO users (email, password_hash, display_name, color, timezone, created_at)
+    VALUES (@email, @hash, @displayName, @color, @timezone, @createdAt)`);
   // Compared against when the email is unknown, so both cases take equally long.
   const decoyHash = bcrypt.hashSync('no account uses this password', bcryptRounds);
 
@@ -66,6 +69,7 @@ export function authRoutes({ db, bcryptRounds, loginLimit, registerLimit }) {
         email: input.email,
         hash,
         displayName: input.displayName,
+        color: CREW_COLORS[crypto.randomInt(CREW_COLORS.length)],
         timezone: typeof zone === 'string' && zone.length <= 64 && isTimezone(zone) ? zone : 'UTC',
         createdAt: new Date().toISOString(),
       });
@@ -88,8 +92,10 @@ export function authRoutes({ db, bcryptRounds, loginLimit, registerLimit }) {
   });
 
   router.post('/logout', (req, res, next) => {
+    const { sessionID } = req;
     req.session.destroy((error) => {
       if (error) return next(error);
+      live.endSession(sessionID);
       res.clearCookie('helios.sid');
       res.status(204).end();
     });
@@ -106,7 +112,7 @@ export function authRoutes({ db, bcryptRounds, loginLimit, registerLimit }) {
 
 /** Everything registered after this can rely on req.user. */
 export function requireUser(db) {
-  const byId = db.prepare('SELECT id, email, display_name, lat, lon, timezone, created_at FROM users WHERE id = ?');
+  const byId = db.prepare('SELECT id, email, display_name, color, lat, lon, timezone, created_at FROM users WHERE id = ?');
   return (req, res, next) => {
     req.user = req.session.userId ? byId.get(req.session.userId) : undefined;
     if (!req.user) throw new HttpError(401, 'Your session has ended. Sign in to continue.');
@@ -114,14 +120,15 @@ export function requireUser(db) {
   };
 }
 
-export function settingsRoutes({ db }) {
+export function settingsRoutes({ db, live }) {
   const router = Router();
-  const update = db.prepare(`UPDATE users SET display_name = @displayName, lat = @lat, lon = @lon, timezone = @timezone
+  const update = db.prepare(`UPDATE users SET display_name = @displayName, color = @color, lat = @lat, lon = @lon, timezone = @timezone
     WHERE id = @userId RETURNING *`);
 
   router.put('/settings', (req, res) => {
     const input = check(req.body, {
       displayName,
+      color: oneOf(CREW_COLORS, 'Choose one of the colours.'),
       lat: optional(number({ min: -90, max: 90, message: 'Latitude runs from -90 to 90.' })),
       lon: optional(number({ min: -180, max: 180, message: 'Longitude runs from -180 to 180.' })),
       timezone,
@@ -132,6 +139,7 @@ export function settingsRoutes({ db }) {
         { [missing]: 'This is needed as well.' });
     }
     res.json({ user: publicUser(update.get({ ...input, userId: req.user.id })) });
+    live.profileChanged(req.user.id);
   });
 
   return router;

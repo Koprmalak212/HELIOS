@@ -1,14 +1,13 @@
-import { createApp } from '../src/app.js';
+import { createHelios } from '../src/app.js';
 import { openDb } from '../src/db.js';
 
 /** A fresh app on an in-memory database and a random port, closed when the test ends. */
 export async function startApp(t, options = {}) {
   const db = openDb(':memory:');
-  const app = createApp({ db, secret: 'test', bcryptRounds: 4, loginLimit: 1000, registerLimit: 1000, ...options });
-  const server = await new Promise((resolve) => {
-    const started = app.listen(0, '127.0.0.1', () => resolve(started));
-  });
+  const { server, close } = createHelios({ db, secret: 'test', bcryptRounds: 4, loginLimit: 1000, registerLimit: 1000, ...options });
+  await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
   t.after(() => {
+    close();
     server.closeAllConnections();
     server.close();
     db.close();
@@ -41,14 +40,28 @@ export function client(base) {
   };
 }
 
-export async function signUp(base, name, settings = {}) {
+export async function signUp(base, name) {
   const user = client(base);
   const registered = await user.post('/api/register', {
     email: `${name}@example.com`, password: 'correct horse', displayName: name, timezone: 'Europe/Amsterdam',
   });
   if (registered.status !== 201) throw new Error(JSON.stringify(registered.body));
-  await user.put('/api/settings', {
-    displayName: name, lat: 52.37, lon: 4.9, timezone: 'Europe/Amsterdam', ...settings,
-  });
   return user;
+}
+
+/** Puts somebody in the crew of a galaxy, through an invite link. */
+export async function join(owner, galaxyId, guest, role) {
+  const { body } = await owner.post(`/api/galaxies/${galaxyId}/invites`, { email: 'guest@example.com', role });
+  return guest.post(`/api/invites/${body.invite.token}/accept`);
+}
+
+/** One galaxy with an owner, an editor and a viewer, and an outsider with a galaxy of their own. */
+export async function crewed(t, options) {
+  const { base, db } = await startApp(t, options);
+  const [owner, editor, viewer, outsider] = await Promise.all(['owner', 'editor', 'viewer', 'outsider'].map((name) => signUp(base, name)));
+  const galaxy = (await owner.post('/api/galaxies', { name: 'Secret galaxy' })).body.galaxy.id;
+  await join(owner, galaxy, editor, 'editor');
+  await join(owner, galaxy, viewer, 'viewer');
+  const elsewhere = (await outsider.post('/api/galaxies', { name: 'Elsewhere' })).body.galaxy.id;
+  return { base, db, owner, editor, viewer, outsider, galaxy, elsewhere, at: `/api/galaxies/${galaxy}` };
 }

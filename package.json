@@ -1,26 +1,43 @@
 {
   "name": "helios",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "A morning check-in and evening wrap-up, set against the daylight.",
+  "description": "Markdown notes as stars, written together and linked into constellations.",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "start": "vite build --logLevel warn && node src/server.js",
+    "dev": "node src/server.js --dev",
+    "build": "vite build",
     "seed": "node scripts/seed.js",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/markdown": "^1.8.3",
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^13.2.0",
+    "d3-force": "^3.0.1",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
-    "ical.js": "^2.2.1",
+    "fflate": "^0.8.4",
+    "lib0": "^0.2.120",
+    "markdown-it": "^15.0.3",
     "sharp": "^0.35.6",
-    "suncalc": "^2.1.4"
+    "vite": "^8.4.2",
+    "ws": "^8.23.2",
+    "y-codemirror.next": "^0.3.6",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   }
 }

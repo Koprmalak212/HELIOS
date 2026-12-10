@@ -1,0 +1,82 @@
+/* Inside a galaxy: panels that float in space, with the tree on the left and the page on the right. */
+
+.in-galaxy {
+  --bar: 3.5rem;
+  --gap: 0.625rem;
+  display: grid;
+  grid-template: var(--bar) minmax(0, 1fr) / 17.5rem minmax(0, 1fr);
+  gap: 0 var(--gap);
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 var(--gap) var(--gap);
+  background: var(--space);
+}
+.in-galaxy #nav { grid-area: 1 / 1 / auto / -1; }
+.in-galaxy #side { grid-area: 2 / 1; min-height: 0; }
+.in-galaxy main {
+  grid-area: 2 / 2;
+  position: relative;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--planet);
+}
+.in-galaxy .bar { width: auto; padding: 0 0.5rem; }
+.galaxy-name { min-width: 0; overflow: hidden; color: var(--ink); font-weight: 500; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.galaxy-name::before { content: '/'; margin-right: 0.75rem; color: var(--line-strong); }
+.galaxy-name:hover { text-decoration: underline; }
+.quiet-link { min-width: 0; max-width: 12rem; overflow: hidden; color: var(--ink-2); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.quiet-link:hover { color: var(--ink); text-decoration: underline; }
+.page { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
+.in-galaxy .narrow { padding: 3rem 1.5rem; }
+.in-galaxy h1 { font-size: 1.5rem; }
+.in-galaxy .page-head { margin-bottom: 1rem; }
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ground);
+  font-size: 0.9375rem;
+}
+.sidebar nav { display: grid; padding: 0.5rem; }
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.25rem;
+  padding: 0 0.65rem;
+  border-radius: var(--radius-s);
+  color: var(--ink-2);
+  font-weight: 500;
+  text-decoration: none;
+}
+.sidebar nav a:hover { background: var(--card); color: var(--ink); }
+.sidebar nav a[aria-current] { background: var(--raised); color: var(--ink); }
+.sidebar nav a[aria-current] .icon { color: var(--gold); }
+
+/* Crew */
+
+.crew > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.85rem; padding: 0.75rem 0; border-top: 1px solid var(--line); }
+.crew > li:first-child { border-top: 0; padding-top: 0; }
+.crew > li:last-child { padding-bottom: 0; }
+.crew select { width: 7.5rem; }
+.crew-name { display: grid; flex: 1 1 11rem; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.crew-name > .quiet { font-size: 0.875rem; }
+.invite-form { grid-template-columns: minmax(0, 1fr) 15rem; margin-top: 1rem; }
+.invite-form > .form-error, .invite-form > .form-actions { grid-column: 1 / -1; }
+.invite-made { margin: 1.25rem 0 0.4rem; }
+.card .in-line { display: grid; }
+.open-invites h3 { margin: 1.5rem 0 0.75rem; }
+
+@media (max-width: 35rem) {
+  .page { padding: 1rem 0.75rem 2rem; }
+  .invite-form { grid-template-columns: minmax(0, 1fr); }
+}

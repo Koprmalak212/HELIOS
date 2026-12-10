@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CREW_COLORS } from '../shared/colors.js';
 import { client, signUp, startApp } from './helpers.js';
 
 const account = { email: 'Ada@Example.com', password: 'correct horse', displayName: 'Ada', timezone: 'Europe/London' };
@@ -9,8 +10,9 @@ test('register signs you in, and the password is stored only as a bcrypt hash', 
   const ada = client(base);
   const registered = await ada.post('/api/register', account);
   assert.equal(registered.status, 201);
-  assert.deepEqual(registered.body.user,
-    { email: 'ada@example.com', displayName: 'Ada', lat: null, lon: null, timezone: 'Europe/London' });
+  const { color, ...user } = registered.body.user;
+  assert.deepEqual(user, { email: 'ada@example.com', displayName: 'Ada', lat: null, lon: null, timezone: 'Europe/London' });
+  assert.ok(CREW_COLORS.includes(color));
   assert.equal((await ada.get('/api/me')).body.user.email, 'ada@example.com');
 
   const row = db.prepare('SELECT * FROM users').get();
@@ -80,7 +82,7 @@ test('bad sign-up details are rejected with a message per field', async (t) => {
 test('writes from another origin are refused', async (t) => {
   const { base } = await startApp(t);
   const ada = await signUp(base, 'ada');
-  const settings = { displayName: 'Changed', timezone: 'UTC' };
+  const settings = { displayName: 'Changed', color: CREW_COLORS[0], timezone: 'UTC' };
   assert.equal((await ada.put('/api/settings', settings, { origin: 'http://localhost' })).status, 403);
   assert.equal((await ada.put('/api/settings', settings, { origin: 'null' })).status, 403);
   assert.equal((await ada.put('/api/settings', settings, { origin: base })).status, 200);
@@ -89,9 +91,10 @@ test('writes from another origin are refused', async (t) => {
 test('settings are validated', async (t) => {
   const { base } = await startApp(t);
   const ada = await signUp(base, 'ada');
-  const good = { displayName: 'Ada', lat: 51.5, lon: -0.1, timezone: 'Europe/London' };
+  const good = { displayName: 'Ada', color: CREW_COLORS[2], lat: 51.5, lon: -0.1, timezone: 'Europe/London' };
   assert.deepEqual((await ada.put('/api/settings', good)).body.user, { email: 'ada@example.com', ...good });
-  for (const bad of [{ lat: 91 }, { lon: 'east' }, { lat: null }, { timezone: 'Mars/Olympus' }, { displayName: '' }]) {
+  for (const bad of [{ lat: 91 }, { lon: 'east' }, { lat: null }, { timezone: 'Mars/Olympus' }, { displayName: '' },
+    { color: 'red;background:url(//x)' }]) {
     assert.equal((await ada.put('/api/settings', { ...good, ...bad })).status, 400, JSON.stringify(bad));
   }
   assert.equal((await ada.put('/api/settings', { ...good, lat: '', lon: '' })).body.user.lat, null);

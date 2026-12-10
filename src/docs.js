@@ -1,0 +1,171 @@
+import { EventEmitter } from 'node:events';
+import * as Y from 'yjs';
+import { retarget, targetKey } from '../shared/syntax.js';
+
+// The Yjs documents of the stars. The document is the only source of a star's text: every change goes
+// through here, whether it is typed, imported, restored or made by renaming another star.
+
+export const MAX_TEXT = 400_000;
+const SAVE_AFTER = 400;
+const SNAPSHOT_EVERY = 5 * 60_000;
+const KEEP_SNAPSHOTS = 100;
+
+export const textOf = (doc) => doc.getText('body');
+
+function docWith(text) {
+  const doc = new Y.Doc();
+  if (text) textOf(doc).insert(0, text);
+  return doc;
+}
+
+/** Editors use \n only, and a stray control character would show up as a box. */
+export const cleanText = (text) => text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '');
+
+/** The smallest single replacement that turns one text into another, so cursors elsewhere stay put. */
+function difference(from, to) {
+  let start = 0;
+  const most = Math.min(from.length, to.length);
+  while (start < most && from[start] === to[start]) start += 1;
+  let end = 0;
+  while (end < most - start && from[from.length - 1 - end] === to[to.length - 1 - end]) end += 1;
+  // Never between the two halves of one emoji.
+  if (start && /[\ud800-\udbff]/.test(from[start - 1])) start -= 1;
+  if (end && /[\udc00-\udfff]/.test(from[from.length - end])) end -= 1;
+  return { from: start, to: from.length - end, insert: to.slice(start, to.length - end) };
+}
+
+/**
+ * Events: 'saved' ({ starId, galaxyId, room, isIndexed }) after a save, and 'versions' (starId, galaxyId).
+ */
+export function starDocs({ db, index, now }) {
+  const events = new EventEmitter();
+  const rooms = new Map();
+  const load = db.prepare('SELECT id, galaxy_id, title, doc, body FROM stars WHERE id = ?');
+  const store = db.prepare('UPDATE stars SET doc = @doc, body = @body, updated_at = @at, updated_by = coalesce(@by, updated_by) WHERE id = @id');
+  const lastVersion = db.prepare('SELECT body, saved_at FROM star_versions WHERE star_id = ? ORDER BY id DESC LIMIT 1');
+  const addVersion = db.prepare(`INSERT INTO star_versions (star_id, title, body, reason, edited_by, saved_at)
+    SELECT id, title, @body, @reason, @editedBy, @at FROM stars WHERE id = @id`);
+  const trimVersions = db.prepare(`DELETE FROM star_versions WHERE star_id = @id AND reason = 'auto' AND id NOT IN
+    (SELECT id FROM star_versions WHERE star_id = @id AND reason = 'auto' ORDER BY id DESC LIMIT ${KEEP_SNAPSHOTS})`);
+
+  /** The open document of a star. Everyone who has the star open shares it. */
+  function open(starId) {
+    if (rooms.has(starId)) return rooms.get(starId);
+    const star = load.get(starId);
+    if (!star) return null;
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, star.doc);
+    const room = {
+      starId, galaxyId: star.galaxy_id, doc, saved: star.body, members: new Set(), editors: new Set(), lastEditor: null, timer: null,
+    };
+    doc.on('update', () => { room.timer ??= setTimeout(() => save(room), SAVE_AFTER).unref(); });
+    rooms.set(starId, room);
+    return room;
+  }
+
+  function snapshot(room, reason) {
+    const body = textOf(room.doc).toString();
+    if (lastVersion.get(room.starId)?.body === body) return false;
+    addVersion.run({ id: room.starId, body, reason, editedBy: JSON.stringify([...room.editors]), at: now().toISOString() });
+    trimVersions.run({ id: room.starId });
+    room.editors.clear();
+    events.emit('versions', room.starId, room.galaxyId);
+    return true;
+  }
+
+  function save(room, { isClosing = false } = {}) {
+    clearTimeout(room.timer);
+    const wasWaiting = room.timer !== null;
+    room.timer = null;
+    if (!rooms.has(room.starId)) return;
+    let isIndexed = false;
+    db.transaction(() => {
+      const body = textOf(room.doc).toString();
+      if (wasWaiting) {
+        store.run({ id: room.starId, doc: Y.encodeStateAsUpdate(room.doc), body, at: now().toISOString(), by: room.lastEditor });
+        if (body !== room.saved) isIndexed = index.read(room.starId);
+        room.saved = body;
+      }
+      const last = lastVersion.get(room.starId);
+      if (room.editors.size && (isClosing || !last || now() - new Date(last.saved_at) >= SNAPSHOT_EVERY)) snapshot(room, 'auto');
+    })();
+    if (wasWaiting) events.emit('saved', { starId: room.starId, galaxyId: room.galaxyId, room, isIndexed });
+  }
+
+  /** Saves and forgets a document that nobody has open. */
+  function close(room) {
+    if (room.members.size || !rooms.has(room.starId)) return;
+    save(room, { isClosing: true });
+    rooms.delete(room.starId);
+    room.doc.destroy();
+  }
+
+  /** Remembers who changed the document, for "edited by" and the history. */
+  function credit(room, userId) {
+    room.lastEditor = userId;
+    room.editors.add(userId);
+  }
+
+  /** Changes a star's text. edits(text) returns replacements that do not overlap, in order. */
+  function edit(starId, userId, edits) {
+    const room = open(starId);
+    const text = textOf(room.doc);
+    const changes = edits(text.toString());
+    if (changes.length) {
+      credit(room, userId);
+      room.doc.transact(() => {
+        for (const { from, to, insert } of changes.toReversed()) {
+          text.delete(from, to - from);
+          text.insert(from, insert);
+        }
+      });
+    }
+    save(room);
+    if (!room.members.size) {
+      rooms.delete(starId);
+      room.doc.destroy();
+    }
+  }
+
+  return {
+    events,
+    open,
+    close,
+    credit,
+    edit,
+    /** The columns for a new star with this text. */
+    newDoc: (text) => ({ body: text, doc: Buffer.from(Y.encodeStateAsUpdate(docWith(text))) }),
+    /** Applies the result of noteIndex.keepLinks(). */
+    rewriteLinks(rewrites, userId) {
+      for (const [starId, targets] of rewrites) {
+        edit(starId, userId, (text) => retarget(text, (target) => targets.get(targetKey(target))));
+        // The text can be the same, as when a star with a shared title was moved. Its links are not.
+        index.read(starId);
+      }
+    },
+    /** Saves the current text as a version. Returns false when the last version is the same. */
+    keepVersion(starId, userId, reason) {
+      const room = open(starId);
+      save(room);
+      if (!room.editors.size) room.editors.add(userId);
+      const isNew = snapshot(room, reason);
+      close(room);
+      return isNew;
+    },
+    replaceText: (starId, userId, text) => edit(starId, userId, (old) => (old === text ? [] : [difference(old, text)])),
+    /** Deleted stars: their documents must not be saved again. */
+    forget(starIds) {
+      for (const starId of starIds) {
+        const room = rooms.get(starId);
+        if (!room) continue;
+        clearTimeout(room.timer);
+        rooms.delete(starId);
+        room.doc.destroy();
+      }
+    },
+    /** Saves everything, before the server stops. */
+    flush() {
+      for (const room of rooms.values()) save(room, { isClosing: true });
+    },
+  };
+}

@@ -1,0 +1,225 @@
+import { h, s } from './dom.js';
+
+let nextId = 0;
+export const uniqueId = (prefix) => `${prefix}-${nextId += 1}`;
+
+/* Icons: one 24px grid, one stroke width. */
+const ICONS = {
+  star: ['M12 3.5c.9 5 3.5 7.6 8.5 8.5-5 .9-7.6 3.5-8.5 8.5-.9-5-3.5-7.6-8.5-8.5 5-.9 7.6-3.5 8.5-8.5z'],
+  sector: ['M4 7.5a1 1 0 0 1 1-1h4.2l2 2.2H19a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z'],
+  map: ['M6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M11 8.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M18 15.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M6.9 15.7l3.3-7.4', 'M12.5 7.8l4 4.3', 'M7.9 16.9l8.2-2.8'],
+  today: ['M4 17h16', 'M7 17a5 5 0 0 1 10 0', 'M12 5v3', 'M4.9 9.9 6.6 11.6', 'M19.1 9.9l-1.7 1.7', 'M8 20.5h8'],
+  tag: ['M9.5 4.5l-2 15', 'M16.5 4.5l-2 15', 'M5 9.5h15', 'M4 14.5h15'],
+  crew: ['M9 11.5A3.25 3.25 0 1 0 9 5a3.25 3.25 0 0 0 0 6.5z', 'M3.5 19a5.5 5.5 0 0 1 11 0', 'M15.5 5.3a3.25 3.25 0 0 1 0 5.9', 'M17 14.1a5.5 5.5 0 0 1 3.5 4.9'],
+  settings: ['M4 7h9', 'M17 7h3', 'M4 17h3', 'M11 17h9', 'M15 5v4', 'M9 15v4'],
+  search: ['M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z', 'M15.3 15.3 20 20'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  more: ['M5.5 12h.01', 'M12 12h.01', 'M18.5 12h.01'],
+  menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  close: ['M6 6l12 12', 'M18 6 6 18'],
+  open: ['M9.5 6l6 6-6 6'],
+  link: ['M10 14a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7L11.5 7', 'M14 10a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.1-1.3'],
+  history: ['M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.7', 'M4.5 4.5v4.2h4.2', 'M12 8v4.3l2.8 1.7'],
+  panel: ['M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', 'M14.5 5v14'],
+};
+
+export const icon = (name, size = 22) => s('svg', {
+  class: 'icon', viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor',
+  'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
+}, ICONS[name].map((d) => s('path', { d })));
+
+/** An unlit star, for a place where nothing is yet. */
+const unlit = (size = 40) => s('svg', { class: 'unlit', viewBox: '0 0 24 24', width: size, height: size, 'aria-hidden': 'true' },
+  ICONS.star.map((d) => s('path', { d })));
+
+/** A labelled control with room for a hint and an error. */
+export function field(label, control, { hint, optional } = {}) {
+  control.id ||= uniqueId('field');
+  const hintId = hint && `${control.id}-hint`;
+  if (hintId) control.setAttribute('aria-describedby', hintId);
+  return h('div', { class: 'field' },
+    h('label', { for: control.id }, label, optional && h('span', { class: 'quiet' }, ' (optional)')),
+    control,
+    hint && h('p', { class: 'hint', id: hintId }, hint));
+}
+
+/** A person's initials on their colour. */
+export function avatar({ name, color }, props = {}) {
+  const words = name.trim().split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word[0]));
+  const initials = (words.length > 1 ? words[0][0] + words.at(-1)[0] : [...name.trim()].slice(0, 2).join('')).toUpperCase();
+  const node = h('span', { class: 'avatar', 'aria-hidden': 'true', ...props }, initials);
+  node.style.backgroundColor = color;
+  return node;
+}
+
+export async function copy(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(done);
+  } catch {
+    toast('Your browser did not allow copying. Select the text and copy it yourself.');
+  }
+}
+
+let toastTimer;
+export function toast(message) {
+  const box = document.getElementById('status');
+  box.textContent = message;
+  box.classList.add('shown');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove('shown'), 4000);
+}
+
+const unsaved = new Set();
+export const hasUnsavedWork = () => [...unsaved].some((form) => form.isConnected);
+export const forgetUnsavedWork = () => unsaved.clear();
+addEventListener('beforeunload', (event) => { if (hasUnsavedWork()) event.preventDefault(); });
+
+function showProblem(form, error) {
+  const alert = form.querySelector('.form-error');
+  alert.textContent = error.message;
+  alert.hidden = false;
+  let first;
+  for (const [name, message] of Object.entries(error.fields ?? {})) {
+    const control = form.elements[name];
+    const input = control instanceof RadioNodeList ? control[0] : control;
+    if (!input) continue;
+    first ??= input;
+    const id = uniqueId('error');
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-errormessage', id);
+    input.closest('.field, fieldset')?.append(h('p', { class: 'field-error', id }, message));
+  }
+  first?.focus();
+}
+
+/** A field's message goes as soon as that field changes, and the summary goes with the last one. */
+function clearProblem(form, input) {
+  const box = input.closest('.field, fieldset');
+  const message = box?.querySelector(':scope > .field-error');
+  if (!message) return;
+  message.remove();
+  for (const control of box.querySelectorAll('[aria-invalid]')) {
+    control.removeAttribute('aria-invalid');
+    control.removeAttribute('aria-errormessage');
+  }
+  if (!form.querySelector('.field-error')) form.querySelector('.form-error').hidden = true;
+}
+
+/**
+ * A form that sends its values to `submit`. While that runs the button is off, and if it
+ * fails the message appears by the fields while everything typed stays in place.
+ */
+export function form({ submit, action, busy = 'Saving…', extra, guard = false, primary = true, ...props }, ...children) {
+  const button = h('button', { class: primary ? 'button primary' : 'button' }, action);
+  const node = h('form', {
+    novalidate: true,
+    ...props,
+    onsubmit: async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      node.querySelectorAll('.field-error').forEach((e) => e.remove());
+      node.querySelectorAll('[aria-invalid]').forEach((e) => e.removeAttribute('aria-invalid'));
+      node.querySelector('.form-error').hidden = true;
+      button.disabled = true;
+      button.textContent = busy;
+      try {
+        await submit(Object.fromEntries(new FormData(node)), node);
+        unsaved.delete(node);
+      } catch (error) {
+        if (error.status === undefined) console.error(error);
+        showProblem(node, error.status === undefined
+          ? { message: 'Something went wrong. Reload the page and try again.' } : error);
+      } finally {
+        button.disabled = false;
+        button.textContent = action;
+      }
+    },
+    oninput: (event) => {
+      if (guard) unsaved.add(node);
+      clearProblem(node, event.target);
+    },
+  }, ...children,
+  h('p', { class: 'form-error', role: 'alert', hidden: true }),
+  h('div', { class: 'form-actions' }, button, extra));
+  return node;
+}
+
+/** Asks for a second click in place, instead of opening a dialog. */
+export function confirmButton(label, question, action) {
+  const box = h('span', { class: 'confirm' });
+  const ask = h('button', { type: 'button', class: 'button text', onclick: () => {
+    box.replaceChildren(h('span', {}, question), yes, no);
+    no.focus();
+  } }, label);
+  const reset = () => { box.replaceChildren(ask); ask.focus(); };
+  const no = h('button', { type: 'button', class: 'button text', onclick: reset }, 'Keep');
+  const yes = h('button', { type: 'button', class: 'button text danger', onclick: async () => {
+    yes.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      toast(error.message);
+      reset();
+    } finally {
+      yes.disabled = false;
+    }
+  } }, label);
+  box.append(ask);
+  return box;
+}
+
+/**
+ * A button that opens a list of actions: [label, action, props] or nothing. Arrow keys move, Escape closes,
+ * and the browser closes it on a click elsewhere.
+ */
+export function menuButton(props, content, items) {
+  const id = uniqueId('menu');
+  const list = h('div', { class: 'menu', id, role: 'menu', popover: 'auto' });
+  const button = h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', popovertarget: id, ...props }, content);
+  const entries = () => [...list.querySelectorAll('[role=menuitem]')];
+  list.addEventListener('beforetoggle', (event) => {
+    if (event.newState !== 'open') return;
+    list.replaceChildren(...items().filter(Boolean).map(([label, action, extra]) => h('button', {
+      type: 'button', role: 'menuitem', tabindex: -1, ...extra, onclick: () => { list.hidePopover(); action(); },
+    }, label)));
+  });
+  list.addEventListener('toggle', (event) => {
+    const isOpen = event.newState === 'open';
+    button.setAttribute('aria-expanded', String(isOpen));
+    if (!isOpen) {
+      // Only when the focus was in the list. A click elsewhere has moved it already.
+      if (!document.activeElement || document.activeElement === document.body) button.focus();
+      return;
+    }
+    const from = button.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = list;
+    list.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, from.right - width))}px`;
+    list.style.top = `${from.bottom + height + 8 > innerHeight ? Math.max(8, from.top - height - 4) : from.bottom + 4}px`;
+    entries()[0]?.focus();
+  });
+  list.addEventListener('keydown', (event) => {
+    const all = entries();
+    const at = all.indexOf(document.activeElement);
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
+    if (event.key === 'Tab') list.hidePopover();
+    if (to === undefined) return;
+    event.preventDefault();
+    all[(to + all.length) % all.length].focus();
+  });
+  return h('span', { class: 'menu-box' }, button, list);
+}
+
+/** A window over the page. Resolves when it closes. */
+export function openDialog(props, ...children) {
+  const dialog = h('dialog', props, ...children);
+  // A click on the backdrop lands on the dialog itself.
+  dialog.addEventListener('pointerdown', (event) => { if (event.target === dialog) dialog.close(); });
+  const closed = new Promise((done) => { dialog.addEventListener('close', () => { dialog.remove(); done(); }); });
+  document.body.append(dialog);
+  dialog.showModal();
+  return { dialog, closed };
+}
+
+export const empty = (title, body, ...actions) => h('div', { class: 'empty' },
+  unlit(), h('h2', {}, title), h('p', {}, body), actions.length > 0 && h('div', { class: 'form-actions' }, actions));
