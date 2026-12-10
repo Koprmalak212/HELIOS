@@ -6,6 +6,7 @@ import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
 import { entryRoutes } from './routes/entries.js';
 import { eventRoutes } from './routes/events.js';
 import { importRoutes } from './routes/import.js';
+import { insightRoutes } from './routes/insights.js';
 import { noteRoutes } from './routes/notes.js';
 import { SqliteStore } from './session-store.js';
 import { HttpError } from './validate.js';
@@ -70,6 +71,7 @@ export function createApp({
   api.use(eventRoutes(context));
   api.use(noteRoutes(context));
   api.use(importRoutes(context));
+  api.use(insightRoutes(context));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);

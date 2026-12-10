@@ -439,7 +439,6 @@ textarea { resize: vertical; line-height: 1.55; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.chip-time { font-variant-numeric: tabular-nums; }
 .more { color: var(--ink-2); font-size: 0.75rem; text-align: center; }
 .legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 1rem 0.35rem 0.25rem; color: var(--ink-2); font-size: 0.875rem; }
 .legend > span { display: inline-flex; align-items: center; gap: 0.3rem; }
@@ -479,6 +478,64 @@ input[type="file"] { padding: 0.4rem; color: var(--ink-2); }
 mark { padding: 0 0.1em; border-radius: 3px; background: rgb(246 183 60 / 0.3); color: inherit; }
 .tag-list li { display: flex; align-items: center; justify-content: space-between; }
 .tag-list a { flex: 1; padding: 0.35rem 0; }
+
+/* Insights */
+
+.facts { display: flex; flex-wrap: wrap; gap: 1rem 3.5rem; margin-bottom: 1.5rem; }
+.facts dt { color: var(--ink-2); font-size: 0.875rem; }
+.facts dd { font-size: 1.375rem; font-weight: 650; line-height: 1.3; }
+.facts small { display: block; color: var(--ink-2); font-weight: 400; }
+.strip { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); margin: 0 -0.2rem; }
+.strip a { display: grid; place-items: center; padding: 0.3rem 0; border: 1px solid transparent; border-radius: var(--radius-s); }
+.strip a:hover { background: var(--raised); }
+.strip .best, .strip .worst { border-color: var(--line-strong); background: var(--ground); }
+.strip .sun { width: 100%; max-width: 30px; height: auto; }
+.strip + .quiet { margin-top: 1rem; }
+
+.card > h2:has(+ .chart-note) { margin-bottom: 0.25rem; }
+.chart-note { margin-bottom: 0.75rem; }
+.chart { position: relative; }
+.chart-canvas { min-height: 260px; }
+.columns .legend { margin: 0 0 0.75rem; }
+.key.mood { background: var(--series-mood); }
+.key.energy { background: var(--series-energy); }
+.fill-mood, .dot { fill: var(--series-mood); }
+.fill-energy { fill: var(--series-energy); }
+.hit { fill: transparent; }
+.mark:hover .hit { fill: rgb(255 255 255 / 0.04); }
+.grid { stroke: var(--line); stroke-width: 1; opacity: 0.6; }
+.baseline { stroke: var(--line-strong); stroke-width: 1; }
+.axis { fill: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dot { stroke: var(--card); stroke-width: 2; paint-order: stroke; }
+.dot-focus { fill: none; stroke: var(--ink); stroke-width: 2; }
+.on-dot { cursor: pointer; }
+.tip {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--ground);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+.tip strong { color: var(--ink); }
+.tip b { color: var(--ink); font-weight: 600; }
+.tip .key { display: inline-block; width: 0.75rem; height: 3px; margin-right: 0.4rem; vertical-align: middle; }
+
+details { margin-top: 0.75rem; }
+summary { width: fit-content; padding: 0.5rem 0; color: var(--ink-2); cursor: pointer; }
+summary:hover { color: var(--ink); }
+.table-scroll { max-height: 20rem; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+th, td { padding: 0.45rem 0.75rem 0.45rem 0; border-top: 1px solid var(--line); font-weight: 400; text-align: left; }
+thead th { border: 0; color: var(--ink-2); font-size: 0.875rem; }
 
 /* Signed out */
 
@@ -542,9 +599,11 @@ mark { padding: 0 0.1em; border-radius: 3px; background: rgb(246 183 60 / 0.3); 
   .sun-facts { padding: 1.1rem 1.25rem 0; gap: 0.5rem; }
   .sun-facts dd { font-size: 1.125rem; }
   .sun-facts small { font-size: 0.8125rem; max-width: 15ch; margin-inline: auto; }
-  .arc { min-height: 224px; margin-top: -0.75rem; }
+  .arc { min-height: 240px; margin-top: -0.75rem; }
   .entry .pair { grid-template-columns: minmax(0, 1fr); }
   .calendar { padding: 0.75rem 0.5rem; }
+  .facts { gap: 1rem 2rem; }
+  .strip { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .weekdays, .month { gap: 2px; }
   .cell { min-height: 4.25rem; padding: 0.25rem 0; }
   /* No room for titles: one dot per event, and opening the day shows them. */

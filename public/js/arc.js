@@ -25,8 +25,8 @@ function sunPath(sun, dayHeight, nightDepth) {
 
 function draw(width, { sun, now, entries }) {
   const small = width < 560;
-  const height = small ? 224 : 288;
-  const horizon = Math.round(height * 0.64);
+  const height = small ? 240 : 288;
+  const horizon = Math.round(height * (small ? 0.6 : 0.64));
   const marks = entries.map((entry) => entry.written.minutes);
   const start = Math.min(5 * 60, ...marks.map((m) => m - 45), ...(sun.sunrise ? [sun.sunrise.minutes - 45] : []));
   const end = Math.max(24 * 60, ...marks.map((m) => m + 45), ...(sun.sunset ? [sun.sunset.minutes + 45] : []));
@@ -59,16 +59,18 @@ function draw(width, { sun, now, entries }) {
     const cy = y(m);
     const anchor = cx < 70 ? 'start' : cx > width - 70 ? 'end' : 'middle';
     const labelX = anchor === 'start' ? Math.max(8, cx - 8) : anchor === 'end' ? Math.min(width - 8, cx + 8) : cx;
-    // Two entries written close together put one label above the path and one below it.
-    const below = placed.some((other) => Math.abs(other - cx) < 110);
+    // Labels keep clear of the horizon: above the path by day and below it by night. Two
+    // entries written close together take one side each.
+    const isNight = above(m) < 0;
+    const crowded = placed.some((other) => Math.abs(other - cx) < 110);
     placed.push(cx);
-    const top = below ? cy + 24 : cy - 32;
+    const labelY = isNight !== crowded ? cy + 23 : cy - 15;
     return s('a', { href: `#${entry.kind}`, class: `arc-entry ${entry.kind}`, 'aria-label': `${KIND[entry.kind]}, written at ${entry.written.time}` },
       s('circle', { class: 'arc-hit', cx, cy, r: 22 }),
       s('circle', { class: 'arc-dot', cx, cy, r: 7 }),
-      s('text', { x: labelX, y: top, 'text-anchor': anchor },
-        s('tspan', {}, entry.kind === 'morning' ? 'Check-in' : 'Wrap-up'),
-        s('tspan', { class: 'arc-time', x: labelX, dy: 15 }, entry.written.time)));
+      s('text', { x: labelX, y: labelY, 'text-anchor': anchor },
+        entry.kind === 'morning' ? 'Check-in ' : 'Wrap-up ',
+        s('tspan', { class: 'arc-time' }, entry.written.time)));
   });
 
   return s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': 'The sun’s path on this day' },

@@ -21,8 +21,7 @@ function dayCell(date, { rating, written, events, today }) {
   return h('li', {}, h('a', { class: classes.filter(Boolean).join(' '), href: `/day/${date}`, 'aria-label': label },
     h('span', { class: `day-sun level-${level}` }, sun(level, 44), h('span', {}, String(Number(date.slice(8))))),
     events.length > 0 && h('span', { class: 'chips' },
-      events.slice(0, SHOWN).map((event) => h('span', { class: `chip ${event.source}` },
-        event.time && h('span', { class: 'chip-time' }, `${event.time} `), event.title)),
+      events.slice(0, SHOWN).map((event) => h('span', { class: `chip ${event.source}` }, event.title)),
       events.length > SHOWN && h('span', { class: 'more' },
         `+${events.length - SHOWN}`, h('span', { class: 'more-word' }, ' more')))));
 }

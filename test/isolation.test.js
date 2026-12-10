@@ -5,6 +5,7 @@ import { client, signUp, startApp } from './helpers.js';
 const now = () => new Date('2026-12-10T12:00:00Z');
 const READS = ['/day/today', '/day/2026-12-10', '/calendar/2026-12', '/search', '/search?q=note', '/tags', '/titles'];
 
+
 /** Ada has private data. Bob is signed in as somebody else. */
 async function twoUsers(t) {
   const { base, db } = await startApp(t, { now });
@@ -38,6 +39,16 @@ test('user A’s data appears in nothing user B can read', async (t) => {
     assert.equal(seen.status, 200, path);
     assert.doesNotMatch(JSON.stringify(seen.body), /secret/i, path);
   }
+});
+
+test('user B’s insights stay empty whatever user A writes', async (t) => {
+  const { ada, bob } = await twoUsers(t);
+  assert.equal((await ada.get('/api/insights')).body.daysWritten, 1);
+  const { body } = await bob.get('/api/insights');
+  assert.equal(body.daysWritten, 0);
+  assert.equal(body.streak.days, 0);
+  assert.deepEqual(body.daylight, []);
+  assert.ok(body.last30.every((day) => day.rating === null && !day.written));
 });
 
 test('user B cannot change, delete or attach to user A’s data', async (t) => {

@@ -4,7 +4,9 @@ import Database from 'better-sqlite3';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
-  id            INTEGER PRIMARY KEY,
+  -- AUTOINCREMENT, so the id of a deleted account is never given to a new one
+  -- while somebody still holds a session for it.
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
   email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
   password_hash TEXT NOT NULL,
   display_name  TEXT NOT NULL,
