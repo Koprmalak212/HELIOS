@@ -23,12 +23,13 @@ const VIEWS = [
   [/^\/settings$/, galaxySettingsView],
 ];
 
-function startView(space) {
+async function startView(space, options) {
+  if (space.stars.length) return (await import('./map.js')).mapView(space, options);
   return {
     title: space.galaxy.name,
-    content: h('div', { class: 'narrow' }, space.stars.length
-      ? empty('Pick a star', 'Open one from the list, or light a new one.')
-      : emptyGalaxy(space)),
+    content: h('div', { class: 'narrow' }, emptyGalaxy(space)),
+    // Somebody else can light the first star.
+    leave: space.on('tree', () => { if (space.stars.length && space.current === '/') space.app.reload(); }),
   };
 }
 

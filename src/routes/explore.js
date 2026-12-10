@@ -33,6 +33,12 @@ export function exploreRoutes({ db, docs, index, tree, now }) {
   const tagged = db.prepare(`SELECT DISTINCT s.id FROM star_tags t JOIN stars s ON s.id = t.star_id
     WHERE s.galaxy_id = @galaxyId AND (t.tag = @tag OR substr(t.tag, 1, length(@tag) + 1) = @tag || '/')`).pluck();
 
+  const tagsByStar = db.prepare('SELECT t.star_id, t.tag FROM star_tags t JOIN stars s ON s.id = t.star_id WHERE s.galaxy_id = ? ORDER BY t.star_id, t.position');
+  // A line on the map has no direction. Both ends are in this galaxy, because links never leave it.
+  const pairs = db.prepare(`SELECT DISTINCT min(l.from_id, l.to_id), max(l.from_id, l.to_id) FROM star_links l
+    JOIN stars s ON s.id = l.from_id JOIN stars t ON t.id = l.to_id
+    WHERE s.galaxy_id = @galaxyId AND t.galaxy_id = @galaxyId AND l.from_id <> l.to_id ORDER BY 1, 2`).raw();
+
   router.get('/search', (req, res) => {
     const { q } = check(req.query, { q: query });
     const match = matchFor(q ?? '');
@@ -51,6 +57,15 @@ export function exploreRoutes({ db, docs, index, tree, now }) {
   router.get('/tagged', (req, res) => {
     const input = check(req.query, { tag });
     res.json({ stars: tagged.all({ galaxyId: req.galaxy.id, tag: cleanTag(input.tag) ?? '' }) });
+  });
+
+  /** For the Star Map: the tags of every star that has any, and which stars are linked. */
+  router.get('/map', (req, res) => {
+    const stars = Map.groupBy(tagsByStar.all(req.galaxy.id), (row) => row.star_id);
+    res.json({
+      stars: [...stars].map(([id, rows]) => ({ id, tags: rows.map((row) => row.tag) })),
+      links: pairs.all({ galaxyId: req.galaxy.id }),
+    });
   });
 
   /** Today's star, which is created when there is none. */
