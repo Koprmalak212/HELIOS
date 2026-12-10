@@ -182,7 +182,7 @@ main[aria-busy] > * { opacity: 0.6; transition: opacity 200ms 150ms; }
 }
 .card + .card { margin-top: 1.25rem; }
 .card > h2 { margin-bottom: 1rem; }
-.card > p + .button { margin-top: 1rem; }
+.card > p + .button, .card > p + .form-actions { margin-top: 1rem; }
 .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; margin-top: 1.25rem; }
 .columns > :only-child { grid-column: 1 / -1; }
 .columns .card + .card { margin-top: 0; }

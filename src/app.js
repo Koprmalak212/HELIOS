@@ -5,6 +5,7 @@ import { ROOT } from './config.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
 import { entryRoutes } from './routes/entries.js';
 import { eventRoutes } from './routes/events.js';
+import { exportRoutes } from './routes/export.js';
 import { importRoutes } from './routes/import.js';
 import { insightRoutes } from './routes/insights.js';
 import { noteRoutes } from './routes/notes.js';
@@ -72,6 +73,7 @@ export function createApp({
   api.use(noteRoutes(context));
   api.use(importRoutes(context));
   api.use(insightRoutes(context));
+  api.use(exportRoutes(context));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);

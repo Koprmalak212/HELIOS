@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { client, signUp, startApp } from './helpers.js';
 
 const now = () => new Date('2026-12-10T12:00:00Z');
-const READS = ['/day/today', '/day/2026-12-10', '/calendar/2026-12', '/search', '/search?q=note', '/tags', '/titles'];
-
+const READS = ['/day/today', '/day/2026-12-10', '/calendar/2026-12', '/search', '/search?q=note', '/tags', '/titles',
+  '/export.json', '/export.md'];
 
 /** Ada has private data. Bob is signed in as somebody else. */
 async function twoUsers(t) {
