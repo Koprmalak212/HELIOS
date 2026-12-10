@@ -2,10 +2,10 @@ import { GROUP_COLORS, NO_GROUP_COLOR } from '../../../shared/colors.js';
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { plural } from '../format.js';
-import { isStill, pauseButton, sunPhoto } from '../sun-show.js';
+import { pauseButton, sunPhoto } from '../sun-show.js';
 import { icon, openMenu } from '../ui.js';
 import { mapCanvas } from './map-canvas.js';
-import { galaxyLayout, orbitLayout } from './map-layout.js';
+import { arrange, formSectors, orbitLayout } from './map-layout.js';
 
 const COLOR_BY = 'helios.map-color';
 /** The clouds when colours stand for tags, because a cloud is always a sector. */
@@ -18,7 +18,6 @@ export async function mapView(space, { query }) {
   let links = [];
   let neighbours = new Map();
   let colors = new Map();
-  let simulation = null;
   let colorBy = localStorage.getItem(COLOR_BY) === 'tag' ? 'tag' : 'sector';
   const filter = { tag: '', sector: '', isLinked: false };
   let center = space.star(Number(query.get('orbit')))?.id ?? null;
@@ -50,17 +49,9 @@ export async function mapView(space, { query }) {
     }
     for (const node of nodes) node.links = neighbours.get(node).size;
 
-    const isTall = innerHeight > innerWidth;
-    const signature = JSON.stringify([isTall, nodes.map((node) => [node.id, node.group]), data.links]);
-    if (signature === space.mapSignature && nodes.every((node) => Number.isFinite(node.x))) simulation = null;
-    else {
-      simulation = galaxyLayout(nodes, links, isTall);
-      // Without motion it appears as it will be. With motion, the last part can be seen.
-      const until = isStill() ? simulation.alphaMin() : 0.45;
-      const latest = performance.now() + 1500;
-      while (simulation.alpha() > until && performance.now() < latest) simulation.tick();
-    }
-    space.mapSignature = signature;
+    // Kept, so that everything is where you left it when you come back to the map.
+    space.mapBodies ??= new Map();
+    formSectors(nodes, links, space.mapBodies);
     space.mapPlaces = new Map(nodes.map((node) => [node.id, node]));
     paint();
   }
@@ -120,7 +111,8 @@ export async function mapView(space, { query }) {
       ['Open', () => space.app.go(starPath(node))],
       node.id !== center && [center ? 'Put in the centre' : 'See its orbit', () => showOrbit(node.id)],
     ], { back: map.canvas }),
-    insets: () => ({ top: top.offsetHeight + 72, bottom: bottom.offsetHeight + 44, side: Math.min(80, map.canvas.clientWidth * 0.1) }),
+    // The orbits of sectors have room for their names already.
+    insets: () => ({ top: top.offsetHeight + (center ? 72 : 28), bottom: bottom.offsetHeight + (center ? 44 : 20), side: Math.min(80, map.canvas.clientWidth * 0.1) }),
   });
 
   function drawControls() {
@@ -156,8 +148,6 @@ export async function mapView(space, { query }) {
 
   function say(...content) {
     message.hidden = !content.length;
-    // In an orbit the middle is taken.
-    message.classList.toggle('low', center !== null);
     message.replaceChildren(...content);
   }
 
@@ -171,7 +161,7 @@ export async function mapView(space, { query }) {
       const { rings, nodes: shown } = orbitLayout(middle, neighbours);
       const near = new Set(shown);
       map.show({
-        mode: 'orbit', nodes: shown, links: links.filter(({ source, target }) => near.has(source) && near.has(target)), neighbours, center: middle, rings, clouds: [], sectors: [], cloudColors: new Map(),
+        mode: 'orbit', nodes: shown, links: links.filter(({ source, target }) => near.has(source) && near.has(target)), neighbours, center: middle, rings,
       }, { isNew });
       const first = middle.links;
       count.textContent = `${plural(first, 'linked star')}${shown.length > first + 1 ? `, ${shown.length - first - 1} one step further` : ''}`;
@@ -185,21 +175,19 @@ export async function mapView(space, { query }) {
         && (!filter.sector || node.sectors.includes(Number(filter.sector))));
       const isShown = new Set(shown);
       const lines = links.filter(({ source, target }) => isShown.has(source) && isShown.has(target));
-      const groups = Map.groupBy(shown.filter((node) => node.group !== null), (node) => node.group);
+      const orbits = arrange(shown, lines, space.mapBodies);
+      const sectors = orbits.flatMap((orbit) => orbit.bodies).filter((body) => body.isSector).sort((a, b) => b.nodes.length - a.nodes.length);
       map.show({
         mode: 'galaxy',
+        name: space.galaxy.name,
         nodes: shown,
         links: lines,
         neighbours,
-        center: null,
-        rings: [],
-        simulation,
-        clouds: [...groups.values()].flat(),
-        cloudColors: new Map([...groups.keys()].map((group) => [group, colorBy === 'tag' ? PLAIN_CLOUD : colors.get(group) ?? PLAIN_CLOUD])),
-        sectors: [...groups].map(([group, members]) => ({ name: space.sector(group).name, nodes: members })).sort((a, b) => b.nodes.length - a.nodes.length),
+        orbits,
+        clouds: sectors.map((body) => ({ body, name: space.sector(body.key).name, color: (colorBy === 'sector' && colors.get(body.key)) || PLAIN_CLOUD })),
       }, { isNew });
       count.textContent = `${shown.length < nodes.length ? `${shown.length} of ` : ''}${plural(nodes.length, 'star')}, ${plural(lines.length, 'link')}`;
-      map.canvas.setAttribute('aria-label', `Map of ${space.galaxy.name}: ${count.textContent}. The sidebar has a list of all stars. Arrow keys move, plus and minus zoom.`);
+      map.canvas.setAttribute('aria-label', `Map of ${space.galaxy.name}: ${count.textContent}, around a sun with the name of the galaxy. The sidebar has a list of all stars. Arrow keys move, plus and minus zoom.`);
       if (shown.length) say();
       else {
         say(h('p', {}, 'No star matches these filters.'), h('button', { type: 'button', class: 'button', onclick: () => {
@@ -222,8 +210,7 @@ export async function mapView(space, { query }) {
       if (node && !pulses.get(node)?.isEditing) pulses.set(node, { color: person.color, isEditing: person.isEditing });
     }
     map.setPulses(pulses);
-    // Only where something keeps moving.
-    pause.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches || (center === null && ![...pulses.values()].some((pulse) => pulse.isEditing));
+    pause.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
   function showOrbit(id) {
@@ -261,7 +248,7 @@ export async function mapView(space, { query }) {
 
   return {
     title: `Star Map · ${space.galaxy.name}`,
-    content: h('div', { class: 'map' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, top, bottom, message),
+    content: h('div', { class: 'map' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, map.marker, top, bottom, message),
     shown: () => map.redraw(),
     leave() {
       isLeft = true;

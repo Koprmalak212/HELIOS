@@ -204,10 +204,15 @@ stroke. A star is a four-pointed shape with curved sides. It is filled gold when
 ## Components
 
 ### Star Map
+- **Sun**: the photograph of today, in the middle, with the name of the galaxy. It is not a star: it has no page and is not counted.
+- **Orbits**: sectors circle the sun and keep upright, so their names stay where they are. Stars without a sector have the orbits nearest
+  to it. The outer orbit takes four minutes and the inner ones less. Orbits are as wide as the window allows, and nothing on them can touch.
+  Everything holds still while you point at a star or look from close by.
 - **Stars**: the area grows with the number of links, and from eight links on a star has rays.
 - **Links**: thin lines. Pointing at a star turns its own links gold and dims the rest.
 - **Sectors**: each top-level sector is a faint cloud with its name. The name fades as you come closer.
-- **Names**: the stars with the most links first, and more as you zoom in. A name never covers another name, and in the galaxy view no star.
+- **Names**: the stars with the most links first, and more as you zoom in. A name never covers another name, and in the galaxy view no star. A name that gets in the way
+  fades, it does not jump.
 - **Orbit view**: the chosen star is the sun of today. Its links are on the first ring and theirs on the second. A turn takes four
   minutes, and the rings stand still while you point at a star.
 - **People**: a ring in their colour. Where somebody writes, it pulses.

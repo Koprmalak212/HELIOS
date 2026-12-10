@@ -197,6 +197,7 @@ export async function openWorkspace(app, id) {
   live.on('tree', () => space.refresh().catch(() => {}));
   live.on('links', () => { tags = null; });
   live.on('crew', () => emit('crew'));
+  space.on('tree', () => space.drawName());
   live.on('role', ({ role }) => {
     if (role === space.galaxy.role) return;
     space.galaxy.role = role;
@@ -280,7 +281,7 @@ export async function openWorkspace(app, id) {
       emit('page');
     },
 
-    drawName() { document.querySelector('.galaxy-name').textContent = space.galaxy.name; },
+    drawName() { document.querySelector(`.galaxy-name[href="${space.base}"]`)?.replaceChildren(space.galaxy.name); },
     /** Resolves once everything typed has reached the server, or after a moment. */
     settled: () => live.settled(1500),
     hasUnsent: live.hasUnsent,
