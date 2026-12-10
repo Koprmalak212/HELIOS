@@ -2,16 +2,20 @@ import { api } from './api.js';
 import { h } from './dom.js';
 import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
+import { dayView } from './views/day.js';
 import { settingsView } from './views/settings.js';
 
 const NAV = [
+  ['/', 'Today', 'today'],
   ['/settings', 'Settings', 'settings'],
 ];
 
 const ROUTES = [
   [/^\/login$/, loginView, { open: true }],
   [/^\/register$/, registerView, { open: true }],
-  [/^\/(settings)?$/, settingsView, { nav: '/settings' }],
+  [/^\/$/, dayView, { nav: '/' }],
+  [/^\/day\/(\d{4}-\d\d-\d\d)$/, dayView, { nav: '/' }],
+  [/^\/settings$/, settingsView, { nav: '/settings' }],
 ];
 
 const main = document.getElementById('main');

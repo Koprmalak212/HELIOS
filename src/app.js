@@ -3,6 +3,7 @@ import express from 'express';
 import session from 'express-session';
 import { ROOT } from './config.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
+import { entryRoutes } from './routes/entries.js';
 import { SqliteStore } from './session-store.js';
 import { HttpError } from './validate.js';
 
@@ -60,6 +61,7 @@ export function createApp({
   api.use(authRoutes(context));
   api.use(requireUser(db));
   api.use(settingsRoutes(context));
+  api.use(entryRoutes(context));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
