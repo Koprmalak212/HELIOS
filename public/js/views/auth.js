@@ -19,7 +19,17 @@ const page = (title, ...children) => ({
     h('section', { class: 'card' }, h('h1', {}, title), ...children)),
 });
 
-const email = () => h('input', { name: 'email', type: 'email', autocomplete: 'email', required: true });
+/** Enter moves on to the next field. Only in the last one, the password, does it send the form. */
+const movesOn = {
+  enterkeyhint: 'next',
+  onkeydown: (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    const inputs = [...event.target.form.querySelectorAll('input')];
+    inputs[inputs.indexOf(event.target) + 1].focus();
+  },
+};
+const email = () => h('input', { name: 'email', type: 'email', autocomplete: 'email', required: true, ...movesOn });
 const withNext = (path, query) => (query.get('next') ? `${path}?next=${encodeURIComponent(query.get('next'))}` : path);
 
 export function loginView(app, { query }) {
@@ -42,7 +52,7 @@ export function registerView(app, { query }) {
       busy: 'Creating account…',
       submit: async (values) => app.signedIn((await api.post('/register', { ...values, timezone })).user),
     },
-    field('Name', h('input', { name: 'displayName', autocomplete: 'name', maxlength: 60, required: true })),
+    field('Name', h('input', { name: 'displayName', autocomplete: 'name', maxlength: 60, required: true, ...movesOn })),
     field('Email', email()),
     field('Password', h('input', { name: 'password', type: 'password', autocomplete: 'new-password', required: true }),
       { hint: 'At least 8 characters.' })),
