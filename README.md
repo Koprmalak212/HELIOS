@@ -1,0 +1,79 @@
+# HELIOS
+
+A journal with two moments a day: a morning check-in and an evening wrap-up. HELIOS sets
+them against the daylight where you live, so you can see how your mood and energy line up
+with the length of the day.
+
+## Setup
+
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```
+npm install
+npm run seed
+npm start
+```
+
+Open http://localhost:3000 and sign in with the demo account, or create your own:
+
+- Email: `demo@helios.local`
+- Password: `helios-demo`
+
+The demo account has 30 days of invented entries. Running `npm run seed` again resets that
+account and leaves all others alone. Do not seed a server that other people can reach,
+because the demo password is public.
+
+## What it does
+
+- **Today**: the check-in (mood, energy, sleep, "Today I want to...") and the wrap-up (day
+  rating, one win, a note, whether you did what you wanted). The arc shows the sun's path,
+  with a dot at the time you wrote each entry.
+- **Calendar**: every day is a small sun that is brighter for a better day. Add events, and
+  attach your wrap-up to one.
+- **Notes**: search by keyword or by `#tag`.
+- **Insights**: streak, best and hardest day, mood and energy by weekday, mood against day length.
+- **Settings**: name, location, timezone, and a download of all your data.
+
+### Links and tags in notes
+
+| You type | It links to |
+| --- | --- |
+| `[[2026-12-10]]` | that day's wrap-up, or its check-in if there is no wrap-up |
+| `[[2026-12-10 morning]]` | that day's check-in |
+| `[[Garden plan]]` | the note with that title |
+| `#outside` | all notes with that tag |
+
+A note also lists the notes that link to it.
+
+### Calendar import
+
+Upload an `.ics` file or paste the address of an `.ics` feed on the Calendar page. This is
+a one-time copy: later changes in the other calendar do not follow. Importing the same
+calendar again updates its events and keeps your notes attached to them. Repeating events
+are added from one year back to one year ahead.
+
+## Settings for the server
+
+All are optional environment variables.
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `3000` | port to listen on |
+| `HOST` | `localhost` | address to listen on |
+| `HELIOS_DB` | `data/helios.db` | database file |
+| `SESSION_SECRET` | random, kept in `data/session-secret` | signs the session cookie |
+
+Everything is stored in the `data` folder. To back up, stop the app and copy that folder.
+
+HELIOS is a prototype for use on your own computer. Before putting it on the internet, run it
+behind a proxy with HTTPS and set Express's `trust proxy` in `src/app.js`. Without that, the
+session cookie is not marked `secure` and the sign-in limit counts all visitors as one.
+
+## Development
+
+```
+npm run dev     restart on changes
+npm test        automated tests, on temporary databases
+```
+
+The file structure and the reasons behind the main choices are in [docs/PLAN.md](docs/PLAN.md).
