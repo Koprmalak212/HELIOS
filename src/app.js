@@ -40,6 +40,7 @@ export function createApp({
   now = () => new Date(),
   allowPrivateFeeds = false,
   importTimeout = 10_000,
+  sunDir,
 }) {
   const app = express();
   const context = { db, bcryptRounds, loginLimit, registerLimit, now, allowPrivateFeeds, importTimeout };
@@ -77,6 +78,8 @@ export function createApp({
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
+  // Today's photograph of the sun goes before the one in public/img.
+  if (sunDir) app.use('/img', express.static(sunDir));
   app.use(express.static(PUBLIC));
   // Views have their own addresses, so a reload or a bookmark has to load the page shell.
   app.get('/{*path}', (req, res, next) => {

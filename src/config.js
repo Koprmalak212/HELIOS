@@ -6,6 +6,10 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DB_FILE = path.resolve(process.env.HELIOS_DB || path.join(ROOT, 'data', 'helios.db'));
 
+/** Where the daily photograph of the sun is kept, and the copy that comes with HELIOS. */
+export const SUN_DIR = path.join(path.dirname(DB_FILE), 'sun');
+export const BUNDLED_SUN_DIR = path.join(ROOT, 'public', 'img');
+
 /** SESSION_SECRET if set, otherwise a random one kept next to the database. */
 export function sessionSecret() {
   if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;

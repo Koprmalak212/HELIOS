@@ -9,6 +9,7 @@ const formatDate = (options) => {
 export const longDate = formatDate({ weekday: 'long', day: 'numeric', month: 'long' });
 export const fullDate = formatDate({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 export const shortDate = formatDate({ weekday: 'short', day: 'numeric', month: 'short' });
+export const plainDate = formatDate({ day: 'numeric', month: 'long', year: 'numeric' });
 export const monthName = formatDate({ month: 'long', year: 'numeric' });
 
 export function addDays(date, days) {

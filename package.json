@@ -20,6 +20,7 @@
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
     "ical.js": "^2.2.1",
+    "sharp": "^0.35.6",
     "suncalc": "^2.1.4"
   }
 }

@@ -224,7 +224,7 @@ The sky is always as wide as the window and runs up behind the navigation:
 
 - **Day page:** 486px high, or 372px when narrower than 560px. The date lies over it. Sunrise, day length and sunset follow on the planet, then the cards.
 - **Other pages, and the day page without a location:** a 190px strip behind the navigation and the page title. It scrolls away with the page.
-- **Sign-in page:** the sky fills the window, with the sun photograph on the left and the form on the right. Below 52rem the form is in one column under a cropped sun.
+- **Sign-in page:** the sky fills the window, with the sun photograph on the left and the form on the right. The credit and the pause button are at the bottom left. Below 52rem the form is in one column under a cropped sun, with the credit below it.
 
 | Max width | What changes |
 |---|---|
@@ -240,7 +240,7 @@ Fixed elements at the bottom add the device's safe-area inset.
 There are no shadows. Depth comes from `space`, `planet`, `ground`, `card` and `raised`, plus 1px lines. The tooltip is `ground` with a `line-strong` border, and the toast is a light pill on the dark page.
 
 ### Named Rules
-**The Lit Air Rule.** The only glow is the air along the planet's edge, drawn on the canvas. Cards, buttons, text and score stars have none.
+**The Lit Air Rule.** The only glow in the app is the air along the planet's edge, drawn on the canvas. The sign-in page also has the light of the sun and its wave. Cards, buttons, text and score stars have none.
 
 ## Shapes
 
@@ -275,9 +275,9 @@ Lies over the day page's sky, once a location is set.
 - **Entries:** the star of the score in a dark disc, at the time of writing, with a name and time. The check-in shows its mood and the wrap-up its rating. Labels go where they cover least and have a dark outline. Each entry links to its card and has a 44px target. An entry written on another day is mentioned below the sky instead.
 
 ### Sun photograph
-`sun.webp` on the sign-in page and `sun-small.webp` on the sun path. Both come from one NASA/SDO image in extreme ultraviolet light, recoloured and with the background removed.
+`sun.webp` on the sign-in page and `sun-small.webp` on the sun path. Both come from one NASA/SDO image in extreme ultraviolet light, recoloured from ember through gold to almost white and with the background removed. `src/sun-photo.js` makes new ones every day. The sun's radius is always 822/2048 of the picture's width, and `sun-show.js` relies on that and on the colours.
 
-**The Credit Rule.** The credit to NASA/SDO and the AIA, EVE, and HMI science teams must stay: in the caption on the sign-in page, in `public/img/CREDITS.txt` and in the README. If the picture changes, update all three.
+**The Credit Rule.** The credit to NASA/SDO and the AIA, EVE, and HMI science teams must stay: in the caption on the sign-in page at every width, in `public/img/CREDITS.txt` and in the README. The date in the caption comes from the picture.
 
 ### Star score
 The only symbol for a score: mood, energy and day rating.
@@ -325,7 +325,12 @@ An empty ring, a short heading, one sentence and, where there is a next step, a 
 ### Motion
 Colour changes take 150ms. The toast fades and slides in over 200 to 250ms and stays for 4 seconds. Button presses and the toast's slide use `cubic-bezier(0.22, 1, 0.36, 1)`. With reduced motion on, transitions are instant.
 
-**The One Turn Rule.** The sky moves once per app load: the first time a day's sky is drawn, and only if that day is today. Stars and sun then turn the last two and a half hours into place, in 1.8 seconds. After that the sky stands still. With reduced motion, or in a hidden tab, it does not move at all.
+**The One Turn Rule.** The sky moves once per app load: the first time a day's sky is drawn, and only if that day is today. Stars and sun then turn the last two and a half hours into place, in 1.8 seconds. After that the sky stands still. With reduced motion, in a hidden tab, or behind the solar wave, it does not move at all.
+
+**The Solar Wave Rule.** The wave belongs to signing in and creating an account, and to nothing else. It is made of the photographed sun itself, in the photograph's own colours, and starts at its edge. It takes 1.6 seconds, the next page shows behind it from the first quarter on, and a click or a key ends it.
+
+- **The sun on the sign-in page:** gas circles slowly over its face and streams off its edge. It brightens while the password is checked and cools down if that was wrong. "Pause animation" under it stops it.
+- **Without it:** with reduced motion, a paused sun or no WebGL, the sun stands still and the pages fade over in 250ms.
 
 ## Do's and Don'ts
 
@@ -346,4 +351,5 @@ Colour changes take 150ms. The toast fades and slides in over 200 to 250ms and s
 - **Don't** use `gold` or `air` for chart series.
 - **Don't** give an empty star ring a gold outline unless the day was written but not rated.
 - **Don't** make the sky move again after it has settled.
+- **Don't** use the solar wave for other page changes.
 - **Don't** add shadows or glow to cards and buttons.

@@ -1,3 +1,6 @@
+The photograph HELIOS starts with. The server replaces it every day with a new one from the same source,
+made in the same way, and keeps those in data/sun.
+
 sun.webp and sun-small.webp: the Sun on 10 December 2026 at 11:56 UT, in extreme ultraviolet light
 (AIA, 171 angstrom). Courtesy of NASA/SDO and the AIA, EVE, and HMI science teams.
 Source: https://sdo.gsfc.nasa.gov/assets/img/latest/latest_2048_0171.jpg

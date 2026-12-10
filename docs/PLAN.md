@@ -27,6 +27,7 @@ src/
   validate.js        input rules shared by every route
   time.js            dates and clock times in the user's timezone
   sun.js             sunrise, sunset and day length (suncalc)
+  sun-photo.js       downloads and recolours NASA's photograph of the sun, once a day
   links.js           rebuilds #tags and [[links]] from note text
   ics/               feed download, parser, and the worker the parser runs in
   routes/            auth, entries, events, notes, import, insights, export
@@ -36,7 +37,8 @@ public/
   js/                ES modules: router, API client, DOM helpers, one file per view
   js/note-syntax.js  the [[link]] and #tag grammar, imported by server and browser
   js/sky.js          places the real stars and the planet's edge, for arc.js and the page header
-  data/, img/        star catalogue and sun photograph, each with its source and licence
+  js/sun-show.js     the moving sun on the sign-in page and the wave after signing in (WebGL)
+  data/, img/        star catalogue and first sun photograph, each with its source and licence
 scripts/seed.js      demo user with 30 days of entries
 test/                node --test, each run on its own temporary database
 ```
@@ -51,6 +53,12 @@ test/                node --test, each run on its own temporary database
 - **The sky is calculated, not decorated.** Stars and sun share one projection: time of day across,
   height above the horizon up. Low heights get more room, or a winter sun would be almost flat.
   Time always runs to the right, so in the southern hemisphere the sky is mirrored.
+- **The sun photograph is an extra.** It is downloaded by the server, so the browser never contacts NASA.
+  A picture is checked before it replaces the last one: twice a year the Earth blocks the satellite's
+  view for part of the day. New ones are kept in `data/sun`, and `public/img` has one to start with.
+- **The wave never holds up signing in.** The next page is in place before the wave starts and is
+  revealed behind it with a view transition. A click or a key ends it. Without WebGL or with reduced
+  motion the pages fade over, and without view transitions too the page simply changes.
 - **`[[links]]` point to a date or a title.** `[[2026-12-10]]` opens that day's wrap-up (or its
   check-in if there is no wrap-up), `[[2026-12-10 morning]]` is explicit, and `[[Garden plan]]`
   finds the note with that title. Entries therefore get an optional `title`.

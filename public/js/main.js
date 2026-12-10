@@ -47,7 +47,8 @@ function drawNav(current) {
       h('button', { type: 'button', class: 'button text', onclick: signOut }, 'Sign out'))));
 }
 
-async function show({ keepScroll = false } = {}) {
+/** Draws the page for the current address. `through` can put a transition around the change. */
+async function show({ keepScroll = false, through = (swap) => swap() } = {}) {
   const thisVisit = visit += 1;
   const { pathname, search, hash } = location;
   shownPath = pathname + search;
@@ -58,7 +59,7 @@ async function show({ keepScroll = false } = {}) {
     const next = pathname === '/' ? '' : `?next=${encodeURIComponent(pathname + search)}`;
     return go(`/login${next}`, { replace: true });
   }
-  if (app.user && options?.open) return go('/', { replace: true });
+  if (app.user && options?.open) return go('/', { replace: true, through });
 
   main.setAttribute('aria-busy', 'true');
   let content;
@@ -81,31 +82,33 @@ async function show({ keepScroll = false } = {}) {
     content = empty('This page could not be loaded', error.status === undefined ? 'Something went wrong.' : error.message,
       h('button', { type: 'button', class: 'button', onclick: () => show() }, 'Try again'));
   }
-  // Another page was opened while this one was loading.
-  if (thisVisit !== visit) return;
+  await through(() => {
+    // Another page was opened while this one was loading.
+    if (thisVisit !== visit) return;
 
-  forgetUnsavedWork();
-  drawNav(options?.nav);
-  document.title = `${title} · HELIOS`;
-  main.removeAttribute('aria-busy');
-  main.replaceChildren(content);
-  if (keepScroll) return;
-  const target = hash && document.getElementById(hash.slice(1));
-  if (target) target.scrollIntoView();
-  else scrollTo(0, 0);
-  (target || main).focus({ preventScroll: true });
+    forgetUnsavedWork();
+    drawNav(options?.nav);
+    document.title = `${title} · HELIOS`;
+    main.removeAttribute('aria-busy');
+    main.replaceChildren(content);
+    if (keepScroll) return;
+    const target = hash && document.getElementById(hash.slice(1));
+    if (target) target.scrollIntoView();
+    else scrollTo(0, 0);
+    (target || main).focus({ preventScroll: true });
+  });
 }
 
-function go(path, { replace = false } = {}) {
+function go(path, { replace = false, through } = {}) {
   history[replace ? 'replaceState' : 'pushState'](null, '', path);
-  return show();
+  return show({ through });
 }
 
-async function signedIn(user) {
+async function signedIn(user, through) {
   app.user = user;
   const next = new URLSearchParams(location.search).get('next');
   // Only paths inside the app: "//example.com" would be another site.
-  await go(next && /^\/(?![/\\])/.test(next) ? next : '/', { replace: true });
+  await go(next && /^\/(?![/\\])/.test(next) ? next : '/', { replace: true, through });
 }
 
 const mayLeave = () => !hasUnsavedWork() || confirm('You have not saved what you wrote. Leave anyway?');

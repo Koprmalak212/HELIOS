@@ -37,6 +37,8 @@ Every entry sits on the actual sun of that day at the user's own location.
 ## Capabilities and Constraints
 
 - No external APIs or keys; sun times are calculated locally
+- One exception, asked for by the owner on 2026-12-10: the server downloads a new photograph of the sun from
+  NASA every day. It needs no key, sends nothing about the user, and the app works the same without it
 - Runs with a single `npm start` on localhost:3000
 - Not in the prototype: Google Calendar sync via OAuth, email reminders, a mobile PWA
 

@@ -1,0 +1,293 @@
+import { h } from './dom.js';
+
+// The sign-in page's sun. The photograph itself moves: gas circles over its face and streams off
+// its edge. When signing in succeeds, a wave leaves the sun and the next page appears behind it.
+// Without WebGL the photograph stays still and the pages fade over.
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+// The sun's radius as a share of the picture's width, as src/sun-photo.js makes it.
+const EDGE = 822 / 2048;
+const WAVE = 1600;
+// In pixels drawn. Beyond this, a large or dense screen gains nothing but heat.
+const MOST = 1_000_000;
+
+const VERTEX = `#version 300 es
+in vec2 corner;
+out vec2 at;
+void main() { at = vec2(corner.x, 1. - corner.y); gl_Position = vec4(corner * 2. - 1., 0., 1.); }`;
+
+const NOISE = `#version 300 es
+precision highp float;
+in vec2 at;
+out vec4 color;
+float hash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float noise(vec3 p) {
+  vec3 i = floor(p), f = p - i;
+  f = f * f * (3. - 2. * f);
+  return mix(
+    mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float layers(vec3 p) { return (noise(p) * 4. + noise(p * 2.1 + 7.) * 2. + noise(p * 4.3 + 19.)) / 7.; }
+// The colours of src/sun-photo.js, from ember to almost white, and back from such a colour to its heat.
+// Heating through these keeps the gas golden, where plain brightening would turn it lemon or grey.
+vec3 glow(float heat) {
+  vec3 c = mix(vec3(.227, .055, 0), vec3(.698, .306, .024), clamp(heat * 4., 0., 1.));
+  c = mix(c, vec3(.941, .580, .102), clamp(heat * 4. - 1., 0., 1.));
+  c = mix(c, vec3(1, .784, .345), clamp(heat * 4. - 2., 0., 1.));
+  return mix(c, vec3(1, .957, .831), clamp(heat * 4. - 3., 0., 1.));
+}
+float heatOf(vec3 c) {
+  return dot(clamp((c.g - vec4(.055, .306, .580, .784)) / vec4(.251, .274, .204, .173), 0., 1.), vec4(.25));
+}
+`;
+
+const SUN = `${NOISE}
+uniform sampler2D photo;
+uniform float time, heat;
+float swirl(vec2 p) { return noise(vec3(p * 15. + 40.3, time * .06)) + .5 * noise(vec3(p * 34. + 90.3, time * .1)); }
+void main() {
+  vec2 p = at - .5;
+  float r = length(p) / ${EDGE.toFixed(4)};
+  vec2 outward = normalize(p + 1e-5);
+  vec2 circling = vec2(swirl(p + vec2(0, .004)) - swirl(p - vec2(0, .004)), swirl(p - vec2(.004, 0)) - swirl(p + vec2(.004, 0)));
+  vec2 drift = mix(circling * .08 * smoothstep(1., .9, r), outward * .05, smoothstep(.995, 1.07, r));
+  // Two copies drift half a round apart. Each starts over while only the other is visible.
+  float round_ = time / 6. + noise(vec3(p * 6. + 20.3, 3.));
+  float one = fract(round_), two = fract(round_ + .5);
+  vec2 from = at - outward * heat * .035 * smoothstep(.98, 1.1, r);
+  vec4 c = mix(texture(photo, from - drift * (two - .5)), texture(photo, from - drift * (one - .5)), 1. - abs(1. - 2. * one));
+  float own = heatOf(c.rgb / max(c.a, .01));
+  float flare = own * own * (noise(vec3(p * 12. + 60.3, time * .7)) - .45) * .7;
+  color = vec4(glow(own + flare + heat * .22) * c.a, c.a);
+}`;
+
+const FRONT = `${NOISE}
+uniform sampler2D photo;
+uniform vec2 size, centre;
+uniform float radius, front, opened, lit, time;
+void main() {
+  // Distances are in sun radii from here on.
+  vec2 p = (at * size - centre) / radius;
+  float d = length(p);
+  float freed = min(1., front - 1.);
+  // Billows grow along with the wave.
+  vec3 seat = vec3(p / front * 4.5 + 50.3, time * .5);
+  vec2 bend = vec2(layers(seat), layers(seat + 31.)) - .5;
+  float billow = layers(vec3(p / front * 8. + bend * 4. + 70.3, time * .8));
+  float rim = front * (1. + bend.x * .2 * freed);
+  float behind = rim - d;
+  vec4 halo = vec4(vec3(1, .62, .18), 1) * .55 * exp(min(0., behind) * 4.);
+  // The gas is the photographed sun itself: its face, drawn out into a ring.
+  float part = (d - opened) / (rim - opened);
+  vec2 way = p / max(d, 1e-4);
+  vec2 from = way * mix(part, .3 + .68 * part, freed) + bend * .9 * freed;
+  from /= max(1., length(from) / .97);
+  float heat = heatOf(texture(photo, .5 + from * ${EDGE.toFixed(4)}).rgb) + .12;
+  heat += freed * ((billow - .5) * 1.1 - .16 * smoothstep(.6, -.5, part));
+  heat += exp(-max(0., behind) * 8.) * .6 + exp(-max(0., behind) * 2.5) * .12;
+  // Solid up to where the next page starts, then torn.
+  float cover = d > opened ? 1. : smoothstep(billow, billow + .22, 1.15 - (opened - d) / .8);
+  color = mix(halo, vec4(glow(heat), 1) * cover, smoothstep(0., .05, behind)) * lit;
+}`;
+
+/** A canvas that one shader fills. Returns null where that is impossible or would be slow. */
+function painter(shader) {
+  const canvas = h('canvas', { 'aria-hidden': 'true' });
+  const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true, antialias: false });
+  if (!gl) return null;
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, shader]]) {
+    const part = gl.createShader(type);
+    gl.shaderSource(part, source);
+    gl.compileShader(part);
+    gl.attachShader(program, part);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+  const corner = gl.getAttribLocation(program, 'corner');
+  gl.enableVertexAttribArray(corner);
+  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+  return {
+    canvas,
+    gl,
+    draw(width, height, values) {
+      const scale = Math.min(devicePixelRatio || 1, Math.sqrt(MOST / (width * height)));
+      const [w, t] = [Math.round(width * scale), Math.round(height * scale)];
+      if (canvas.width !== w || canvas.height !== t) {
+        canvas.width = w;
+        canvas.height = t;
+        gl.viewport(0, 0, w, t);
+      }
+      for (const [name, value] of Object.entries(values)) {
+        const place = gl.getUniformLocation(program, name);
+        if (Array.isArray(value)) gl.uniform2f(place, ...value);
+        else gl.uniform1f(place, value);
+      }
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+    // Browsers allow only a few of these at a time.
+    end: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
+  };
+}
+
+function usePhoto(gl, photo) {
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+
+// Kept while going back and forth between signing in and creating an account.
+let paused = false;
+let time = 0;
+
+/** Brings the photograph to life. `pause` is its button, invisible as long as nothing moves. */
+export function sunShow(photo, pause) {
+  let sun = null;
+  let wave = null;
+  let heat = 0;
+  let wanted = 0;
+  let last = 0;
+  let isLeaving = false;
+  const isStill = () => paused || REDUCED.matches;
+
+  const label = () => {
+    // Keeps its place, because the sky leaves out the stars behind it.
+    pause.style.visibility = sun && !REDUCED.matches ? '' : 'hidden';
+    pause.textContent = paused ? 'Play animation' : 'Pause animation';
+  };
+  const frame = (now) => {
+    if (!sun) return;
+    if (!photo.isConnected) {
+      sun.end();
+      sun = null;
+      if (!isLeaving) wave?.end();
+      return;
+    }
+    requestAnimationFrame(frame);
+    // Thirty times a second is enough for something this slow.
+    if (now - last < 30) return;
+    const passed = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    const { width, height, bottom } = photo.getBoundingClientRect();
+    if (bottom < 0 || (isStill() && photo.parentNode.classList.contains('alive'))) return;
+    time += passed;
+    heat += (wanted - heat) * (1 - Math.exp(-passed * 7));
+    sun.draw(width, height, { time, heat });
+    photo.parentNode.classList.add('alive');
+  };
+
+  label();
+  pause.addEventListener('click', () => { paused = !paused; label(); });
+  photo.decode().then(() => {
+    if (REDUCED.matches || !photo.isConnected) return;
+    sun = painter(SUN);
+    if (!sun) return;
+    usePhoto(sun.gl, photo);
+    sun.canvas.addEventListener('webglcontextlost', () => {
+      sun = null;
+      photo.parentNode?.classList.remove('alive');
+      label();
+    });
+    photo.after(sun.canvas);
+    label();
+    requestAnimationFrame(frame);
+    // Made ready now, because the first use of a shader takes a moment.
+    wave = painter(FRONT);
+    if (!wave) return;
+    usePhoto(wave.gl, photo);
+    wave.draw(8, 8, { size: [8, 8], centre: [0, 0], radius: 1, front: 1, opened: 0, lit: 0, time: 0 });
+  }).catch(() => {});
+
+  return {
+    /** The sun brightens while the server checks the password, and cools down if it was wrong. */
+    gather(isOn) { wanted = isOn ? 1 : 0; },
+
+    /** Goes to the next page: swap() replaces the page that is there now. */
+    async burst(swap) {
+      const root = document.documentElement;
+      if (!wave || isStill() || document.hidden) {
+        if (!document.startViewTransition) return swap();
+        const fade = document.startViewTransition(swap);
+        fade.ready.catch(() => {});
+        return fade.updateCallbackDone;
+      }
+
+      isLeaving = true;
+      const box = photo.getBoundingClientRect();
+      const centre = [box.left + box.width / 2, box.top + box.height / 2];
+      const radius = box.width * EDGE;
+      const farthest = Math.hypot(Math.max(centre[0], innerWidth - centre[0]), Math.max(centre[1], innerHeight - centre[1])) / radius;
+      const begin = time;
+      const step = (part) => {
+        const gone = Math.max(0, (part - 0.1) / 0.9);
+        const front = 1 + (farthest + 0.6) * (1 - (1 - gone) ** 1.6);
+        const opened = Math.max(0, front - 1 + 0.4 * gone);
+        root.style.setProperty('--opened', `${opened * radius}px`);
+        wave.draw(innerWidth, innerHeight, {
+          size: [innerWidth, innerHeight], centre, radius, front, opened, lit: Math.min(1, part / 0.1), time: begin + (part * WAVE) / 1000,
+        });
+      };
+      const enter = async () => {
+        wave.canvas.className = 'solar-wave';
+        document.body.append(wave.canvas);
+        step(0);
+        await swap();
+      };
+      const run = () => new Promise((done) => {
+        // The new page's first frame takes longer. The wave starts after it, or it would skip ahead.
+        let start = null;
+        let waiting = 2;
+        const next = (now) => {
+          if (waiting) {
+            waiting -= 1;
+            start = now;
+          }
+          const part = Math.min(1, (now - start) / WAVE);
+          step(part);
+          if (part < 1 && wave.canvas.isConnected) requestAnimationFrame(next);
+          else done();
+        };
+        requestAnimationFrame(next);
+      });
+      const clear = () => {
+        wave.canvas.remove();
+        wave.end();
+        root.classList.remove('wave');
+        root.removeAttribute('style');
+        removeEventListener('pointerdown', skip);
+        removeEventListener('keydown', skip);
+      };
+      let transition;
+      // Whoever wants to get on with it does not have to wait.
+      const skip = (event) => { if (!event.repeat) { transition?.skipTransition(); wave.canvas.remove(); } };
+
+      root.classList.add('wave');
+      root.style.setProperty('--sun', `${centre[0]}px ${centre[1]}px`);
+      addEventListener('pointerdown', skip);
+      addEventListener('keydown', skip);
+      if (!document.startViewTransition) {
+        await enter();
+        run().then(clear);
+        return;
+      }
+      transition = document.startViewTransition(enter);
+      transition.ready.then(() => {
+        // The browser keeps both pages for as long as something on them is animated.
+        root.animate({ opacity: [1, 1] }, { duration: WAVE * 2, pseudoElement: '::view-transition-new(root)' });
+        return run();
+      }).catch(() => {}).finally(() => {
+        transition.skipTransition();
+        clear();
+      });
+      await transition.updateCallbackDone;
+    },
+  };
+}

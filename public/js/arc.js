@@ -3,7 +3,8 @@ import { clock, duration, KIND, shortDate } from './format.js';
 import { altitude, daylightStops, edge, lifter, overlap, settle, skyCanvas, sunAmongStars } from './sky.js';
 import { star } from './ui.js';
 
-// The sky turns into place once, when the app opens. After that it would only be in the way.
+// The sky turns into place once, when the app opens. After that it would only be in the way,
+// and so it would be behind the wave that comes with signing in.
 let arrived = false;
 
 function draw(width, { date, sun, now, entries, shown }, lat) {
@@ -109,7 +110,7 @@ function draw(width, { date, sun, now, entries, shown }, lat) {
   });
   if (now !== null) {
     moveSun(now);
-    if (!arrived) {
+    if (!arrived && !document.querySelector('.solar-wave')) {
       settle(1800, (part) => {
         const m = now - 150 * (1 - part);
         sky.draw(sidereal(m));

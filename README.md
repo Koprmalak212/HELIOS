@@ -34,6 +34,15 @@ because anyone can guess this login. The name is only a name: the account has no
 - **Insights**: streak, best and hardest day, mood and energy by weekday, mood against day length.
 - **Settings**: name, location, timezone, and a download of all your data.
 
+### The sun photograph
+
+Once a day HELIOS downloads a new photograph of the sun from NASA's Solar Dynamics Observatory, for the
+sign-in page and the Today page. It needs no key and sends nothing about you. Without internet the last
+photograph stays. This and importing a calendar feed are the only times HELIOS goes online.
+
+On the sign-in page the photograph moves, and signing in sends a wave of it across the window. You can
+pause the movement there, and it is off when your system asks for reduced motion.
+
 ### Links and tags in notes
 
 | You type | It links to |
@@ -80,6 +89,6 @@ The file structure and the reasons behind the main choices are in [docs/PLAN.md]
 
 ## Credits
 
-- Sun photograph: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams (`public/img/CREDITS.txt`)
+- Sun photographs: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams (`public/img/CREDITS.txt`)
 - Stars and constellations: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn (`public/data/LICENSE.txt`)
 - Font: [Jost](https://github.com/indestructible-type/Jost) by indestructible type, SIL Open Font License 1.1
