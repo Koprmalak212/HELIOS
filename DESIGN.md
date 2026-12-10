@@ -1,74 +1,82 @@
 ---
 name: HELIOS
-description: A twice-daily journal set against the real daylight of each day.
+description: A twice-daily journal under the real sky over the reader.
 colors:
-  night: "#0b1228"
-  navy: "#131c3a"
-  indigo: "#24284b"
-  mauve: "#443350"
-  ember: "#6b4040"
-  card: "#1a2444"
-  raised: "#24305a"
-  ground: "#121a35"
-  line: "#34416e"
-  line-strong: "#7280b3"
-  ink: "#f6f2e9"
-  ink-2: "#c3c9de"
-  ink-3: "#a3acc9"
-  amber: "#f6b73c"
-  gold: "#ffd47a"
-  dusk: "#f2936a"
-  on-amber: "#1d1604"
-  imported: "#93c7f5"
+  space: "#03050c"
+  planet: "#070c1c"
+  card: "#0f1835"
+  raised: "#1c2955"
+  ground: "#0a1128"
+  line: "#27356a"
+  line-strong: "#6f82c4"
+  ink: "#f3f6ff"
+  ink-2: "#bcc8ea"
+  ink-3: "#98a7d4"
+  gold: "#ffbe3d"
+  gold-light: "#ffd685"
+  on-gold: "#1c1300"
+  air: "#7cc2ff"
   danger: "#ffa596"
-  sun-1: "#8a6553"
-  sun-2: "#a97540"
-  sun-3: "#cd9135"
-  sun-4: "#f3b440"
-  sun-5: "#ffdf93"
+  star-1: "#c2503f"
+  star-2: "#dd7a42"
+  star-3: "#f4ab4c"
+  star-4: "#ffdc9c"
+  star-5: "#e8f0ff"
   series-mood: "#c8861a"
   series-energy: "#4f8fd9"
+  sky-star-1: "#ff9b7a"
+  sky-star-2: "#ffc08a"
+  sky-star-3: "#ffe6bd"
+  sky-star-4: "#fbf8f2"
+  sky-star-5: "#c6daff"
+  edge-night: "#24408a"
+  edge-day: "#62b5ff"
+  edge-low: "#ff9a57"
+  strip-day: "#4c8fe8"
+  strip-night: "#2f55b4"
+  constellation-line: "rgb(140 170 255 / 0.2)"
+  constellation-name: "#8c9ccd"
 typography:
   display:
-    fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "2.5rem"
-    fontWeight: 700
+    fontFamily: "Jost, system-ui, sans-serif"
+    fontSize: "3.5rem"
+    fontWeight: 500
     lineHeight: 1
-    letterSpacing: "0.06em"
+    letterSpacing: "0.12em"
   headline:
-    fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "1.75rem"
-    fontWeight: 700
+    fontFamily: "Jost, system-ui, sans-serif"
+    fontSize: "2.125rem"
+    fontWeight: 500
     lineHeight: 1.2
     letterSpacing: "-0.015em"
   title:
-    fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 650
+    fontFamily: "Jost, system-ui, sans-serif"
+    fontSize: "1.375rem"
+    fontWeight: 500
     lineHeight: 1.2
     letterSpacing: "-0.005em"
   figure:
-    fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "1.375rem"
-    fontWeight: 650
-    lineHeight: 1.25
+    fontFamily: "Jost, system-ui, sans-serif"
+    fontSize: "1.625rem"
+    fontWeight: 500
+    lineHeight: 1.2
   lead:
-    fontFamily: "Figtree, system-ui, sans-serif"
+    fontFamily: "Jost, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 400
     lineHeight: 1.45
   body:
-    fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "1rem"
+    fontFamily: "Jost, system-ui, sans-serif"
+    fontSize: "1.0625rem"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 550
+    fontFamily: "Jost, system-ui, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 500
     lineHeight: 1.5
   small:
-    fontFamily: "Figtree, system-ui, sans-serif"
+    fontFamily: "Jost, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
@@ -93,13 +101,13 @@ components:
   button-hover:
     backgroundColor: "{colors.raised}"
   button-primary:
-    backgroundColor: "{colors.amber}"
-    textColor: "{colors.on-amber}"
+    backgroundColor: "{colors.gold}"
+    textColor: "{colors.on-gold}"
     rounded: "{rounded.pill}"
     padding: "0 1.1rem"
     height: "2.75rem"
   button-primary-hover:
-    backgroundColor: "{colors.gold}"
+    backgroundColor: "{colors.gold-light}"
   button-text:
     textColor: "{colors.ink-2}"
     rounded: "{rounded.pill}"
@@ -123,12 +131,15 @@ components:
     rounded: "{rounded.radius-s}"
     padding: "0 0.85rem"
     height: "2.75rem"
+  nav-item-hover:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
   nav-item-current:
     backgroundColor: "{colors.raised}"
     textColor: "{colors.ink}"
   toast:
     backgroundColor: "{colors.ink}"
-    textColor: "{colors.night}"
+    textColor: "{colors.space}"
     rounded: "{rounded.pill}"
     padding: "0.75rem 1.25rem"
 ---
@@ -137,108 +148,148 @@ components:
 
 ## Overview
 
-**Creative North Star: "Every entry sits on that day's real sun"**
+**Creative North Star: "The real sky over the reader"**
 
-HELIOS is a dark app for short writing sessions. A fixed sky runs from deep navy at the top to dusk at the bottom. Solid navy cards sit on it and hold all content. Amber marks actions, and a sun that grows and brightens stands for a score.
+HELIOS is a dark app for short writing sessions. Every page starts in near-black space with real stars. Below it lies a blue-black planet with a curved, lit edge, and solid ultramarine cards on the planet hold the content. Gold marks actions. A score is a star, from a small red one to a large blue-white one.
 
-The system does not use emoji faces for mood or a grid of stat tiles. It is one dark theme, set in one typeface.
+The sky is calculated, not drawn. On the day page it shows the stars over the user's location, the sun's path for that date, and the length of the day as the lit part of the planet's edge.
 
-The tokens above are the custom properties in `public/css/app.css`, under the same names. The radius names `chip`, `cell` and `pill`, the spacing names and the type names exist only in this file; the stylesheet writes those values directly.
+The colours from `space` to `series-energy` are the custom properties in `public/css/app.css`, under the same names. The colours from `sky-star-1` on are written in `public/js/sky.js`, because a canvas draws them; their names exist only in this file. So do the spacing and type names and the radii `chip`, `cell` and `pill`.
 
 **Key Characteristics:**
-- A fixed navy-to-dusk sky behind solid cards
-- Amber for actions, gold for links
-- One five-step sun for every score
-- The day's sun path, with entries as dots at the time they were written
-- Flat surfaces; only the sun glows
+- Real stars above, a planet with a lit edge below
+- Solid ultramarine cards with large corners
+- Gold for actions, sky blue for imported events
+- One five-step star for every score
+- One typeface, Jost
+- One dark theme, without shadows
 
 ## Colors
 
-Cool navy surfaces with warm light on top.
+Blue-black surfaces, gold for what you can do, and star colours for how it went.
 
 ### Primary
-- **Amber** (`amber`): filled buttons, the selected option's border, today's border in the calendar, the current navigation icon and the daytime part of the arc. Text on it is always `on-amber`.
-- **Gold** (`gold`): links, tags, the focus ring, primary button hover, the sun on the arc and the check-in dot.
+- **Gold** (`gold`): filled buttons, the border of a selected option, today's border in the calendar, the current navigation icon, the sun's path by day, and the ring of a day that was written but not rated. Text on it is always `on-gold`.
+- **Light gold** (`gold-light`): links, tags, the focus ring, primary button hover, and the text of a selected yes/partly/no choice.
 
 ### Secondary
-- **Dusk** (`dusk`): the wrap-up dot on the arc and the lower end of the daylight fill.
-- **Imported blue** (`imported`): events that came from an .ics file or feed. Events added by hand use gold text on an 18% amber tint; imported ones use this blue on an 18% tint of itself.
-- **Danger** (`danger`): error text, the border of an invalid field and the confirming delete button.
+- **Air** (`air`): events from an .ics file or feed, as text on an 18% tint of itself. Events added by hand use `gold-light` on an 18% tint of `gold`. The result of an import has a 14% `air` tint.
+- **Danger** (`danger`): error text, the border of an invalid field, and the confirming delete button.
 
 ### Tertiary
-- **Sun steps** (`sun-1` to `sun-5`): dull brown to pale gold. Used only for scores.
-- **Chart mood** (`series-mood`) and **chart energy** (`series-energy`): used only for chart marks and their keys.
-
-The chart colours are not the amber and the imported-event blue. They are darker (OKLab lightness 0.67 and 0.64, against 0.82 and 0.81), so a large bar does not look like a button or an imported event. The pair was checked on two points:
-
-- **Contrast on `card`:** mood 4.99:1, energy 4.54:1.
-- **Colour-blind separation:** the OKLab distance between mood and energy is 0.27 in normal vision and about 0.24 or more in simulated protanopia, deuteranopia and tritanopia.
-
-Check both again if either colour or the card colour changes.
+- **Score stars** (`star-1` to `star-5`): red, orange, amber, pale yellow, blue-white. Used only for scores.
+- **Stars in the sky** (`sky-star-1` to `sky-star-5`): from the coolest to the hottest stars in the catalogue. Used only on the canvas.
+- **Planet's edge** (`edge-night`, `edge-day`, `edge-low`): dark blue by night, light blue by day, orange at sunrise and sunset. On pages with only a strip of sky, the middle of the edge is `strip-day` or `strip-night`.
+- **Constellations** (`constellation-line`, `constellation-name`): faint enough to stay behind the sun's path.
+- **Charts** (`series-mood`, `series-energy`): bars, dots and their keys. Both are darker than `gold` and `air`, so a bar does not look like a button or an imported event. Contrast on `card` is 5.72:1 and 5.21:1. The OKLab distance between them is 0.27, and about 0.24 or more in simulated colour blindness. Check this again if one of these colours or `card` changes.
 
 ### Neutral
-- **Sky** (`night`, `navy`, `indigo`, `mauve`, `ember`): the page gradient, with stops at 0, 42, 70, 90 and 100%.
-- **Surfaces** (`card`, `raised`, `ground`): `card` holds content. `raised` marks hover, selection and the current page. `ground` is for things set into a card, such as inputs and the land below the horizon, and for the tooltip and the bottom navigation.
-- **Lines** (`line`, `line-strong`): `line` separates cards and rows. `line-strong` outlines controls and draws the horizon and chart baseline.
-- **Text** (`ink`, `ink-2`, `ink-3`): `ink` for content, `ink-2` for supporting text, `ink-3` for placeholders and the hours on the arc.
+- **Background** (`space`, `planet`): the sky, and the planet that fills the rest of the page. `sky.js` repeats the `planet` value, so change both together.
+- **Surfaces** (`card`, `raised`, `ground`): `card` holds content. `raised` marks hover, selection and the current page. `ground` is for inputs, the tooltip and the bottom navigation.
+- **Lines** (`line`, `line-strong`): `line` outlines cards and separates rows. `line-strong` outlines controls and empty rings, and draws the sun's path by night, the chart baseline and the lines between the stars in Insights.
+- **Text** (`ink`, `ink-2`, `ink-3`): `ink` for content, `ink-2` for supporting text, `ink-3` for placeholders and the hours under the sky.
 
 ### Named Rules
-**The Two Blues Rule.** `imported` means an imported event and `series-energy` means energy in a chart. Never swap them.
+**The Star Order Rule.** Score colours follow the order of real star colours, from cool red to hot blue-white, and each step is lighter than the one before. Keep both when changing one. The stars in the sky have their own, paler set that does not get lighter at every step, so do not merge the two.
+
+**The Gold Ring Rule.** A gold ring in place of a star means "written, not rated". A blue-grey ring means there is no score. A filled star always means a score.
+
+**The Two Blues Rule.** `air` means an imported event and `series-energy` means energy in a chart. Never swap them.
 
 ## Typography
 
-**Font:** Figtree, self-hosted as a variable font (400 to 700), with system-ui and sans-serif as fallbacks.
+**Font:** Jost, self-hosted as a variable font, with system-ui and sans-serif as fallbacks.
 
-**Character:** One family does everything. Weight and size set the hierarchy.
+**Character:** A geometric sans-serif related to Futura, the typeface on the Apollo plaques. Size and colour set the hierarchy. Text uses weight 400 or 500; only the title in a chart tooltip is bold.
 
 ### Hierarchy
-- **Display** (700, 2.5rem; 1.75rem below 52rem): the HELIOS wordmark on the sign-in page only.
-- **Headline** (700, 1.75rem; 1.375rem below 35rem): the page title, once per page.
-- **Title** (650, 1.25rem): card headings.
-- **Figure** (650, 1.375rem): sunrise, day length, sunset, streak, and best and hardest day. On the arc it drops to 1.125rem below 35rem.
-- **Lead** (400, 1.125rem): the intention and the win in a saved entry.
-- **Body** (400, 1rem): everything else. Notes stop at 68ch.
-- **Label** (550, 1rem): field labels and legends. "(optional)" follows in weight 400 and `ink-2`.
+- **Display** (500, 3.5rem; 2.5rem below 52rem): the HELIOS wordmark on the sign-in page. In the top bar it is 1.1875rem with 0.14em letter spacing.
+- **Headline** (500, 2.125rem; 1.4375rem below 35rem): the page title. On the sign-in card it is 1.625rem.
+- **Title** (500, 1.375rem): card headings.
+- **Figure** (500, 1.625rem; 1.3125rem below 35rem): sunrise, day length, sunset, streak, and best and hardest day.
+- **Lead** (400, 1.125rem): the intention and the win in a saved entry. Note titles, search results and empty states use the same size in 500.
+- **Body** (400, 1.0625rem): everything else. Notes stop at 68ch.
+- **Label** (500, 1.0625rem): field labels, legends and buttons. "(optional)" follows in weight 400 and `ink-2`.
 - **Small** (400, 0.875rem): hints, names above values, legends and table headings. Field errors use the same size in `danger`.
 
-Times in entries, the calendar, axes and tables use tabular figures.
+Event labels in the calendar and the labels in the bottom navigation are 0.75rem. Times in entries, the sky, the calendar, axes and tables use tabular figures.
 
 ## Layout
 
-Content is at most 68rem wide with 1rem of page margin on each side. Settings uses a 38rem column. Blocks and cards are 1.25rem apart. Cards have 1.5rem of padding, or 1.25rem on a phone.
+Content is at most 68rem wide with 1rem of page margin on each side. Settings uses a 38rem column. Cards are 1.25rem apart and have 1.5rem of padding, or 1.25rem on a phone.
 
 There are two multi-column layouts: two equal columns (day, insights), and a main column with a 20rem side column (calendar, notes).
+
+The sky is always as wide as the window and runs up behind the navigation:
+
+- **Day page:** 486px high, or 372px when narrower than 560px. The date lies over it. Sunrise, day length and sunset follow on the planet, then the cards.
+- **Other pages, and the day page without a location:** a 190px strip behind the navigation and the page title. It scrolls away with the page.
+- **Sign-in page:** the sky fills the window, with the sun photograph on the left and the form on the right. Below 52rem the form is in one column under a cropped sun.
 
 | Max width | What changes |
 |---|---|
 | 60rem | Navigation moves from the top bar to a fixed bar at the bottom, with labels under the icons. Sign out is then only in Settings. |
-| 52rem | All columns become one. The day page reads check-in, wrap-up, events. |
-| 35rem | Phone sizes: smaller page title and card padding, paired score fields stacked, calendar event titles become dots, and the 30-day strip becomes rows of 10. |
+| 52rem | All columns become one. The day page reads check-in, wrap-up, events. On Notes the tags come first, and only 12 until you ask for all. |
+| 35rem | Phone sizes: smaller titles, figures and card padding, paired score fields stacked, and calendar event titles become dots. |
 | 22rem | The page header wraps, so the title and the previous/next buttons can take separate lines. |
 
 Fixed elements at the bottom add the device's safe-area inset.
 
 ## Elevation & Depth
 
-Surfaces have no box shadows. Depth comes from `ground`, `card` and `raised`, plus 1px lines. The tooltip is `ground` with a `line-strong` border, and the toast is a light pill on the dark page.
-
-### Shadow Vocabulary
-- **Sun glow** (`filter: drop-shadow(0 2px 12px rgb(246 183 60 / 0.7))`): the sun on the arc while it is above the horizon.
+There are no shadows. Depth comes from `space`, `planet`, `ground`, `card` and `raised`, plus 1px lines. The tooltip is `ground` with a `line-strong` border, and the toast is a light pill on the dark page.
 
 ### Named Rules
-**The Only The Sun Glows Rule.** Glow belongs to the sun on the arc and to score suns 4 and 5. Cards, buttons and text have none.
+**The Lit Air Rule.** The only glow is the air along the planet's edge, drawn on the canvas. Cards, buttons, text and score stars have none.
 
 ## Shapes
 
 Cards have large corners (18px). Inputs, navigation items, score options and tooltips use 10px. Calendar cells use 12px and calendar event labels 6px. Buttons, yes/partly/no choices, event times and the toast are full pills. Previous and next are 2.75rem circles.
 
+The planet's edge is a wide curve, highest in the middle. Stars are round, and the brightest have four thin rays with curved sides.
+
 Icons are drawn on a 24px grid with a 1.75 stroke, round ends and the current text colour. They are inline SVG in `public/js/ui.js`. Add new ones there in the same style.
 
 ## Components
 
+### Sky
+All skies come from `public/js/sky.js`. The stars are the 1,627 in `public/data/sky.json`, the catalogue up to magnitude 5. Only those above the planet's edge are drawn.
+
+- **Place and time:** the day page shows today's sky as it is now, and another day's sky at its last entry, or at noon without one. A line under the date says which time. The strip on other pages shows the stars over the user at that moment. Without a location, and on the sign-in page, it uses 50°N 5°E.
+- **Stars:** brighter stars are larger and more opaque. Those brighter than magnitude 0.7 have rays. A day sky narrower than 560px stops at magnitude 4.
+- **Constellations:** the lines are drawn at every width, the names only from 560px. Names stay clear of the heading, the sun's path, the planet and the entries.
+- **Text on the sky:** `behindText` in `sky.js` lists the headings, navigation and other text that lie on the sky. No stars or constellation lines are drawn behind them, with a margin of 10px at the sides and 6px above and below.
+
+**The Real Sky Rule.** On the day page, stars and sun share one projection: time of day across, height above the horizon up. Low heights get more room, so a winter sun still makes an arc. Change it for both or for neither, or the sun no longer stands at its true place among the stars. The stars are real catalogue data. Never add any as decoration.
+
+**The Day Page Rule.** Constellations are only drawn on the day page. Other pages have the stars alone.
+
+**The Clear Text Rule.** Text on the sky keeps a star-free area. When you put new text there, add it to the list in `behindText`.
+
+### Sun path
+Lies over the day page's sky, once a location is set.
+
+- **Path:** `gold` (2.5px) by day and `line-strong` (2px) by night. On today's page the daylight still to come is at 40% opacity.
+- **Day length:** the planet's edge is lit from sunrise to sunset, with orange at both ends.
+- **Sun:** only today. It is the photograph, 62px wide or 50px on a small sky, and goes behind the planet when it is low. While it is below the horizon, a short line across the path says "Now" instead.
+- **Entries:** the star of the score in a dark disc, at the time of writing, with a name and time. The check-in shows its mood and the wrap-up its rating. Labels go where they cover least and have a dark outline. Each entry links to its card and has a 44px target. An entry written on another day is mentioned below the sky instead.
+
+### Sun photograph
+`sun.webp` on the sign-in page and `sun-small.webp` on the sun path. Both come from one NASA/SDO image in extreme ultraviolet light, recoloured and with the background removed.
+
+**The Credit Rule.** The credit to NASA/SDO and the AIA, EVE, and HMI science teams must stay: in the caption on the sign-in page, in `public/img/CREDITS.txt` and in the README. If the picture changes, update all three.
+
+### Star score
+The only symbol for a score: mood, energy and day rating.
+
+- **Steps:** the disc radius is 5, 6, 7, 7.75 or 8.5 in a 32-unit box, with the colours `star-1` to `star-5`. Steps 4 and 5 also have four rays, and those of step 5 are longer.
+- **With text:** a saved score shows its word and number ("Low 2 of 5"). The input shows the numbers 1 to 5 and the chosen word in the legend. In the calendar and the 30-day chart, the score is in the link's accessible name. On the sun path it is only in the linked card.
+- **Calendar:** all discs have the same size (radius 11) because they carry the day number. The number is white on step 1 and `on-gold` on the others. It has to be pure white: `ink` on `star-1` is only 4.31:1.
+- **Input:** five real radio buttons. The selected one has a `gold` border and `raised` fill.
+
 ### Buttons
-- **Primary:** amber fill with dark text, turning gold on hover. It is the main action of a form or an empty state. Two open forms on one page each have their own.
-- **Outline:** transparent with a `line-strong` border, filled with `raised` on hover. Used for secondary actions, including both calendar imports.
+- **Primary:** `gold` with dark text, turning `gold-light` on hover. It is the main action of a form or an empty state. Two open forms on one page each have their own.
+- **Outline:** transparent with a `line-strong` border, filled with `raised` on hover. Used for secondary actions, including both calendar imports. The buttons beside a page title have a `planet` fill, because they lie on the sky.
 - **Text:** no border, `ink-2` text. Used for Edit, Delete, Cancel and Sign out.
 - **States:** all are 2.75rem high and scale to 0.98 when pressed. Disabled buttons are at 60% opacity. While a form saves, its button is disabled and says so ("Saving…").
 - **Delete:** the first click replaces the button with a question, the delete button in `danger` and "Keep", which takes focus. No dialog opens.
@@ -248,60 +299,51 @@ Solid `card` fill, 1px `line` border, no shadow. Cards are not nested. Rows insi
 
 ### Inputs / Fields
 - **Style:** `ground` fill, `line-strong` border and a visible label above. A hint goes below. The notes search has no visible label, only an accessible name.
-- **Hover and focus:** the border turns `ink-3` on hover. Focus is the global 2px gold outline with a 3px offset.
+- **Hover and focus:** the border turns `ink-3` on hover. Focus is the global 2px `gold-light` outline with a 3px offset.
 - **Errors:** the border turns `danger`, the message appears below the field, and a summary appears above the save button. Focus moves to the first invalid field and typed text stays. A field's message goes as soon as that field changes, and the summary goes with the last one.
-- **Choices:** pills around real radio buttons. The selected one has an amber border, `raised` fill and gold text.
+- **Choices:** pills around real radio buttons. The selected one has a `gold` border, `raised` fill and `gold-light` text.
 
 ### Navigation
-Five items, each with an icon and a label at every width. The current page has a `raised` fill, `ink` text and an amber icon.
-
-### Sun score
-The only symbol for a score, for mood, energy and day rating.
-
-- **Steps:** the disc radius goes from 7 to 11 in a 32-unit box while the colour goes from `sun-1` to `sun-5`. Steps 4 and 5 also have a halo, at 20% and 34% opacity.
-- **No score:** an empty ring in `line-strong`. An amber ring means the day was written but not rated.
-- **With text:** a saved score shows its word and number ("Low 2 of 5"). The input shows the numbers 1 to 5 and the chosen word in the legend. In the calendar and the 30-day strip, the score is in the link's accessible name.
-- **Calendar:** all discs have the same size because they carry the day number. Only colour and halo differ there.
-- **Input:** five real radio buttons. The selected one has an amber border and `raised` fill.
-
-### Sun arc
-The card at the top of the day page, once a location is set. It shows sunrise, day length and sunset above the sun's path for that date and place.
-
-- **Path:** amber (3px) by day and `line-strong` (2px) by night. On today's page the daylight still to come is at 40% opacity. A longer day gives a wider and higher arc.
-- **Sky and land:** the card has its own navy-to-dusk gradient. The area under the daytime path is filled from amber to dusk, and everything below the horizon is `ground`.
-- **Sun:** shown only today. Gold and glowing above the horizon; an amber outline below it.
-- **Entries:** dots at the time of writing, gold for the check-in and dusk for the wrap-up, each with a name and time. Labels are placed where they cover least of the path, the horizon, the dots and each other. The dots link to the entry and have a 44px target. An entry written on another day is mentioned below the arc instead.
-- **Size:** 288px high with a label every 3 hours. When the arc is narrower than 560px, it is 240px high with a label every 6 hours.
+Five items, each with an icon and a label at every width. The current page has a `raised` fill, `ink` text and a `gold` icon.
 
 ### Charts
 SVG drawn at the real pixel width and redrawn on resize, so text does not scale. Charts are 260px high.
 
-- **Marks:** paired bars at most 20px wide with a 4px rounded top and a 2px gap, and dots with a 5px radius and a card-coloured outline.
+- **Last 30 days:** a constellation. Each rated day is its score star, higher for a better day, and joined by a line to the day before if that was rated too. Days without a rating are small rings at the bottom. The best and hardest day are named. On a touch screen the first tap names the day and the second opens it.
+- **Weekdays:** paired bars at most 20px wide with a 4px rounded top and a 2px gap.
+- **Day length:** `series-mood` dots with a 5px radius and a card-coloured outline.
 - **Axes:** thin `line` grid lines with 13px labels in `ink-2`. Below 420px, weekday names shorten to two letters and the day-length axis has fewer labels.
-- **Legend:** shown when there are two series.
+- **Legend:** shown for two series, and for the gold ring when there is one.
 - **Values:** a tooltip on pointer, and the same numbers under "Show as table" for every chart.
 
 ### Events
-A time pill on the day page and a one-line label in the calendar. Amber tint is added by hand, blue tint is imported. Imported events on the day page also say "Imported". The calendar shows two events per day and then a count.
+A time pill on the day page and a one-line label in the calendar. Gold tint is added by hand, blue tint is imported. Imported events on the day page also say "Imported". The calendar shows two events per day and then a count.
 
 ### Empty states
-An empty sun ring, a short heading, one sentence and, where there is a next step, a button.
+An empty ring, a short heading, one sentence and, where there is a next step, a button.
 
 ### Motion
-Colour changes take 150ms. The toast fades and slides in over 200 to 250ms and stays for 4 seconds. Movement uses `cubic-bezier(0.22, 1, 0.36, 1)`. With reduced motion on, transitions are instant.
+Colour changes take 150ms. The toast fades and slides in over 200 to 250ms and stays for 4 seconds. Button presses and the toast's slide use `cubic-bezier(0.22, 1, 0.36, 1)`. With reduced motion on, transitions are instant.
+
+**The One Turn Rule.** The sky moves once per app load: the first time a day's sky is drawn, and only if that day is today. Stars and sun then turn the last two and a half hours into place, in 1.8 seconds. After that the sky stands still. With reduced motion, or in a hidden tab, it does not move at all.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use the five-step sun for every score, with its word or number in text or in the accessible name.
-- **Do** use `series-mood` and `series-energy` for chart marks, and give every chart a table.
+- **Do** use the five-step star for every score, with its word or number in text or in the accessible name.
+- **Do** calculate every sky from the catalogue, a place and a time.
+- **Do** add new text on the sky to `behindText`.
+- **Do** use `series-mood` and `series-energy` for bars and dots, and give every chart a table.
 - **Do** keep buttons, inputs and navigation items at least 2.75rem high.
-- **Do** put content on a solid card rather than long text directly on the sky.
+- **Do** put longer content on a solid card. Titles, short lines, the sun times and the notes search can lie directly on the page.
 - **Do** ask for delete confirmation in place.
 
 ### Don't:
-- **Don't** use emoji faces or another symbol for a score.
-- **Don't** turn figures into a grid of stat tiles.
-- **Don't** use the sun steps for anything other than scores.
-- **Don't** use amber or imported blue for chart series.
+- **Don't** add random or decorative stars to a sky.
+- **Don't** draw the sky's constellations on other pages than the day page.
+- **Don't** remove the NASA/SDO credit.
+- **Don't** use the score colours for anything other than scores.
+- **Don't** use `gold` or `air` for chart series.
+- **Don't** give an empty star ring a gold outline unless the day was written but not rated.
+- **Don't** make the sky move again after it has settled.
 - **Don't** add shadows or glow to cards and buttons.

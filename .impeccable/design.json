@@ -1,277 +1,217 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T11:55:01.751Z",
+  "generatedAt": "2026-12-10T12:37:38.192Z",
   "title": "Design System: HELIOS",
   "extensions": {
     "colorMeta": {
-      "night": {
+      "space": {
         "role": "neutral",
-        "displayName": "Night",
-        "canonical": "#0b1228",
+        "displayName": "Space",
+        "canonical": "#03050c",
         "tonalRamp": [
-          "oklch(15.0% 0.033 268.5)",
-          "oklch(26.4% 0.046 268.5)",
-          "oklch(37.9% 0.046 268.5)",
-          "oklch(49.3% 0.046 268.5)",
-          "oklch(60.7% 0.046 268.5)",
-          "oklch(72.1% 0.046 268.5)",
-          "oklch(83.6% 0.036 268.5)",
-          "oklch(95.0% 0.012 268.5)"
+          "oklch(15.0% 0.012 265.7)",
+          "oklch(26.4% 0.017 265.7)",
+          "oklch(37.9% 0.020 265.7)",
+          "oklch(49.3% 0.020 265.7)",
+          "oklch(60.7% 0.020 265.7)",
+          "oklch(72.1% 0.018 265.7)",
+          "oklch(83.6% 0.012 265.7)",
+          "oklch(95.0% 0.004 265.7)"
         ]
       },
-      "navy": {
+      "planet": {
         "role": "neutral",
-        "displayName": "Navy",
-        "canonical": "#131c3a",
+        "displayName": "Planet",
+        "canonical": "#070c1c",
         "tonalRamp": [
-          "oklch(15.0% 0.043 269.0)",
-          "oklch(26.4% 0.059 269.0)",
-          "oklch(37.9% 0.059 269.0)",
-          "oklch(49.3% 0.059 269.0)",
-          "oklch(60.7% 0.059 269.0)",
-          "oklch(72.1% 0.059 269.0)",
-          "oklch(83.6% 0.047 269.0)",
-          "oklch(95.0% 0.015 269.0)"
-        ]
-      },
-      "indigo": {
-        "role": "neutral",
-        "displayName": "Indigo",
-        "canonical": "#24284b",
-        "tonalRamp": [
-          "oklch(15.0% 0.046 276.8)",
-          "oklch(26.4% 0.064 276.8)",
-          "oklch(37.9% 0.064 276.8)",
-          "oklch(49.3% 0.064 276.8)",
-          "oklch(60.7% 0.064 276.8)",
-          "oklch(72.1% 0.064 276.8)",
-          "oklch(83.6% 0.050 276.8)",
-          "oklch(95.0% 0.016 276.8)"
-        ]
-      },
-      "mauve": {
-        "role": "neutral",
-        "displayName": "Mauve",
-        "canonical": "#443350",
-        "tonalRamp": [
-          "oklch(15.0% 0.039 310.6)",
-          "oklch(26.4% 0.054 310.6)",
-          "oklch(37.9% 0.054 310.6)",
-          "oklch(49.3% 0.054 310.6)",
-          "oklch(60.7% 0.054 310.6)",
-          "oklch(72.1% 0.054 310.6)",
-          "oklch(83.6% 0.042 310.6)",
-          "oklch(95.0% 0.013 310.6)"
-        ]
-      },
-      "ember": {
-        "role": "neutral",
-        "displayName": "Ember",
-        "canonical": "#6b4040",
-        "tonalRamp": [
-          "oklch(15.0% 0.044 19.9)",
-          "oklch(26.4% 0.060 19.9)",
-          "oklch(37.9% 0.060 19.9)",
-          "oklch(49.3% 0.060 19.9)",
-          "oklch(60.7% 0.060 19.9)",
-          "oklch(72.1% 0.060 19.9)",
-          "oklch(83.6% 0.048 19.9)",
-          "oklch(95.0% 0.015 19.9)"
+          "oklch(15.0% 0.021 268.4)",
+          "oklch(26.4% 0.030 268.4)",
+          "oklch(37.9% 0.035 268.4)",
+          "oklch(49.3% 0.035 268.4)",
+          "oklch(60.7% 0.035 268.4)",
+          "oklch(72.1% 0.032 268.4)",
+          "oklch(83.6% 0.021 268.4)",
+          "oklch(95.0% 0.007 268.4)"
         ]
       },
       "card": {
         "role": "neutral",
         "displayName": "Card",
-        "canonical": "#1a2444",
+        "canonical": "#0f1835",
         "tonalRamp": [
-          "oklch(15.0% 0.044 268.9)",
-          "oklch(26.4% 0.061 268.9)",
-          "oklch(37.9% 0.061 268.9)",
-          "oklch(49.3% 0.061 268.9)",
-          "oklch(60.7% 0.061 268.9)",
-          "oklch(72.1% 0.061 268.9)",
-          "oklch(83.6% 0.048 268.9)",
-          "oklch(95.0% 0.015 268.9)"
+          "oklch(15.0% 0.035 268.3)",
+          "oklch(26.4% 0.049 268.3)",
+          "oklch(37.9% 0.058 268.3)",
+          "oklch(49.3% 0.058 268.3)",
+          "oklch(60.7% 0.058 268.3)",
+          "oklch(72.1% 0.052 268.3)",
+          "oklch(83.6% 0.035 268.3)",
+          "oklch(95.0% 0.012 268.3)"
         ]
       },
       "raised": {
         "role": "neutral",
         "displayName": "Raised",
-        "canonical": "#24305a",
+        "canonical": "#1c2955",
         "tonalRamp": [
-          "oklch(15.0% 0.055 269.7)",
-          "oklch(26.4% 0.076 269.7)",
-          "oklch(37.9% 0.076 269.7)",
-          "oklch(49.3% 0.076 269.7)",
-          "oklch(60.7% 0.076 269.7)",
-          "oklch(72.1% 0.076 269.7)",
-          "oklch(83.6% 0.060 269.7)",
-          "oklch(95.0% 0.019 269.7)"
+          "oklch(15.0% 0.049 268.7)",
+          "oklch(26.4% 0.069 268.7)",
+          "oklch(37.9% 0.081 268.7)",
+          "oklch(49.3% 0.081 268.7)",
+          "oklch(60.7% 0.081 268.7)",
+          "oklch(72.1% 0.073 268.7)",
+          "oklch(83.6% 0.049 268.7)",
+          "oklch(95.0% 0.016 268.7)"
         ]
       },
       "ground": {
         "role": "neutral",
         "displayName": "Ground",
-        "canonical": "#121a35",
+        "canonical": "#0a1128",
         "tonalRamp": [
-          "oklch(15.0% 0.039 269.3)",
-          "oklch(26.4% 0.054 269.3)",
-          "oklch(37.9% 0.054 269.3)",
-          "oklch(49.3% 0.054 269.3)",
-          "oklch(60.7% 0.054 269.3)",
-          "oklch(72.1% 0.054 269.3)",
-          "oklch(83.6% 0.042 269.3)",
-          "oklch(95.0% 0.013 269.3)"
+          "oklch(15.0% 0.029 268.7)",
+          "oklch(26.4% 0.041 268.7)",
+          "oklch(37.9% 0.048 268.7)",
+          "oklch(49.3% 0.048 268.7)",
+          "oklch(60.7% 0.048 268.7)",
+          "oklch(72.1% 0.043 268.7)",
+          "oklch(83.6% 0.029 268.7)",
+          "oklch(95.0% 0.010 268.7)"
         ]
       },
       "line": {
         "role": "neutral",
         "displayName": "Line",
-        "canonical": "#34416e",
+        "canonical": "#27356a",
         "tonalRamp": [
-          "oklch(15.0% 0.057 270.2)",
-          "oklch(26.4% 0.079 270.2)",
-          "oklch(37.9% 0.079 270.2)",
-          "oklch(49.3% 0.079 270.2)",
-          "oklch(60.7% 0.079 270.2)",
-          "oklch(72.1% 0.079 270.2)",
-          "oklch(83.6% 0.062 270.2)",
-          "oklch(95.0% 0.020 270.2)"
+          "oklch(15.0% 0.056 269.8)",
+          "oklch(26.4% 0.080 269.8)",
+          "oklch(37.9% 0.094 269.8)",
+          "oklch(49.3% 0.094 269.8)",
+          "oklch(60.7% 0.094 269.8)",
+          "oklch(72.1% 0.084 269.8)",
+          "oklch(83.6% 0.056 269.8)",
+          "oklch(95.0% 0.019 269.8)"
         ]
       },
       "line-strong": {
         "role": "neutral",
         "displayName": "Strong line",
-        "canonical": "#7280b3",
+        "canonical": "#6f82c4",
         "tonalRamp": [
-          "oklch(15.0% 0.058 272.1)",
-          "oklch(26.4% 0.079 272.1)",
-          "oklch(37.9% 0.079 272.1)",
-          "oklch(49.3% 0.079 272.1)",
-          "oklch(60.7% 0.079 272.1)",
-          "oklch(72.1% 0.079 272.1)",
-          "oklch(83.6% 0.063 272.1)",
-          "oklch(95.0% 0.020 272.1)"
+          "oklch(15.0% 0.062 270.9)",
+          "oklch(26.4% 0.087 270.9)",
+          "oklch(37.9% 0.103 270.9)",
+          "oklch(49.3% 0.103 270.9)",
+          "oklch(60.7% 0.103 270.9)",
+          "oklch(72.1% 0.092 270.9)",
+          "oklch(83.6% 0.062 270.9)",
+          "oklch(95.0% 0.021 270.9)"
         ]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#f6f2e9",
+        "canonical": "#f3f6ff",
         "tonalRamp": [
-          "oklch(15.0% 0.009 86.8)",
-          "oklch(26.4% 0.013 86.8)",
-          "oklch(37.9% 0.013 86.8)",
-          "oklch(49.3% 0.013 86.8)",
-          "oklch(60.7% 0.013 86.8)",
-          "oklch(72.1% 0.013 86.8)",
-          "oklch(83.6% 0.010 86.8)",
-          "oklch(95.0% 0.003 86.8)"
+          "oklch(15.0% 0.007 271.3)",
+          "oklch(26.4% 0.011 271.3)",
+          "oklch(37.9% 0.012 271.3)",
+          "oklch(49.3% 0.012 271.3)",
+          "oklch(60.7% 0.012 271.3)",
+          "oklch(72.1% 0.011 271.3)",
+          "oklch(83.6% 0.007 271.3)",
+          "oklch(95.0% 0.002 271.3)"
         ]
       },
       "ink-2": {
         "role": "neutral",
         "displayName": "Supporting ink",
-        "canonical": "#c3c9de",
+        "canonical": "#bcc8ea",
         "tonalRamp": [
-          "oklch(15.0% 0.022 273.0)",
-          "oklch(26.4% 0.030 273.0)",
-          "oklch(37.9% 0.030 273.0)",
-          "oklch(49.3% 0.030 273.0)",
-          "oklch(60.7% 0.030 273.0)",
-          "oklch(72.1% 0.030 273.0)",
-          "oklch(83.6% 0.024 273.0)",
-          "oklch(95.0% 0.008 273.0)"
+          "oklch(15.0% 0.030 270.0)",
+          "oklch(26.4% 0.042 270.0)",
+          "oklch(37.9% 0.049 270.0)",
+          "oklch(49.3% 0.049 270.0)",
+          "oklch(60.7% 0.049 270.0)",
+          "oklch(72.1% 0.045 270.0)",
+          "oklch(83.6% 0.030 270.0)",
+          "oklch(95.0% 0.010 270.0)"
         ]
       },
       "ink-3": {
         "role": "neutral",
         "displayName": "Placeholder ink",
-        "canonical": "#a3acc9",
+        "canonical": "#98a7d4",
         "tonalRamp": [
-          "oklch(15.0% 0.031 271.7)",
-          "oklch(26.4% 0.043 271.7)",
-          "oklch(37.9% 0.043 271.7)",
-          "oklch(49.3% 0.043 271.7)",
-          "oklch(60.7% 0.043 271.7)",
-          "oklch(72.1% 0.043 271.7)",
-          "oklch(83.6% 0.034 271.7)",
-          "oklch(95.0% 0.011 271.7)"
-        ]
-      },
-      "amber": {
-        "role": "primary",
-        "displayName": "Amber",
-        "canonical": "#f6b73c",
-        "tonalRamp": [
-          "oklch(15.0% 0.109 79.9)",
-          "oklch(26.4% 0.150 79.9)",
-          "oklch(37.9% 0.150 79.9)",
-          "oklch(49.3% 0.150 79.9)",
-          "oklch(60.7% 0.150 79.9)",
-          "oklch(72.1% 0.150 79.9)",
-          "oklch(83.6% 0.119 79.9)",
-          "oklch(95.0% 0.038 79.9)"
+          "oklch(15.0% 0.041 270.3)",
+          "oklch(26.4% 0.057 270.3)",
+          "oklch(37.9% 0.068 270.3)",
+          "oklch(49.3% 0.068 270.3)",
+          "oklch(60.7% 0.068 270.3)",
+          "oklch(72.1% 0.061 270.3)",
+          "oklch(83.6% 0.041 270.3)",
+          "oklch(95.0% 0.014 270.3)"
         ]
       },
       "gold": {
         "role": "primary",
         "displayName": "Gold",
-        "canonical": "#ffd47a",
+        "canonical": "#ffbe3d",
         "tonalRamp": [
-          "oklch(15.0% 0.086 84.4)",
-          "oklch(26.4% 0.119 84.4)",
-          "oklch(37.9% 0.119 84.4)",
-          "oklch(49.3% 0.119 84.4)",
-          "oklch(60.7% 0.119 84.4)",
-          "oklch(72.1% 0.119 84.4)",
-          "oklch(83.6% 0.094 84.4)",
-          "oklch(95.0% 0.030 84.4)"
+          "oklch(15.0% 0.093 80.2)",
+          "oklch(26.4% 0.132 80.2)",
+          "oklch(37.9% 0.155 80.2)",
+          "oklch(49.3% 0.155 80.2)",
+          "oklch(60.7% 0.155 80.2)",
+          "oklch(72.1% 0.140 80.2)",
+          "oklch(83.6% 0.093 80.2)",
+          "oklch(95.0% 0.031 80.2)"
         ]
       },
-      "dusk": {
-        "role": "secondary",
-        "displayName": "Dusk",
-        "canonical": "#f2936a",
-        "tonalRamp": [
-          "oklch(15.0% 0.093 43.8)",
-          "oklch(26.4% 0.128 43.8)",
-          "oklch(37.9% 0.128 43.8)",
-          "oklch(49.3% 0.128 43.8)",
-          "oklch(60.7% 0.128 43.8)",
-          "oklch(72.1% 0.128 43.8)",
-          "oklch(83.6% 0.101 43.8)",
-          "oklch(95.0% 0.032 43.8)"
-        ]
-      },
-      "on-amber": {
+      "gold-light": {
         "role": "primary",
-        "displayName": "Text on amber",
-        "canonical": "#1d1604",
+        "displayName": "Light gold",
+        "canonical": "#ffd685",
         "tonalRamp": [
-          "oklch(15.0% 0.025 89.3)",
-          "oklch(26.4% 0.034 89.3)",
-          "oklch(37.9% 0.034 89.3)",
-          "oklch(49.3% 0.034 89.3)",
-          "oklch(60.7% 0.034 89.3)",
-          "oklch(72.1% 0.034 89.3)",
-          "oklch(83.6% 0.027 89.3)",
-          "oklch(95.0% 0.008 89.3)"
+          "oklch(15.0% 0.066 83.5)",
+          "oklch(26.4% 0.093 83.5)",
+          "oklch(37.9% 0.110 83.5)",
+          "oklch(49.3% 0.110 83.5)",
+          "oklch(60.7% 0.110 83.5)",
+          "oklch(72.1% 0.099 83.5)",
+          "oklch(83.6% 0.066 83.5)",
+          "oklch(95.0% 0.022 83.5)"
         ]
       },
-      "imported": {
-        "role": "secondary",
-        "displayName": "Imported blue",
-        "canonical": "#93c7f5",
+      "on-gold": {
+        "role": "primary",
+        "displayName": "Text on gold",
+        "canonical": "#1c1300",
         "tonalRamp": [
-          "oklch(15.0% 0.062 245.8)",
-          "oklch(26.4% 0.085 245.8)",
-          "oklch(37.9% 0.085 245.8)",
-          "oklch(49.3% 0.085 245.8)",
-          "oklch(60.7% 0.085 245.8)",
-          "oklch(72.1% 0.085 245.8)",
-          "oklch(83.6% 0.067 245.8)",
-          "oklch(95.0% 0.021 245.8)"
+          "oklch(15.0% 0.024 87.2)",
+          "oklch(26.4% 0.034 87.2)",
+          "oklch(37.9% 0.039 87.2)",
+          "oklch(49.3% 0.039 87.2)",
+          "oklch(60.7% 0.039 87.2)",
+          "oklch(72.1% 0.036 87.2)",
+          "oklch(83.6% 0.024 87.2)",
+          "oklch(95.0% 0.008 87.2)"
+        ]
+      },
+      "air": {
+        "role": "secondary",
+        "displayName": "Air",
+        "canonical": "#7cc2ff",
+        "tonalRamp": [
+          "oklch(15.0% 0.067 246.1)",
+          "oklch(26.4% 0.096 246.1)",
+          "oklch(37.9% 0.112 246.1)",
+          "oklch(49.3% 0.112 246.1)",
+          "oklch(60.7% 0.112 246.1)",
+          "oklch(72.1% 0.101 246.1)",
+          "oklch(83.6% 0.067 246.1)",
+          "oklch(95.0% 0.022 246.1)"
         ]
       },
       "danger": {
@@ -279,89 +219,89 @@
         "displayName": "Danger",
         "canonical": "#ffa596",
         "tonalRamp": [
-          "oklch(15.0% 0.080 30.0)",
-          "oklch(26.4% 0.110 30.0)",
+          "oklch(15.0% 0.066 30.0)",
+          "oklch(26.4% 0.093 30.0)",
           "oklch(37.9% 0.110 30.0)",
           "oklch(49.3% 0.110 30.0)",
           "oklch(60.7% 0.110 30.0)",
-          "oklch(72.1% 0.110 30.0)",
-          "oklch(83.6% 0.087 30.0)",
-          "oklch(95.0% 0.027 30.0)"
+          "oklch(72.1% 0.099 30.0)",
+          "oklch(83.6% 0.066 30.0)",
+          "oklch(95.0% 0.022 30.0)"
         ]
       },
-      "sun-1": {
+      "star-1": {
         "role": "tertiary",
-        "displayName": "Sun 1",
-        "canonical": "#8a6553",
+        "displayName": "Score 1, red",
+        "canonical": "#c2503f",
         "tonalRamp": [
-          "oklch(15.0% 0.040 47.0)",
-          "oklch(26.4% 0.055 47.0)",
-          "oklch(37.9% 0.055 47.0)",
-          "oklch(49.3% 0.055 47.0)",
-          "oklch(60.7% 0.055 47.0)",
-          "oklch(72.1% 0.055 47.0)",
-          "oklch(83.6% 0.044 47.0)",
-          "oklch(95.0% 0.014 47.0)"
+          "oklch(15.0% 0.090 30.7)",
+          "oklch(26.4% 0.127 30.7)",
+          "oklch(37.9% 0.150 30.7)",
+          "oklch(49.3% 0.150 30.7)",
+          "oklch(60.7% 0.150 30.7)",
+          "oklch(72.1% 0.135 30.7)",
+          "oklch(83.6% 0.090 30.7)",
+          "oklch(95.0% 0.030 30.7)"
         ]
       },
-      "sun-2": {
+      "star-2": {
         "role": "tertiary",
-        "displayName": "Sun 2",
-        "canonical": "#a97540",
+        "displayName": "Score 2, orange",
+        "canonical": "#dd7a42",
         "tonalRamp": [
-          "oklch(15.0% 0.069 64.8)",
-          "oklch(26.4% 0.095 64.8)",
-          "oklch(37.9% 0.095 64.8)",
-          "oklch(49.3% 0.095 64.8)",
-          "oklch(60.7% 0.095 64.8)",
-          "oklch(72.1% 0.095 64.8)",
-          "oklch(83.6% 0.075 64.8)",
-          "oklch(95.0% 0.024 64.8)"
+          "oklch(15.0% 0.085 48.2)",
+          "oklch(26.4% 0.120 48.2)",
+          "oklch(37.9% 0.142 48.2)",
+          "oklch(49.3% 0.142 48.2)",
+          "oklch(60.7% 0.142 48.2)",
+          "oklch(72.1% 0.128 48.2)",
+          "oklch(83.6% 0.085 48.2)",
+          "oklch(95.0% 0.028 48.2)"
         ]
       },
-      "sun-3": {
+      "star-3": {
         "role": "tertiary",
-        "displayName": "Sun 3",
-        "canonical": "#cd9135",
+        "displayName": "Score 3, amber",
+        "canonical": "#f4ab4c",
         "tonalRamp": [
-          "oklch(15.0% 0.093 74.0)",
-          "oklch(26.4% 0.127 74.0)",
-          "oklch(37.9% 0.127 74.0)",
-          "oklch(49.3% 0.127 74.0)",
-          "oklch(60.7% 0.127 74.0)",
-          "oklch(72.1% 0.127 74.0)",
-          "oklch(83.6% 0.101 74.0)",
-          "oklch(95.0% 0.032 74.0)"
+          "oklch(15.0% 0.083 70.3)",
+          "oklch(26.4% 0.118 70.3)",
+          "oklch(37.9% 0.139 70.3)",
+          "oklch(49.3% 0.139 70.3)",
+          "oklch(60.7% 0.139 70.3)",
+          "oklch(72.1% 0.125 70.3)",
+          "oklch(83.6% 0.083 70.3)",
+          "oklch(95.0% 0.028 70.3)"
         ]
       },
-      "sun-4": {
+      "star-4": {
         "role": "tertiary",
-        "displayName": "Sun 4",
-        "canonical": "#f3b440",
+        "displayName": "Score 4, pale yellow",
+        "canonical": "#ffdc9c",
         "tonalRamp": [
-          "oklch(15.0% 0.106 78.8)",
-          "oklch(26.4% 0.146 78.8)",
-          "oklch(37.9% 0.146 78.8)",
-          "oklch(49.3% 0.146 78.8)",
-          "oklch(60.7% 0.146 78.8)",
-          "oklch(72.1% 0.146 78.8)",
-          "oklch(83.6% 0.115 78.8)",
-          "oklch(95.0% 0.037 78.8)"
+          "oklch(15.0% 0.054 82.2)",
+          "oklch(26.4% 0.076 82.2)",
+          "oklch(37.9% 0.090 82.2)",
+          "oklch(49.3% 0.090 82.2)",
+          "oklch(60.7% 0.090 82.2)",
+          "oklch(72.1% 0.081 82.2)",
+          "oklch(83.6% 0.054 82.2)",
+          "oklch(95.0% 0.018 82.2)"
         ]
       },
-      "sun-5": {
+      "star-5": {
         "role": "tertiary",
-        "displayName": "Sun 5",
-        "canonical": "#ffdf93",
+        "displayName": "Score 5, blue-white",
+        "canonical": "#e8f0ff",
         "tonalRamp": [
-          "oklch(15.0% 0.073 87.6)",
-          "oklch(26.4% 0.101 87.6)",
-          "oklch(37.9% 0.101 87.6)",
-          "oklch(49.3% 0.101 87.6)",
-          "oklch(60.7% 0.101 87.6)",
-          "oklch(72.1% 0.101 87.6)",
-          "oklch(83.6% 0.080 87.6)",
-          "oklch(95.0% 0.025 87.6)"
+          "oklch(15.0% 0.013 263.2)",
+          "oklch(26.4% 0.019 263.2)",
+          "oklch(37.9% 0.022 263.2)",
+          "oklch(49.3% 0.022 263.2)",
+          "oklch(60.7% 0.022 263.2)",
+          "oklch(72.1% 0.020 263.2)",
+          "oklch(83.6% 0.013 263.2)",
+          "oklch(95.0% 0.004 263.2)"
         ]
       },
       "series-mood": {
@@ -369,14 +309,14 @@
         "displayName": "Chart mood",
         "canonical": "#c8861a",
         "tonalRamp": [
-          "oklch(15.0% 0.099 72.5)",
-          "oklch(26.4% 0.136 72.5)",
+          "oklch(15.0% 0.082 72.5)",
+          "oklch(26.4% 0.116 72.5)",
           "oklch(37.9% 0.136 72.5)",
           "oklch(49.3% 0.136 72.5)",
           "oklch(60.7% 0.136 72.5)",
-          "oklch(72.1% 0.136 72.5)",
-          "oklch(83.6% 0.108 72.5)",
-          "oklch(95.0% 0.034 72.5)"
+          "oklch(72.1% 0.123 72.5)",
+          "oklch(83.6% 0.082 72.5)",
+          "oklch(95.0% 0.027 72.5)"
         ]
       },
       "series-energy": {
@@ -384,21 +324,201 @@
         "displayName": "Chart energy",
         "canonical": "#4f8fd9",
         "tonalRamp": [
-          "oklch(15.0% 0.094 253.4)",
-          "oklch(26.4% 0.130 253.4)",
+          "oklch(15.0% 0.078 253.4)",
+          "oklch(26.4% 0.110 253.4)",
           "oklch(37.9% 0.130 253.4)",
           "oklch(49.3% 0.130 253.4)",
           "oklch(60.7% 0.130 253.4)",
-          "oklch(72.1% 0.130 253.4)",
-          "oklch(83.6% 0.103 253.4)",
-          "oklch(95.0% 0.032 253.4)"
+          "oklch(72.1% 0.117 253.4)",
+          "oklch(83.6% 0.078 253.4)",
+          "oklch(95.0% 0.026 253.4)"
+        ]
+      },
+      "sky-star-1": {
+        "role": "tertiary",
+        "displayName": "Sky star, coolest",
+        "canonical": "#ff9b7a",
+        "tonalRamp": [
+          "oklch(15.0% 0.077 39.0)",
+          "oklch(26.4% 0.109 39.0)",
+          "oklch(37.9% 0.129 39.0)",
+          "oklch(49.3% 0.129 39.0)",
+          "oklch(60.7% 0.129 39.0)",
+          "oklch(72.1% 0.116 39.0)",
+          "oklch(83.6% 0.077 39.0)",
+          "oklch(95.0% 0.026 39.0)"
+        ]
+      },
+      "sky-star-2": {
+        "role": "tertiary",
+        "displayName": "Sky star, cool",
+        "canonical": "#ffc08a",
+        "tonalRamp": [
+          "oklch(15.0% 0.060 61.5)",
+          "oklch(26.4% 0.085 61.5)",
+          "oklch(37.9% 0.100 61.5)",
+          "oklch(49.3% 0.100 61.5)",
+          "oklch(60.7% 0.100 61.5)",
+          "oklch(72.1% 0.090 61.5)",
+          "oklch(83.6% 0.060 61.5)",
+          "oklch(95.0% 0.020 61.5)"
+        ]
+      },
+      "sky-star-3": {
+        "role": "tertiary",
+        "displayName": "Sky star, middle",
+        "canonical": "#ffe6bd",
+        "tonalRamp": [
+          "oklch(15.0% 0.036 80.1)",
+          "oklch(26.4% 0.051 80.1)",
+          "oklch(37.9% 0.060 80.1)",
+          "oklch(49.3% 0.060 80.1)",
+          "oklch(60.7% 0.060 80.1)",
+          "oklch(72.1% 0.054 80.1)",
+          "oklch(83.6% 0.036 80.1)",
+          "oklch(95.0% 0.012 80.1)"
+        ]
+      },
+      "sky-star-4": {
+        "role": "tertiary",
+        "displayName": "Sky star, hot",
+        "canonical": "#fbf8f2",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 84.6)",
+          "oklch(26.4% 0.007 84.6)",
+          "oklch(37.9% 0.009 84.6)",
+          "oklch(49.3% 0.009 84.6)",
+          "oklch(60.7% 0.009 84.6)",
+          "oklch(72.1% 0.008 84.6)",
+          "oklch(83.6% 0.005 84.6)",
+          "oklch(95.0% 0.002 84.6)"
+        ]
+      },
+      "sky-star-5": {
+        "role": "tertiary",
+        "displayName": "Sky star, hottest",
+        "canonical": "#c6daff",
+        "tonalRamp": [
+          "oklch(15.0% 0.033 262.8)",
+          "oklch(26.4% 0.047 262.8)",
+          "oklch(37.9% 0.056 262.8)",
+          "oklch(49.3% 0.056 262.8)",
+          "oklch(60.7% 0.056 262.8)",
+          "oklch(72.1% 0.050 262.8)",
+          "oklch(83.6% 0.033 262.8)",
+          "oklch(95.0% 0.011 262.8)"
+        ]
+      },
+      "edge-night": {
+        "role": "tertiary",
+        "displayName": "Edge by night",
+        "canonical": "#24408a",
+        "tonalRamp": [
+          "oklch(15.0% 0.077 265.3)",
+          "oklch(26.4% 0.109 265.3)",
+          "oklch(37.9% 0.128 265.3)",
+          "oklch(49.3% 0.128 265.3)",
+          "oklch(60.7% 0.128 265.3)",
+          "oklch(72.1% 0.115 265.3)",
+          "oklch(83.6% 0.077 265.3)",
+          "oklch(95.0% 0.026 265.3)"
+        ]
+      },
+      "edge-day": {
+        "role": "tertiary",
+        "displayName": "Edge by day",
+        "canonical": "#62b5ff",
+        "tonalRamp": [
+          "oklch(15.0% 0.081 247.5)",
+          "oklch(26.4% 0.114 247.5)",
+          "oklch(37.9% 0.135 247.5)",
+          "oklch(49.3% 0.135 247.5)",
+          "oklch(60.7% 0.135 247.5)",
+          "oklch(72.1% 0.121 247.5)",
+          "oklch(83.6% 0.081 247.5)",
+          "oklch(95.0% 0.027 247.5)"
+        ]
+      },
+      "edge-low": {
+        "role": "tertiary",
+        "displayName": "Edge at sunrise and sunset",
+        "canonical": "#ff9a57",
+        "tonalRamp": [
+          "oklch(15.0% 0.088 52.5)",
+          "oklch(26.4% 0.124 52.5)",
+          "oklch(37.9% 0.146 52.5)",
+          "oklch(49.3% 0.146 52.5)",
+          "oklch(60.7% 0.146 52.5)",
+          "oklch(72.1% 0.132 52.5)",
+          "oklch(83.6% 0.088 52.5)",
+          "oklch(95.0% 0.029 52.5)"
+        ]
+      },
+      "strip-day": {
+        "role": "tertiary",
+        "displayName": "Strip edge by day",
+        "canonical": "#4c8fe8",
+        "tonalRamp": [
+          "oklch(15.0% 0.090 256.3)",
+          "oklch(26.4% 0.128 256.3)",
+          "oklch(37.9% 0.150 256.3)",
+          "oklch(49.3% 0.150 256.3)",
+          "oklch(60.7% 0.150 256.3)",
+          "oklch(72.1% 0.135 256.3)",
+          "oklch(83.6% 0.090 256.3)",
+          "oklch(95.0% 0.030 256.3)"
+        ]
+      },
+      "strip-night": {
+        "role": "tertiary",
+        "displayName": "Strip edge by night",
+        "canonical": "#2f55b4",
+        "tonalRamp": [
+          "oklch(15.0% 0.094 264.7)",
+          "oklch(26.4% 0.134 264.7)",
+          "oklch(37.9% 0.157 264.7)",
+          "oklch(49.3% 0.157 264.7)",
+          "oklch(60.7% 0.157 264.7)",
+          "oklch(72.1% 0.141 264.7)",
+          "oklch(83.6% 0.094 264.7)",
+          "oklch(95.0% 0.031 264.7)"
+        ]
+      },
+      "constellation-line": {
+        "role": "tertiary",
+        "displayName": "Constellation line",
+        "canonical": "rgb(140 170 255 / 0.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.077 268.4)",
+          "oklch(26.4% 0.108 268.4)",
+          "oklch(37.9% 0.128 268.4)",
+          "oklch(49.3% 0.128 268.4)",
+          "oklch(60.7% 0.128 268.4)",
+          "oklch(72.1% 0.115 268.4)",
+          "oklch(83.6% 0.077 268.4)",
+          "oklch(95.0% 0.026 268.4)"
+        ]
+      },
+      "constellation-name": {
+        "role": "tertiary",
+        "displayName": "Constellation name",
+        "canonical": "#8c9ccd",
+        "tonalRamp": [
+          "oklch(15.0% 0.045 270.4)",
+          "oklch(26.4% 0.063 270.4)",
+          "oklch(37.9% 0.074 270.4)",
+          "oklch(49.3% 0.074 270.4)",
+          "oklch(60.7% 0.074 270.4)",
+          "oklch(72.1% 0.067 270.4)",
+          "oklch(83.6% 0.045 270.4)",
+          "oklch(95.0% 0.015 270.4)"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "The wordmark on the sign-in page only."
+        "purpose": "The wordmark on the sign-in page."
       },
       "headline": {
         "displayName": "Headline",
@@ -422,20 +542,14 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Field labels and legends."
+        "purpose": "Field labels, legends and buttons."
       },
       "small": {
         "displayName": "Small",
         "purpose": "Hints, names above values, legends and table headings."
       }
     },
-    "shadows": [
-      {
-        "name": "sun-glow",
-        "value": "drop-shadow(0 2px 12px rgb(246 183 60 / 0.7))",
-        "purpose": "A CSS filter, only on the arc sun above the horizon."
-      }
-    ],
+    "shadows": [],
     "motion": [
       {
         "name": "ease",
@@ -451,6 +565,11 @@
         "name": "toast",
         "value": "opacity 200ms, transform 250ms",
         "purpose": "The toast appearing and leaving."
+      },
+      {
+        "name": "sky-turn",
+        "value": "1800ms, 1 - (1 - t)^4",
+        "purpose": "In JavaScript. The sky turns 150 minutes into place, once per app load, only for today and not with reduced motion."
       }
     ],
     "breakpoints": [
@@ -469,6 +588,14 @@
       {
         "name": "page-header",
         "value": "22rem"
+      },
+      {
+        "name": "small-sky",
+        "value": "560px"
+      },
+      {
+        "name": "small-chart",
+        "value": "420px"
       }
     ]
   },
@@ -479,7 +606,7 @@
       "refersTo": "button-primary",
       "description": "The main action of a form or an empty state.",
       "html": "<button type=\"button\" class=\"ds-btn-primary\">Save check-in</button>",
-      "css": ".ds-btn-primary { font-family: \"Figtree\", system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--ink); font-size: 1rem; font-weight: 600; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 150ms var(--ease); border-color: transparent; background: var(--amber); color: var(--on-amber); } .ds-btn-primary:hover { background: var(--gold); } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; } .ds-btn-primary:disabled { opacity: 0.6; cursor: default; transform: none; }"
+      "css": ".ds-btn-primary { font-family: \"Jost\", system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.5; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border-radius: 999px; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 150ms var(--ease); padding: 0 1.1rem; border: 1px solid transparent; background: var(--gold); color: var(--on-gold); } .ds-btn-primary:hover { background: var(--gold-light); } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; } .ds-btn-primary:disabled { opacity: 0.6; cursor: default; transform: none; }"
     },
     {
       "name": "Outline button",
@@ -487,7 +614,7 @@
       "refersTo": "button",
       "description": "Secondary actions.",
       "html": "<button type=\"button\" class=\"ds-btn\">Add event</button>",
-      "css": ".ds-btn { font-family: \"Figtree\", system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--ink); font-size: 1rem; font-weight: 600; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 150ms var(--ease);  } .ds-btn:hover { background: var(--raised); } .ds-btn:active { transform: scale(0.98); } .ds-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; } .ds-btn:disabled { opacity: 0.6; cursor: default; transform: none; }"
+      "css": ".ds-btn { font-family: \"Jost\", system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.5; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border-radius: 999px; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 150ms var(--ease); padding: 0 1.1rem; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); } .ds-btn:hover { background: var(--raised); } .ds-btn:active { transform: scale(0.98); } .ds-btn:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; } .ds-btn:disabled { opacity: 0.6; cursor: default; transform: none; }"
     },
     {
       "name": "Text button",
@@ -495,7 +622,7 @@
       "refersTo": "button-text",
       "description": "Edit, Delete, Cancel and Sign out.",
       "html": "<button type=\"button\" class=\"ds-btn-text\">Edit</button>",
-      "css": ".ds-btn-text { font-family: \"Figtree\", system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--ink); font-size: 1rem; font-weight: 600; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 150ms var(--ease); padding: 0 0.75rem; border-color: transparent; color: var(--ink-2); font-weight: 500; } .ds-btn-text:hover { background: var(--raised); color: var(--ink); } .ds-btn-text:active { transform: scale(0.98); } .ds-btn-text:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; } .ds-btn-text:disabled { opacity: 0.6; cursor: default; transform: none; }"
+      "css": ".ds-btn-text { font-family: \"Jost\", system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.5; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border-radius: 999px; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 150ms var(--ease); padding: 0 0.75rem; border: 1px solid transparent; background: transparent; color: var(--ink-2); } .ds-btn-text:hover { background: var(--raised); color: var(--ink); } .ds-btn-text:active { transform: scale(0.98); } .ds-btn-text:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; } .ds-btn-text:disabled { opacity: 0.6; cursor: default; transform: none; }"
     },
     {
       "name": "Text field",
@@ -503,7 +630,7 @@
       "refersTo": "input",
       "description": "A label above, a hint below.",
       "html": "<div class=\"ds-field\"><label for=\"ds-title\">Note title <span>(optional)</span></label><input id=\"ds-title\" aria-describedby=\"ds-title-hint\"><p id=\"ds-title-hint\">Lets you link to this note by name.</p></div>",
-      "css": ".ds-field { font-family: \"Figtree\", system-ui, sans-serif; display: grid; gap: 0.4rem; color: var(--ink); } .ds-field label { font-weight: 550; } .ds-field span { color: var(--ink-2); font-weight: 400; } .ds-field p { margin: 0; color: var(--ink-2); font-size: 0.875rem; } .ds-field input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: 0.6rem 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: var(--ground); color: inherit; font: inherit; transition: border-color 150ms; } .ds-field input:hover { border-color: var(--ink-3); } .ds-field input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; } .ds-field input[aria-invalid] { border-color: var(--danger); }"
+      "css": ".ds-field { font-family: \"Jost\", system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.5; display: grid; gap: 0.4rem; color: var(--ink); } .ds-field label { font-weight: 500; } .ds-field span { color: var(--ink-2); font-weight: 400; } .ds-field p { margin: 0; color: var(--ink-2); font-size: 0.875rem; } .ds-field input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: 0.6rem 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: var(--ground); color: inherit; font: inherit; transition: border-color 150ms; } .ds-field input:hover { border-color: var(--ink-3); } .ds-field input:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; } .ds-field input[aria-invalid] { border-color: var(--danger); }"
     },
     {
       "name": "Navigation",
@@ -511,72 +638,120 @@
       "refersTo": "nav-item",
       "description": "Top bar items. Below 60rem they sit in a fixed bottom bar with labels under the icons.",
       "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a href=\"#\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 17h16\"/><path d=\"M7 17a5 5 0 0 1 10 0\"/><path d=\"M12 5v3\"/><path d=\"M4.9 9.9 6.6 11.6\"/><path d=\"M19.1 9.9l-1.7 1.7\"/><path d=\"M8 20.5h8\"/></svg><span>Today</span></a><a href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20h16\"/><path d=\"M7 20v-6\"/><path d=\"M12 20V9\"/><path d=\"M17 20V5\"/></svg><span>Insights</span></a></nav>",
-      "css": ".ds-nav { font-family: \"Figtree\", system-ui, sans-serif; display: flex; gap: 0.25rem; } .ds-nav a { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.85rem; border-radius: var(--radius-s); color: var(--ink-2); font-weight: 500; text-decoration: none; transition: background-color 150ms, color 150ms; } .ds-nav a:hover { background: var(--card); color: var(--ink); } .ds-nav a[aria-current] { background: var(--raised); color: var(--ink); } .ds-nav a[aria-current] svg { color: var(--amber); } .ds-nav a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }"
+      "css": ".ds-nav { font-family: \"Jost\", system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.5; display: flex; gap: 0.25rem; } .ds-nav a { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.85rem; border-radius: var(--radius-s); color: var(--ink-2); font-weight: 500; text-decoration: none; transition: background-color 150ms, color 150ms; } .ds-nav a:hover { background: var(--card); color: var(--ink); } .ds-nav a[aria-current] { background: var(--raised); color: var(--ink); } .ds-nav a[aria-current] svg { color: var(--gold); } .ds-nav a:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }"
     },
     {
       "name": "Card with a saved score",
       "kind": "card",
       "refersTo": "card",
-      "description": "A solid surface with a score shown as a sun, a word and a number.",
-      "html": "<section class=\"ds-card\"><h2>Morning check-in</h2><dl><div class=\"ds-scored\"><svg class=\"ds-sun ds-sun-4\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><circle class=\"ds-sun-glow\" cx=\"16\" cy=\"16\" r=\"15.5\"/><circle cx=\"16\" cy=\"16\" r=\"10\"/></svg><div><dt>Mood</dt><dd>Good <small>4 of 5</small></dd></div></div></dl></section>",
-      "css": ".ds-card { font-family: \"Figtree\", system-ui, sans-serif; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); } .ds-card h2 { margin: 0 0 1.1rem; font-size: 1.25rem; font-weight: 650; line-height: 1.2; letter-spacing: -0.005em; } .ds-card dl, .ds-card dd { margin: 0; } .ds-scored { display: flex; align-items: center; gap: 0.6rem; } .ds-card dt { color: var(--ink-2); font-size: 0.875rem; } .ds-card dd { font-weight: 600; line-height: 1.3; } .ds-card small { color: var(--ink-2); font-size: 0.875rem; font-weight: 400; } .ds-sun-1 * { fill: var(--sun-1); } .ds-sun-2 * { fill: var(--sun-2); } .ds-sun-3 * { fill: var(--sun-3); } .ds-sun-4 * { fill: var(--sun-4); } .ds-sun-5 * { fill: var(--sun-5); } .ds-sun { display: block; } .ds-sun-glow { opacity: 0.2; } .ds-sun-5 .ds-sun-glow { opacity: 0.34; }"
+      "description": "A solid surface with a score shown as a star, a word and a number.",
+      "html": "<section class=\"ds-card\"><h2>Morning check-in</h2><dl><div class=\"ds-scored\"><svg class=\"ds-star ds-star-4\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><path d=\"M16 2.5Q16 16 29.5 16Q16 16 16 29.5Q16 16 2.5 16Q16 16 16 2.5Z\"/><circle class=\"ds-disc\" cx=\"16\" cy=\"16\" r=\"7.75\"/></svg><div><dt>Mood</dt><dd>Good <small>4 of 5</small></dd></div></div></dl></section>",
+      "css": ".ds-card { font-family: \"Jost\", system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.5; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); } .ds-card h2 { margin: 0 0 1.1rem; font-size: 1.375rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.005em; } .ds-card dl, .ds-card dd { margin: 0; } .ds-scored { display: flex; align-items: center; gap: 0.4rem; } .ds-scored .ds-star { margin-left: -0.45rem; } .ds-card dt { color: var(--ink-2); font-size: 0.875rem; } .ds-card dd { font-weight: 500; line-height: 1.3; } .ds-card small { color: var(--ink-2); font-size: 0.875rem; font-weight: 400; } .ds-star { display: block; flex: none; } .ds-star-0 .ds-disc { fill: none; stroke: var(--line-strong); stroke-width: 1.5; } .ds-star-1 { fill: var(--star-1); } .ds-star-2 { fill: var(--star-2); } .ds-star-3 { fill: var(--star-3); } .ds-star-4 { fill: var(--star-4); } .ds-star-5 { fill: var(--star-5); }"
     },
     {
-      "name": "Sun scale",
+      "name": "Star scale",
       "kind": "custom",
-      "description": "Five radio buttons drawn as suns. The input for mood, energy and day rating.",
-      "html": "<fieldset class=\"ds-scale\"><legend>Mood <span>Good</span></legend><div><label title=\"Rough\"><input type=\"radio\" name=\"ds-mood\" value=\"1\" aria-label=\"1, Rough\"><svg class=\"ds-sun ds-sun-1\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"16\" r=\"7\"/></svg><span aria-hidden=\"true\">1</span></label><label title=\"Low\"><input type=\"radio\" name=\"ds-mood\" value=\"2\" aria-label=\"2, Low\"><svg class=\"ds-sun ds-sun-2\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"16\" r=\"8\"/></svg><span aria-hidden=\"true\">2</span></label><label title=\"Okay\"><input type=\"radio\" name=\"ds-mood\" value=\"3\" aria-label=\"3, Okay\"><svg class=\"ds-sun ds-sun-3\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"16\" r=\"9\"/></svg><span aria-hidden=\"true\">3</span></label><label title=\"Good\"><input type=\"radio\" name=\"ds-mood\" value=\"4\" aria-label=\"4, Good\" checked><svg class=\"ds-sun ds-sun-4\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><circle class=\"ds-sun-glow\" cx=\"16\" cy=\"16\" r=\"15.5\"/><circle cx=\"16\" cy=\"16\" r=\"10\"/></svg><span aria-hidden=\"true\">4</span></label><label title=\"Great\"><input type=\"radio\" name=\"ds-mood\" value=\"5\" aria-label=\"5, Great\"><svg class=\"ds-sun ds-sun-5\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><circle class=\"ds-sun-glow\" cx=\"16\" cy=\"16\" r=\"15.5\"/><circle cx=\"16\" cy=\"16\" r=\"11\"/></svg><span aria-hidden=\"true\">5</span></label></div></fieldset>",
-      "css": ".ds-scale { font-family: \"Figtree\", system-ui, sans-serif; margin: 0; padding: 0; border: 0; color: var(--ink); } .ds-scale legend { margin-bottom: 0.35rem; padding: 0; font-weight: 550; } .ds-scale legend span { color: var(--ink-2); font-weight: 400; } .ds-scale div { display: grid; grid-template-columns: repeat(5, minmax(0, 3.25rem)); } .ds-scale label { position: relative; display: grid; justify-items: center; gap: 0.1rem; padding: 0.4rem 0 0.3rem; border: 1px solid transparent; border-radius: var(--radius-s); color: var(--ink-2); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms; } .ds-scale label:hover { background: var(--raised); } .ds-scale label:has(:checked) { border-color: var(--amber); background: var(--raised); color: var(--ink); } .ds-scale label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; } .ds-scale input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .ds-sun-1 * { fill: var(--sun-1); } .ds-sun-2 * { fill: var(--sun-2); } .ds-sun-3 * { fill: var(--sun-3); } .ds-sun-4 * { fill: var(--sun-4); } .ds-sun-5 * { fill: var(--sun-5); } .ds-sun { display: block; } .ds-sun-glow { opacity: 0.2; } .ds-sun-5 .ds-sun-glow { opacity: 0.34; }"
+      "description": "Five radio buttons drawn as stars. The input for mood, energy and day rating.",
+      "html": "<fieldset class=\"ds-scale\"><legend>Mood <span>Good</span></legend><div><label title=\"Rough\"><input type=\"radio\" name=\"ds-mood\" value=\"1\" aria-label=\"1, Rough\"><svg class=\"ds-star ds-star-1\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><circle class=\"ds-disc\" cx=\"16\" cy=\"16\" r=\"5\"/></svg><span aria-hidden=\"true\">1</span></label><label title=\"Low\"><input type=\"radio\" name=\"ds-mood\" value=\"2\" aria-label=\"2, Low\"><svg class=\"ds-star ds-star-2\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><circle class=\"ds-disc\" cx=\"16\" cy=\"16\" r=\"6\"/></svg><span aria-hidden=\"true\">2</span></label><label title=\"Okay\"><input type=\"radio\" name=\"ds-mood\" value=\"3\" aria-label=\"3, Okay\"><svg class=\"ds-star ds-star-3\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><circle class=\"ds-disc\" cx=\"16\" cy=\"16\" r=\"7\"/></svg><span aria-hidden=\"true\">3</span></label><label title=\"Good\"><input type=\"radio\" name=\"ds-mood\" value=\"4\" aria-label=\"4, Good\" checked><svg class=\"ds-star ds-star-4\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><path d=\"M16 2.5Q16 16 29.5 16Q16 16 16 29.5Q16 16 2.5 16Q16 16 16 2.5Z\"/><circle class=\"ds-disc\" cx=\"16\" cy=\"16\" r=\"7.75\"/></svg><span aria-hidden=\"true\">4</span></label><label title=\"Great\"><input type=\"radio\" name=\"ds-mood\" value=\"5\" aria-label=\"5, Great\"><svg class=\"ds-star ds-star-5\" viewBox=\"0 0 32 32\" width=\"34\" height=\"34\" aria-hidden=\"true\"><path d=\"M16 0Q16 16 32 16Q16 16 16 32Q16 16 0 16Q16 16 16 0Z\"/><circle class=\"ds-disc\" cx=\"16\" cy=\"16\" r=\"8.5\"/></svg><span aria-hidden=\"true\">5</span></label></div></fieldset>",
+      "css": ".ds-scale { font-family: \"Jost\", system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.5; margin: 0; padding: 0; border: 0; color: var(--ink); } .ds-scale legend { margin-bottom: 0.35rem; padding: 0; font-weight: 500; } .ds-scale legend span { color: var(--ink-2); font-weight: 400; } .ds-scale div { display: grid; grid-template-columns: repeat(5, minmax(0, 3.25rem)); } .ds-scale label { position: relative; display: grid; justify-items: center; gap: 0.1rem; padding: 0.4rem 0 0.3rem; border: 1px solid transparent; border-radius: var(--radius-s); color: var(--ink-2); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms; } .ds-scale label:hover { background: var(--raised); } .ds-scale label:has(:checked) { border-color: var(--gold); background: var(--raised); color: var(--ink); } .ds-scale label:has(:focus-visible) { outline: 2px solid var(--gold-light); outline-offset: 2px; } .ds-scale input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .ds-star { display: block; flex: none; } .ds-star-0 .ds-disc { fill: none; stroke: var(--line-strong); stroke-width: 1.5; } .ds-star-1 { fill: var(--star-1); } .ds-star-2 { fill: var(--star-2); } .ds-star-3 { fill: var(--star-3); } .ds-star-4 { fill: var(--star-4); } .ds-star-5 { fill: var(--star-5); }"
+    },
+    {
+      "name": "Calendar days",
+      "kind": "custom",
+      "description": "A rough day, a great day, a day that was written but not rated, and today with nothing written.",
+      "html": "<div class=\"ds-days\"><a href=\"#\" class=\"ds-cell\" aria-label=\"7, rated 1 of 5, rough\"><span class=\"ds-day ds-level-1\"><svg class=\"ds-star ds-star-1\" viewBox=\"0 0 32 32\" width=\"46\" height=\"46\" aria-hidden=\"true\"><circle class=\"ds-disc\" cx=\"16\" cy=\"16\" r=\"5\"/></svg><span>7</span></span></a><a href=\"#\" class=\"ds-cell\" aria-label=\"8, rated 5 of 5, great\"><span class=\"ds-day ds-level-5\"><svg class=\"ds-star ds-star-5\" viewBox=\"0 0 32 32\" width=\"46\" height=\"46\" aria-hidden=\"true\"><path d=\"M16 0Q16 16 32 16Q16 16 16 32Q16 16 0 16Q16 16 16 0Z\"/><circle class=\"ds-disc\" cx=\"16\" cy=\"16\" r=\"8.5\"/></svg><span>8</span></span></a><a href=\"#\" class=\"ds-cell ds-written\" aria-label=\"9, written, not rated\"><span class=\"ds-day ds-level-0\"><svg class=\"ds-star ds-star-0\" viewBox=\"0 0 32 32\" width=\"46\" height=\"46\" aria-hidden=\"true\"><circle class=\"ds-disc\" cx=\"16\" cy=\"16\" r=\"7\"/></svg><span>9</span></span></a><a href=\"#\" class=\"ds-cell ds-today\" aria-label=\"10, today\"><span class=\"ds-day ds-level-0\"><svg class=\"ds-star ds-star-0\" viewBox=\"0 0 32 32\" width=\"46\" height=\"46\" aria-hidden=\"true\"><circle class=\"ds-disc\" cx=\"16\" cy=\"16\" r=\"7\"/></svg><span>10</span></span></a></div>",
+      "css": ".ds-days { font-family: \"Jost\", system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.5; display: flex; gap: 4px; } .ds-cell { padding: 0.4rem 0.3rem; border: 1px solid transparent; border-radius: 12px; color: var(--ink); text-decoration: none; transition: background-color 150ms; } .ds-cell:hover { background: var(--raised); } .ds-cell:focus-visible { outline: 2px solid var(--gold-light); outline-offset: -2px; } .ds-today { border-color: var(--gold); } .ds-day { position: relative; display: grid; place-items: center; } .ds-day > * { grid-area: 1 / 1; } .ds-day > span { font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; } .ds-star { display: block; flex: none; } .ds-star-0 .ds-disc { fill: none; stroke: var(--line-strong); stroke-width: 1.5; } .ds-star-1 { fill: var(--star-1); } .ds-star-2 { fill: var(--star-2); } .ds-star-3 { fill: var(--star-3); } .ds-star-4 { fill: var(--star-4); } .ds-star-5 { fill: var(--star-5); } .ds-day .ds-disc { r: 11px; } .ds-level-1 > span { color: #fff; } .ds-level-5 > span { color: var(--on-gold); } .ds-written .ds-disc { stroke: var(--gold); }"
     },
     {
       "name": "Event time",
       "kind": "chip",
-      "description": "Amber tint for events added by hand, blue tint for imported ones. Not interactive.",
+      "description": "Gold tint for events added by hand, blue tint for imported ones. Not interactive.",
       "html": "<span class=\"ds-time ds-time-manual\">16:00</span> <span class=\"ds-time ds-time-imported\">19:30</span>",
-      "css": ".ds-time { font-family: \"Figtree\", system-ui, sans-serif; display: inline-block; min-width: 4.25rem; box-sizing: border-box; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; } .ds-time-manual { background: rgb(246 183 60 / 0.18); color: var(--gold); } .ds-time-imported { background: rgb(147 199 245 / 0.18); color: var(--imported); }"
+      "css": ".ds-time { font-family: \"Jost\", system-ui, sans-serif; display: inline-block; min-width: 4.25rem; box-sizing: border-box; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.875rem; font-weight: 500; line-height: 1.5; font-variant-numeric: tabular-nums; text-align: center; } .ds-time-manual { background: rgb(255 190 61 / 0.18); color: var(--gold-light); } .ds-time-imported { background: rgb(124 194 255 / 0.18); color: var(--air); }"
     },
     {
-      "name": "Sun arc",
+      "name": "Sun path",
       "kind": "custom",
-      "description": "A fixed example of the path. The app calculates it from the date and location.",
-      "html": "<svg class=\"ds-arc\" viewBox=\"0 0 400 130\" role=\"img\" aria-label=\"Example of the sun’s path\"><path class=\"ds-arc-night\" d=\"M0 124 C34 124 57 122 70 100\"/><path class=\"ds-arc-night\" d=\"M330 100 C343 122 366 124 400 124\"/><path class=\"ds-arc-day\" d=\"M70 100 C130 0 270 0 330 100\"/><path class=\"ds-arc-horizon\" d=\"M0 100 H400\"/><circle class=\"ds-arc-sun\" cx=\"116\" cy=\"50\" r=\"13\"/></svg>",
-      "css": ".ds-arc { display: block; width: 100%; overflow: visible; } .ds-arc-day, .ds-arc-night { fill: none; stroke-linecap: round; } .ds-arc-day { stroke: var(--amber); stroke-width: 3; } .ds-arc-night { stroke: var(--line-strong); stroke-width: 2; } .ds-arc-horizon { stroke: var(--line-strong); stroke-width: 1; } .ds-arc-sun { fill: var(--gold); filter: drop-shadow(0 2px 12px rgb(246 183 60 / 0.7)); }"
+      "description": "A fixed example of the path and the planet’s lit edge, without stars or sun. The app calculates all of it from the date and location.",
+      "html": "<svg class=\"ds-path\" viewBox=\"0 0 400 150\" role=\"img\" aria-label=\"Example of the sun’s path over the planet’s edge\"><defs><linearGradient id=\"ds-edge\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"400\" y2=\"0\"><stop offset=\"0.18\" stop-color=\"#24408a\"/><stop offset=\"0.24\" stop-color=\"#ff9a57\"/><stop offset=\"0.3\" stop-color=\"#62b5ff\"/><stop offset=\"0.7\" stop-color=\"#62b5ff\"/><stop offset=\"0.76\" stop-color=\"#ff9a57\"/><stop offset=\"0.82\" stop-color=\"#24408a\"/></linearGradient></defs><path class=\"ds-space\" d=\"M0 0H400V150H0Z\"/><path class=\"ds-planet\" d=\"M0 122Q200 88 400 122V150H0Z\"/><path d=\"M0 122Q200 88 400 122\" fill=\"none\" stroke=\"url(#ds-edge)\" stroke-width=\"2\"/><path class=\"ds-night\" d=\"M0 136C40 136 70 130 96 109\"/><path class=\"ds-night\" d=\"M304 109C330 130 360 136 400 136\"/><path class=\"ds-daylight\" d=\"M96 109C150 12 250 12 304 109\"/></svg>",
+      "css": ".ds-path { display: block; width: 100%; } .ds-space { fill: var(--space); } .ds-planet { fill: var(--planet); } .ds-daylight, .ds-night { fill: none; stroke-linecap: round; } .ds-daylight { stroke: var(--gold); stroke-width: 2.5; } .ds-night { stroke: var(--line-strong); stroke-width: 2; }"
     }
   ],
   "narrative": {
-    "northStar": "Every entry sits on that day's real sun",
-    "overview": "HELIOS is a dark app for short writing sessions. A fixed sky runs from deep navy at the top to dusk at the bottom. Solid navy cards sit on it and hold all content. Amber marks actions, and a sun that grows and brightens stands for a score.\n\nThe system does not use emoji faces for mood or a grid of stat tiles. It is one dark theme, set in one typeface.\n\nThe tokens above are the custom properties in `public/css/app.css`, under the same names. The radius names `chip`, `cell` and `pill`, the spacing names and the type names exist only in this file; the stylesheet writes those values directly.",
+    "northStar": "The real sky over the reader",
+    "overview": "HELIOS is a dark app for short writing sessions. Every page starts in near-black space with real stars. Below it lies a blue-black planet with a curved, lit edge, and solid ultramarine cards on the planet hold the content. Gold marks actions. A score is a star, from a small red one to a large blue-white one.\n\nThe sky is calculated, not drawn. On the day page it shows the stars over the user's location, the sun's path for that date, and the length of the day as the lit part of the planet's edge.\n\nThe colours from `space` to `series-energy` are the custom properties in `public/css/app.css`, under the same names. The colours from `sky-star-1` on are written in `public/js/sky.js`, because a canvas draws them; their names exist only in this file. So do the spacing and type names and the radii `chip`, `cell` and `pill`.",
     "keyCharacteristics": [
-      "A fixed navy-to-dusk sky behind solid cards",
-      "Amber for actions, gold for links",
-      "One five-step sun for every score",
-      "The day's sun path, with entries as dots at the time they were written",
-      "Flat surfaces; only the sun glows"
+      "Real stars above, a planet with a lit edge below",
+      "Solid ultramarine cards with large corners",
+      "Gold for actions, sky blue for imported events",
+      "One five-step star for every score",
+      "One typeface, Jost",
+      "One dark theme, without shadows"
     ],
     "rules": [
       {
-        "name": "The Two Blues Rule",
-        "body": "`imported` means an imported event and `series-energy` means energy in a chart. Never swap them.",
+        "name": "The Star Order Rule",
+        "body": "Score colours follow the order of real star colours, from cool red to hot blue-white, and each step is lighter than the one before. Keep both when changing one. The stars in the sky have their own, paler set that does not get lighter at every step, so do not merge the two.",
         "section": "colors"
       },
       {
-        "name": "The Only The Sun Glows Rule",
-        "body": "Glow belongs to the sun on the arc and to score suns 4 and 5. Cards, buttons and text have none.",
+        "name": "The Gold Ring Rule",
+        "body": "A gold ring in place of a star means \"written, not rated\". A blue-grey ring means there is no score. A filled star always means a score.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Blues Rule",
+        "body": "`air` means an imported event and `series-energy` means energy in a chart. Never swap them.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lit Air Rule",
+        "body": "The only glow is the air along the planet's edge, drawn on the canvas. Cards, buttons, text and score stars have none.",
         "section": "elevation"
+      },
+      {
+        "name": "The Real Sky Rule",
+        "body": "On the day page, stars and sun share one projection: time of day across, height above the horizon up. Low heights get more room, so a winter sun still makes an arc. Change it for both or for neither, or the sun no longer stands at its true place among the stars. The stars are real catalogue data. Never add any as decoration.",
+        "section": "components"
+      },
+      {
+        "name": "The Day Page Rule",
+        "body": "Constellations are only drawn on the day page. Other pages have the stars alone.",
+        "section": "components"
+      },
+      {
+        "name": "The Clear Text Rule",
+        "body": "Text on the sky keeps a star-free area. When you put new text there, add it to the list in `behindText`.",
+        "section": "components"
+      },
+      {
+        "name": "The Credit Rule",
+        "body": "The credit to NASA/SDO and the AIA, EVE, and HMI science teams must stay: in the caption on the sign-in page, in `public/img/CREDITS.txt` and in the README. If the picture changes, update all three.",
+        "section": "components"
+      },
+      {
+        "name": "The One Turn Rule",
+        "body": "The sky moves once per app load: the first time a day's sky is drawn, and only if that day is today. Stars and sun then turn the last two and a half hours into place, in 1.8 seconds. After that the sky stands still. With reduced motion, or in a hidden tab, it does not move at all.",
+        "section": "components"
       }
     ],
     "dos": [
-      "Do use the five-step sun for every score, with its word or number in text or in the accessible name.",
-      "Do use `series-mood` and `series-energy` for chart marks, and give every chart a table.",
+      "Do use the five-step star for every score, with its word or number in text or in the accessible name.",
+      "Do calculate every sky from the catalogue, a place and a time.",
+      "Do add new text on the sky to `behindText`.",
+      "Do use `series-mood` and `series-energy` for bars and dots, and give every chart a table.",
       "Do keep buttons, inputs and navigation items at least 2.75rem high.",
-      "Do put content on a solid card rather than long text directly on the sky.",
+      "Do put longer content on a solid card. Titles, short lines, the sun times and the notes search can lie directly on the page.",
       "Do ask for delete confirmation in place."
     ],
     "donts": [
-      "Don't use emoji faces or another symbol for a score.",
-      "Don't turn figures into a grid of stat tiles.",
-      "Don't use the sun steps for anything other than scores.",
-      "Don't use amber or imported blue for chart series.",
+      "Don't add random or decorative stars to a sky.",
+      "Don't draw the sky's constellations on other pages than the day page.",
+      "Don't remove the NASA/SDO credit.",
+      "Don't use the score colours for anything other than scores.",
+      "Don't use `gold` or `air` for chart series.",
+      "Don't give an empty star ring a gold outline unless the day was written but not rated.",
+      "Don't make the sky move again after it has settled.",
       "Don't add shadows or glow to cards and buttons."
     ]
   }
