@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { fullDate, KIND, plural } from '../format.js';
+import { parseNote } from '../note-syntax.js';
 import { tagLink } from '../note-text.js';
 import { empty } from '../ui.js';
 
@@ -22,9 +23,16 @@ function excerpt(text, words) {
   ];
 }
 
+/** Link brackets go, and so do tags at the end, which are already in the row of tags below. */
+function plainText(text) {
+  const parts = parseNote(text);
+  while (parts.length && (parts.at(-1).type === 'tag' || !parts.at(-1).text.trim())) parts.pop();
+  return parts.map((part) => part.text).join('').trimEnd();
+}
+
 function result(note, words) {
   const name = note.title ?? KIND[note.kind];
-  const lines = [note.intention, note.win, note.note].filter(Boolean).map((line) => line.replace(/\[\[|\]\]/g, ''));
+  const lines = [note.intention, note.win, note.note].map(plainText).filter(Boolean);
   const matching = lines.filter((line) => words.some((word) => line.toLowerCase().includes(word.toLowerCase())));
   return h('li', {},
     h('h2', {}, h('a', { href: `/day/${note.date}#${note.kind}` }, excerpt(name, words))),
