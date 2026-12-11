@@ -1,18 +1,23 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createHelios } from '../src/app.js';
 import { openDb } from '../src/db.js';
 
 /** A fresh app on an in-memory database and a random port, closed when the test ends. */
 export async function startApp(t, options = {}) {
   const db = openDb(':memory:');
-  const { server, close, tree, purgeWreckage } = createHelios({ db, secret: 'test', bcryptRounds: 4, loginLimit: 1000, registerLimit: 1000, ...options });
+  const picturesDir = fs.mkdtempSync(path.join(os.tmpdir(), 'helios-pictures-'));
+  const { server, close, tree, purgeWreckage, cleanPictures } = createHelios({ db, secret: 'test', bcryptRounds: 4, loginLimit: 1000, registerLimit: 1000, picturesDir, ...options });
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
   t.after(() => {
     close();
     server.closeAllConnections();
     server.close();
     db.close();
+    fs.rmSync(picturesDir, { recursive: true, force: true });
   });
-  return { db, tree, purgeWreckage, base: `http://127.0.0.1:${server.address().port}` };
+  return { db, tree, purgeWreckage, cleanPictures, picturesDir, base: `http://127.0.0.1:${server.address().port}` };
 }
 
 /** A browser stand-in: remembers its cookie, sends and receives JSON. */
@@ -57,11 +62,11 @@ export async function join(owner, galaxyId, guest, role) {
 
 /** One galaxy with an owner, an editor and a viewer, and an outsider with a galaxy of their own. */
 export async function crewed(t, options) {
-  const { base, db, tree, purgeWreckage } = await startApp(t, options);
+  const { base, db, tree, purgeWreckage, cleanPictures, picturesDir } = await startApp(t, options);
   const [owner, editor, viewer, outsider] = await Promise.all(['owner', 'editor', 'viewer', 'outsider'].map((name) => signUp(base, name)));
   const galaxy = (await owner.post('/api/galaxies', { name: 'Secret galaxy' })).body.galaxy.id;
   await join(owner, galaxy, editor, 'editor');
   await join(owner, galaxy, viewer, 'viewer');
   const elsewhere = (await outsider.post('/api/galaxies', { name: 'Elsewhere' })).body.galaxy.id;
-  return { base, db, tree, purgeWreckage, owner, editor, viewer, outsider, galaxy, elsewhere, at: `/api/galaxies/${galaxy}` };
+  return { base, db, tree, purgeWreckage, cleanPictures, picturesDir, owner, editor, viewer, outsider, galaxy, elsewhere, at: `/api/galaxies/${galaxy}` };
 }

@@ -105,5 +105,9 @@ test/                node --test, each run on its own temporary database
   says how many stars that is. The rows move to their own tables, so the tables of the live galaxy, the search and
   the Star Map never have to leave deleted rows out. A restore puts them back with their old ids, and links come
   back only where nothing else took their place in the meantime. Deleting a galaxy is still final.
+- **Pictures are made again, then kept as files.** sharp writes every picture anew, which leaves out what a camera or
+  program wrote in it and anything that is not pixels. Files are named by their hash, in a folder per galaxy, so the
+  same picture is kept once and every name works on Windows. Only the crew gets them, from HELIOS itself, so the
+  Content Security Policy stays as it was. A picture goes once no text, version or wreck uses it for a day.
 - **Dates belong to the user.** The daily star uses the timezone in Settings, never the server's clock.
 - **The sky is calculated, not decorated**, and the wave belongs to signing in and out. See DESIGN.md.

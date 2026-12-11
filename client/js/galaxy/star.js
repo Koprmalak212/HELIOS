@@ -5,6 +5,7 @@ import { moment } from '../format.js';
 import { icon, menuButton, toast } from '../ui.js';
 import { showMarkdown } from './markdown-view.js';
 import { starPanel } from './panel.js';
+import { pictureAdder, PICTURE_TYPES } from './pictures.js';
 import { moveDialog } from './tree-view.js';
 
 const MODES = { edit: 'Edit', split: 'Split', read: 'Read' };
@@ -40,6 +41,15 @@ export async function starView(space, { params: [param], query }) {
   let isLeft = false;
   const offs = [];
   const star = () => space.star(id);
+  const addPictures = pictureAdder(space, note);
+  const pictureInput = h('input', {
+    type: 'file', accept: PICTURE_TYPES.join(','), multiple: true, hidden: true,
+    onchange: () => {
+      const files = [...pictureInput.files];
+      pictureInput.value = '';
+      addPictures(files, editor && shownMode() !== 'read' ? editor.view.state.selection.main.head : undefined);
+    },
+  });
   const text = () => (note.isSynced ? note.text.toString() : loaded.star.body);
 
   /* The page the text makes */
@@ -91,7 +101,7 @@ export async function starView(space, { params: [param], query }) {
   }
   function drawMode() {
     const shown = shownMode();
-    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open });
+    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open, addPictures });
     if (work.dataset.mode !== shown) {
       work.dataset.mode = shown;
       work.replaceChildren(...[shown !== 'read' && editor.dom, shown !== 'edit' && reading].filter(Boolean));
@@ -180,6 +190,7 @@ export async function starView(space, { params: [param], query }) {
           ['History', () => space.app.go(`${space.starPath(id)}/history`)],
           space.isPinned(id) ? ['Unpin from the sidebar', () => space.unpin(id)] : ['Pin to the sidebar', () => space.pin(id)],
           ...space.mayEdit ? [
+            note.isSynced && ['Add a picture…', () => pictureInput.click()],
             ['Keep a version now', () => space.keepVersion(id)],
             ['Rename', () => { title.focus(); title.select(); }],
             ['Move…', () => moveDialog(space, star(), false)],
@@ -187,7 +198,7 @@ export async function starView(space, { params: [param], query }) {
           ] : [],
         ]))),
       h('p', { class: 'star-facts' }, place, changed, state)),
-    h('div', { class: 'star-body' }, work, panel.dom));
+    h('div', { class: 'star-body' }, work, panel.dom, pictureInput));
 
   content.addEventListener('keydown', (event) => {
     if (event.key.toLowerCase() !== 'e' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || modes.hidden) return;

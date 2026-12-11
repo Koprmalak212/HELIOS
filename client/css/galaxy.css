@@ -354,6 +354,8 @@ mark { border-radius: 3px; background: var(--match); color: var(--gold-light); }
 .note code { padding: 0.1em 0.35em; border-radius: 5px; background: var(--card); color: var(--code); font-family: var(--font-code); font-size: 0.875em; }
 .note pre { margin-bottom: 0; padding: 1rem 1.25rem; overflow: auto; border-radius: var(--radius-s); background: var(--card); line-height: 1.5; }
 .note pre code { padding: 0; background: none; }
+.note .picture { display: block; max-width: 100%; height: auto; max-height: 70vh; margin: 0.5rem 0; border-radius: var(--radius-s); background: var(--card); }
+.note .picture-gone { color: var(--ink-3); font-style: italic; }
 .note hr { height: 1px; margin: 2em 0; border: 0; background: var(--line); }
 .table-box { overflow-x: auto; }
 .note table { border-collapse: collapse; font-family: var(--font-ui); font-size: 0.9375rem; line-height: 1.45; }

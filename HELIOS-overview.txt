@@ -3,7 +3,7 @@ HELIOS - THE WHOLE APP AS IT IS NOW
 
 Written on 11 December 2026 from the code at commit 8d49936 ("Tell the design check that Inter is a
 chosen font"), and brought up to date the same day for Wreckage, where deleted stars and sectors wait
-30 days, and since then for the roadmap items listed in section 13. All 111 automated tests pass.
+30 days, and since then for the roadmap items listed in section 13. All 119 automated tests pass.
 
 
 CONTENTS
@@ -94,8 +94,8 @@ Settings for the server, all optional environment variables:
 
 When the port is taken, the server stops with a message that says so and how to pick another port.
 
-Everything is stored in the data folder: the database, the session secret and the daily photograph
-of the sun. To back up, stop the app and copy that folder.
+Everything is stored in the data folder: the database, the session secret, the pictures in notes
+(data/pictures, a folder per galaxy) and the daily photograph of the sun. To back up, stop the app and copy that folder.
 
 
 4. PAGES AND WHAT YOU CAN DO ON THEM
@@ -243,8 +243,8 @@ of the sun. To back up, stop the app and copy that folder.
     - "Tags"
   On wide screens it sits next to the note, on smaller screens it opens over it.
 - The orbit button shows this star in the middle of the Star Map, with its links around it.
-- The "More" menu has History, Keep a version now, Rename, Move... and Delete...
-  Viewers only get History.
+- The "More" menu has History, Pin to the sidebar, Add a picture..., Keep a version now, Rename,
+  Move... and Delete... Viewers get History and Pin.
 - Saving is automatic, a moment after you stop typing. Changes made while offline are kept as long
   as the tab stays open, and sent when the connection is back.
 - A star holds at most 400,000 characters. A change beyond that is refused with a message.
@@ -268,8 +268,17 @@ of the sun. To back up, stop the app and copy that folder.
   are links.
 - A single line break inside a paragraph is kept.
 - HTML shows as plain text. It never becomes part of the page.
-- Pictures are not supported. A picture from another site shows as a link, so that loading it does
-  not tell that site who reads the note.
+- Pictures: paste one into the editor, drop it on the text, or choose "Add a picture..." in the
+  "More" menu (editors and owners). PNG, JPEG, GIF and WebP, at most 5 MB each. It goes where the
+  cursor or the drop was, on its own line, as ![Name of the file](pictures/3620c5217174f621.png),
+  and the page shows it. Moving GIF and WebP pictures keep moving.
+- Every picture is made again on the server before it is kept, so nothing that a camera or a
+  program wrote in the file stays in it (where it was taken, by whom, with which device). A photo is
+  turned the way the camera was held first. The same picture twice is kept once.
+- A picture from another site still shows as a link, so that loading it does not tell that site
+  who reads the note. SVG is never accepted, because it can hold a script.
+- A picture that no text, no version in the history and nothing in Wreckage uses any more is
+  removed after a day, from the database and from the disk.
 - A block of properties at the top, between two --- lines as Obsidian writes it, is kept. Tags
   listed in it count as tags.
 - [[Title]] prefers a star in the same sector, then the one highest in the tree.
@@ -356,12 +365,16 @@ The orbit view (/g/<id>?orbit=<star id>):
 
 - Name of the galaxy (owners).
 - Import and export:
-    - "Export as zip" (everybody): every star as a .md file, with sectors as folders. Obsidian can
-      open it.
+    - "Export as zip" (everybody): every star as a .md file, with sectors as folders, and the
+      pictures in a folder "pictures". Obsidian can open it and shows the pictures.
     - "Import a zip..." and "Import a folder..." (editors and owners): .md files become stars, and
       folders become sectors. An import only adds. A note that is already there with the same text
-      is skipped, and a note whose title is taken gets a number. Other files, such as pictures, are
-      left out. Afterwards a line says what happened.
+      is skipped, and a note whose title is taken gets a number. Pictures that a note uses come
+      along, written as Obsidian does (![[Pasted image.png]]) or as markdown (![](attachments/x.png),
+      found next to the note, from the top of the vault, or by its name). The note then points at
+      HELIOS's copy. A picture that an export of HELIOS brought keeps its name, so a round trip
+      through Obsidian changes nothing. Pictures nobody uses and other files are left out.
+      Afterwards a line says what happened.
 - Leave galaxy. You need a new invite to come back. The only owner cannot leave.
 - Delete galaxy (owners). This removes all its stars for everybody, and cannot be undone. Its
   Wreckage goes with it.
@@ -404,6 +417,8 @@ The orbit view (/g/<id>?orbit=<star id>):
   keep and restore versions                    -       yes      yes
   see Wreckage, restore, delete forever        -       yes      yes
   import notes                                 -       yes      yes
+  add pictures                                 -       yes      yes
+  see pictures                                yes      yes      yes
   create today's star                          -       yes      yes
   see the email addresses of the crew          -        -       yes
   invite, change roles, remove people          -        -       yes
@@ -443,7 +458,12 @@ exist.
   Galaxies one person owns                100
   Open invites in one galaxy              100
   An invite link                          works once, for 7 days
-  One import                              a zip of 25 MB, at most 5,000 notes and 60 MB of text
+  One import                              a zip of 100 MB, at most 5,000 notes and 60 MB of text,
+                                          and 1,000 pictures and 200 MB of pictures
+  A picture                               PNG, JPEG, GIF or WebP, 5 MB, 40 million pixels
+                                          (all frames together)
+  Pictures of one galaxy                  500 MB
+  An unused picture                       removed after a day
   Automatic versions kept per star        the last 100
   Deleted stars and sectors in Wreckage   30 days, then gone for good
   Search results                          50
@@ -489,6 +509,13 @@ exist.
 - The server sends a Content Security Policy and other protective headers. Other sites cannot show
   HELIOS in a frame, and the address of a page (which can hold an invite code) is not passed on to
   other sites.
+- Pictures did not change the policy, on purpose: they come from HELIOS itself, which
+  "img-src 'self' data:" already allows, and pictures from other sites stay links. A picture is
+  only sent to the crew of its galaxy, with its real type, "nosniff", a policy of its own
+  ("default-src 'none'; sandbox", so even a file opened on its own cannot run anything), and
+  "private, no-cache", so the browser asks HELIOS again each time and a removed member or a signed-out
+  browser does not get it from the cache. Its name is checked against 16 hex characters and an
+  extension, so no name can reach another file.
 - The server checks all input, and the live connection checks every message again: that the
   session is valid, that the person is in the crew, that the star is in that galaxy, and for a
   change, that they may edit. Names and colours come from the account, not from the message.
@@ -528,6 +555,7 @@ Files:
     note-index.js    links, tags and where each [[link]] goes
     tree.js          creating, renaming, moving, deleting and restoring sectors and stars
     accounts.js      reset links and the sessions of one person
+    pictures.js      checking, remaking, keeping and cleaning up pictures
     wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
     live.js          the WebSocket: writing together and who is online
     vault.js         zip files in and out
@@ -569,6 +597,8 @@ Data model (SQLite):
   wreck_stars    the stars of a wreck: id, sector, title, the live document, text, who and when
   wreck_links    the links from its stars, and the links from other stars that led to them
   wreck_versions the history of its stars
+  pictures       the pictures of a galaxy: name, hash of the file and of what was sent, type, size,
+                 width and height, who added it and when. The files are in data/pictures/<galaxy>
   pins           who pinned which star in which galaxy, and when. The star has no foreign key, so a
                  pin waits while its star is in Wreckage
 
@@ -626,6 +656,10 @@ The API (everything under /api; everything except signing in needs a session):
     POST   /galaxies/:g/stars/:id/versions                    keep a version now
     POST   /galaxies/:g/stars/:id/versions/:v/restore         restore a version
 
+  Pictures
+    POST   /galaxies/:g/pictures?name=...     add a picture, the bytes are the body (editors and owners)
+    GET    /galaxies/:g/pictures/:name        a picture (the crew)
+
   Pins (everybody in the crew, each their own)
     GET    /galaxies/:g/pins                  your pinned stars, in order
     PUT    /galaxies/:g/pins/:star            pin a star
@@ -656,10 +690,10 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-111 tests in 16 files, run with "npm test". Each runs on its own temporary database. They cover
+119 tests in 17 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
-links and tags, import and export, the history, Wreckage, account management, sessions and pins. All pass.
+links and tags, import and export, the history, Wreckage, account management, sessions, pins and pictures. All pass.
 
 
 13. WHAT IS NOT BUILT

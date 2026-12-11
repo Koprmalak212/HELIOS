@@ -32,6 +32,9 @@ md.inline.ruler.before('wiki', 'tag', (state, silent) => {
   return true;
 });
 
+/** A picture of the galaxy itself, as HELIOS names them. See src/pictures.js. */
+const PICTURE = /^pictures\/([0-9a-f]{16}\.(?:png|jpg|gif|webp))$/;
+
 const TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'em', 'strong', 's',
   'table', 'thead', 'tbody', 'tr', 'th', 'td']);
 
@@ -65,6 +68,8 @@ function inline(tokens) {
     else if (token.type === 'wiki') {
       const { target, heading, alias } = token.meta;
       add({ tag: 'star-link', attrs: { target, heading }, children: [alias || [target, heading].filter(Boolean).join(' › ')] });
+    } else if (token.type === 'image' && PICTURE.test(token.attrGet('src'))) {
+      add({ tag: 'picture', attrs: { name: PICTURE.exec(token.attrGet('src'))[1], alt: textOf(inline(token.children)) } });
     } else if (token.type === 'image') {
       // Loading a picture from another site would tell that site who reads the note.
       add(anchor(token.attrGet('src'), [`Picture: ${textOf(inline(token.children)) || token.attrGet('src')}`]));

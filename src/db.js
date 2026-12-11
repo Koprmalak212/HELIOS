@@ -185,6 +185,24 @@ CREATE TABLE IF NOT EXISTS pins (
 CREATE INDEX IF NOT EXISTS pins_by_star ON pins(star_id);
 CREATE INDEX IF NOT EXISTS wreck_stars_by_id ON wreck_stars(id);
 
+-- A picture in a galaxy. The file is in the data folder, as pictures/<galaxy id>/<name>. The name is the start of
+-- the hash of the file HELIOS made; source_hash is that of the file as it was sent, so the same picture is kept once.
+CREATE TABLE IF NOT EXISTS pictures (
+  galaxy_id   INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,
+  hash        TEXT NOT NULL,
+  source_hash TEXT NOT NULL,
+  type        TEXT NOT NULL,
+  bytes       INTEGER NOT NULL,
+  width       INTEGER NOT NULL,
+  height      INTEGER NOT NULL,
+  added_by    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  added_at    TEXT NOT NULL,
+  PRIMARY KEY (galaxy_id, name)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS pictures_by_source ON pictures(galaxy_id, source_hash);
+CREATE INDEX IF NOT EXISTS pictures_by_age ON pictures(added_at);
+
 -- A link to choose a new password, made on the server with "npm run reset-link". Only a hash of it is kept.
 CREATE TABLE IF NOT EXISTS password_resets (
   token_hash TEXT PRIMARY KEY,

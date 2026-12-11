@@ -72,8 +72,12 @@ prints a link that works once, for an hour. HELIOS sends no email.
 | `#moon`, `#moon/ice` | a tag, and a tag below it |
 | `- [ ] Look up` | a task you can tick on the page |
 
-The rest is ordinary markdown. HTML shows as text. Pictures are not supported: a picture from another site shows
-as a link, and an import leaves picture files out.
+The rest is ordinary markdown. HTML shows as text.
+
+Pictures: paste one into a star, drop it on the text, or use "Add a picture…" in the star's menu. PNG, JPEG, GIF and
+WebP up to 5 MB. The server makes each picture again, so nothing a camera wrote in the file (such as where it was
+taken) stays in it. A picture from another site shows as a link, so loading it does not tell that site who reads the
+note. Exports hold the pictures in a folder `pictures`, and an import brings along the pictures its notes use.
 
 ## Settings for the server
 

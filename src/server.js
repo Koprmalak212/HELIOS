@@ -1,5 +1,5 @@
 import { createHelios } from './app.js';
-import { BUNDLED_SUN_DIR, DB_FILE, sessionSecret, SUN_DIR } from './config.js';
+import { BUNDLED_SUN_DIR, DB_FILE, PICTURES_DIR, sessionSecret, SUN_DIR } from './config.js';
 import { openDb } from './db.js';
 import { keepSunPhoto } from './sun-photo.js';
 
@@ -14,7 +14,7 @@ if (process.argv.includes('--dev')) {
   vite = (await createServer({ server: { middlewareMode: true, ws: { port: port + 20_000 } } })).middlewares;
 }
 
-const { server, close } = createHelios({ db, secret: sessionSecret(), sunDir: SUN_DIR, vite });
+const { server, close } = createHelios({ db, secret: sessionSecret(), sunDir: SUN_DIR, picturesDir: PICTURES_DIR, vite });
 server.on('error', (error) => {
   console.error(error.code === 'EADDRINUSE'
     ? `Port ${port} is already in use. Stop the other program, or pick another port with PORT=3001.`

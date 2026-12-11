@@ -5,7 +5,7 @@ import path from 'node:path';
 import express from 'express';
 import session from 'express-session';
 import { galaxyAccess } from './access.js';
-import { DIST } from './config.js';
+import { DIST, PICTURES_DIR } from './config.js';
 import { starDocs } from './docs.js';
 import { liveGalaxies } from './live.js';
 import { noteIndex } from './note-index.js';
@@ -14,6 +14,7 @@ import { accountRoutes, resetRoutes } from './routes/account.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
 import { exploreRoutes } from './routes/explore.js';
 import { galaxyRoutes } from './routes/galaxies.js';
+import { pictureRoutes } from './routes/pictures.js';
 import { pinRoutes } from './routes/pins.js';
 import { starRoutes } from './routes/stars.js';
 import { vaultRoutes } from './routes/vault.js';
@@ -23,6 +24,7 @@ import { SqliteStore } from './session-store.js';
 import { starTree } from './tree.js';
 import { HttpError } from './validate.js';
 import { galaxyWreckage } from './wreckage.js';
+import { galaxyPictures } from './pictures.js';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -67,6 +69,7 @@ export function createHelios({
   maxStars,
   now = () => new Date(),
   sunDir,
+  picturesDir = PICTURES_DIR,
   dist = DIST,
   vite,
 }) {
@@ -89,7 +92,8 @@ export function createHelios({
   const tree = starTree({
     db, index, docs, wreckage, now, maxStars, changed: (galaxyId) => live.tell(galaxyId, { type: 'tree' }), removed: live.starsRemoved,
   });
-  const context = { db, access, index, docs, live, tree, wreckage, bcryptRounds, loginLimit, registerLimit, now };
+  const pictures = galaxyPictures({ db, dir: picturesDir, now });
+  const context = { db, access, index, docs, live, tree, wreckage, pictures, bcryptRounds, loginLimit, registerLimit, now };
   // What has been in Wreckage for 30 days goes for good. Every hour, so a computer that slept catches up.
   // A purge that fails waits for the next hour; it does not stop the server.
   const purgeWreckage = () => {
@@ -100,8 +104,21 @@ export function createHelios({
       return 0;
     }
   };
-  purgeWreckage();
-  const purging = setInterval(purgeWreckage, 60 * 60_000).unref();
+  // Pictures that nobody uses any more go too, after Wreckage: a picture in a wreck is still in use.
+  const cleanPictures = () => {
+    try {
+      return pictures.clean();
+    } catch (error) {
+      console.warn(`Unused pictures were not removed: ${error.message}. It is tried again in an hour.`);
+      return 0;
+    }
+  };
+  const tidy = () => {
+    purgeWreckage();
+    cleanPictures();
+  };
+  tidy();
+  const purging = setInterval(tidy, 60 * 60_000).unref();
 
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -123,7 +140,7 @@ export function createHelios({
   api.use(requireUser(db));
   api.use(settingsRoutes(context));
   api.use(accountRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context)]));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
@@ -161,6 +178,7 @@ export function createHelios({
     tree,
     docs,
     purgeWreckage,
+    cleanPictures,
     close() {
       clearInterval(purging);
       live.close();

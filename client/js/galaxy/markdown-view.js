@@ -22,6 +22,12 @@ export function showMarkdown(space, star, text, { toggle } = {}) {
     if (tag === 'task-box') return h('input', { type: 'checkbox', checked: attrs.checked, disabled: !toggle, 'aria-label': 'Done', onchange: () => toggle(attrs.line) });
     if (tag === 'tag-link') return h('a', { class: 'tag', href: space.base + tagPath(attrs.tag) }, children);
     if (tag === 'star-link') return starLink(space, star, attrs, children);
+    if (tag === 'picture') {
+      return h('img', {
+        class: 'picture', src: `/api${space.path}/pictures/${attrs.name}`, alt: attrs.alt, loading: 'lazy', decoding: 'async',
+        onerror: (event) => event.currentTarget.replaceWith(h('span', { class: 'picture-gone' }, `Picture${attrs.alt ? ` “${attrs.alt}”` : ''} is not there any more`)),
+      });
+    }
     // A wide table scrolls by itself.
     if (tag === 'table') return h('div', { class: 'table-box', tabindex: 0, role: 'group', 'aria-label': 'Table' }, h('table', {}, children));
     return h(tag, attrs, children);

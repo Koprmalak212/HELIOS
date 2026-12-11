@@ -10,6 +10,7 @@ import * as Y from 'yjs';
 import { nameKey } from '../../../shared/syntax.js';
 import { sharedCursors } from './editor-cursors.js';
 import { redrawLinks, starExtensions, starSyntax } from './editor-links.js';
+import { picturesIn } from './pictures.js';
 
 const look = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--ink)', fontSize: '1.125rem' },
@@ -60,7 +61,7 @@ const tabInLists = (command) => (view) => {
 };
 
 /** The markdown editor for a note that other people can have open as well. open(link) follows a [[link]]. */
-export function createEditor({ space, star, note, label, open }) {
+export function createEditor({ space, star, note, label, open, addPictures }) {
   const undoManager = new Y.UndoManager(note.text);
   const view = new EditorView({
     state: EditorState.create({
@@ -77,6 +78,23 @@ export function createEditor({ space, star, note, label, open }) {
         indentUnit.of('    '),
         placeholder('Write in markdown…'),
         starExtensions({ space, star, open }),
+        // Pasted and dropped pictures are sent, and go into the text where they were put.
+        EditorView.domEventHandlers({
+          paste(event, view) {
+            const files = picturesIn(event.clipboardData);
+            if (!files.length) return false;
+            event.preventDefault();
+            addPictures(files, view.state.selection.main.head);
+            return true;
+          },
+          drop(event, view) {
+            const files = picturesIn(event.dataTransfer);
+            if (!files.length) return false;
+            event.preventDefault();
+            addPictures(files, view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? view.state.selection.main.head);
+            return true;
+          },
+        }),
         markdown({
           base: markdownLanguage,
           completeHTMLTags: false,

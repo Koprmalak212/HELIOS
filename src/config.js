@@ -10,6 +10,9 @@ export const DB_FILE = path.resolve(process.env.HELIOS_DB || path.join(ROOT, 'da
 export const SUN_DIR = path.join(path.dirname(DB_FILE), 'sun');
 export const BUNDLED_SUN_DIR = path.join(ROOT, 'client', 'public', 'img');
 
+/** Pictures in notes, a folder per galaxy. */
+export const PICTURES_DIR = path.join(path.dirname(DB_FILE), 'pictures');
+
 /** The front end, as Vite built it. */
 export const DIST = path.join(ROOT, 'dist');
 

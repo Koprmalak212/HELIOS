@@ -14,10 +14,10 @@ export function vaultRoutes(context) {
   });
 
   // The zip itself is the body. Only who may add notes can make the server read it.
-  router.post('/import', needs('editor'), express.raw({ type: 'application/zip', limit: '25mb' }), (req, res) => {
+  router.post('/import', needs('editor'), express.raw({ type: 'application/zip', limit: '100mb' }), async (req, res) => {
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, 'Choose a zip file with .md files.');
     const { name } = check(req.query, { name: text({ max: 300 }) });
-    res.json(vault.add(req.galaxy.id, req.user.id, req.body, name ?? ''));
+    res.json(await vault.add(req.galaxy.id, req.user.id, req.body, name ?? ''));
   });
 
   return router;
