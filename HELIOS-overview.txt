@@ -371,6 +371,15 @@ Everything is stored in the data folder: the database, the session secret, the p
   Editors light the star of any other day from it (with the template, without carried tasks).
   Previous month, next month, and "This month". A star counts as a daily star when its title is a
   date, in whatever sector it is.
+- Unlinked mentions: in the panel next to a star, under "Stars that point here". Opened on
+  request, it lists the stars that write this star's title (or an alias from its properties,
+  "aliases: [...]") as plain words: whole words, any capitals, not in a link, code, an address,
+  the properties or a #tag. Each with the line around it and the name marked. Editors click
+  "Link" to turn one into a link, or "Link all N" for all of them in that star. The link keeps the
+  words as written: "io" becomes [[io]], an alias becomes [[Io|Ioh]], and where another star with
+  the same title is closer, the link names the sector: [[Moons/Io|Io]]. When the text changed in
+  the meantime, nothing changes and you are asked to look again. The change goes through the live
+  document, so whoever has that star open sees it at once.
 - Properties (/g/<id>/properties): every star as a row of a table, with its sector, tags, the
   properties you choose as columns, and when it changed. Properties are the "key: value" lines
   between --- at the top of a note, as Obsidian writes them ("key: [a, b]" and "- item" lines
@@ -542,6 +551,8 @@ The orbit view (/g/<id>?orbit=<star id>):
   create today's star                          -       yes      yes
   see the month of daily stars                yes      yes      yes
   see the properties page                     yes      yes      yes
+  see unlinked mentions                       yes      yes      yes
+  turn a mention into a link                   -       yes      yes
   light the star of another day                -       yes      yes
   change the daily template and carrying over  -       yes      yes
   see the email addresses of the crew          -        -       yes
@@ -607,6 +618,8 @@ exist.
                                           characters, once per galaxy
   Steps in the orbit view                 1 to 3
   The daily template                      20,000 characters
+  Unlinked mentions                       50 stars, 20 mentions each are shown; 10 aliases
+                                          per star; names of one character find nothing
   Properties                              read from the first 8,000 characters of a note; 30 per
                                           note; a value is cut at 300 characters
   Daily stars                             days from 1900 to 2200
@@ -887,6 +900,8 @@ The API (everything under /api; everything except signing in needs a session):
     GET    /galaxies/:g/daily/settings        the template and carrying over
     PUT    /galaxies/:g/daily/settings        change them (editors and owners)
     GET    /galaxies/:g/properties            every star with sector, tags and properties
+    GET    /galaxies/:g/stars/:id/mentions    where other stars name this one without a link
+    POST   /galaxies/:g/stars/:id/mentions/link  turn mentions into links {from, at?}
 
   Import and export
     GET    /galaxies/:g/export                the galaxy as a zip of .md files, sent while it is made
@@ -904,12 +919,12 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-158 tests in 23 files, run with "npm test". Each runs on its own temporary database. They cover
+160 tests in 24 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
-their template, carried tasks and month, and properties. All pass.
+their template, carried tasks and month, properties, and unlinked mentions. All pass.
 
 
 13. WHAT IS NOT BUILT

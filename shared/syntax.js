@@ -131,6 +131,31 @@ export function findLinks(text) {
   return found.sort((a, b) => a.from - b.from);
 }
 
+/* Mentions */
+
+const escaped = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ \\t\\u00a0]+');
+
+/**
+ * Where names are written as plain words: not in a link, code, an address or the properties, and not as a #tag.
+ * Capitals may differ. Where names overlap, the longest counts. Each one: { from, to, text, name }.
+ */
+export function findMentions(text, names) {
+  const usable = [...new Set(names.map((name) => String(name ?? '').normalize('NFC').trim().replace(/\s+/g, ' ')))]
+    .filter((name) => [...name].length > 1 && /[\p{L}\p{N}]/u.test(name))
+    .sort((a, b) => b.length - a.length);
+  if (!usable.length) return [];
+  const visible = withoutCode(text)
+    .replace(new RegExp(WIKI.source, 'g'), blank)
+    .replace(/\[[^[\]\n]*\]\([^()\n]*\)/g, blank);
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}\\p{M}_#])(?:${usable.map((name) => `(${escaped(name)})`).join('|')})(?![\\p{L}\\p{N}\\p{M}_])`, 'giu');
+  return [...visible.matchAll(pattern)].map((match) => ({
+    from: match.index,
+    to: match.index + match[0].length,
+    text: match[0],
+    name: usable[match.slice(1).findIndex((group) => group !== undefined)],
+  }));
+}
+
 /** Gives links another target. change(target) returns the new one, or nothing to leave it. */
 export function retarget(text, change) {
   const edits = [];

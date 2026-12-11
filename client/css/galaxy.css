@@ -611,3 +611,19 @@ table.properties td .tag + .tag { margin-left: 0.4rem; }
 table.properties tbody tr:hover { background: rgb(255 255 255 / 0.02); }
 .column-list { display: grid; gap: 0.5rem; max-height: 50vh; margin: 0.75rem 0 1rem; overflow-y: auto; }
 .properties-page .page-head .button { gap: 0.45rem; }
+
+/* Unlinked mentions */
+
+.star-panel h2 .disclosure { display: flex; align-items: center; gap: 0.4rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.star-panel h2 .disclosure::after { content: ""; width: 0.45rem; height: 0.45rem; margin-left: auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform 150ms; }
+.star-panel h2 .disclosure[aria-expanded="true"]::after { transform: rotate(45deg); }
+.mentions > ul { display: grid; gap: 0.9rem; }
+.mention-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.mention-head a { color: var(--gold-light); text-decoration: none; }
+.mention-head a strong { font-weight: 500; }
+.mention-head a:hover { text-decoration: underline; }
+.mentions li ul { display: grid; gap: 0.35rem; margin-top: 0.3rem; }
+.mentions li li { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; line-height: 1.4; }
+.mention-text mark { padding: 0 0.1rem; border-radius: 3px; background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--ink); }
+.link-button { flex: none; min-height: 1.75rem; padding: 0.15rem 0.55rem; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.link-button:hover { border-color: var(--gold); color: var(--ink); }
