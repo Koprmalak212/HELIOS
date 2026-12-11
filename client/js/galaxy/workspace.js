@@ -11,6 +11,7 @@ import { searchView, tagsView } from './explore.js';
 import { historyView } from './history.js';
 import { connect } from './live.js';
 import { presenceBar } from './presence.js';
+import { shelfView } from './shelf.js';
 import { starView } from './star.js';
 import { treeView } from './tree-view.js';
 import { warp } from './warp.js';
@@ -64,7 +65,7 @@ export async function openWorkspace(app, id) {
     base: `/g/${id}`,
     /** The address of the page on screen, within the galaxy. */
     current: '/',
-    /** Events: 'tree' when sectors or stars changed, 'page' when another page is shown, 'crew'. */
+    /** Events: 'tree' when sectors or stars changed, 'page' when another page is shown, 'crew', 'pins'. */
     on,
     get mayEdit() { return space.galaxy.role !== 'viewer'; },
     get isOwner() { return space.galaxy.role === 'owner'; },
@@ -178,6 +179,26 @@ export async function openWorkspace(app, id) {
       if (!await attempt(() => api.del(`${path}/sectors/${sector.id}`))) return;
       toast(`“${sector.name}” is in Wreckage.`);
     },
+  });
+
+  /* Pinned stars: yours only. A pinned star in Wreckage is not shown, and comes back with a restore. */
+
+  const pins = new Set((await api.get(`${path}/pins`).catch(() => ({ pins: [] }))).pins);
+  async function setPin(star, isPinned) {
+    try {
+      await (isPinned ? api.put : api.del)(`${path}/pins/${star}`);
+      if (isPinned) pins.add(star);
+      else pins.delete(star);
+      emit('pins');
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+  Object.assign(space, {
+    isPinned: (star) => pins.has(star),
+    pinned: () => [...pins].map((star) => space.star(star)).filter(Boolean),
+    pin: (star) => setPin(star, true),
+    unpin: (star) => setPin(star, false),
   });
 
   /* What was opened lately, and the tags. Both help when typing. */
@@ -319,6 +340,7 @@ const sidebar = (space) => h('div', { class: 'sidebar' },
     h('button', { type: 'button', onclick: space.openToday }, icon('today', 20), 'Today’s star'),
     navLink(space, '/tags', 'Tags', 'tag'),
     navLink(space, '/search', 'Search', 'search')),
+  shelfView(space),
   treeView(space),
   h('nav', { class: 'side-foot', 'aria-label': 'Crew and settings' },
     navLink(space, '/crew', 'Crew', 'crew'),

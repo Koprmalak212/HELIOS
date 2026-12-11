@@ -178,6 +178,7 @@ export async function starView(space, { params: [param], query }) {
         modes,
         h('div', { class: 'star-buttons' }, panelButton, h('a', { class: 'button text square', href: `${space.base}?orbit=${id}`, 'aria-label': 'See its orbit on the Star Map', title: 'See its orbit' }, icon('orbit')), menuButton({ class: 'button text square', 'aria-label': 'More for this star', title: 'More' }, icon('more'), () => [
           ['History', () => space.app.go(`${space.starPath(id)}/history`)],
+          space.isPinned(id) ? ['Unpin from the sidebar', () => space.unpin(id)] : ['Pin to the sidebar', () => space.pin(id)],
           ...space.mayEdit ? [
             ['Keep a version now', () => space.keepVersion(id)],
             ['Rename', () => { title.focus(); title.select(); }],

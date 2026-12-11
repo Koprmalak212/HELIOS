@@ -3,7 +3,7 @@ HELIOS - THE WHOLE APP AS IT IS NOW
 
 Written on 11 December 2026 from the code at commit 8d49936 ("Tell the design check that Inter is a
 chosen font"), and brought up to date the same day for Wreckage, where deleted stars and sectors wait
-30 days, and since then for the roadmap items listed in section 13. All 107 automated tests pass.
+30 days, and since then for the roadmap items listed in section 13. All 111 automated tests pass.
 
 
 CONTENTS
@@ -173,9 +173,19 @@ of the sun. To back up, stop the app and copy that folder.
   The chip shows when somebody is writing, until 12 seconds after they last typed. Clicking a chip
   opens that star. After five people the rest is shown as "+N".
 - The sidebar on the left has "Warp to..." with its shortcut, then Star Map, Today's star, Tags and
-  Search, then the tree of sectors and stars, and at the bottom Crew and Settings, and for editors and
+  Search, then Pinned and Recent, then the tree of sectors and stars, and at the bottom Crew and Settings, and for editors and
   owners Wreckage.
 - On a narrow screen the sidebar is a drawer that opens with a menu button. Escape closes it.
+
+4.5.1 Pinned and Recent  (in the sidebar)
+
+- Pinned: the stars you pinned in this galaxy, in the order you pinned them. Everybody has their
+  own pins, viewers too. Pin a star with "Pin to the sidebar" in its "..." menu, or in its menu in
+  the tree. The x on a pinned row unpins it. At most 50 per galaxy.
+- Recent: the last five stars you opened in this galaxy on this computer, the same list Warp to...
+  starts with, without the pinned ones and without the star you are in.
+- Each part is only there when it has stars. A pinned star in Wreckage is not shown, and is pinned
+  again when it is restored. When it is deleted for good, the pin goes too.
 
 4.6 The tree of sectors and stars  (in the sidebar)
 
@@ -438,6 +448,7 @@ exist.
   Deleted stars and sectors in Wreckage   30 days, then gone for good
   Search results                          50
   Sign-in attempts                        10 failed attempts per 15 minutes per connection
+  Pinned stars                            50 per person per galaxy
   Wrong passwords when changing account   10 per 15 minutes per connection
   A link to choose a new password         works once, for an hour; 10 tries per 15 minutes
   Attempts to create an account           20 per 15 minutes per connection
@@ -558,6 +569,8 @@ Data model (SQLite):
   wreck_stars    the stars of a wreck: id, sector, title, the live document, text, who and when
   wreck_links    the links from its stars, and the links from other stars that led to them
   wreck_versions the history of its stars
+  pins           who pinned which star in which galaxy, and when. The star has no foreign key, so a
+                 pin waits while its star is in Wreckage
 
 A delete copies the rows into the wreck tables and removes them from the others, in one transaction.
 A restore puts them back with their old ids, which SQLite never hands out again.
@@ -613,6 +626,11 @@ The API (everything under /api; everything except signing in needs a session):
     POST   /galaxies/:g/stars/:id/versions                    keep a version now
     POST   /galaxies/:g/stars/:id/versions/:v/restore         restore a version
 
+  Pins (everybody in the crew, each their own)
+    GET    /galaxies/:g/pins                  your pinned stars, in order
+    PUT    /galaxies/:g/pins/:star            pin a star
+    DELETE /galaxies/:g/pins/:star            unpin it
+
   Wreckage (editors and owners)
     GET    /galaxies/:g/wreckage              deleted stars and sectors, newest first
     POST   /galaxies/:g/wreckage/:w/restore   restore one
@@ -638,10 +656,10 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-107 tests in 15 files, run with "npm test". Each runs on its own temporary database. They cover
+111 tests in 16 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
-links and tags, import and export, the history, Wreckage, account management and sessions. All pass.
+links and tags, import and export, the history, Wreckage, account management, sessions and pins. All pass.
 
 
 13. WHAT IS NOT BUILT

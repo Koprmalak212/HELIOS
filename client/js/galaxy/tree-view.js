@@ -80,6 +80,7 @@ export function treeView(space) {
     return [
       isSector(key) && ['New star in here', () => { toggle(item.id, true); space.lightStar(item.id); }],
       isSector(key) && ['New sector in here', () => addSector(item.id)],
+      !isSector(key) && (space.isPinned(item.id) ? ['Unpin', () => space.unpin(item.id)] : ['Pin to the sidebar', () => space.pin(item.id)]),
       ['Rename', () => rename(key), { 'data-keys': 'F2' }],
       ['Move…', () => moveDialog(space, item, isSector(key))],
       ['Delete…', () => (isSector(key) ? space.deleteSector : space.deleteStar)(item), { class: 'danger', 'data-keys': 'Del' }],

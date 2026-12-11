@@ -2,6 +2,8 @@
 // the rows here and then deletes them as before, so nothing else in HELIOS has to know about Wreckage.
 
 export const WRECKAGE_DAYS = 30;
+/** Tables with a star_id that waits while its star is in Wreckage, and goes when the star is gone for good. */
+const WAITING = ['pins'];
 export const WRECK_GONE = 'This is not in Wreckage any more. Somebody restored it or deleted it for good.';
 const DAY = 86_400_000;
 
@@ -24,6 +26,9 @@ export function galaxyWreckage({ db, now }) {
     SELECT ?, 'out', from_id, target, to_id FROM star_links WHERE from_id = ?`);
   const linksTo = db.prepare('SELECT from_id, target FROM star_links WHERE to_id = ?');
   const addLinkTo = db.prepare(`INSERT INTO wreck_links (wreck_id, kind, from_id, target, to_id) VALUES (?, 'in', ?, ?, ?)`);
+  const gone = WAITING.map((table) => db.prepare(`DELETE FROM ${table}
+    WHERE star_id NOT IN (SELECT id FROM stars) AND star_id NOT IN (SELECT id FROM wreck_stars)`));
+  const forgetGone = () => gone.forEach((statement) => statement.run());
   // After the delete: where each link to the wreck leads now.
   const markAfter = db.prepare(`UPDATE wreck_links SET after_id = (SELECT l.to_id FROM star_links l WHERE l.from_id = wreck_links.from_id
     AND l.target = wreck_links.target) WHERE wreck_id = ? AND kind = 'in'`);
@@ -134,8 +139,16 @@ export function galaxyWreckage({ db, now }) {
       putLinksTo.run(wreckId);
       drop.run(wreckId, galaxyId);
     },
-    drop: (galaxyId, wreckId) => drop.run(wreckId, galaxyId).changes > 0,
+    drop: (galaxyId, wreckId) => db.transaction(() => {
+      const isDropped = drop.run(wreckId, galaxyId).changes > 0;
+      forgetGone();
+      return isDropped;
+    })(),
     /** Removes for good what has been here longer than WRECKAGE_DAYS. Returns how many wrecks went. */
-    purge: () => dropOld.run(new Date(now().getTime() - WRECKAGE_DAYS * DAY).toISOString()).changes,
+    purge: () => db.transaction(() => {
+      const count = dropOld.run(new Date(now().getTime() - WRECKAGE_DAYS * DAY).toISOString()).changes;
+      forgetGone();
+      return count;
+    })(),
   };
 }

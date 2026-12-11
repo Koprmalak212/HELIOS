@@ -172,6 +172,19 @@ CREATE TABLE IF NOT EXISTS wreck_versions (
   PRIMARY KEY (wreck_id, id)
 );
 
+-- A star someone keeps at hand in the sidebar. star_id has no foreign key on purpose: while the star is in
+-- Wreckage the pin waits, and a restore (which keeps the id) brings it back. Wreckage removes pins of
+-- stars that are gone for good.
+CREATE TABLE IF NOT EXISTS pins (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  galaxy_id  INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  star_id    INTEGER NOT NULL,
+  pinned_at  TEXT NOT NULL,
+  PRIMARY KEY (user_id, galaxy_id, star_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS pins_by_star ON pins(star_id);
+CREATE INDEX IF NOT EXISTS wreck_stars_by_id ON wreck_stars(id);
+
 -- A link to choose a new password, made on the server with "npm run reset-link". Only a hash of it is kept.
 CREATE TABLE IF NOT EXISTS password_resets (
   token_hash TEXT PRIMARY KEY,

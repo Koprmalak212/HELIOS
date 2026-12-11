@@ -153,6 +153,33 @@ a.chip:hover { background: var(--card); }
 .tree-row.drop { outline: 2px solid var(--gold-light); outline-offset: -2px; background: var(--card); }
 .tree.drop { box-shadow: inset 0 0 0 2px var(--gold-light); border-radius: 0 0 var(--radius) var(--radius); }
 
+/* Pinned and recent stars, above the tree */
+
+.shelf { flex: 0 1 auto; max-height: 40%; overflow: auto; padding: 0 0.5rem 0.5rem; border-top: 1px solid var(--line); }
+.shelf h2 { padding: 0.75rem 0.65rem 0.25rem; color: var(--ink-2); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; }
+.shelf-row { display: flex; align-items: center; border-radius: var(--radius-s); }
+.shelf-row > a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0 0.4rem 0 0.65rem;
+  border-radius: inherit;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.shelf-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shelf-row .icon { flex: none; color: var(--ink-3); }
+.shelf-row:hover { background: var(--card); }
+.shelf-row:hover > a, .shelf-row > [aria-current] { color: var(--ink); }
+.shelf-row:has([aria-current]) { background: var(--raised); }
+.shelf-row > [aria-current] .icon { color: var(--gold); fill: var(--gold); }
+.shelf-row > a:focus-visible { outline-offset: -2px; }
+.shelf-row:hover .row-more, .shelf-row:focus-within .row-more, .shelf-row .row-more:focus-visible { opacity: 1; }
+@media (hover: none) { .shelf-row .row-more { opacity: 1; } }
+
 /* A star */
 
 .star-page { --measure: 46rem; --side: 1.75rem; display: flex; flex-direction: column; height: 100%; }
