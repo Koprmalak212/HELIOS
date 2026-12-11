@@ -106,12 +106,23 @@ test('a picture in a shared star can be seen through the link, other pictures ca
   assert.notEqual(hidden, shown);
   db.prepare('UPDATE stars SET body = ? WHERE id = ?').run(`Secret: ![Other](pictures/${hidden})`, europa);
   const { body } = await share(owner, { star: io });
-  const page = await visit(`/p/${body.link.token}`);
-  assert.match(page.html, new RegExp(`<img src="/p/${body.link.token}/pictures/${shown}" alt="Map"`));
-  const picture = await fetch(`${base}/p/${body.link.token}/pictures/${shown}`);
+  const token = body.link.token;
+  const page = await visit(`/p/${token}`);
+  // A picture's address names the star it is in, so that only that star's text has to be read.
+  assert.match(page.html, new RegExp(`<img src="/p/${token}/star/${io}/pictures/${shown}" alt="Map"`));
+  const picture = await fetch(`${base}/p/${token}/star/${io}/pictures/${shown}`);
   assert.equal(picture.status, 200);
   assert.equal(picture.headers.get('content-type'), 'image/png');
-  assert.equal((await fetch(`${base}/p/${body.link.token}/pictures/${hidden}`)).status, 404);
+  assert.equal((await fetch(`${base}/p/${token}/star/${io}/pictures/${hidden}`)).status, 404);
+  assert.equal((await fetch(`${base}/p/${token}/star/${europa}/pictures/${hidden}`)).status, 404, 'Europa is not shared');
+  assert.equal((await fetch(`${base}/p/${token}/pictures/${shown}`)).status, 404, 'no address without its star');
+
+  // Through a sector, each star shows its own pictures, and not those of the other stars.
+  const { body: sectorShare } = await share(owner, { sector: crew.moons });
+  const through = `${base}/p/${sectorShare.link.token}/star`;
+  assert.equal((await fetch(`${through}/${europa}/pictures/${hidden}`)).status, 200);
+  assert.equal((await fetch(`${through}/${io}/pictures/${hidden}`)).status, 404);
+  assert.equal((await fetch(`${through}/${crew.earth}/pictures/${shown}`)).status, 404, 'Earth is outside the sector');
 });
 
 test('a star in Wreckage is not shown until it is restored, and too many requests are refused', async (t) => {

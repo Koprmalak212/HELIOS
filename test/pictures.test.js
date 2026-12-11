@@ -108,7 +108,7 @@ test('pictures nobody uses any more are removed after a day, also from the disk'
   const later = (await upload(crew, editor, await png('#600'))).body.name;
   assert.ok(fresh && later);
   clock = new Date('2026-12-02T11:00:00Z');
-  assert.equal(crew.cleanPictures(), 2, 'unused and fresh are older than a day; later is not');
+  assert.equal(await crew.cleanPictures(), 2, 'unused and fresh are older than a day; later is not');
 
   const names = db.prepare('SELECT name FROM pictures ORDER BY name').pluck().all();
   assert.deepEqual(names.sort(), [inText, inWreck, inVersion, later].sort());
@@ -117,11 +117,36 @@ test('pictures nobody uses any more are removed after a day, also from the disk'
   assert.deepEqual(fs.readdirSync(folder).sort(), names.sort());
 });
 
+test('the cleanup lets other work go on, and a picture found in use is looked for again only a day later', async (t) => {
+  let clock = new Date('2026-12-01T10:00:00Z');
+  const crew = await crewed(t, { now: () => clock });
+  const { editor, db } = crew;
+  const name = (await upload(crew, editor, await png('#0f0'))).body.name;
+  const ownerId = db.prepare("SELECT id FROM users WHERE email = 'owner@example.com'").pluck().get();
+  // Many texts with pictures in them, so that the cleanup has its work in several pieces.
+  crew.tree.addAll(crew.galaxy, ownerId, Array.from({ length: 600 }, (_, i) => ({ path: [], title: `Star ${i}`, body: `![](pictures/0123456789abcdef.png) ${i}` })));
+  const [holder] = crew.tree.addAll(crew.galaxy, ownerId, [{ path: [], title: 'Holder', body: `![](pictures/${name})` }]);
+
+  clock = new Date('2026-12-02T11:00:00Z');
+  const order = [];
+  setImmediate(() => order.push('other work'));
+  await Promise.resolve(crew.cleanPictures()).then((count) => order.push(`removed ${count}`));
+  assert.deepEqual(order, ['other work', 'removed 0']);
+
+  // Not used any more, but it was found in use an hour ago: it stays until a day after that.
+  db.prepare('UPDATE stars SET body = ? WHERE id = ?').run('Gone', holder);
+  clock = new Date('2026-12-02T12:00:00Z');
+  assert.equal(await crew.cleanPictures(), 0);
+  clock = new Date('2026-12-03T11:30:00Z');
+  assert.equal(await crew.cleanPictures(), 1);
+  assert.equal(db.prepare('SELECT count(*) FROM pictures').pluck().get(), 0);
+});
+
 test('a deleted galaxy takes its pictures along', async (t) => {
   const crew = await crewed(t);
   await upload(crew, crew.editor, await png());
   assert.equal((await crew.owner.del(crew.at)).status, 204);
-  crew.cleanPictures();
+  await crew.cleanPictures();
   assert.equal(fs.existsSync(path.join(crew.picturesDir, String(crew.galaxy))), false);
 });
 

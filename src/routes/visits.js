@@ -15,26 +15,40 @@ export function visitRoutes({ db, now }) {
   const put = db.prepare(`INSERT INTO visits (user_id, galaxy_id, since, seen_at) VALUES (@user, @galaxy, @since, @at)
     ON CONFLICT (user_id, galaxy_id) DO UPDATE SET since = @since, seen_at = @at`);
   const seen = db.prepare('UPDATE visits SET seen_at = ? WHERE user_id = ? AND galaxy_id = ?');
+  // A star counts unless you are the only one who changed it since then. Who changed it: whoever wrote in the
+  // versions kept since, the last to change it, and whoever made it, when that was since. Nobody known counts too.
+  const byOthers = `FROM stars s WHERE s.galaxy_id = @galaxy AND s.updated_at > @since AND NOT (
+      (s.updated_by = @user OR (s.created_at > @since AND s.created_by = @user)
+        OR EXISTS (SELECT 1 FROM star_versions v, json_each(v.edited_by) j WHERE v.star_id = s.id AND v.saved_at > @since AND j.value = @user))
+      AND coalesce(s.updated_by, @user) = @user
+      AND (s.created_at <= @since OR coalesce(s.created_by, @user) = @user)
+      AND NOT EXISTS (SELECT 1 FROM star_versions v, json_each(v.edited_by) j WHERE v.star_id = s.id AND v.saved_at > @since AND j.value <> @user))`;
+  const counted = db.prepare(`SELECT count(*) ${byOthers}`).pluck();
+  // Only the stars that are listed are read in full.
   const changed = db.prepare(`SELECT id, title, sector_id AS sectorId, body, created_at AS createdAt, created_by AS createdBy,
       updated_at AS updatedAt, updated_by AS updatedBy
-    FROM stars WHERE galaxy_id = ? AND updated_at > ? ORDER BY updated_at DESC, id DESC`);
+    ${byOthers} ORDER BY s.updated_at DESC, s.id DESC LIMIT ${MAX_LISTED}`);
   const editors = db.prepare(`SELECT DISTINCT j.value FROM star_versions v, json_each(v.edited_by) j
     WHERE v.star_id = ? AND v.saved_at > ?`).pluck();
   const before = db.prepare(`SELECT id, body FROM star_versions WHERE star_id = ? AND saved_at <= ?
     ORDER BY saved_at DESC, id DESC LIMIT 1`);
   const names = db.prepare('SELECT id, display_name AS name FROM users WHERE id IN (SELECT value FROM json_each(?))');
 
-  /** What others did since the start of this visit, newest first. */
+  /** How many stars others changed since the start of this visit. */
+  function count(userId, galaxyId) {
+    const since = get.get(userId, galaxyId)?.since;
+    return since ? counted.get({ galaxy: galaxyId, since, user: userId }) : 0;
+  }
+
+  /** What others did since the start of this visit, newest first: how many, and the first of them in full. */
   function news(userId, galaxyId) {
     const since = get.get(userId, galaxyId)?.since;
     if (!since) return { since: null, stars: [] };
     const stars = [];
-    for (const star of changed.all(galaxyId, since)) {
+    for (const star of changed.all({ galaxy: galaxyId, since, user: userId })) {
       const isNew = star.createdAt > since;
       const people = new Set([...editors.all(star.id, since), star.updatedBy, isNew ? star.createdBy : null]);
       people.delete(null);
-      // Only you changed it.
-      if (people.size === 1 && people.has(userId)) continue;
       people.delete(userId);
       const old = isNew ? null : before.get(star.id, since);
       stars.push({ ...star, isNew, people: [...people], before: old?.id ?? null, isTextChanged: isNew || old?.body !== star.body });
@@ -43,7 +57,7 @@ export function visitRoutes({ db, now }) {
     const known = new Map(names.all(JSON.stringify([...new Set(stars.flatMap((star) => star.people))])).map((one) => [one.id, one.name]));
     return {
       since,
-      count: stars.length,
+      count: count(userId, galaxyId),
       stars: stars.map(({ body, createdBy, updatedBy, people, ...star }) => ({
         ...star,
         people: people.length ? [...new Set(people.map((one) => known.get(one) ?? 'Former member'))] : ['Former member'],
@@ -57,7 +71,7 @@ export function visitRoutes({ db, now }) {
     const last = get.get(req.user.id, req.galaxy.id);
     const since = !last ? at.toISOString() : at - new Date(last.seenAt) >= VISIT_GAP ? last.seenAt : last.since;
     put.run({ user: req.user.id, galaxy: req.galaxy.id, since, at: at.toISOString() });
-    res.json({ since, count: news(req.user.id, req.galaxy.id).count });
+    res.json({ since, count: count(req.user.id, req.galaxy.id) });
   });
 
   // Leaving, or looking at something else.
@@ -75,7 +89,7 @@ export function visitRoutes({ db, now }) {
 
   router.get('/since', (req, res) => {
     const { since, count, stars } = news(req.user.id, req.galaxy.id);
-    res.json({ since, count: count ?? 0, stars: (stars ?? []).slice(0, MAX_LISTED) });
+    res.json({ since, count: count ?? 0, stars });
   });
 
   return router;

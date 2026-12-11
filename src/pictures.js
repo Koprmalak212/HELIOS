@@ -57,6 +57,9 @@ async function remake(bytes, kind) {
   }
 }
 
+/** Texts read at a time when looking for pictures that are not used any more. */
+const TEXT_PAGE = 200;
+
 export function galaxyPictures({ db, dir, now }) {
   const find = db.prepare('SELECT name, type FROM pictures WHERE galaxy_id = ? AND name = ?');
   const known = db.prepare('SELECT name, width, height FROM pictures WHERE galaxy_id = ? AND (name = ? OR source_hash = ?)');
@@ -67,25 +70,63 @@ export function galaxyPictures({ db, dir, now }) {
   const old = db.prepare('SELECT galaxy_id AS galaxyId, name FROM pictures WHERE added_at < ? ORDER BY galaxy_id');
   const remove = db.prepare('DELETE FROM pictures WHERE galaxy_id = ? AND name = ?');
   const galaxies = db.prepare('SELECT id FROM galaxies').pluck();
-  // Everything a picture can be used in: the text of a star, its history, and both of those in Wreckage.
+  // Everything a picture can be used in: the text of a star, its history, and both of those in Wreckage. Read a
+  // page at a time, and only the texts that have a picture at all: SQLite looks for that without handing them over.
+  const page = (sql, body) => db.prepare(`${sql} AND instr(${body}, 'pictures/') > 0 ORDER BY at LIMIT ${TEXT_PAGE}`);
   const texts = [
-    db.prepare('SELECT body FROM stars WHERE galaxy_id = ?').pluck(),
-    db.prepare('SELECT v.body FROM star_versions v JOIN stars s ON s.id = v.star_id WHERE s.galaxy_id = ?').pluck(),
-    db.prepare('SELECT w.body FROM wreck_stars w JOIN wrecks k ON k.id = w.wreck_id WHERE k.galaxy_id = ?').pluck(),
-    db.prepare('SELECT w.body FROM wreck_versions w JOIN wrecks k ON k.id = w.wreck_id WHERE k.galaxy_id = ?').pluck(),
+    page('SELECT rowid AS at, body FROM stars WHERE galaxy_id = ? AND rowid > ?', 'body'),
+    page('SELECT v.rowid AS at, v.body AS body FROM star_versions v JOIN stars s ON s.id = v.star_id WHERE s.galaxy_id = ? AND v.rowid > ?', 'v.body'),
+    page('SELECT w.rowid AS at, w.body AS body FROM wreck_stars w JOIN wrecks k ON k.id = w.wreck_id WHERE k.galaxy_id = ? AND w.rowid > ?', 'w.body'),
+    page('SELECT w.rowid AS at, w.body AS body FROM wreck_versions w JOIN wrecks k ON k.id = w.wreck_id WHERE k.galaxy_id = ? AND w.rowid > ?', 'w.body'),
   ];
+  const inAStar = db.prepare("SELECT 1 FROM stars WHERE galaxy_id = ? AND instr(body, 'pictures/' || ?) > 0 LIMIT 1").pluck();
   const fileOf = (galaxyId, name) => path.join(dir, String(galaxyId), name);
+  // Pictures found in use, with when: they are looked for again a day later, not every hour.
+  const inUse = new Map();
+  const keyOf = (galaxyId, name) => `${galaxyId}/${name}`;
+  let cleaning = null;
 
-  /** The names among `names` that no text of the galaxy uses. */
-  function unused(galaxyId, names) {
+  /** The names among `names` that no text of the galaxy uses. Lets other work go on between pages. */
+  async function unused(galaxyId, names) {
     const left = new Set(names);
     for (const statement of texts) {
-      for (const body of statement.iterate(galaxyId)) {
-        for (const name of left) if (body.includes(name)) left.delete(name);
-        if (!left.size) return left;
+      for (let after = 0; ;) {
+        const rows = statement.all(galaxyId, after);
+        for (const { body } of rows) {
+          for (const name of left) if (body.includes(name)) left.delete(name);
+          if (!left.size) return left;
+        }
+        if (rows.length < TEXT_PAGE) break;
+        after = rows.at(-1).at;
+        await new Promise((resolve) => { setImmediate(resolve); });
       }
     }
     return left;
+  }
+
+  async function clean() {
+    const time = now().getTime();
+    const cutoff = new Date(time - UNUSED_HOURS * 3_600_000).toISOString();
+    for (const [key, seen] of inUse) if (seen <= time - UNUSED_HOURS * 3_600_000) inUse.delete(key);
+    const due = old.all(cutoff).filter((row) => !inUse.has(keyOf(row.galaxyId, row.name)));
+    let count = 0;
+    for (const [galaxyId, rows] of Map.groupBy(due, (row) => row.galaxyId)) {
+      const names = rows.map((row) => row.name);
+      const left = await unused(galaxyId, names);
+      for (const name of names) if (!left.has(name)) inUse.set(keyOf(galaxyId, name), time);
+      for (const name of left) {
+        // A star may have taken it while the others were read.
+        if (inAStar.get(galaxyId, name)) continue;
+        remove.run(galaxyId, name);
+        fs.rmSync(fileOf(galaxyId, name), { force: true });
+        count += 1;
+      }
+    }
+    const kept = new Set(galaxies.all().map(String));
+    if (fs.existsSync(dir)) {
+      for (const entry of fs.readdirSync(dir)) if (/^\d+$/.test(entry) && !kept.has(entry)) fs.rmSync(path.join(dir, entry), { recursive: true, force: true });
+    }
+    return count;
   }
 
   return {
@@ -129,24 +170,12 @@ export function galaxyPictures({ db, dir, now }) {
 
     /**
      * Removes pictures that no text uses, not in history and not in Wreckage either, once they are a day old,
-     * and the folders of galaxies that are gone. Returns how many pictures went.
+     * and the folders of galaxies that are gone. A picture found in use is looked for again a day later. Resolves
+     * to how many pictures went; a second call while one runs gets the same answer.
      */
     clean() {
-      const cutoff = new Date(now().getTime() - UNUSED_HOURS * 3_600_000).toISOString();
-      const byGalaxy = Map.groupBy(old.all(cutoff), (row) => row.galaxyId);
-      let count = 0;
-      for (const [galaxyId, rows] of byGalaxy) {
-        for (const name of unused(galaxyId, rows.map((row) => row.name))) {
-          remove.run(galaxyId, name);
-          fs.rmSync(fileOf(galaxyId, name), { force: true });
-          count += 1;
-        }
-      }
-      const kept = new Set(galaxies.all().map(String));
-      if (fs.existsSync(dir)) {
-        for (const entry of fs.readdirSync(dir)) if (/^\d+$/.test(entry) && !kept.has(entry)) fs.rmSync(path.join(dir, entry), { recursive: true, force: true });
-      }
-      return count;
+      cleaning ??= clean().finally(() => { cleaning = null; });
+      return cleaning;
     },
   };
 }

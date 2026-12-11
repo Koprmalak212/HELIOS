@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { once } from 'node:events';
+import { strFromU8, strToU8, unzipSync, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import { MAX_PICTURE, PICTURE_FILE } from './pictures.js';
 import { MAX_NAME, nameKey, nameProblem } from '../shared/syntax.js';
 import { cleanText, MAX_TEXT } from './docs.js';
@@ -142,16 +143,46 @@ export function galaxyVault({ db, docs, index, tree, pictures }) {
   }
 
   return {
-    /** The whole galaxy as a zip. */
-    write(galaxyId) {
+    /**
+     * Writes the whole galaxy as a zip to `out`, a writable stream, as it is made: one picture at a time is in
+     * memory, and it waits while `out` is full. Resolves when the zip is complete.
+     */
+    async write(galaxyId, out) {
       docs.settle(galaxyId);
       const { pathOf } = index.resolverFor(galaxyId);
-      const files = {};
-      for (const { id } of tree.list(galaxyId).sectors) files[`${pathOf(id).join('/')}/`] = new Uint8Array();
-      for (const star of starsOf.all(galaxyId)) files[[...pathOf(star.sectorId), `${star.title}.md`].join('/')] = strToU8(star.body);
+      // What the notes are now, before anything is sent.
+      const sectors = tree.list(galaxyId).sectors.map(({ id }) => `${pathOf(id).join('/')}/`);
+      const notes = starsOf.all(galaxyId).map((star) => [[...pathOf(star.sectorId), `${star.title}.md`].join('/'), star.body]);
+      const shown = pictures.all(galaxyId);
+
+      let failed = null;
+      const zip = new Zip((error, chunk) => {
+        if (error) failed = error;
+        else out.write(chunk);
+      });
+      const put = async (File, name, data) => {
+        const file = new File(name);
+        zip.add(file);
+        file.push(data, true);
+        if (failed) throw failed;
+        // Waits while it is full, unless the one downloading went away.
+        if (out.writableNeedDrain && !out.destroyed) await Promise.race([once(out, 'drain'), once(out, 'close')]);
+        if (out.destroyed) throw new Error('The download stopped.');
+      };
+      for (const name of sectors) await put(ZipPassThrough, name, new Uint8Array());
+      for (const [name, body] of notes) await put(ZipDeflate, name, strToU8(body));
       // Notes point at them as pictures/<name>, and Obsidian finds them there too.
-      for (const { name, file } of pictures.all(galaxyId)) files[`pictures/${name}`] = [fs.readFileSync(file), { level: 0 }];
-      return Buffer.from(zipSync(files));
+      for (const { name, file } of shown) {
+        let data;
+        try {
+          data = await fs.promises.readFile(file);
+        } catch {
+          continue; // removed meanwhile
+        }
+        await put(ZipPassThrough, `pictures/${name}`, data);
+      }
+      zip.end();
+      if (failed) throw failed;
     },
 
     /** Adds the notes of a zip. Nothing that is there changes: a note with a name that is taken gets a number. */

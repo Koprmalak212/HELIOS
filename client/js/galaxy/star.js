@@ -132,8 +132,12 @@ export async function starView(space, { params: [param], query }) {
     panelButton.setAttribute('aria-expanded', String(isOpen));
   }
   function setPanel(isOpen) {
+    // The comments make way. Not through showComments, which would put back the panel as it was before.
+    if (isOpen) {
+      comments.dom.hidden = true;
+      commentsButton.setAttribute('aria-expanded', 'false');
+    }
     showPanel(isOpen);
-    if (isOpen) showComments(false);
     // On a small screen it covers the note, so it only opens when asked for.
     if (wide.matches) localStorage.setItem('helios.panel', isOpen ? 'open' : 'closed');
   }

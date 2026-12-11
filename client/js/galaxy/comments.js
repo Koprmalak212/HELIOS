@@ -99,6 +99,13 @@ export function commentsPanel(space, id, { about, show, onCount }) {
   let replyingTo = null;
   let editing = null;
   let draft = { quote: null, heading: null };
+  // The open Answer and Change forms. They are kept over redraws, with what is typed in them, because a redraw
+  // comes whenever somebody else comments.
+  const forms = new Map();
+  const kept = (key, make) => {
+    if (!forms.has(key)) forms.set(key, make());
+    return forms.get(key);
+  };
 
   async function send(work, after) {
     try {
@@ -119,7 +126,7 @@ export function commentsPanel(space, id, { about, show, onCount }) {
       h('span', { class: 'quiet' }, `${moment(row.createdAt)}${row.editedAt ? ', changed' : ''}`));
   }
 
-  function editForm(row) {
+  const editForm = (row) => kept(`edit-${row.id}`, () => {
     const { box, dom: field } = commentBox(() => crew, { label: 'Change the comment', value: row.body });
     const done = () => { editing = null; draw(); };
     queueMicrotask(() => box.focus());
@@ -133,7 +140,7 @@ export function commentsPanel(space, id, { about, show, onCount }) {
     }, field, h('div', { class: 'form-actions' },
       h('button', { class: 'button' }, 'Save'),
       h('button', { type: 'button', class: 'button text', onclick: done }, 'Cancel')));
-  }
+  });
 
   function comment(row) {
     const isOwner = space.galaxy.role === 'owner';
@@ -158,7 +165,7 @@ export function commentsPanel(space, id, { about, show, onCount }) {
     } }, label);
   }
 
-  function replyForm(thread) {
+  const replyForm = (thread) => kept(`reply-${thread.id}`, () => {
     const { box, dom: field } = commentBox(() => crew, { label: 'Answer', placeholder: 'Answer. Type @ to name somebody.' });
     queueMicrotask(() => box.focus());
     const done = () => { replyingTo = null; draw(); };
@@ -172,7 +179,7 @@ export function commentsPanel(space, id, { about, show, onCount }) {
     }, field, h('div', { class: 'form-actions' },
       h('button', { class: 'button' }, 'Answer'),
       h('button', { type: 'button', class: 'button text', onclick: done }, 'Cancel')));
-  }
+  });
 
   function threadView(thread) {
     return h('article', { class: thread.resolvedAt ? 'thread resolved' : 'thread', 'data-thread': thread.id },
@@ -224,15 +231,22 @@ export function commentsPanel(space, id, { about, show, onCount }) {
   function draw() {
     const open = threads.filter((thread) => !thread.resolvedAt);
     const resolved = threads.filter((thread) => thread.resolvedAt);
-    // Redrawing keeps what was focused, by its place among the buttons of its comment.
-    const focused = list.contains(document.activeElement) && document.activeElement.closest('[data-thread]');
-    const focusedLabel = focused && document.activeElement.textContent;
+    for (const key of forms.keys()) if (key !== `edit-${editing}` && key !== `reply-${replyingTo}`) forms.delete(key);
+    // Redrawing keeps what was focused: in a form that stays, with the cursor where it was, and otherwise by its place
+    // among the buttons of its comment.
+    const active = document.activeElement;
+    const typing = [...forms.values()].some((one) => one.contains(active)) ? { active, start: active.selectionStart, end: active.selectionEnd } : null;
+    const focused = !typing && list.contains(active) && active.closest('[data-thread]');
+    const focusedLabel = focused && active.textContent;
     list.replaceChildren(...[
       ...open.length ? open.map(threadView) : [h('p', { class: 'quiet' }, space.mayEdit ? 'No open comments. Write one above.' : 'No open comments.')],
       resolved.length > 0 && h('details', { class: 'resolved-threads', open: isResolvedOpen, ontoggle: (event) => { isResolvedOpen = event.currentTarget.open; } },
         h('summary', {}, `Resolved (${resolved.length})`), resolved.map(threadView)),
     ].filter(Boolean));
-    if (focused) {
+    if (typing?.active.isConnected) {
+      typing.active.focus();
+      if (typing.start != null) typing.active.setSelectionRange(typing.start, typing.end);
+    } else if (focused) {
       const again = list.querySelector(`[data-thread="${focused.dataset.thread}"]`);
       ([...again?.querySelectorAll('button') ?? []].find((button) => button.textContent === focusedLabel) ?? again?.querySelector('button'))?.focus();
     }

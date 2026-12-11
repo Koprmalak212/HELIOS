@@ -457,7 +457,8 @@ The orbit view (/g/<id>?orbit=<star id>):
 - Galaxy settings lists the links under "Read-only links", with "Copy link" and "Stop sharing".
   A stopped link no longer works, at once.
 - Anybody with the link can read, without an account:
-    - for a star: its title and text, with its pictures;
+    - for a star: its title and text, with its pictures (a picture's address names its star:
+      /p/<code>/star/<id>/pictures/<name>, and only that star's text is checked for it);
     - for a sector: a list of its stars and sub-sectors at any depth, and each of those stars.
   [[Links]] to stars that are shared through the same link work; others are only words.
 - The page is plain HTML made on the server: no script, no live connection, no sign-in, nothing
@@ -562,7 +563,9 @@ exist.
   A picture                               PNG, JPEG, GIF or WebP, 5 MB, 40 million pixels
                                           (all frames together)
   Pictures of one galaxy                  500 MB
-  An unused picture                       removed after a day
+  An unused picture                       removed after a day; one found in use is looked for again
+                                          a day later, so a picture taken out of every text goes
+                                          within one to two days
   Automatic versions kept per star        the last 100
   Deleted stars and sectors in Wreckage   30 days, then gone for good
   Search results                          50
@@ -851,7 +854,8 @@ The API (everything under /api; everything except signing in needs a session):
     POST   /galaxies/:g/today                 open or create today's star
 
   Import and export
-    GET    /galaxies/:g/export                the galaxy as a zip of .md files
+    GET    /galaxies/:g/export                the galaxy as a zip of .md files, sent while it is made
+                                              (one picture at a time in memory)
     POST   /galaxies/:g/import?name=...       add the notes in a zip (the zip is the body)
 
   Live connection
@@ -865,7 +869,7 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-151 tests in 21 files, run with "npm test". Each runs on its own temporary database. They cover
+152 tests in 21 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and

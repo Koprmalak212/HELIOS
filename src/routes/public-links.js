@@ -75,7 +75,8 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
     SELECT id FROM inside`).pluck();
   const sectorsIn = db.prepare('SELECT id, parent_id AS parentId, name FROM sectors WHERE galaxy_id = ? ORDER BY name COLLATE NOCASE, id');
   const starsIn = db.prepare('SELECT id, title, sector_id AS sectorId FROM stars WHERE galaxy_id = ? ORDER BY title COLLATE NOCASE, id');
-  const bodies = db.prepare('SELECT body FROM stars WHERE galaxy_id = ? AND id IN (SELECT value FROM json_each(?))').pluck();
+  // Only the text of the one star, and SQLite looks for the name without handing the text over.
+  const shows = db.prepare('SELECT 1 FROM stars WHERE id = ? AND galaxy_id = ? AND instr(body, ?) > 0').pluck();
 
   router.use((req, res, next) => {
     res.set(PUBLIC_HEADERS);
@@ -119,7 +120,7 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
         const to = target ? resolve(target, star.sectorId) : star.id;
         return to && link.stars.has(to) ? `${link.base}/star/${to}` : null;
       },
-      pictureSrc: (name) => `${link.base}/pictures/${name}`,
+      pictureSrc: (name) => `${link.base}/star/${star.id}/pictures/${name}`,
     });
     const back = link.sector ? `<p><a href="${escape(link.base)}">All stars in ${escape(link.sector.name)}</a></p>` : '';
     res.type('html').send(page({ title: star.title, eyebrow: link.sector?.name, body: `${back}<article>${body}</article>` }));
@@ -151,13 +152,12 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
     starPage(res, link, Number(req.params.star));
   });
 
-  // Only the pictures that a shared star shows.
-  router.get('/:token/pictures/:name', (req, res, next) => {
+  // Only the pictures that a shared star shows, with the address of that star.
+  router.get('/:token/star/:star/pictures/:name', (req, res, next) => {
     const link = shared(req.params.token);
     const { name } = req.params;
-    if (!link || !PICTURE.test(name) || !bodies.all(link.galaxyId, JSON.stringify([...link.stars])).some((body) => body.includes(`pictures/${name}`))) {
-      return notFound(res);
-    }
+    const star = /^\d{1,15}$/.test(req.params.star) ? Number(req.params.star) : null;
+    if (!link || !PICTURE.test(name) || !link.stars.has(star) || !shows.get(star, link.galaxyId, `pictures/${name}`)) return notFound(res);
     const found = pictures.find(link.galaxyId, name);
     if (!found) return notFound(res);
     res.sendFile(found.file, {

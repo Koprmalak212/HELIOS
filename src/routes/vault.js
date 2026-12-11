@@ -8,9 +8,17 @@ export function vaultRoutes(context) {
   const router = Router({ mergeParams: true });
   const vault = galaxyVault(context);
 
-  router.get('/export', (req, res) => {
+  // Sent while it is made, so that the pictures of a large galaxy are not all in memory at once.
+  router.get('/export', async (req, res) => {
     const name = req.galaxy.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-');
-    res.attachment(`${name}.zip`).type('application/zip').send(vault.write(req.galaxy.id));
+    res.attachment(`${name}.zip`).type('application/zip');
+    try {
+      await vault.write(req.galaxy.id, res);
+      res.end();
+    } catch (error) {
+      // Half a zip is no zip: the download fails instead of looking complete.
+      res.destroy(error);
+    }
   });
 
   // The zip itself is the body. Only who may add notes can make the server read it.

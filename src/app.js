@@ -110,14 +110,10 @@ export function createHelios({
     }
   };
   // Pictures that nobody uses any more go too, after Wreckage: a picture in a wreck is still in use.
-  const cleanPictures = () => {
-    try {
-      return pictures.clean();
-    } catch (error) {
-      console.warn(`Unused pictures were not removed: ${error.message}. It is tried again in an hour.`);
-      return 0;
-    }
-  };
+  const cleanPictures = () => pictures.clean().catch((error) => {
+    console.warn(`Unused pictures were not removed: ${error.message}. It is tried again in an hour.`);
+    return 0;
+  });
   const tidy = () => {
     purgeWreckage();
     cleanPictures();
