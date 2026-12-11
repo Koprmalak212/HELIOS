@@ -96,6 +96,16 @@ test('the purge removes what is older than 30 days', async (t) => {
   assert.deepEqual((await wrecks()).map((wreck) => wreck.name), ['Young']);
 });
 
+test('a purge that fails leaves the server running and says why', async (t) => {
+  const { db, purgeWreckage } = await started(t);
+  const warn = t.mock.method(console, 'warn', () => {});
+  db.pragma('query_only = ON');
+
+  assert.doesNotThrow(() => purgeWreckage());
+  db.pragma('query_only = OFF');
+  assert.match(warn.mock.calls[0].arguments.join(' '), /Wreckage/);
+});
+
 test('only editors and owners reach Wreckage', async (t) => {
   const { owner, viewer, outsider, at, add, wrecks, elsewhere } = await started(t);
   const [titan] = add([{ path: [], title: 'Titan', body: '' }]);

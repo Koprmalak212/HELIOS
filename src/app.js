@@ -88,8 +88,17 @@ export function createHelios({
   });
   const context = { db, access, index, docs, live, tree, wreckage, bcryptRounds, loginLimit, registerLimit, now };
   // What has been in Wreckage for 30 days goes for good. Every hour, so a computer that slept catches up.
-  wreckage.purge();
-  const purging = setInterval(wreckage.purge, 60 * 60_000).unref();
+  // A purge that fails waits for the next hour; it does not stop the server.
+  const purgeWreckage = () => {
+    try {
+      return wreckage.purge();
+    } catch (error) {
+      console.warn(`Wreckage was not purged: ${error.message}. It is tried again in an hour.`);
+      return 0;
+    }
+  };
+  purgeWreckage();
+  const purging = setInterval(purgeWreckage, 60 * 60_000).unref();
 
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -146,7 +155,7 @@ export function createHelios({
     server,
     tree,
     docs,
-    purgeWreckage: wreckage.purge,
+    purgeWreckage,
     close() {
       clearInterval(purging);
       live.close();

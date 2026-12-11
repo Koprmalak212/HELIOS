@@ -188,6 +188,8 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
      * sector is gone, and gets a number when its name is taken there. Links that would now lead elsewhere
      * get another text, as with every change to the tree.
      */
+    // Not through change(): its "before" would miss the links that putBack sets again, and keepLinks would undo
+    // them. The steps are the same, by hand: settle, put back, keepLinks, rewriteLinks, changed.
     restore(galaxyId, userId, wreckId) {
       if (!wreckage.find(galaxyId, wreckId)) throw new HttpError(404, WRECK_GONE);
       docs.settle(galaxyId);

@@ -87,7 +87,8 @@ export async function wreckageView(space) {
     const next = wrecks.find((wreck) => wreck.id < kept.id);
     if (same) {
       const buttons = same.querySelectorAll('button');
-      (buttons[kept.button] ?? buttons[0]).focus();
+      // "Keep" or "Delete forever" in a question that closed: back to the button that asked it.
+      buttons[Math.min(kept.button, buttons.length - 1)].focus();
     }
     else if (next) box.querySelector(`[data-wreck="${next.id}"] button`).focus();
     else heading.focus();
@@ -97,7 +98,8 @@ export async function wreckageView(space) {
   async function reload() {
     try {
       const fresh = await api.get(path);
-      if (isLeft) return;
+      // Most changes to the tree leave Wreckage as it is. Then a question that is open stays open.
+      if (isLeft || JSON.stringify(fresh.wrecks) === JSON.stringify(wrecks)) return;
       ({ wrecks } = fresh);
       draw();
     } catch (error) {

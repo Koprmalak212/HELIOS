@@ -230,7 +230,10 @@ export async function starView(space, { params: [param], query }) {
     }),
     space.on('tree', () => {
       if (!star()) {
-        toast(`“${loaded.star.title}” was moved to Wreckage.`);
+        // What was typed without a connection never reached the server, so it is not in Wreckage either.
+        toast(note.isAhead
+          ? `“${loaded.star.title}” was moved to Wreckage while you were offline. What you typed since then could not be kept.`
+          : `“${loaded.star.title}” was moved to Wreckage.`);
         return space.app.go(space.base, { replace: true });
       }
       loaded.star.title = star().title;
