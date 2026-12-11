@@ -47,6 +47,7 @@ export function warp(space) {
     { label: 'Today’s star', name: 'today', run: space.openToday },
     { label: 'Tags', name: 'tag', run: go('/tags') },
     { label: 'Crew', name: 'crew', run: go('/crew') },
+    ...space.mayEdit ? [{ label: 'Wreckage', name: 'wreckage', run: go('/wreckage') }] : [],
     { label: 'Galaxy settings', name: 'settings', run: go('/settings') },
     { label: 'Your galaxies', name: 'open', run: () => space.app.go('/') },
   ];

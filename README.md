@@ -46,6 +46,8 @@ and leaves all others alone. Do not seed a server that other people can reach, b
   and hide orphan stars. A star where somebody is writing pulses in their colour.
 - **History**: a version is kept every five minutes while somebody writes, when they are done, and when you ask for it.
   Compare one with the text of now, or restore it.
+- **Wreckage**: a deleted star or sector waits here for 30 days. Editors and owners can restore it, with its text,
+  history and links, or delete it forever.
 - **Invite**: an owner makes a link on the Crew page and sends it. HELIOS sends no email. A link works once, for
   seven days, for whoever opens it and signs in.
 - **Import and export**: on the Settings page of a galaxy. A zip or folder of `.md` files, like an Obsidian vault,

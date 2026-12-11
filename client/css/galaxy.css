@@ -343,9 +343,9 @@ button.star-link:hover { color: var(--ink); }
 
 /* Crew */
 
-.crew > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.85rem; padding: 0.75rem 0; border-top: 1px solid var(--line); }
-.crew > li:first-child { border-top: 0; padding-top: 0; }
-.crew > li:last-child { padding-bottom: 0; }
+:is(.crew, .wrecks) > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.85rem; padding: 0.75rem 0; border-top: 1px solid var(--line); }
+:is(.crew, .wrecks) > li:first-child { border-top: 0; padding-top: 0; }
+:is(.crew, .wrecks) > li:last-child { padding-bottom: 0; }
 .crew select { width: 7.5rem; }
 .crew-name { display: grid; flex: 1 1 11rem; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
 .crew-name > .quiet { font-size: 0.875rem; }
@@ -354,6 +354,14 @@ button.star-link:hover { color: var(--ink); }
 .invite-made { margin: 1.25rem 0 0.4rem; }
 .card .in-line { display: grid; }
 .open-invites h3 { margin: 1.5rem 0 0.75rem; }
+
+/* Wreckage */
+
+.page-intro { max-width: 60ch; margin: -0.75rem 0 1.25rem; color: var(--ink-2); }
+.wrecks > li > .icon { align-self: flex-start; margin-top: 0.15rem; color: var(--ink-3); }
+.wreck-text { display: grid; flex: 1 1 14rem; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.wreck-text > .quiet { font-size: 0.875rem; }
+.wreck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-left: auto; }
 
 
 .vault-status:not(:empty) { margin-top: 1rem; }

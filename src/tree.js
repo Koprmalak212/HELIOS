@@ -1,11 +1,22 @@
 import { MAX_NAME, nameKey, nameProblem, targetKey } from '../shared/syntax.js';
 import { HttpError } from './validate.js';
+import { WRECK_GONE } from './wreckage.js';
 
 const MAX_DEPTH = 12;
 const MAX_STARS = 10_000;
 
-/** Creating, renaming, moving and deleting sectors and stars. `changed(galaxyId)` runs after each change. */
-export function starTree({ db, index, docs, now, changed, removed }) {
+/** How many levels deep a list of sectors goes, parents first, as in a wreck. */
+function depthWithin(sectors) {
+  const depth = new Map();
+  for (const one of sectors) depth.set(one.id, (depth.get(one.parentId) ?? 0) + 1);
+  return Math.max(0, ...depth.values());
+}
+
+/**
+ * Creating, renaming, moving and deleting sectors and stars, and bringing them back from Wreckage.
+ * `changed(galaxyId)` runs after each change.
+ */
+export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS, changed, removed }) {
   const sector = db.prepare('SELECT id, parent_id, name FROM sectors WHERE id = ? AND galaxy_id = ?');
   const star = db.prepare('SELECT id, sector_id, title FROM stars WHERE id = ? AND galaxy_id = ?');
   const sectors = db.prepare('SELECT id, parent_id AS parentId, name FROM sectors WHERE galaxy_id = ?');
@@ -26,6 +37,7 @@ export function starTree({ db, index, docs, now, changed, removed }) {
     UNION ALL SELECT s.id, s.parent_id FROM sectors s JOIN up ON s.id = up.parent_id) SELECT count(*) FROM up`).pluck();
 
   const notFound = (what) => new HttpError(404, `This ${what} could not be found. Somebody may have deleted it.`);
+  const full = () => new HttpError(400, `A galaxy holds at most ${maxStars.toLocaleString('en')} stars.`);
   const taken = (what, name) => new HttpError(409, `There is already a ${what} called “${name}” here.`, { name: 'Choose another name.' });
 
   function getSector(galaxyId, id) {
@@ -65,7 +77,7 @@ export function starTree({ db, index, docs, now, changed, removed }) {
   function insertStar(galaxyId, userId, { sectorId, title, body = '' }) {
     getSector(galaxyId, sectorId);
     if (starByKey.get(galaxyId, sectorId, nameKey(title))) throw taken('star', title);
-    if (countStars.get(galaxyId) >= MAX_STARS) throw new HttpError(400, `A galaxy holds at most ${MAX_STARS.toLocaleString('en')} stars.`);
+    if (countStars.get(galaxyId) >= maxStars) throw full();
     const id = Number(addStar.run({
       galaxyId, sectorId, title, key: nameKey(title), userId, at: now().toISOString(), ...docs.newDoc(body),
     }).lastInsertRowid);
@@ -101,13 +113,22 @@ export function starTree({ db, index, docs, now, changed, removed }) {
       change(galaxyId, userId, () => setSector.run(name, nameKey(name), parentId, id, galaxyId));
     },
 
-    /** Also deletes the stars and sectors in it. */
+    /** Moves the sector to Wreckage, with the stars and sectors in it. */
     deleteSector(galaxyId, userId, id) {
       getSector(galaxyId, id);
       const inside = new Set(within.all(id));
       const gone = stars.all(galaxyId).filter((one) => inside.has(one.sectorId)).map((one) => one.id);
+      // What was typed in the last moment goes along. After forget() it could not be saved any more.
+      docs.settle(galaxyId);
       docs.forget(gone);
-      change(galaxyId, userId, () => dropSector.run(id, galaxyId));
+      db.transaction(() => {
+        let wreckId;
+        change(galaxyId, userId, () => {
+          wreckId = wreckage.keepSector(galaxyId, userId, id);
+          dropSector.run(id, galaxyId);
+        });
+        wreckage.markAfter(wreckId);
+      })();
       removed(galaxyId, gone);
     },
 
@@ -146,11 +167,54 @@ export function starTree({ db, index, docs, now, changed, removed }) {
       change(galaxyId, userId, () => setStar.run(title, nameKey(title), sectorId, id, galaxyId));
     },
 
+    /** Moves the star to Wreckage. */
     deleteStar(galaxyId, userId, id) {
       getStar(galaxyId, id);
+      docs.settle(galaxyId);
       docs.forget([id]);
-      change(galaxyId, userId, () => dropStar.run(id, galaxyId));
+      db.transaction(() => {
+        let wreckId;
+        change(galaxyId, userId, () => {
+          wreckId = wreckage.keepStar(galaxyId, userId, id);
+          dropStar.run(id, galaxyId);
+        });
+        wreckage.markAfter(wreckId);
+      })();
       removed(galaxyId, [id]);
+    },
+
+    /**
+     * Brings a wreck back with its ids, text, history and links. It goes where it was, or to the top when that
+     * sector is gone, and gets a number when its name is taken there. Links that would now lead elsewhere
+     * get another text, as with every change to the tree.
+     */
+    restore(galaxyId, userId, wreckId) {
+      if (!wreckage.find(galaxyId, wreckId)) throw new HttpError(404, WRECK_GONE);
+      docs.settle(galaxyId);
+      const result = db.transaction(() => {
+        const wreck = wreckage.find(galaxyId, wreckId);
+        const contents = wreckage.contents(wreckId);
+        if (countStars.get(galaxyId) + contents.stars.length > maxStars) throw full();
+        let placeId = wreck.placeId !== null && sector.get(wreck.placeId, galaxyId) ? wreck.placeId : null;
+        if (placeId !== null && wreck.kind === 'sector' && depthOf.get(placeId) + depthWithin(contents.sectors) > MAX_DEPTH) placeId = null;
+        const isTaken = (key) => (wreck.kind === 'star' ? starByKey : sectorByKey).get(galaxyId, placeId, key);
+        let text = wreck.name;
+        for (let n = 2; isTaken(nameKey(text)); n += 1) text = `${wreck.name.slice(0, MAX_NAME - 6)} ${n}`;
+        wreckage.putBack(galaxyId, wreckId, { placeId, name: { text, key: nameKey(text) } }, contents);
+        // Links elsewhere that now lead to what came back, and texts that have to change to keep their star.
+        const kept = index.keepLinks(galaxyId, () => null);
+        docs.rewriteLinks(kept.rewrites, userId);
+        const known = index.resolverFor(galaxyId);
+        for (const star of contents.stars) index.read(star.id, known);
+        return {
+          stars: contents.stars.map((star) => star.id),
+          sectorId: wreck.kind === 'sector' ? contents.sectors[0].id : placeId,
+          renamedTo: text === wreck.name ? null : text,
+          isAtTop: wreck.placeId !== null && placeId === null,
+        };
+      })();
+      changed(galaxyId);
+      return result;
     },
   };
 }

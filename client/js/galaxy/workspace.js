@@ -14,6 +14,7 @@ import { presenceBar } from './presence.js';
 import { starView } from './star.js';
 import { treeView } from './tree-view.js';
 import { warp } from './warp.js';
+import { wreckageView } from './wreckage.js';
 
 const VIEWS = [
   [/^\/$/, startView],
@@ -23,6 +24,7 @@ const VIEWS = [
   [/^\/search$/, searchView],
   [/^\/crew$/, crewView],
   [/^\/settings$/, galaxySettingsView],
+  [/^\/wreckage$/, wreckageView],
 ];
 
 async function startView(space, options) {
@@ -159,18 +161,22 @@ export async function openWorkspace(app, id) {
     changeStar: (star, change) => attempt(() => api.put(`${path}/stars/${star.id}`, { title: star.title, sectorId: star.sectorId, ...change })),
     changeSector: (sector, change) => attempt(() => api.put(`${path}/sectors/${sector.id}`, { name: sector.name, parentId: sector.parentId, ...change })),
     async deleteStar(star) {
-      if (!await ask(`Delete “${star.title}”?`, 'The star and its history will be gone for the whole crew. This cannot be undone.', 'Delete star')) return;
+      if (!await ask(`Delete “${star.title}”?`, 'It moves to Wreckage, where editors can restore it for 30 days.', 'Delete star')) return;
+      // What was typed a moment ago goes along to Wreckage.
+      await live.settled(1500);
       if (!await attempt(() => api.del(`${path}/stars/${star.id}`))) return;
-      toast(`“${star.title}” is deleted.`);
+      toast(`“${star.title}” is in Wreckage.`);
     },
     async deleteSector(sector) {
       const inside = space.stars.filter((star) => space.above(star.sectorId).includes(sector.id)).length;
       const stars = plural(inside, 'star');
       const isSure = inside
-        ? await ask(`Delete “${sector.name}” and ${stars}?`, 'Everything in it and its history will be gone for the whole crew. This cannot be undone.', `Delete sector and ${stars}`)
-        : await ask(`Delete “${sector.name}”?`, 'There are no stars in it.', 'Delete sector');
-      if (!isSure || !await attempt(() => api.del(`${path}/sectors/${sector.id}`))) return;
-      toast(`“${sector.name}” is deleted.`);
+        ? await ask(`Delete “${sector.name}” and ${stars}?`, 'They move to Wreckage, where editors can restore them for 30 days.', `Delete sector and ${stars}`)
+        : await ask(`Delete “${sector.name}”?`, 'There are no stars in it. It moves to Wreckage, where editors can restore it for 30 days.', 'Delete sector');
+      if (!isSure) return;
+      await live.settled(1500);
+      if (!await attempt(() => api.del(`${path}/sectors/${sector.id}`))) return;
+      toast(`“${sector.name}” is in Wreckage.`);
     },
   });
 
@@ -314,4 +320,7 @@ const sidebar = (space) => h('div', { class: 'sidebar' },
     navLink(space, '/tags', 'Tags', 'tag'),
     navLink(space, '/search', 'Search', 'search')),
   treeView(space),
-  h('nav', { class: 'side-foot', 'aria-label': 'Crew and settings' }, navLink(space, '/crew', 'Crew', 'crew'), navLink(space, '/settings', 'Settings', 'settings')));
+  h('nav', { class: 'side-foot', 'aria-label': 'Crew and settings' },
+    navLink(space, '/crew', 'Crew', 'crew'),
+    navLink(space, '/settings', 'Settings', 'settings'),
+    space.mayEdit && navLink(space, '/wreckage', 'Wreckage', 'wreckage')));

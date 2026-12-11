@@ -115,7 +115,7 @@ export async function historyView(space, { params: [param], query }) {
     space.live.on('versions', ({ star }) => { if (star === id) reload(); }),
     space.on('tree', () => {
       if (space.star(id)) return;
-      toast(`“${now.title}” was deleted.`);
+      toast(`“${now.title}” was moved to Wreckage.`);
       space.app.go(space.base, { replace: true });
     }),
   ];

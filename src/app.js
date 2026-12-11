@@ -15,9 +15,11 @@ import { galaxyRoutes } from './routes/galaxies.js';
 import { starRoutes } from './routes/stars.js';
 import { vaultRoutes } from './routes/vault.js';
 import { versionRoutes } from './routes/versions.js';
+import { wreckageRoutes } from './routes/wreckage.js';
 import { SqliteStore } from './session-store.js';
 import { starTree } from './tree.js';
 import { HttpError } from './validate.js';
+import { galaxyWreckage } from './wreckage.js';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -59,6 +61,7 @@ export function createHelios({
   bcryptRounds = 12,
   loginLimit = 10,
   registerLimit = 20,
+  maxStars,
   now = () => new Date(),
   sunDir,
   dist = DIST,
@@ -79,10 +82,14 @@ export function createHelios({
   const index = noteIndex(db);
   const docs = starDocs({ db, index, now });
   const live = liveGalaxies({ db, server, sessions, access, docs, isSameOrigin });
+  const wreckage = galaxyWreckage({ db, now });
   const tree = starTree({
-    db, index, docs, now, changed: (galaxyId) => live.tell(galaxyId, { type: 'tree' }), removed: live.starsRemoved,
+    db, index, docs, wreckage, now, maxStars, changed: (galaxyId) => live.tell(galaxyId, { type: 'tree' }), removed: live.starsRemoved,
   });
-  const context = { db, access, index, docs, live, tree, bcryptRounds, loginLimit, registerLimit, now };
+  const context = { db, access, index, docs, live, tree, wreckage, bcryptRounds, loginLimit, registerLimit, now };
+  // What has been in Wreckage for 30 days goes for good. Every hour, so a computer that slept catches up.
+  wreckage.purge();
+  const purging = setInterval(wreckage.purge, 60 * 60_000).unref();
 
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -102,7 +109,7 @@ export function createHelios({
   api.use(authRoutes(context));
   api.use(requireUser(db));
   api.use(settingsRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context)]));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
@@ -135,5 +142,14 @@ export function createHelios({
     res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
   });
 
-  return { server, tree, docs, close: live.close };
+  return {
+    server,
+    tree,
+    docs,
+    purgeWreckage: wreckage.purge,
+    close() {
+      clearInterval(purging);
+      live.close();
+    },
+  };
 }

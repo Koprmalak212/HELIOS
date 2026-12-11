@@ -230,7 +230,7 @@ export async function starView(space, { params: [param], query }) {
     }),
     space.on('tree', () => {
       if (!star()) {
-        toast(`“${loaded.star.title}” was deleted.`);
+        toast(`“${loaded.star.title}” was moved to Wreckage.`);
         return space.app.go(space.base, { replace: true });
       }
       loaded.star.title = star().title;

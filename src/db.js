@@ -108,6 +108,70 @@ CREATE TABLE IF NOT EXISTS star_versions (
 );
 CREATE INDEX IF NOT EXISTS star_versions_by_star ON star_versions(star_id, id);
 
+-- Wreckage: what was deleted, for 30 days. A wreck is one delete: a star, or a sector with all that was in it.
+-- The rows keep their ids, which AUTOINCREMENT never hands out again, so a restore brings back the same star.
+CREATE TABLE IF NOT EXISTS wrecks (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  galaxy_id  INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL CHECK (kind IN ('star', 'sector')),
+  name       TEXT NOT NULL,
+  place_id   INTEGER,          -- the sector it was in; it can be gone, so no foreign key
+  path       TEXT NOT NULL,    -- JSON list of the names of the sectors above it
+  stars      INTEGER NOT NULL,
+  deleted_at TEXT NOT NULL,
+  deleted_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS wrecks_by_galaxy ON wrecks(galaxy_id, id);
+CREATE INDEX IF NOT EXISTS wrecks_by_age ON wrecks(deleted_at);
+
+CREATE TABLE IF NOT EXISTS wreck_sectors (
+  wreck_id  INTEGER NOT NULL REFERENCES wrecks(id) ON DELETE CASCADE,
+  id        INTEGER NOT NULL,
+  parent_id INTEGER,
+  name      TEXT NOT NULL,
+  name_key  TEXT NOT NULL,
+  PRIMARY KEY (wreck_id, id)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS wreck_stars (
+  wreck_id   INTEGER NOT NULL REFERENCES wrecks(id) ON DELETE CASCADE,
+  id         INTEGER NOT NULL,
+  sector_id  INTEGER,
+  title      TEXT NOT NULL,
+  title_key  TEXT NOT NULL,
+  doc        BLOB NOT NULL,
+  body       TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  created_by INTEGER,
+  updated_at TEXT NOT NULL,
+  updated_by INTEGER,
+  PRIMARY KEY (wreck_id, id)
+);
+
+-- The links from the stars in a wreck, and the links to them from other stars ('in'). For those, after_id is
+-- where the delete made them lead, so a restore can tell whether somebody has changed them since.
+CREATE TABLE IF NOT EXISTS wreck_links (
+  wreck_id INTEGER NOT NULL REFERENCES wrecks(id) ON DELETE CASCADE,
+  kind     TEXT NOT NULL CHECK (kind IN ('out', 'in')),
+  from_id  INTEGER NOT NULL,
+  target   TEXT NOT NULL,
+  to_id    INTEGER,
+  after_id INTEGER,
+  PRIMARY KEY (wreck_id, from_id, target)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS wreck_versions (
+  wreck_id  INTEGER NOT NULL REFERENCES wrecks(id) ON DELETE CASCADE,
+  id        INTEGER NOT NULL,
+  star_id   INTEGER NOT NULL,
+  title     TEXT NOT NULL,
+  body      TEXT NOT NULL,
+  reason    TEXT NOT NULL,
+  edited_by TEXT NOT NULL,
+  saved_at  TEXT NOT NULL,
+  PRIMARY KEY (wreck_id, id)
+);
+
 CREATE VIRTUAL TABLE IF NOT EXISTS star_search USING fts5(
   title, body, content='stars', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
 );

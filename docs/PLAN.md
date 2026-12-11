@@ -39,6 +39,9 @@ star_links   from star, target as written, to star (empty while there is none)
 star_tags    star, tag, position
 star_versions  star, title, body, saved at, edited by, reason
 star_search  full-text index (FTS5) on title and body
+wrecks       galaxy, kind (star | sector), name, place, path, stars, deleted at, deleted by
+wreck_sectors, wreck_stars, wreck_links, wreck_versions
+             the rows of a deleted star or sector, as they were, until it is restored or purged
 ```
 
 `body`, `star_links`, `star_tags` and `star_search` are derived from `doc`. A star's sector must be in the
@@ -98,6 +101,9 @@ test/                node --test, each run on its own temporary database
   note keeps the note as it came in.
 - **An import only adds.** A note that is already there with the same text is skipped, and one whose title is taken gets a
   number.
-- **Deleting a sector deletes what is in it**, after a question that says how many stars that is.
+- **A delete moves to Wreckage for 30 days.** Deleting a sector takes what is in it along, after a question that
+  says how many stars that is. The rows move to their own tables, so the tables of the live galaxy, the search and
+  the Star Map never have to leave deleted rows out. A restore puts them back with their old ids, and links come
+  back only where nothing else took their place in the meantime. Deleting a galaxy is still final.
 - **Dates belong to the user.** The daily star uses the timezone in Settings, never the server's clock.
 - **The sky is calculated, not decorated**, and the wave belongs to signing in and out. See DESIGN.md.

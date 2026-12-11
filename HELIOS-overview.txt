@@ -1,0 +1,621 @@
+HELIOS - THE WHOLE APP AS IT IS NOW
+===================================
+
+Written on 11 December 2026 from the code at commit 8d49936 ("Tell the design check that Inter is a
+chosen font"), and brought up to date the same day for Wreckage, where deleted stars and sectors wait
+30 days. All 92 automated tests pass.
+
+
+CONTENTS
+
+  1.  What HELIOS is
+  2.  Words used in the app
+  3.  Running it
+  4.  Pages and what you can do on them
+  5.  Roles: who may do what
+  6.  Keyboard shortcuts
+  7.  Limits
+  8.  Look and feel
+  9.  Security and privacy
+  10. What goes online
+  11. How it is built
+  12. Tests
+  13. What is not built
+
+
+1. WHAT HELIOS IS
+-----------------
+
+HELIOS is a web app for writing markdown notes, alone or together with other people, in real time,
+and linking them to each other.
+
+It works like Obsidian: links between notes with [[double brackets]], tags with #, a tree of folders,
+and import and export of .md files. The difference is that several people can be in the same note at
+the same time and see each other type, and that the map of the notes is drawn as a sky.
+
+The theme is space. Every note is a star, every project is a galaxy, the links between notes draw the
+constellations, and the people who share a galaxy are its crew.
+
+It is a prototype meant to run on your own computer, with one command, on http://localhost:3000.
+
+Until 10 December 2026 HELIOS was a mood journal. The accounts, settings, sky and sun of that time
+stayed. The journal itself was removed: an old database keeps its entries, but nothing shows them.
+
+
+2. WORDS USED IN THE APP
+------------------------
+
+  Galaxy         a project that holds notes
+  Sector         a folder in a galaxy. Sectors can hold other sectors, up to 12 deep
+  Star           a note, written in markdown
+  Crew           the members of a galaxy: owners, editors and viewers
+  Star Map       the map of all stars in a galaxy and the links between them
+  Warp to...     the quick switcher (Ctrl+K)
+  Light          create a star ("Light the first star", "Light a new star")
+  Today's star   the note for today's date
+  Wreckage       where deleted stars and sectors wait 30 days before they are gone for good
+
+
+3. RUNNING IT
+-------------
+
+You need Node.js 22 or newer.
+
+  npm install                 installs the packages
+  npm run seed                adds two demo users and the demo galaxy "Solar System"
+                              (38 linked stars about the real Solar System; the demo
+                              galaxy on this computer has 40 stars now)
+  npm run seed -- --reset     makes the demo galaxy new again; other galaxies are left alone
+  npm start                   builds the front end, then starts the server on http://localhost:3000
+  npm run dev                 starts the server and updates the page in the browser while you
+                              change the code
+  npm run build               only builds the front end into the dist folder
+  npm test                    runs the automated tests, each on a temporary database
+
+Demo accounts made by the seed:
+
+  Sign in as   Password   Role in "Solar System"
+  admin        admin      owner
+  sam          sam        editor
+
+To see writing together at work, sign in as admin in one browser and as sam in a private window,
+and open the same star. Do not seed a server that other people can reach, because anyone can guess
+these logins.
+
+Settings for the server, all optional environment variables:
+
+  PORT             default 3000                 the port to listen on
+  HOST             default localhost            the address to listen on
+  HELIOS_DB        default data/helios.db       the database file
+  SESSION_SECRET   default: random, kept in     signs the session cookie
+                   data/session-secret
+
+When the port is taken, the server stops with a message that says so and how to pick another port.
+
+Everything is stored in the data folder: the database, the session secret and the daily photograph
+of the sun. To back up, stop the app and copy that folder.
+
+
+4. PAGES AND WHAT YOU CAN DO ON THEM
+------------------------------------
+
+4.1 Sign in and create an account  (/login and /register)
+
+- A form next to a large, moving photograph of today's sun, with the real starry sky behind it.
+- Sign in with your email and password.
+- Create an account with a name, an email address and a password of 8 to 72 characters. The
+  timezone of your browser is saved with the new account, and you get a random colour.
+- Enter moves on to the next field. In the password field it sends the form.
+- After 10 failed sign-ins from one connection within 15 minutes, signing in is blocked until those
+  15 minutes are over. The same goes for creating accounts after 20 attempts.
+- Signing in, creating an account and signing out send a "solar wave" across the screen, and the
+  next page appears behind it.
+- If you opened a link to a page inside the app while signed out, such as an invite, you go back to
+  that page after signing in.
+
+4.2 Your galaxies  (/)
+
+- A list of every galaxy you are in, the most recently changed first. Each row shows a small
+  picture of the galaxy, its name, the number of stars, the size of the crew, your role, and when
+  it last changed.
+- "New galaxy": give it a name of up to 80 characters and create it. You become its owner. One
+  person can own at most 100 galaxies.
+- Today's sun is on the right, with the real sky turning behind it.
+
+4.3 Settings of your account  (/settings)
+
+- Display name, up to 60 characters.
+- Colour, from a fixed set. Others see your cursor, your initials and your name in this colour.
+- Location (latitude and longitude), with a "Use my location" button that asks the browser and
+  fills in the timezone as well. It is only used for the stars at the top of the pages, and it
+  stays in your account. A comma works as the decimal sign.
+- Timezone. It decides when a new daily star starts and which sky you see.
+- The email address you are signed in with, and a "Sign out" button.
+
+4.4 Joining a galaxy  (/join/<code>)
+
+- An invite link shows who invites you, to which galaxy, and as what: editor or viewer.
+- "Join the crew" adds you and opens the galaxy. "Not now" goes back to your galaxies.
+- When you are in the crew already, the page says so and offers to open the galaxy. The link then
+  stays good for the person it was meant for.
+- A link works once, for seven days, for whoever opens it and signs in.
+
+4.5 Inside a galaxy: the frame around every page  (/g/<id>/...)
+
+- The bar at the top has the HELIOS logo (back to your galaxies), the galaxy's name (to the Star
+  Map), "Offline, reconnecting..." when the connection drops, who else is in the galaxy right now,
+  your name (to your settings), and "Sign out".
+- Who is here: one chip per person, with their initials in their colour and the star they are in.
+  The chip shows when somebody is writing, until 12 seconds after they last typed. Clicking a chip
+  opens that star. After five people the rest is shown as "+N".
+- The sidebar on the left has "Warp to..." with its shortcut, then Star Map, Today's star, Tags and
+  Search, then the tree of sectors and stars, and at the bottom Crew and Settings, and for editors and
+  owners Wreckage.
+- On a narrow screen the sidebar is a drawer that opens with a menu button. Escape closes it.
+
+4.6 The tree of sectors and stars  (in the sidebar)
+
+- Sectors open and close. A star opens its page. The star you are in is marked.
+- Dots next to a star show who is in it, in their colours.
+- Buttons for "New sector" and "New star". New ones go next to the row you used last and get a
+  free name, such as "Untitled", "Untitled 2" or "New sector".
+- Every row has a "More" menu, which also opens with a right-click, Shift+F10 or the menu key:
+    for a sector:  New star in here, New sector in here, Rename, Move..., Delete...
+    for a star:    Rename, Move..., Delete...
+- Drag and drop moves stars and sectors into another sector, or to the top.
+- Keys: the arrows move up and down and open or close sectors, Home and End go to the first and
+  last row, typing a letter jumps to the next name that starts with it, F2 renames, Delete deletes.
+- Deleting a star asks first, and moves it with its history to Wreckage, where editors can restore
+  it for 30 days. Deleting a sector says how many stars are in it, and moves the sector with all
+  that is in it to Wreckage. Afterwards a message says, for example, “Titan” is in Wreckage.
+- What you typed a moment before the delete goes along to Wreckage.
+- Names are up to 120 characters and unique within their sector. They cannot contain
+  \ / : * ? " < > | # ^ [ or ], cannot start or end with a dot, and cannot be a name that Windows
+  reserves, such as CON, PRN, AUX, NUL, COM1 or LPT1. These rules make sure that an export to files
+  always works.
+
+4.7 A star  (/g/<id>/star/<id>)
+
+- The title is at the top, and you can type a new one in place. Enter or leaving the field saves
+  it, and Escape puts the old one back.
+- Under the title:
+    - the sector the star is in (click it to move the star),
+    - "Last change ... by ..." (click it for the history),
+    - whether it is saved: Saved, Saving..., Read only, or Offline.
+- Three views:
+    Edit    the markdown editor
+    Split   the editor and the page side by side (not on narrow screens)
+    Read    only the page
+  Ctrl+E switches between Edit and Read. The choice is remembered. A new star opens for writing.
+- The editor (CodeMirror):
+    - markdown with quiet colours: links in gold, tags in their own colour, and links to stars
+      that do not exist yet underlined with dashes
+    - spell check is on
+    - Tab and Shift+Tab indent list items; elsewhere Tab moves to the next control
+    - undo and redo only undo your own changes, not those of others
+    - Ctrl+F searches in the note
+    - typing [[ suggests stars to link to, with their sector, and offers to "Light" a new star
+      with what you typed
+    - typing # suggests the tags of the galaxy, with how many stars have each
+    - Ctrl+click on a link, or Ctrl+Enter with the cursor in it, opens that star. A link to a star
+      that does not exist yet creates it
+- The page (Read and Split):
+    - the markdown as a page
+    - editors can tick tasks ("- [ ] ...") on the page
+    - links lead to their star, and a link to a heading scrolls to it
+- The links and tags panel (the link icon):
+    - "Stars that point here", each with the line around the link
+    - "Links from here"; a star that does not exist yet can be lit with a click
+    - "Tags"
+  On wide screens it sits next to the note, on smaller screens it opens over it.
+- The orbit button shows this star in the middle of the Star Map, with its links around it.
+- The "More" menu has History, Keep a version now, Rename, Move... and Delete...
+  Viewers only get History.
+- Saving is automatic, a moment after you stop typing. Changes made while offline are kept as long
+  as the tab stays open, and sent when the connection is back.
+- A star holds at most 400,000 characters. A change beyond that is refused with a message.
+- When somebody else deletes the star you have open, a message says it was moved to Wreckage, and
+  the Star Map opens.
+
+4.8 What you can type in a star
+
+  You type                     It becomes
+  [[Titan]]                    a link to the star Titan
+  [[Moons/Titan]]              the same, when several stars have that title
+  [[Titan|the orange moon]]    a link with other text
+  [[Titan#Lakes]]              a link to the heading "Lakes" in Titan
+  #moon  #moon/ice             a tag, and a tag below it (#moon also finds #moon/ice)
+  - [ ] Look up                a task you can tick on the page
+
+- Everything else is ordinary markdown: headings, bold, italic, strikethrough, lists, numbered
+  lists, quotes, tables, horizontal lines, inline code and fenced code blocks.
+- Web addresses become links that open in a new tab. Only http, https, mailto and tel addresses
+  are links.
+- A single line break inside a paragraph is kept.
+- HTML shows as plain text. It never becomes part of the page.
+- Pictures are not supported. A picture from another site shows as a link, so that loading it does
+  not tell that site who reads the note.
+- A block of properties at the top, between two --- lines as Obsidian writes it, is kept. Tags
+  listed in it count as tags.
+- [[Title]] prefers a star in the same sector, then the one highest in the tree.
+- Links keep pointing at the same star when stars are renamed or moved: HELIOS changes the text of
+  the links instead.
+
+4.9 Writing together
+
+- Everybody who has a star open shares one live document. Changes appear while they are typed,
+  with the cursor, name and colour of the person typing. The name at a cursor disappears after
+  four seconds and comes back when that person moves.
+- New, renamed, moved and deleted stars and sectors, and changes to the crew, appear for
+  everybody at once.
+- When somebody's role changes, they are told at once and the page adjusts. When they are removed,
+  or the galaxy is deleted, the galaxy closes for them with a message.
+- Signing out ends all live connections of that session.
+
+4.10 Finding things
+
+- Warp to... (Ctrl+K, or Cmd+K on a Mac). With nothing typed it lists the stars you opened lately
+  first. When you type, it lists the matching stars and places (Star Map, Today's star, Tags, Crew,
+  Wreckage for editors and owners, Galaxy settings, Your galaxies), "Search the text of all stars
+  for ...", and "Light a new star
+  ..." when no star has that title yet. Arrow keys, Page Up, Page Down and Enter work.
+- Search (/search): searches the titles and text of all stars in the galaxy. Every word has to
+  occur, and a word also finds longer words that start with it ("sat" finds "Saturn"). A match in
+  the title counts more. Up to 50 results, with the words that were found marked.
+- Tags (/tags): every tag with its number of stars. The page of a tag lists its stars and the tags
+  below it.
+- Today's star: opens the star titled with today's date (YYYY-MM-DD, in your own timezone). When it
+  does not exist yet, it is created in the sector "Daily". Viewers can open it, but not create it.
+
+4.11 The Star Map  (the start page of a galaxy)
+
+The galaxy view:
+- Today's sun is in the middle, with the galaxy's name. Sectors circle around it on orbits, and
+  stars without a sector are on the orbits nearest the sun. The outer orbit turns once in four
+  minutes.
+- A star grows with its number of links, and from eight links on it has rays. Links are thin lines.
+- Every top-level sector is a faint cloud with its name.
+- The names of the stars with the most links show first, and more appear as you zoom in. Names
+  never cover each other.
+- Pointing at a star turns its links gold and dims the rest. Everything holds still while you
+  point at a star.
+- Filters: by tag, by sector, and "Hide orphan stars" (stars without links). Colour by sector or
+  by first tag, with a legend. A line says how many stars and links are shown.
+- Tools: zoom in, zoom out, show everything, and pause animation. Arrow keys move the map, and plus
+  and minus zoom.
+- Click a star to open it. Ctrl+click opens it in a new tab. Its menu has Open and "See its orbit".
+- A ring in somebody's colour marks the star they are in. Where somebody writes, the ring pulses.
+- An empty galaxy shows "Light the first star" and "Import notes" instead of the map. Viewers see
+  "Nobody has lit a star here yet."
+
+The orbit view (/g/<id>?orbit=<star id>):
+- The chosen star is in the middle. Its links are on the first ring and their links on the second.
+- Another star can be put in the centre from a list or from a star's menu.
+
+4.12 History  (/g/<id>/star/<id>/history)
+
+- HELIOS keeps a version of a star:
+    - every five minutes while somebody writes in it,
+    - when they are done and close it,
+    - before the first change to an imported note,
+    - when somebody clicks "Keep a version now".
+- The list shows when each version was made and who wrote it. Versions kept on purpose and
+  versions from before a restore are marked.
+- For each version, "Text" shows it as a page, and "Compare with now" shows the lines that differ.
+- "Restore" (editors and owners) brings a version back, also for everybody who has the star open.
+  The text of now goes into the history first, so nothing is lost.
+- The last 100 automatic versions of each star are kept. Versions kept on purpose and versions from
+  before a restore always stay.
+
+4.13 Crew  (/g/<id>/crew)
+
+- Everybody in the crew, with their colour, name and role. Owners also see email addresses.
+- Owners can change roles (owner, editor, viewer) and remove people. A galaxy always keeps at least
+  one owner.
+- Invite somebody (owners): enter an email address and a role (editor or viewer). HELIOS makes a
+  link, and you copy it and send it yourself. HELIOS sends no email, and the email address is only a
+  label. An invite never makes somebody an owner.
+- Open invites: copy the link again, or withdraw it. A galaxy can have at most 100 open invites.
+
+4.14 Galaxy settings  (/g/<id>/settings)
+
+- Name of the galaxy (owners).
+- Import and export:
+    - "Export as zip" (everybody): every star as a .md file, with sectors as folders. Obsidian can
+      open it.
+    - "Import a zip..." and "Import a folder..." (editors and owners): .md files become stars, and
+      folders become sectors. An import only adds. A note that is already there with the same text
+      is skipped, and a note whose title is taken gets a number. Other files, such as pictures, are
+      left out. Afterwards a line says what happened.
+- Leave galaxy. You need a new invite to come back. The only owner cannot leave.
+- Delete galaxy (owners). This removes all its stars for everybody, and cannot be undone. Its
+  Wreckage goes with it.
+
+4.15 Wreckage  (/g/<id>/wreckage, editors and owners)
+
+- A deleted star or sector waits here for 30 days. After that it is gone for good. HELIOS checks
+  this when it starts and every hour.
+- The newest is at the top. Each row has the star or sector icon, the name, where it was ("in
+  Planets / Saturn" or "at the top"), for a sector how many stars it holds, who deleted it and when,
+  and how many days are left: "Deleted by Sam, today 13:52. Gone in 29 days."
+- "Restore" brings it back where it was, with its text, history and links:
+    - a deleted sector comes back with its sub-sectors and every star that was in it;
+    - when the title or name is taken, it gets a number: "“Titan” is back as “Titan 2”, because
+      the title was taken.";
+    - when its sector is gone, or a sector would be more than 12 deep, it comes back at the top:
+      "... at the top, because its sector is gone.";
+    - links in it lead to the same stars as before, and links elsewhere that pointed at it point at
+      it again, unless somebody changed them in the meantime;
+    - a restore that would put the galaxy over 10,000 stars is refused with a message.
+- "Delete forever" asks in place, "Delete “Titan” forever?", and then it is gone for good.
+- Two people who restore or delete the same thing at once: the first one wins, and the other gets
+  "This is not in Wreckage any more. Somebody restored it or deleted it for good."
+- The list follows changes by others while it is open. After a restore or delete the keyboard focus
+  goes to the next row, or to the heading when the list is empty.
+- Warp to... has a place "Wreckage" for editors and owners. A viewer who opens the address gets
+  "Wreckage is for editors".
+
+
+5. ROLES: WHO MAY DO WHAT
+-------------------------
+
+                                            viewer   editor   owner
+  read stars, the map, history, search        yes      yes      yes
+  export the galaxy as a zip                  yes      yes      yes
+  leave the galaxy                            yes      yes      yes, if there is another owner
+  write in stars                               -       yes      yes
+  create, rename, move, delete stars
+  and sectors                                  -       yes      yes
+  keep and restore versions                    -       yes      yes
+  see Wreckage, restore, delete forever        -       yes      yes
+  import notes                                 -       yes      yes
+  create today's star                          -       yes      yes
+  see the email addresses of the crew          -        -       yes
+  invite, change roles, remove people          -        -       yes
+  rename or delete the galaxy                  -        -       yes
+
+Somebody outside a galaxy's crew gets "not found", the same answer as for a galaxy that does not
+exist.
+
+
+6. KEYBOARD SHORTCUTS
+---------------------
+
+  Ctrl+K / Cmd+K              Warp to...
+  Ctrl+E / Cmd+E              switch a star between Edit and Read
+  Ctrl+click on a link        open the star (or light it when it does not exist)
+  Ctrl+Enter                  open the link at the cursor
+  Ctrl+F                      search in the note
+  Ctrl+Z, Ctrl+Y              undo and redo your own changes
+  Tab, Shift+Tab              indent and unindent list items
+  Escape                      close a dialog or the drawer; in a title, put the old title back
+
+  In the tree:  arrows, Home, End, a letter to jump, F2 to rename, Delete to delete,
+                Shift+F10 or the menu key for the menu
+  On the map:   arrow keys move, plus and minus zoom
+
+
+7. LIMITS
+---------
+
+  Title of a star or name of a sector     120 characters
+  Name of a galaxy                        80 characters
+  Display name                            60 characters
+  Password                                8 to 72 characters
+  Text of one star                        400,000 characters
+  Sectors inside each other               12 deep
+  Stars in one galaxy                     10,000
+  Galaxies one person owns                100
+  Open invites in one galaxy              100
+  An invite link                          works once, for 7 days
+  One import                              a zip of 25 MB, at most 5,000 notes and 60 MB of text
+  Automatic versions kept per star        the last 100
+  Deleted stars and sectors in Wreckage   30 days, then gone for good
+  Search results                          50
+  Sign-in attempts                        10 failed attempts per 15 minutes per connection
+  Attempts to create an account           20 per 15 minutes per connection
+  A session                               30 days, renewed while you use the app
+
+
+8. LOOK AND FEEL
+----------------
+
+- A dark space theme: near-black navy, with gold for buttons, the current page, links between stars
+  and the focus ring, and a separate colour for tags. Panels and cards have round corners, and
+  buttons are pills.
+- Fonts: Sora for headings, Inter for the interface, and Newsreader for the text of notes.
+- The sky is real. Behind the pages outside a galaxy are the real stars above your location (or
+  your timezone) at this moment, slowly turning. When you are signed in, the constellations are
+  drawn as well. Inside a galaxy the sky stands still, so that the text is what matters.
+- The sun is today's photograph from NASA's Solar Dynamics Observatory. On the sign-in page and the
+  list of galaxies it moves (WebGL): gas circles over its face and streams off its edge.
+- "Pause animation" stops the sky, the sun and the map. When the system asks for reduced motion,
+  nothing moves and the map appears in its final form.
+- Nothing moves around the text in the editor, except what other people type.
+- It works on a phone: the sidebar becomes a drawer, the links panel opens over the note, and
+  forms are one column. WCAG 2.2 AA is the target for accessibility.
+
+
+9. SECURITY AND PRIVACY
+-----------------------
+
+- Passwords are stored as bcrypt hashes. Signing in takes equally long whether the email address
+  exists or not.
+- The session cookie is httpOnly and SameSite=Lax. Signing in starts a new session id. Sessions are
+  kept in the database.
+- Changes and live connections that come from another site are refused. Browsers always send the
+  site a request comes from with these.
+- The server sends a Content Security Policy and other protective headers. Other sites cannot show
+  HELIOS in a frame, and the address of a page (which can hold an invite code) is not passed on to
+  other sites.
+- The server checks all input, and the live connection checks every message again: that the
+  session is valid, that the person is in the crew, that the star is in that galaxy, and for a
+  change, that they may edit. Names and colours come from the account, not from the message.
+- Markdown never becomes an HTML string, so nothing typed in a note can become markup.
+- Before putting HELIOS on the internet, it has to run behind a proxy with HTTPS that passes on
+  WebSockets, with Express's "trust proxy" set in src/app.js. Without that the session cookie is
+  not marked secure, and the sign-in limit counts all visitors as one.
+
+
+10. WHAT GOES ONLINE
+--------------------
+
+- The server downloads a photograph of the sun from NASA's Solar Dynamics Observatory once a day.
+  It looks every hour, so a computer that was asleep or offline catches up. It needs no key and
+  sends nothing about you. Without internet the last photograph stays, and before the first
+  download the one that comes with HELIOS is used.
+- The browser loads the fonts from Google Fonts. Without internet you see your system's own fonts.
+- Nothing else. HELIOS sends no email at all.
+
+
+11. HOW IT IS BUILT
+-------------------
+
+Stack: Node.js with Express and SQLite (better-sqlite3) on the server; Vite and plain JavaScript in
+the browser, without a framework; CodeMirror 6 for the editor; Yjs over WebSockets for writing
+together; a canvas with d3-force for the Star Map; markdown-it for markdown; bcrypt for passwords;
+fflate for zip files; sharp for the sun photograph.
+
+Files:
+
+  src/
+    server.js        starts everything on localhost:3000
+    app.js           the web server, the API and the live connections (also used by the tests)
+    db.js            opens SQLite and creates the tables
+    access.js        who may do what in which galaxy
+    docs.js          the live documents of the stars: loading, editing, saving, versions
+    note-index.js    links, tags and where each [[link]] goes
+    tree.js          creating, renaming, moving, deleting and restoring sectors and stars
+    wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
+    live.js          the WebSocket: writing together and who is online
+    vault.js         zip files in and out
+    sun-photo.js     the daily photograph of the sun
+    session-store.js sessions in SQLite
+    validate.js      checking input
+    time.js          dates in the user's timezone
+    routes/          the API, one file per subject
+  shared/            used by the server and the browser: the grammar of links and tags, which star
+                     a link leads to, markdown, colours, and the messages of the live connection
+  client/            the front end, built by Vite into dist/
+    js/views/        sign in, galaxies, settings, joining
+    js/galaxy/       everything inside a galaxy: tree, editor, live connection, Star Map, history,
+                     crew, search, Warp
+    public/          the star catalogue, timezone places and the sun photograph that comes with it
+  scripts/seed.js    the demo users and the demo galaxy
+  test/              the automated tests
+  docs/PLAN.md       the data model, the build order and the reasons behind the main choices
+  DESIGN.md          the design system
+  PRODUCT.md         who the app is for and what it promises
+
+Data model (SQLite):
+
+  users          email, password hash, display name, colour, location, timezone
+  sessions       the sign-in sessions
+  galaxies       name
+  crew           galaxy, user, role (owner, editor or viewer)
+  invites        code, galaxy, email, role, who invited, when it expires
+  sectors        galaxy, parent sector, name
+  stars          galaxy, sector, title, the live document, its text, who changed it last and when
+  star_links     from star, the target as written, to star (empty while that star does not exist)
+  star_tags      star, tag, position
+  star_versions  star, title, text, why it was kept, who wrote it, when
+  star_search    a full-text index of titles and texts
+  wrecks         galaxy, star or sector, name, where it was, how many stars, who deleted it and when
+  wreck_sectors  the sectors of a wreck, with their ids, parents and names
+  wreck_stars    the stars of a wreck: id, sector, title, the live document, text, who and when
+  wreck_links    the links from its stars, and the links from other stars that led to them
+  wreck_versions the history of its stars
+
+A delete copies the rows into the wreck tables and removes them from the others, in one transaction.
+A restore puts them back with their old ids, which SQLite never hands out again.
+
+The text, links, tags and search index of a star all come from its live document, which is the only
+source of its text. Importing, restoring and rewriting links after a rename are edits to that
+document, so they reach everybody who has the star open.
+
+The API (everything under /api; everything except signing in needs a session):
+
+  Account
+    POST   /register                          create an account
+    POST   /login                             sign in
+    POST   /logout                            sign out
+    GET    /me                                who is signed in
+    PUT    /settings                          name, colour, location, timezone
+
+  Galaxies and crew
+    GET    /galaxies                          your galaxies
+    POST   /galaxies                          new galaxy
+    PUT    /galaxies/:g                       rename (owner)
+    DELETE /galaxies/:g                       delete (owner)
+    GET    /galaxies/:g/crew                  crew and open invites
+    PUT    /galaxies/:g/crew/:user            change a role (owner)
+    DELETE /galaxies/:g/crew/:user            remove somebody (owner), or leave
+    POST   /galaxies/:g/invites               new invite link (owner)
+    DELETE /galaxies/:g/invites/:invite       withdraw an invite (owner)
+    GET    /invites/:code                     what an invite is for
+    POST   /invites/:code/accept              join
+
+  Sectors and stars
+    GET    /galaxies/:g                       the tree: galaxy, sectors and stars
+    POST   /galaxies/:g/sectors               new sector
+    PUT    /galaxies/:g/sectors/:id           rename or move a sector
+    DELETE /galaxies/:g/sectors/:id           move a sector and what is in it to Wreckage
+    POST   /galaxies/:g/stars                 new star
+    GET    /galaxies/:g/stars/:id             a star with its tags, links and backlinks
+    PUT    /galaxies/:g/stars/:id             rename or move a star
+    DELETE /galaxies/:g/stars/:id             move a star to Wreckage
+    POST   /galaxies/:g/follow                follow a [[link]], and light its star when needed
+
+  History
+    GET    /galaxies/:g/stars/:id/versions                    the list of versions
+    GET    /galaxies/:g/stars/:id/versions/:v                 one version
+    POST   /galaxies/:g/stars/:id/versions                    keep a version now
+    POST   /galaxies/:g/stars/:id/versions/:v/restore         restore a version
+
+  Wreckage (editors and owners)
+    GET    /galaxies/:g/wreckage              deleted stars and sectors, newest first
+    POST   /galaxies/:g/wreckage/:w/restore   restore one
+    DELETE /galaxies/:g/wreckage/:w           delete one forever
+
+  Finding
+    GET    /galaxies/:g/search?q=...          full-text search
+    GET    /galaxies/:g/tags                  all tags
+    GET    /galaxies/:g/tagged?tag=...        the stars with a tag
+    GET    /galaxies/:g/map                   tags and links for the Star Map
+    POST   /galaxies/:g/today                 open or create today's star
+
+  Import and export
+    GET    /galaxies/:g/export                the galaxy as a zip of .md files
+    POST   /galaxies/:g/import?name=...       add the notes in a zip (the zip is the body)
+
+  Live connection
+    WebSocket /api/galaxies/:g/live           one per tab and galaxy: the text of open stars,
+                                              cursors, who is where, and changes to the tree and
+                                              the crew
+
+
+12. TESTS
+---------
+
+92 tests in 13 files, run with "npm test". Each runs on its own temporary database. They cover
+accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
+the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
+links and tags, import and export, the history, and Wreckage. All pass.
+
+
+13. WHAT IS NOT BUILT
+---------------------
+
+- Pictures in notes
+- Comments on stars
+- @mentions
+- An app for phones (PWA)
+- Public read-only links
+- Email of any kind: no invitations by email, no password reset, no email verification, and no
+  notifications
+- Changing your password or email address, or deleting your account, from inside the app
+
+
+Credits: sun photographs courtesy of NASA/SDO and the AIA, EVE, and HMI science teams; stars and
+constellations from d3-celestial by Olaf Frohn; the fonts Sora, Inter and Newsreader under the SIL
+Open Font License 1.1.

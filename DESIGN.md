@@ -200,6 +200,7 @@ a narrow screen. Glow belongs to the sun and to the Star Map, never to cards, bu
 
 Panels and cards have 18px corners, rows and inputs 10px, and buttons are pills. Icons are in `client/js/ui.js`, on a 24px grid with a 1.75
 stroke. A star is a four-pointed shape with curved sides. It is filled gold when it is the one you are in, and an outline where nothing is yet.
+Wreckage is the same star, broken in two by a jagged line.
 
 ## Components
 
@@ -222,8 +223,8 @@ Markdown with quiet syntax colours: brackets and marks in `ink-3`, links in gold
 The name at somebody else's cursor goes after four seconds and comes back when they move.
 
 ### Buttons, fields and questions
-One primary button per form. Deleting a star asks in a dialog that says what will be gone. On cards the question takes the place of the
-button. Every field has a label, and errors say what to do.
+One primary button per form. Deleting a star or sector asks in a dialog that says where it goes: "It moves to Wreckage, where editors can
+restore it for 30 days." On cards the question takes the place of the button, as "Delete forever" does in Wreckage. Every field has a label, and errors say what to do.
 
 ### Empty states
 An unlit star, a short heading, one sentence that teaches, and the next step as a button.
