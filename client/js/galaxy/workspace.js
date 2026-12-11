@@ -11,7 +11,8 @@ import { searchView, tagsView } from './explore.js';
 import { historyView } from './history.js';
 import { connect } from './live.js';
 import { inboxLink, refreshInbox } from '../inbox.js';
-import { presenceBar } from './presence.js';
+import { follower } from './follow.js';
+import { followNote, othersOnline, presenceBar } from './presence.js';
 import { shelfView } from './shelf.js';
 import { starView } from './star.js';
 import { treeView } from './tree-view.js';
@@ -68,7 +69,7 @@ export async function openWorkspace(app, id) {
     base: `/g/${id}`,
     /** The address of the page on screen, within the galaxy. */
     current: '/',
-    /** Events: 'tree' when sectors or stars changed, 'page' when another page is shown, 'crew', 'pins'. */
+    /** Events: 'tree' when sectors or stars changed, 'page' when another page is shown, 'crew', 'pins', 'follow'. */
     on,
     get mayEdit() { return space.galaxy.role !== 'viewer'; },
     get isOwner() { return space.galaxy.role === 'owner'; },
@@ -271,6 +272,37 @@ export async function openWorkspace(app, id) {
   live.on('crew', () => emit('crew'));
   // A mention or a reply for you, from this galaxy or another one you have open.
   live.on('inbox', refreshInbox);
+
+  // Follow mode: you go where somebody goes, until you go somewhere yourself.
+  const follow = follower({
+    others: () => othersOnline(space),
+    go: (star) => {
+      if (space.star(star)) app.go(space.starPath(star));
+    },
+    stopped: (why, person) => {
+      emit('follow');
+      if (why === 'yourself') toast(`You went your own way, so you stopped following ${person.name}.`);
+      if (why === 'left') toast(`${person.name} left the galaxy, so you stopped following.`);
+    },
+  });
+  live.on('people', () => {
+    follow.peopleChanged();
+    emit('follow');
+  });
+  // Where they write in the star you are both in, their cursor stays in sight.
+  live.on('cursor', ({ star, id }) => {
+    if (!follow.person || id !== follow.person.id || star !== space.currentStar()?.id) return;
+    requestAnimationFrame(() => document.querySelector(`.cm-person[data-connection="${id}"]`)?.scrollIntoView({ block: 'nearest' }));
+  });
+  /** The person you follow, or null. */
+  Object.defineProperty(space, 'following', { get: () => follow.person });
+  Object.assign(space, {
+    follow(userId) {
+      if (follow.start(userId, space.currentStar()?.id ?? null, space.current)) emit('follow');
+      else toast('They are not here any more.');
+    },
+    unfollow: () => follow.stop(),
+  });
   space.on('tree', () => space.drawName());
   live.on('role', ({ role }) => {
     if (role === space.galaxy.role) return;
@@ -357,6 +389,7 @@ export async function openWorkspace(app, id) {
         else link.removeAttribute('aria-current');
       }
       emit('page');
+      follow.pageShown(star?.id ?? null, rest);
     },
 
     drawName() { document.querySelector(`.galaxy-name[href="${space.base}"]`)?.replaceChildren(space.galaxy.name); },
@@ -364,6 +397,7 @@ export async function openWorkspace(app, id) {
     settled: () => live.settled(1500),
     hasUnsent: live.hasUnsent,
     close() {
+      follow.stop();
       leave();
       document.removeEventListener('visibilitychange', onVisible);
       removeEventListener('pagehide', leave);
@@ -381,6 +415,7 @@ const header = (space, brand, toggleDrawer) => h('header', { class: 'bar' },
   h('a', { class: 'galaxy-name', href: space.base }, space.galaxy.name),
   h('p', { class: 'offline-note', role: 'status' }),
   presenceBar(space),
+  followNote(space),
   h('div', { class: 'account' },
     inboxLink(),
     h('a', { class: 'quiet-link', href: '/settings' }, space.app.user.displayName),

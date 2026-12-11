@@ -49,6 +49,7 @@ prints a link that works once, for an hour. HELIOS sends no email.
   and hide orphan stars. A star where somebody is writing pulses in their colour. The orbit view goes 1 to 3 steps out.
   Play a timelapse of how the galaxy grew, save your own views by name, and draw named constellations through stars
   for the whole crew.
+- **Follow**: click somebody's chip at the top and choose "Follow" to go where they go, until you go somewhere yourself.
 - **History**: a version is kept every five minutes while somebody writes, when they are done, and when you ask for it.
   Compare one with the text of now, or restore it.
 - **Wreckage**: a deleted star or sector waits here for 30 days. Editors and owners can restore it, with its text,

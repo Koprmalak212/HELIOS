@@ -28,10 +28,12 @@ class Caret extends WidgetType {
     this.position = position;
   }
 
-  eq(other) { return other.position === this.position && other.person.name === this.person.name && other.person.color === this.person.color; }
+  eq(other) {
+    return other.position === this.position && other.person.id === this.person.id && other.person.name === this.person.name && other.person.color === this.person.color;
+  }
 
   toDOM() {
-    return h('span', { class: `cm-person ${classFor(this.person.color)}`, 'aria-hidden': 'true' }, '⁠', h('span', { class: 'cm-person-name' }, this.person.name));
+    return h('span', { class: `cm-person ${classFor(this.person.color)}`, 'data-connection': this.person.id, 'aria-hidden': 'true' }, '⁠', h('span', { class: 'cm-person-name' }, this.person.name));
   }
 
   ignoreEvent() { return true; }

@@ -92,7 +92,9 @@ kbd { color: var(--ink-3); font: 500 0.8125rem var(--font-ui); }
 .presence + .account { margin-left: 0; }
 .presence > li { min-width: 0; }
 .chip { display: flex; align-items: center; gap: 0.55rem; min-width: 0; padding: 0.2rem 0.75rem 0.2rem 0.25rem; border-radius: 999px; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.25; text-decoration: none; }
-a.chip:hover { background: var(--card); }
+.chip { border: 0; background: none; font: inherit; cursor: pointer; }
+.chip:hover { background: var(--card); }
+.chip.following .avatar { box-shadow: 0 0 0 2px var(--space), 0 0 0 4px var(--person); }
 .chip .avatar { width: 1.875rem; height: 1.875rem; }
 .chip.editing .avatar { animation: glow 1.8s ease-in-out infinite alternate; }
 @keyframes glow { from { box-shadow: 0 0 0 1px var(--space), 0 0 0 2px var(--person); } to { box-shadow: 0 0 0 2px var(--space), 0 0 0 4px var(--person); } }
@@ -542,3 +544,11 @@ button.star-link:hover { color: var(--ink); }
 .constellation-stars li { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0.1rem 0.15rem 0.1rem 0.6rem; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink); font-size: 0.875rem; counter-increment: star; }
 .constellation-stars li::before { content: counter(star) '.'; margin-right: 0.3rem; color: var(--gold); }
 dialog.ask.wide { width: min(34rem, calc(100% - 2rem)); }
+
+/* Follow mode */
+
+.follow-note { position: fixed; left: 50%; bottom: 1rem; z-index: 30; display: flex; align-items: center; gap: 0.6rem; max-width: calc(100% - 2rem); padding: 0.35rem 0.35rem 0.35rem 0.9rem; border: 1px solid var(--person, var(--line-strong)); border-radius: 999px; background: var(--card); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45); color: var(--ink); font-size: 0.875rem; transform: translateX(-50%); }
+.follow-note[hidden] { display: none; }
+.follow-note > svg { flex: none; color: var(--person, var(--gold)); }
+.follow-note > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.follow-note .button { flex: none; }

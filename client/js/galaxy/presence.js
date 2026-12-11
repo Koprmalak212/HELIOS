@@ -1,5 +1,5 @@
 import { h } from '../dom.js';
-import { avatar } from '../ui.js';
+import { avatar, icon, openMenu } from '../ui.js';
 
 const MOST = 5;
 
@@ -15,13 +15,24 @@ export function othersOnline(space) {
   return [...best.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Somebody else, with a menu: go to their star, and follow them. */
 function chip(space, person) {
   const star = space.star(person.star);
+  const isFollowed = space.following?.userId === person.userId;
   const doing = person.isEditing ? 'writes in' : 'is in';
-  const label = star ? `${person.name} ${doing} ${star.title}` : `${person.name} is here`;
+  const label = `${star ? `${person.name} ${doing} ${star.title}` : `${person.name} is here`}${isFollowed ? ', you follow them' : ''}`;
   const content = [avatar(person), h('span', { class: 'chip-text' }, h('strong', {}, person.name), star && h('span', {}, star.title))];
-  const props = { class: person.isEditing ? 'chip editing' : 'chip', title: label, 'aria-label': label };
-  const node = star ? h('a', { ...props, href: space.starPath(star.id) }, content) : h('span', { ...props, role: 'img' }, content);
+  const node = h('button', {
+    type: 'button',
+    class: ['chip', person.isEditing && 'editing', isFollowed && 'following'].filter(Boolean).join(' '),
+    title: label,
+    'aria-label': label,
+    'aria-haspopup': 'menu',
+    onclick: () => openMenu(node, [
+      star && [`Go to “${star.title}”`, () => space.app.go(space.starPath(star.id))],
+      isFollowed ? [`Stop following ${person.name}`, () => space.unfollow()] : [`Follow ${person.name}`, () => space.follow(person.userId)],
+    ], { back: node }),
+  }, content);
   node.style.setProperty('--person', person.color);
   return h('li', {}, node);
 }
@@ -38,6 +49,34 @@ export function presenceBar(space) {
   }
   space.live.on('people', draw);
   space.on('tree', draw);
+  space.on('follow', draw);
   draw();
   return list;
+}
+
+/** While you follow somebody: whom, where they are, and a way to stop. */
+export function followNote(space) {
+  const text = h('span', { role: 'status' });
+  const stop = h('button', { type: 'button', class: 'button text', onclick: () => space.unfollow() }, 'Stop following');
+  const note = h('div', { class: 'follow-note', hidden: true }, icon('crew', 18), text, stop);
+  let wasFollowing = false;
+  function draw() {
+    const person = space.following;
+    note.hidden = !person;
+    if (!person) {
+      // The focus was on Stop following: it goes to the page.
+      if (wasFollowing && note.contains(document.activeElement)) document.querySelector('main')?.focus();
+      wasFollowing = false;
+      text.textContent = '';
+      return;
+    }
+    wasFollowing = true;
+    note.style.setProperty('--person', person.color);
+    const star = space.star(person.star);
+    text.textContent = star ? `Following ${person.name} · ${star.title}` : `Following ${person.name} · not in a star now`;
+  }
+  space.on('follow', draw);
+  space.on('tree', draw);
+  draw();
+  return note;
 }

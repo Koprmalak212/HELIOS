@@ -174,7 +174,14 @@ Everything is stored in the data folder: the database, the session secret, the p
   your name (to your settings), and "Sign out".
 - Who is here: one chip per person, with their initials in their colour and the star they are in.
   The chip shows when somebody is writing, until 12 seconds after they last typed. Clicking a chip
-  opens that star. After five people the rest is shown as "+N".
+  opens a menu: "Go to <star>" and "Follow <name>". After five people the rest is shown as "+N".
+- Follow mode: after "Follow <name>" you go where they go, from star to star, and where they write
+  in the star you are both in, their cursor stays in sight. When they are not in a star (on the
+  Star Map, say), you stay where you are and keep following. A note at the bottom says "Following
+  <name> · <star>" with "Stop following", and their chip has a ring. It stops when you go to
+  another page yourself ("You went your own way..."), when you choose Stop following, or when they
+  have been out of the galaxy for 10 seconds (a reload is not leaving). Everybody can follow,
+  viewers too. Nothing about it goes to the server: the others do not see who follows them.
 - The sidebar on the left has "Warp to..." with its shortcut, then Star Map, Today's star, Tags and
   Search, then Pinned and Recent, then the tree of sectors and stars, and at the bottom Crew and Settings, and for editors and
   owners Wreckage.
@@ -502,6 +509,7 @@ The orbit view (/g/<id>?orbit=<star id>):
   see pictures                                yes      yes      yes
   see what changed since your last visit      yes      yes      yes
   save your own views of the Star Map         yes      yes      yes
+  follow somebody (follow mode)               yes      yes      yes
   see constellations                          yes      yes      yes
   make, change and delete constellations       -       yes      yes
   read comments                               yes      yes      yes
@@ -857,11 +865,11 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-145 tests in 20 files, run with "npm test". Each runs on its own temporary database. They cover
+151 tests in 21 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
-constellations. All pass.
+constellations, and the rules of follow mode. All pass.
 
 
 13. WHAT IS NOT BUILT
