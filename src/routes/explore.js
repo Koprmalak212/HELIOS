@@ -39,6 +39,8 @@ export function exploreRoutes({ db, docs, index, tree, now }) {
     JOIN stars s ON s.id = l.from_id JOIN stars t ON t.id = l.to_id
     WHERE s.galaxy_id = @galaxyId AND t.galaxy_id = @galaxyId AND l.from_id <> l.to_id ORDER BY 1, 2`).raw();
 
+  const born = db.prepare('SELECT id, created_at FROM stars WHERE galaxy_id = ? ORDER BY created_at, id').raw();
+
   router.get('/search', (req, res) => {
     const { q } = check(req.query, { q: query });
     const match = matchFor(q ?? '');
@@ -66,6 +68,11 @@ export function exploreRoutes({ db, docs, index, tree, now }) {
       stars: [...stars].map(([id, rows]) => ({ id, tags: rows.map((row) => row.tag) })),
       links: pairs.all({ galaxyId: req.galaxy.id }),
     });
+  });
+
+  /** For the timelapse: when each star was made, oldest first, in milliseconds. */
+  router.get('/map/timeline', (req, res) => {
+    res.json({ stars: born.all(req.galaxy.id).map(([star, at]) => [star, Date.parse(at)]) });
   });
 
   /** Today's star, which is created when there is none. */

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arrange, formSectors, orbitLayout, ringsAround, SUN } from '../client/js/galaxy/map-layout.js';
+import { arrange, formSectors, formSectorsSoon, orbitLayout, ringsAround, SUN } from '../client/js/galaxy/map-layout.js';
 import { crewed } from './helpers.js';
 
 test('the map has every link once, the tags in order, and only for the crew', async (t) => {
@@ -95,4 +95,126 @@ test('the orbit view has linked stars on the first ring and theirs on the second
   // c is only linked to a, so it is on the same side.
   assert.ok(Math.cos(c.orbit.angle - a.orbit.angle) > 0.9);
   assert.deepEqual(orbitLayout(alone, neighbours).nodes, [alone]);
+});
+
+test('the orbit view goes one, two or three steps out', () => {
+  const nodes = ['sun', 'a', 'b', 'c', 'far', 'farther'].map((id) => ({ id, group: null }));
+  const [sun, a, b, c, far, farther] = nodes;
+  const neighbours = new Map(nodes.map((node) => [node, new Set()]));
+  for (const [one, other] of [[sun, a], [sun, b], [a, c], [c, far], [far, farther]]) {
+    neighbours.get(one).add(other);
+    neighbours.get(other).add(one);
+  }
+  assert.deepEqual(ringsAround(sun, neighbours, 3), [[a, b], [c], [far]]);
+  const one = orbitLayout(sun, neighbours, 1);
+  assert.deepEqual(new Set(one.nodes), new Set([sun, a, b]));
+  assert.equal(one.rings.length, 1);
+  const three = orbitLayout(sun, neighbours, 3);
+  assert.deepEqual(new Set(three.nodes), new Set([sun, a, b, c, far]));
+  assert.equal(three.rings.length, 3);
+  assert.deepEqual([c, far].map((node) => node.orbit.ring), [2, 3]);
+  assert.ok(three.rings[2] > three.rings[1] && three.rings[1] > three.rings[0]);
+  // Far is only reached through c, so it is on the same side.
+  assert.ok(Math.cos(far.orbit.angle - c.orbit.angle) > 0.9);
+  // Two steps stays what it was.
+  assert.equal(orbitLayout(sun, neighbours).rings.length, 2);
+});
+
+test('the timelapse has when each star was made, for the crew only', async (t) => {
+  const clock = { at: Date.parse('2026-01-01T10:00:00Z') };
+  const { owner, viewer, outsider, at, tree, galaxy, db } = await crewed(t, { now: () => new Date(clock.at) });
+  tree.addAll(galaxy, 1, [{ path: [], title: 'First', body: '' }]);
+  clock.at += 86_400_000;
+  tree.addAll(galaxy, 1, [{ path: ['Later'], title: 'Second', body: '[[First]]' }]);
+  const id = (title) => db.prepare('SELECT id FROM stars WHERE title = ?').pluck().get(title);
+  const { status, body } = await viewer.get(`${at}/map/timeline`);
+  assert.equal(status, 200);
+  assert.deepEqual(body.stars, [[id('First'), Date.parse('2026-01-01T10:00:00Z')], [id('Second'), Date.parse('2026-01-02T10:00:00Z')]]);
+  assert.equal((await outsider.get(`${at}/map/timeline`)).status, 404);
+  assert.equal((await owner.get(`${at}/map/timeline`)).status, 200);
+});
+
+test('everybody saves views of the map for themselves, by name', async (t) => {
+  const { owner, viewer, outsider, at } = await crewed(t);
+  const views = `${at}/map-views`;
+  const state = { mode: 'orbit', center: null, depth: 3, tag: 'moon', sector: null, isLinked: true, colorBy: 'tag', x: 12.5, y: -40, zoom: 1.8 };
+  const saved = await viewer.post(views, { name: 'Moons close up', state });
+  assert.equal(saved.status, 201);
+  assert.deepEqual(saved.body.view.state, state);
+  // The same name replaces it.
+  const again = await viewer.post(views, { name: 'moons CLOSE up', state: { ...state, depth: 1 } });
+  assert.equal(again.status, 200);
+  assert.equal(again.body.view.id, saved.body.view.id);
+  assert.deepEqual((await viewer.get(views)).body.views.map((view) => [view.name, view.state.depth]), [['moons CLOSE up', 1]]);
+  assert.deepEqual((await owner.get(views)).body.views, [], 'views are your own');
+
+  for (const wrong of [
+    { name: '', state },
+    { name: 'x'.repeat(61), state },
+    { name: 'Bad', state: { ...state, mode: 'flat' } },
+    { name: 'Bad', state: { ...state, depth: 4 } },
+    { name: 'Bad', state: { ...state, zoom: 'big' } },
+    { name: 'Bad', state: { ...state, extra: 1 } },
+    { name: 'Bad', state: { ...state, x: 1e12 } },
+  ]) assert.equal((await viewer.post(views, wrong)).status, 400, JSON.stringify(wrong));
+
+  assert.equal((await owner.del(`${views}/${saved.body.view.id}`)).status, 404, 'not somebody else’s');
+  assert.equal((await viewer.del(`${views}/${saved.body.view.id}`)).status, 204);
+  assert.equal((await outsider.get(views)).status, 404);
+
+  for (let n = 0; n < 30; n += 1) assert.equal((await owner.post(views, { name: `View ${n}`, state })).status, 201);
+  assert.equal((await owner.post(views, { name: 'One too many', state })).status, 400);
+});
+
+test('editors name constellations of stars, which the whole crew sees', async (t) => {
+  const { db, owner, editor, viewer, outsider, at, tree, galaxy, elsewhere } = await crewed(t);
+  const [io, europa, ganymede] = tree.addAll(galaxy, 1, ['Io', 'Europa', 'Ganymede'].map((title) => ({ path: [], title, body: '' })));
+  const [theirs] = tree.addAll(elsewhere, 1, [{ path: [], title: 'Theirs', body: '' }]);
+  const list = `${at}/constellations`;
+  const made = await editor.post(list, { name: 'Galilean moons', stars: [io, europa, ganymede] });
+  assert.equal(made.status, 201);
+  assert.deepEqual((await viewer.get(list)).body.constellations.map(({ name, stars }) => ({ name, stars })), [{ name: 'Galilean moons', stars: [io, europa, ganymede] }]);
+  assert.equal((await viewer.post(list, { name: 'Mine', stars: [io, europa] })).status, 403);
+  assert.equal((await editor.post(list, { name: 'galilean MOONS', stars: [io, europa] })).status, 409);
+  for (const wrong of [
+    { name: 'One', stars: [io] },
+    { name: 'Twice', stars: [io, io] },
+    { name: 'Outside', stars: [io, theirs] },
+    { name: '', stars: [io, europa] },
+    { name: 'Many', stars: Array.from({ length: 31 }, (_, n) => n + 1) },
+  ]) assert.ok([400, 404].includes((await editor.post(list, wrong)).status), JSON.stringify(wrong));
+
+  const id = made.body.constellation.id;
+  const changed = await owner.put(`${list}/${id}`, { name: 'Moons of Jupiter', stars: [ganymede, io] });
+  assert.equal(changed.status, 200);
+  assert.deepEqual(changed.body.constellation.stars, [ganymede, io]);
+  // A star in Wreckage is left out until it comes back.
+  assert.equal((await editor.del(`${at}/stars/${io}`)).status, 204);
+  assert.deepEqual((await viewer.get(list)).body.constellations[0].stars, [ganymede]);
+  assert.equal((await viewer.del(`${list}/${id}`)).status, 403);
+  assert.equal((await outsider.get(list)).status, 404);
+  assert.equal((await editor.del(`${list}/${id}`)).status, 204);
+  assert.deepEqual((await viewer.get(list)).body.constellations, []);
+  assert.ok(db.prepare('SELECT count(*) FROM constellations').pluck().get() === 0);
+});
+
+test('a large galaxy takes form a little at a time, with every star in a place from the start', async () => {
+  const { nodes, links } = galaxyOf(3000);
+  const bodies = new Map();
+  let isDone = false;
+  const finished = new Promise((resolve) => { formSectorsSoon(nodes, links, bodies, { time: 300, done: () => { isDone = true; resolve(); } }); });
+  assert.ok(nodes.every((node) => Number.isFinite(node.x) && Number.isFinite(node.y)), 'a first place at once');
+  assert.equal(isDone, false, 'the rest comes later');
+  await finished;
+  // Nothing changed, so the next time there is nothing to do.
+  const before = nodes.map((node) => [node.x, node.y]);
+  await new Promise((resolve) => { formSectorsSoon(nodes, links, bodies, { done: resolve }); });
+  assert.deepEqual(nodes.map((node) => [node.x, node.y]), before);
+  // Stopped half way, the sectors that did not settle are formed the next time.
+  const other = galaxyOf(3000);
+  const later = new Map();
+  const stop = formSectorsSoon(other.nodes, other.links, later, { time: 300, done: () => assert.fail('it was stopped') });
+  stop();
+  await new Promise((resolve) => { setTimeout(resolve, 50); });
+  assert.ok([...later.values()].some((body) => body.isSector && !body.signature));
 });

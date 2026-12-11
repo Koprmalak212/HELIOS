@@ -371,7 +371,21 @@ The galaxy view:
 - Filters: by tag, by sector, and "Hide orphan stars" (stars without links). Colour by sector or
   by first tag, with a legend. A line says how many stars and links are shown.
 - Tools: zoom in, zoom out, show everything, and pause animation. Arrow keys move the map, and plus
-  and minus zoom.
+  and minus zoom. The "..." button has Saved views, Constellations and Timelapse.
+- Timelapse: the galaxy as it grew. A bar with Play/Pause, a slider and the date shows the stars
+  that existed on that day (a link shows once both its stars are there). It plays in 60 steps of
+  0.2 seconds; somebody who asked their computer for less motion starts it with Play. Close ends it.
+- Saved views: "Save what you see now as" keeps the galaxy or orbit view, the star in the centre,
+  the steps, the filters, the colouring and where you look, under a name. Everybody has their own,
+  viewers too. Saving under a name that is there already replaces that view.
+- Constellations: a named, dashed gold line through 2 to 30 stars in a chosen order, shown to the
+  whole crew in both views. Editors and owners make and delete them (Constellations dialog: a name,
+  then the stars one by one from a list). "Constellations" in the filters hides them for you. A star
+  in Wreckage leaves its constellation until it comes back.
+- With 2,000 stars or more, small stars are drawn as dots and the sectors take form a little at a
+  time, so that the page stays quick. Measured with 10,000 stars and 20,000 links: the map data
+  comes in 42 ms, the longest pause while the map takes form is about 140 ms, and one picture of
+  the turning map costs about 17 ms.
 - Click a star to open it. Ctrl+click opens it in a new tab. Its menu has Open and "See its orbit".
 - A ring in somebody's colour marks the star they are in. Where somebody writes, the ring pulses.
 - An empty galaxy shows "Light the first star" and "Import notes" instead of the map. Viewers see
@@ -379,6 +393,8 @@ The galaxy view:
 
 The orbit view (/g/<id>?orbit=<star id>):
 - The chosen star is in the middle. Its links are on the first ring and their links on the second.
+- "Steps" (1 to 3) sets how far out the rings go: only its links, two steps, or three. The browser
+  remembers the choice.
 - Another star can be put in the centre from a list or from a star's menu.
 
 4.12 History  (/g/<id>/star/<id>/history)
@@ -485,6 +501,9 @@ The orbit view (/g/<id>?orbit=<star id>):
   add pictures                                 -       yes      yes
   see pictures                                yes      yes      yes
   see what changed since your last visit      yes      yes      yes
+  save your own views of the Star Map         yes      yes      yes
+  see constellations                          yes      yes      yes
+  make, change and delete constellations       -       yes      yes
   read comments                               yes      yes      yes
   write, answer, resolve comments              -       yes      yes
   change or delete your own comments           -       yes      yes
@@ -548,6 +567,10 @@ exist.
   Read-only links                         100 per galaxy; one per star or sector
   Pages through read-only links           300 requests per 15 minutes per connection
   Since you were last here                the 50 newest stars
+  Saved views of the Star Map             30 per person per galaxy; a name of 60 characters
+  Constellations                          50 per galaxy; 2 to 30 stars each; a name of 60
+                                          characters, once per galaxy
+  Steps in the orbit view                 1 to 3
   Wrong passwords when changing account   10 per 15 minutes per connection
   A link to choose a new password         works once, for an hour; 10 tries per 15 minutes
   Attempts to create an account           20 per 15 minutes per connection
@@ -699,6 +722,11 @@ Data model (SQLite):
                  sector, who made it and when. It waits while its star or sector is in Wreckage
   visits         for each person and galaxy: when the current visit's list starts, and when they
                  were last seen there
+  map_views      a saved view of the Star Map: whose, which galaxy, its name and what it shows
+                 (as JSON)
+  constellations a named line through stars: the galaxy, the name, the stars in order (as JSON),
+                 who made it and when it last changed. Stars that are not there are left out when
+                 it is read
 
 A delete copies the rows into the wreck tables and removes them from the others, in one transaction.
 A restore puts them back with their old ids, which SQLite never hands out again.
@@ -804,6 +832,14 @@ The API (everything under /api; everything except signing in needs a session):
     GET    /galaxies/:g/tags                  all tags
     GET    /galaxies/:g/tagged?tag=...        the stars with a tag
     GET    /galaxies/:g/map                   tags and links for the Star Map
+    GET    /galaxies/:g/map/timeline          when each star was made, for the timelapse
+    GET    /galaxies/:g/map-views             your saved views
+    POST   /galaxies/:g/map-views             save a view (the same name replaces it)
+    DELETE /galaxies/:g/map-views/:v          delete one of your views
+    GET    /galaxies/:g/constellations        the constellations
+    POST   /galaxies/:g/constellations        make one (editors and owners)
+    PUT    /galaxies/:g/constellations/:c     change its name or stars
+    DELETE /galaxies/:g/constellations/:c     delete it
     POST   /galaxies/:g/today                 open or create today's star
 
   Import and export
@@ -813,17 +849,19 @@ The API (everything under /api; everything except signing in needs a session):
   Live connection
     WebSocket /api/galaxies/:g/live           one per tab and galaxy: the text of open stars,
                                               cursors, who is where, and changes to the tree,
-                                              the crew and the comments; "inbox" when something
+                                              the crew, the comments and the
+                                              constellations; "inbox" when something
                                               new is in yours
 
 
 12. TESTS
 ---------
 
-140 tests in 20 files, run with "npm test". Each runs on its own temporary database. They cover
+145 tests in 20 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
-links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, and read-only links. All pass.
+links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
+constellations. All pass.
 
 
 13. WHAT IS NOT BUILT

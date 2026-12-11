@@ -25,15 +25,19 @@ const spiral = (i, step) => [Math.cos(i * GOLDEN) * step * Math.sqrt(i + 0.5), M
 const wrap = (angle) => angle - CIRCLE * Math.round(angle / CIRCLE);
 const sum = (list, of) => list.reduce((total, one) => total + of(one), 0);
 
-/** Places the stars of one sector around its middle. Stars that have a place stay close to it. */
-function form(nodes, links, latest) {
+/** A first place for the stars of a sector that have none: the most linked ones in the middle. Returns how many had one. */
+function seed(nodes) {
   let placed = 0;
-  // The most linked stars start in the middle.
   nodes.toSorted((a, b) => b.links - a.links || a.id - b.id).forEach((node, i) => {
     if (Number.isFinite(node.x)) placed += 1;
     else [node.x, node.y] = spiral(i, 26);
   });
-  const simulation = forceSimulation(nodes)
+  return placed;
+}
+
+/** The forces that move the stars of a sector to good places. */
+function simulationOf(nodes, links, placed) {
+  return forceSimulation(nodes)
     .alpha(placed > nodes.length / 2 ? 0.25 : 1)
     .alphaDecay(0.035)
     .velocityDecay(0.45)
@@ -43,16 +47,23 @@ function form(nodes, links, latest) {
     .force('apart', forceManyBody().strength((node) => -90 - 26 * Math.sqrt(node.links)).distanceMax(420).theta(1))
     .force('collide', forceCollide((node) => radiusFor(node.links) + 14))
     .stop();
-  // The places at the start are good enough to stop at any moment.
-  while (simulation.alpha() > simulation.alphaMin() && performance.now() < latest) simulation.tick();
 }
 
-/**
- * Gives every star its place in its sector. Nodes need { id, group, links }. `bodies` is a Map that this fills, and
- * with the same one the next time, sectors in which nothing changed stay as they are.
- */
-export function formSectors(nodes, links, bodies, time = 1500) {
-  const start = performance.now();
+/** Ticks until the stars are at rest or the time is up. Returns whether they are at rest. */
+function settle(simulation, latest) {
+  // The places at the start are good enough to stop at any moment.
+  while (simulation.alpha() > simulation.alphaMin() && performance.now() < latest) simulation.tick();
+  return simulation.alpha() <= simulation.alphaMin();
+}
+
+/** Places the stars of one sector around its middle. Stars that have a place stay close to it. */
+function form(nodes, links, latest) {
+  settle(simulationOf(nodes, links, seed(nodes)), latest);
+}
+
+/** The sectors whose stars or links inside changed since `bodies` last saw them, with their share of the time. */
+function changedSectors(nodes, links, bodies) {
+  const jobs = [];
   let done = 0;
   const inside = Map.groupBy(links.filter(({ source, target }) => source.group === target.group), ({ source }) => source.group);
   const groups = Map.groupBy(nodes, (node) => node.group ?? `star ${node.id}`);
@@ -70,11 +81,52 @@ export function formSectors(nodes, links, bodies, time = 1500) {
     }
     const ties = inside.get(members[0].group) ?? [];
     const signature = JSON.stringify([members.map((node) => node.id), ties.map(({ source, target }) => [source.id, target.id])]);
-    // In a very large galaxy, each sector gets its share of the time.
-    if (signature !== body.signature) form(members, ties, start + (time * (done + members.length)) / nodes.length);
-    body.signature = signature;
     done += members.length;
+    // In a very large galaxy, each sector gets its share of the time.
+    if (signature !== body.signature) jobs.push({ body, members, ties, signature, until: done / nodes.length });
   }
+  return jobs;
+}
+
+/**
+ * Gives every star its place in its sector. Nodes need { id, group, links }. `bodies` is a Map that this fills, and
+ * with the same one the next time, sectors in which nothing changed stay as they are.
+ */
+export function formSectors(nodes, links, bodies, time = 1500) {
+  const start = performance.now();
+  for (const { body, members, ties, signature, until } of changedSectors(nodes, links, bodies)) {
+    form(members, ties, start + time * until);
+    body.signature = signature;
+  }
+}
+
+/** How long the page may be busy at a time while a large galaxy takes form. */
+const SLICE = 30;
+
+/**
+ * The same for a large galaxy, a little at a time so that the page stays quick: every star gets a first place at once,
+ * and the sectors settle in pieces of 30 milliseconds. `done` is called when they all have. Returns a function that
+ * stops it, after which the sectors that did not settle are formed again next time.
+ */
+export function formSectorsSoon(nodes, links, bodies, { time = 1500, done }) {
+  const jobs = changedSectors(nodes, links, bodies);
+  for (const job of jobs) job.placed = seed(job.members);
+  const start = performance.now();
+  let isStopped = false;
+  function next() {
+    if (isStopped) return;
+    const job = jobs[0];
+    if (!job) return done();
+    job.simulation ??= simulationOf(job.members, job.ties, job.placed);
+    const latest = start + time * job.until;
+    if (settle(job.simulation, Math.min(latest, performance.now() + SLICE)) || performance.now() >= latest) {
+      job.body.signature = job.signature;
+      jobs.shift();
+    }
+    setTimeout(next, 0);
+  }
+  setTimeout(next, 0);
+  return () => { isStopped = true; };
 }
 
 /** One orbit with these bodies, as near to the sun as they fit next to each other. */
@@ -173,40 +225,54 @@ export function arrange(nodes, links, bodies) {
 }
 
 /** The stars around one star: [those it is linked with, those one link further]. */
-export function ringsAround(center, neighbours) {
-  const first = neighbours.get(center) ?? new Set();
-  const second = new Set();
-  for (const node of first) {
-    for (const next of neighbours.get(node) ?? []) if (next !== center && !first.has(next)) second.add(next);
+/** The stars one, two, … steps away from the centre: a list for each step, up to `depth`. */
+export function ringsAround(center, neighbours, depth = 2) {
+  const seen = new Set([center]);
+  const rings = [];
+  let last = [center];
+  for (let step = 0; step < depth; step += 1) {
+    const ring = new Set();
+    for (const node of last) {
+      for (const next of neighbours.get(node) ?? []) if (!seen.has(next)) ring.add(next);
+    }
+    ring.forEach((node) => seen.add(node));
+    rings.push([...ring]);
+    last = rings.at(-1);
   }
-  return [[...first], [...second]];
+  return rings;
 }
 
 const spread = (count, start) => Array.from({ length: count }, (_, i) => start + (i / count) * 2 * Math.PI);
 
 /** The orbit view: gives each star on the rings an angle and a distance. Returns the distances of the rings. */
-export function orbitLayout(center, neighbours) {
-  const [first, second] = ringsAround(center, neighbours);
-  const inner = Math.max(150, first.length * 8.5);
-  const outer = Math.max(inner + 120, second.length * 8);
+export function orbitLayout(center, neighbours, depth = 2) {
+  const [first, ...further] = ringsAround(center, neighbours, depth);
+  const distances = [Math.max(150, first.length * 8.5)];
   first.sort((a, b) => String(a.group).localeCompare(String(b.group)) || a.id - b.id);
-  spread(first.length, -Math.PI / 2).forEach((angle, i) => { first[i].orbit = { angle, distance: inner, ring: 1 }; });
-  // Each star of the second ring goes near the ones that lead to it.
-  for (const node of second) {
-    let [x, y] = [0, 0];
-    for (const next of neighbours.get(node)) {
-      if (next.orbit?.ring !== 1 || !first.includes(next)) continue;
-      x += Math.cos(next.orbit.angle);
-      y += Math.sin(next.orbit.angle);
+  spread(first.length, -Math.PI / 2).forEach((angle, i) => { first[i].orbit = { angle, distance: distances[0], ring: 1 }; });
+  let inner = new Set(first);
+  for (const [i, ring] of further.entries()) {
+    if (!ring.length) break;
+    const distance = Math.max(distances.at(-1) + 120, ring.length * 8);
+    distances.push(distance);
+    // Each star goes near the ones of the ring inside that lead to it.
+    for (const node of ring) {
+      let [x, y] = [0, 0];
+      for (const next of neighbours.get(node)) {
+        if (!inner.has(next)) continue;
+        x += Math.cos(next.orbit.angle);
+        y += Math.sin(next.orbit.angle);
+      }
+      node.wanted = Math.atan2(y, x);
     }
-    node.wanted = Math.atan2(y, x);
+    ring.sort((a, b) => a.wanted - b.wanted || a.id - b.id);
+    // Evenly spread, and turned so that they are as near to their wanted place as they can be.
+    const angles = spread(ring.length, 0);
+    const [x, y] = ring.reduce(([sx, sy], node, n) => [sx + Math.cos(node.wanted - angles[n]), sy + Math.sin(node.wanted - angles[n])], [0, 0]);
+    const shift = Math.atan2(y, x);
+    ring.forEach((node, n) => { node.orbit = { angle: angles[n] + shift, distance, ring: i + 2 }; });
+    inner = new Set(ring);
   }
-  second.sort((a, b) => a.wanted - b.wanted || a.id - b.id);
-  // Evenly spread, and turned so that they are as near to their wanted place as they can be.
-  const angles = spread(second.length, 0);
-  const [x, y] = second.reduce(([sx, sy], node, i) => [sx + Math.cos(node.wanted - angles[i]), sy + Math.sin(node.wanted - angles[i])], [0, 0]);
-  const shift = Math.atan2(y, x);
-  second.forEach((node, i) => { node.orbit = { angle: angles[i] + shift, distance: outer, ring: 2 }; });
   center.orbit = { angle: 0, distance: 0, ring: 0 };
-  return { rings: [inner, outer].slice(0, second.length ? 2 : 1), nodes: [center, ...first, ...second] };
+  return { rings: distances, nodes: [center, ...first, ...further.flat()] };
 }

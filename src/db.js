@@ -220,6 +220,31 @@ CREATE INDEX IF NOT EXISTS notifications_by_comment ON notifications(comment_id)
 
 -- A picture in a galaxy. The file is in the data folder, as pictures/<galaxy id>/<name>. The name is the start of
 -- the hash of the file HELIOS made; source_hash is that of the file as it was sent, so the same picture is kept once.
+-- A view of the Star Map that somebody saved for themselves: the filters, the star in the centre and where they looked.
+CREATE TABLE IF NOT EXISTS map_views (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  name      TEXT NOT NULL,
+  name_key  TEXT NOT NULL,
+  state     TEXT NOT NULL,  -- JSON, checked when it is saved
+  saved_at  TEXT NOT NULL,
+  UNIQUE (user_id, galaxy_id, name_key)
+);
+
+-- A named line through stars on the Star Map, for the whole crew. The stars are a JSON list of ids, in order; one in
+-- Wreckage is left out until it comes back.
+CREATE TABLE IF NOT EXISTS constellations (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  galaxy_id  INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  name_key   TEXT NOT NULL,
+  stars      TEXT NOT NULL,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (galaxy_id, name_key)
+);
+
 -- A read-only link to one star or one sector, made by an owner. Like pins, it waits while its star or sector is in
 -- Wreckage, and goes when that is deleted for good.
 CREATE TABLE IF NOT EXISTS public_links (

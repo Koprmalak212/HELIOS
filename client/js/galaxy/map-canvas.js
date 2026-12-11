@@ -14,6 +14,8 @@ const INK = '#f3f6ff';
 const INK_2 = '#bcc8ea';
 const SPACE = '#03050c';
 const GOLD = '#ffbe3d';
+/** From this many stars on, small ones are drawn as dots without their glow, which is slow to draw ten thousand times. */
+const MANY = 2000;
 
 const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
 const sum = (list, of) => list.reduce((total, one) => total + of(one), 0);
@@ -76,6 +78,7 @@ const dust = Array.from({ length: 260 }, (_, i) => {
  * `scene` is what to show: { mode, nodes, links, neighbours } and
  * - for the galaxy: { name, orbits, clouds }, with the orbits from arrange() and a cloud { body, name, color } for each sector
  * - for the orbit of one star: { center, rings }
+ * and in both, constellations: [{ name, nodes }], lines through stars in order.
  * open(node, event) and menu(node, {x, y}) are called for the star under the pointer, and insets() tells
  * how much of the edges is covered.
  */
@@ -330,10 +333,18 @@ export function mapCanvas({ open, menu, insets }) {
 
   function drawStars(spots, now) {
     const near = hovered && scene.neighbours.get(hovered);
+    // In a large galaxy seen from far away, the small stars are dots, painted per colour in one go.
+    const dots = scene.nodes.length >= MANY ? new Map() : null;
     for (const node of scene.nodes) {
       const [x, y] = spots.get(node);
       const radius = drawnRadius(node);
       if (x < -60 || y < -60 || x > size.width + 60 || y > size.height + 60) continue;
+      if (dots && radius < 2.2 && node.links < 8 && !pulses.has(node) && node !== scene.center && node !== hovered) {
+        const key = !hovered || near?.has(node) ? node.color : `${node.color}dim`;
+        if (!dots.has(key)) dots.set(key, []);
+        dots.get(key).push(x, y, Math.max(0.8, radius * 0.9));
+        continue;
+      }
       const pulse = pulses.get(node);
       if (pulse) {
         const beat = pulse.isEditing && !isStill() ? 0.5 + 0.5 * Math.sin(now / 420) : 0.5;
@@ -354,7 +365,36 @@ export function mapCanvas({ open, menu, insets }) {
       const reach = radius * 8;
       c.drawImage(sprite(node.links >= 8 ? 'bright' : 'star', node.color), x - reach, y - reach, reach * 2, reach * 2);
     }
+    for (const [key, list] of dots ?? []) {
+      const isDim = key.endsWith('dim');
+      c.globalAlpha = isDim ? 0.28 : 0.95;
+      c.fillStyle = isDim ? key.slice(0, -3) : key;
+      c.beginPath();
+      for (let i = 0; i < list.length; i += 3) c.rect(list[i] - list[i + 2], list[i + 1] - list[i + 2], list[i + 2] * 2, list[i + 2] * 2);
+      c.fill();
+    }
     c.globalAlpha = 1;
+  }
+
+  /** The constellations whose line has two stars or more on the map, with the places of those stars. */
+  const constellationsShown = (spots) => (scene.constellations ?? [])
+    .map(({ name, nodes }) => ({ name, points: nodes.filter((node) => spots.has(node)).map((node) => spots.get(node)) }))
+    .filter(({ points }) => points.length >= 2);
+
+  /** Constellations: a dashed gold line through their stars. Their names are written with the other names. */
+  function drawConstellations(spots) {
+    const shown = constellationsShown(spots);
+    if (!shown.length) return;
+    c.save();
+    c.strokeStyle = withAlpha(GOLD, hovered ? 0.3 : 0.62);
+    c.lineWidth = 1.5;
+    c.setLineDash([6, 5]);
+    for (const { points } of shown) {
+      c.beginPath();
+      points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.stroke();
+    }
+    c.restore();
   }
 
   const widthOf = (text, font) => {
@@ -433,6 +473,12 @@ export function mapCanvas({ open, menu, insets }) {
       c.letterSpacing = '0px';
     }
 
+    // The name of a constellation goes above its highest star, or below it when that place is taken.
+    for (const { name, points } of constellationsShown(spots)) {
+      const [x, y] = points.reduce((top, point) => (point[1] < top[1] ? point : top));
+      put(`constellation ${name}`, name, x, [y - 24, y + 32], { font: 'italic 600 13px Sora, sans-serif', color: GOLD, alpha: hovered ? 0.4 : 0.95, rise: 13 });
+    }
+
     const near = hovered && scene.neighbours.get(hovered);
     // Closer by there is room for more names. The stars with most links go first.
     const least = scene.mode === 'orbit' || view.zoom > 1.1 ? 0 : 9 * (1 - view.zoom / 1.1);
@@ -490,6 +536,7 @@ export function mapCanvas({ open, menu, insets }) {
     const spots = new Map(scene.nodes.map((node) => [node, toScreen(place(node))]));
     scene.spots = spots;
     drawLinks(spots);
+    drawConstellations(spots);
     const middle = toScreen({ x: 0, y: 0 });
     if (scene.mode === 'galaxy') drawSun(middle, sunRadius());
     drawStars(spots, now);
@@ -627,6 +674,13 @@ export function mapCanvas({ open, menu, insets }) {
     fit: () => {
       hasMoved = false;
       fit();
+    },
+    /** Where the view is, to save it, and going back there. */
+    getView: () => ({ x: goal.x, y: goal.y, zoom: goal.zoom }),
+    setView(next) {
+      hasMoved = true;
+      drift = null;
+      moveTo(next);
     },
     /** Shows something else. With isNew the map fits it in the window. */
     show(next, { isNew = false } = {}) {

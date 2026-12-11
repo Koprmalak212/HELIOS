@@ -1,13 +1,20 @@
 import { GROUP_COLORS, NO_GROUP_COLOR } from '../../../shared/colors.js';
 import { api } from '../api.js';
 import { h } from '../dom.js';
-import { plural } from '../format.js';
+import { plainDate, plural } from '../format.js';
 import { pauseButton, sunPhoto } from '../sun-show.js';
-import { icon, openMenu } from '../ui.js';
+import { confirmButton, icon, menuButton, openDialog, openMenu, toast } from '../ui.js';
 import { mapCanvas } from './map-canvas.js';
-import { arrange, formSectors, orbitLayout } from './map-layout.js';
+import { arrange, formSectors, formSectorsSoon, orbitLayout } from './map-layout.js';
 
 const COLOR_BY = 'helios.map-color';
+const DEPTH = 'helios.orbit-depth';
+const SHOW_CONSTELLATIONS = 'helios.map-constellations';
+/** From this many stars on, the galaxy takes form a little at a time. */
+const LARGE = 2000;
+/** Steps of the timelapse, and how long each one shows. */
+const TIMELAPSE_STEPS = 60;
+const TIMELAPSE_STEP = 200;
 /** The clouds when colours stand for tags, because a cloud is always a sector. */
 const PLAIN_CLOUD = '#5f78c8';
 
@@ -21,6 +28,11 @@ export async function mapView(space, { query }) {
   let colorBy = localStorage.getItem(COLOR_BY) === 'tag' ? 'tag' : 'sector';
   const filter = { tag: '', sector: '', isLinked: false };
   let center = space.star(Number(query.get('orbit')))?.id ?? null;
+  let depth = Math.min(3, Math.max(1, Number(localStorage.getItem(DEPTH)) || 2));
+  let constellations = [];
+  let isShowingConstellations = localStorage.getItem(SHOW_CONSTELLATIONS) !== 'off';
+  let timelapse = null; // { born: Map(id → ms), from, to, step, timer }
+  let stopForming = () => {};
   let timer;
   let isLeft = false;
 
@@ -51,7 +63,9 @@ export async function mapView(space, { query }) {
 
     // Kept, so that everything is where you left it when you come back to the map.
     space.mapBodies ??= new Map();
-    formSectors(nodes, links, space.mapBodies);
+    stopForming();
+    if (nodes.length < LARGE) formSectors(nodes, links, space.mapBodies);
+    else stopForming = formSectorsSoon(nodes, links, space.mapBodies, { done: () => { if (!isLeft) draw(); } });
     space.mapPlaces = new Map(nodes.map((node) => [node.id, node]));
     paint();
   }
@@ -80,11 +94,28 @@ export async function mapView(space, { query }) {
   colorSelect.append(option('sector', 'Colour by sector'), option('tag', 'Colour by first tag'));
   colorSelect.value = colorBy;
   const centerSelect = choice('Star in the centre', (value) => showOrbit(Number(value)));
+  let centerStars = null; // the list the choices were made from
+  const depthOutput = h('output', {});
+  const depthInput = h('input', {
+    type: 'range', min: 1, max: 3, step: 1, value: depth, 'aria-label': 'Steps from the centre',
+    oninput: () => {
+      depth = Number(depthInput.value);
+      localStorage.setItem(DEPTH, String(depth));
+      draw({ isNew: true });
+    },
+  });
+  const depthBox = h('label', { class: 'map-depth' }, 'Steps', depthInput, depthOutput);
+  const constellationsBox = h('input', { type: 'checkbox', checked: isShowingConstellations, onchange: () => {
+    isShowingConstellations = constellationsBox.checked;
+    localStorage.setItem(SHOW_CONSTELLATIONS, isShowingConstellations ? 'on' : 'off');
+    draw();
+  } });
   const linkedBox = h('input', { type: 'checkbox', onchange: () => { filter.isLinked = linkedBox.checked; draw({ isNew: true }); } });
   const modes = h('div', { class: 'modes', role: 'group', 'aria-label': 'Star Map' },
     h('button', { type: 'button', onclick: () => showOrbit(null) }, 'Galaxy'),
     h('button', { type: 'button', onclick: () => showOrbit(center ?? space.recent()[0]?.id ?? nodes.toSorted((a, b) => b.links - a.links)[0].id) }, 'Orbit'));
-  const filters = h('div', { class: 'map-filters' }, tagSelect, sectorSelect, h('label', { class: 'check' }, linkedBox, 'Hide orphan stars'));
+  const filters = h('div', { class: 'map-filters' }, tagSelect, sectorSelect, h('label', { class: 'check' }, linkedBox, 'Hide orphan stars'),
+    h('label', { class: 'check' }, constellationsBox, 'Constellations'));
   // Only on small screens, where the filters and colours are behind it.
   const optionsButton = h('button', { type: 'button', class: 'button map-options', 'aria-expanded': 'false', onclick: () => {
     optionsButton.setAttribute('aria-expanded', String(top.classList.toggle('open')));
@@ -95,10 +126,16 @@ export async function mapView(space, { query }) {
   const pause = pauseButton();
   const tool = (label, name, action) => h('button', { type: 'button', class: 'button text square', 'aria-label': label, title: label, onclick: action }, icon(name));
 
-  const top = h('div', { class: 'map-top' }, modes, centerSelect, optionsButton, filters, colorSelect);
+  const top = h('div', { class: 'map-top' }, modes, centerSelect, depthBox, optionsButton, filters, colorSelect);
+  const more = menuButton({ class: 'button text square', 'aria-label': 'More for the map', title: 'More' }, icon('more'), () => [
+    ['Saved views…', () => viewsDialog()],
+    ['Constellations…', () => constellationsDialog()],
+    center === null && [timelapse ? 'Stop the timelapse' : 'Timelapse', () => (timelapse ? stopTimelapse() : startTimelapse())],
+  ]);
+  const timeBar = h('div', { class: 'map-time', hidden: true, role: 'group', 'aria-label': 'Timelapse' });
   const bottom = h('div', { class: 'map-bottom' },
     h('div', { class: 'map-about' }, count, legend),
-    h('div', { class: 'map-tools' }, pause,
+    h('div', { class: 'map-tools' }, more, pause,
       tool('Zoom out', 'minus', () => map.zoomBy(1 / 1.4)), tool('Zoom in', 'plus', () => map.zoomBy(1.4)), tool('Show everything', 'fit', () => map.fit())));
 
   const starPath = (node) => space.starPath(node.id);
@@ -120,6 +157,10 @@ export async function mapView(space, { query }) {
     [...modes.children].forEach((button, i) => button.setAttribute('aria-pressed', String(isOrbit === Boolean(i))));
     filters.hidden = isOrbit;
     centerSelect.hidden = !isOrbit;
+    depthBox.hidden = !isOrbit;
+    depthInput.value = depth;
+    depthOutput.textContent = String(depth);
+    depthInput.setAttribute('aria-valuetext', plural(depth, 'step'));
     const allTags = new Set(nodes.flatMap((node) => node.tags.flatMap((tag) => tag.split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/')))));
     if (!allTags.has(filter.tag)) filter.tag = '';
     if (filter.sector && !space.sector(Number(filter.sector))) filter.sector = '';
@@ -128,7 +169,11 @@ export async function mapView(space, { query }) {
     const sectors = space.sectors.map((sector) => [sector.id, space.names.pathOf(sector.id).join(' / ')]).sort((a, b) => a[1].localeCompare(b[1]));
     sectorSelect.replaceChildren(option('', 'All sectors'), ...sectors.map(([id, label]) => option(id, label)));
     sectorSelect.value = filter.sector;
-    centerSelect.replaceChildren(...space.stars.map((star) => option(star.id, star.title)));
+    // Ten thousand choices take a while, so only when the stars changed.
+    if (isOrbit && centerStars !== space.stars) {
+      centerSelect.replaceChildren(...space.stars.map((star) => option(star.id, star.title)));
+      centerStars = space.stars;
+    }
     centerSelect.value = center ?? '';
     const active = isOrbit ? 0 : [filter.tag, filter.sector, filter.isLinked].filter(Boolean).length;
     optionsButton.textContent = active ? `Options (${active})` : 'Options';
@@ -158,19 +203,22 @@ export async function mapView(space, { query }) {
     drawControls();
     if (center !== null) {
       const middle = nodes.find((node) => node.id === center);
-      const { rings, nodes: shown } = orbitLayout(middle, neighbours);
+      const { rings, nodes: shown } = orbitLayout(middle, neighbours, depth);
       const near = new Set(shown);
       map.show({
         mode: 'orbit', nodes: shown, links: links.filter(({ source, target }) => near.has(source) && near.has(target)), neighbours, center: middle, rings,
+        constellations: shownConstellations(near),
       }, { isNew });
       const first = middle.links;
-      count.textContent = `${plural(first, 'linked star')}${shown.length > first + 1 ? `, ${shown.length - first - 1} one step further` : ''}`;
+      count.textContent = `${plural(first, 'linked star')}${shown.length > first + 1 ? `, ${shown.length - first - 1} further out` : ''}`;
       map.canvas.setAttribute('aria-label', `The stars around ${middle.title}: ${count.textContent}. Its page has a list of its links. Arrow keys move, plus and minus zoom.`);
       if (first) say();
       else say(h('p', {}, `No links to or from “${middle.title}” yet.`), h('a', { class: 'button', href: starPath(middle) }, 'Open the star'));
       drawLegend(shown);
     } else {
-      const shown = nodes.filter((node) => (!filter.isLinked || node.links)
+      const until = timelapse && timelapse.from + ((timelapse.to - timelapse.from) * timelapse.step) / TIMELAPSE_STEPS;
+      const shown = nodes.filter((node) => (!timelapse || (timelapse.born.get(node.id) ?? Infinity) <= until)
+        && (!filter.isLinked || node.links)
         && (!filter.tag || node.tags.some((tag) => tag === filter.tag || tag.startsWith(`${filter.tag}/`)))
         && (!filter.sector || node.sectors.includes(Number(filter.sector))));
       const isShown = new Set(shown);
@@ -185,10 +233,12 @@ export async function mapView(space, { query }) {
         neighbours,
         orbits,
         clouds: sectors.map((body) => ({ body, name: space.sector(body.key).name, color: (colorBy === 'sector' && colors.get(body.key)) || PLAIN_CLOUD })),
+        constellations: shownConstellations(isShown),
       }, { isNew });
+      if (timelapse) drawTimeBar(until);
       count.textContent = `${shown.length < nodes.length ? `${shown.length} of ` : ''}${plural(nodes.length, 'star')}, ${plural(lines.length, 'link')}`;
       map.canvas.setAttribute('aria-label', `Map of ${space.galaxy.name}: ${count.textContent}, around a sun with the name of the galaxy. The sidebar has a list of all stars. Arrow keys move, plus and minus zoom.`);
-      if (shown.length) say();
+      if (shown.length || timelapse) say();
       else {
         say(h('p', {}, 'No star matches these filters.'), h('button', { type: 'button', class: 'button', onclick: () => {
           Object.assign(filter, { tag: '', sector: '', isLinked: false });
@@ -211,6 +261,227 @@ export async function mapView(space, { query }) {
     }
     map.setPulses(pulses);
     pause.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** The constellations, as lines through the stars that are shown. */
+  function shownConstellations(isShown) {
+    if (!isShowingConstellations) return [];
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    return constellations.map(({ name, stars }) => ({ name, nodes: stars.map((id) => byId.get(id)).filter((node) => node && isShown.has(node)) }));
+  }
+  async function loadConstellations() {
+    try {
+      ({ constellations } = await api.get(`${space.path}/constellations`));
+      if (!isLeft) draw();
+    } catch {
+      // Without them the map is still the map.
+    }
+  }
+
+  /* The timelapse: the galaxy as it grew, star by star. A link shows once both its stars are there. */
+
+  async function startTimelapse() {
+    let stars;
+    try {
+      ({ stars } = await api.get(`${space.path}/map/timeline`));
+    } catch (error) {
+      return toast(error.message);
+    }
+    if (isLeft || !stars.length) return;
+    timelapse = { born: new Map(stars), from: stars[0][1], to: stars.at(-1)[1], step: 0, timer: null };
+    timeBar.hidden = false;
+    timeBar.replaceChildren(playButton, timeInput, timeLabel, h('button', { type: 'button', class: 'button text', onclick: stopTimelapse }, 'Close'));
+    draw();
+    // Somebody who asked for less motion starts it themselves.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+    playButton.focus();
+  }
+  const timeLabel = h('span', { class: 'map-time-date', 'aria-live': 'off' });
+  const timeInput = h('input', {
+    type: 'range', min: 0, max: TIMELAPSE_STEPS, step: 1, value: 0, 'aria-label': 'Moment',
+    oninput: () => {
+      pauseTimelapse();
+      timelapse.step = Number(timeInput.value);
+      draw();
+    },
+  });
+  const playButton = h('button', { type: 'button', class: 'button', onclick: () => (timelapse?.timer ? pauseTimelapse() : play()) }, 'Play');
+  function play() {
+    if (timelapse.step >= TIMELAPSE_STEPS) timelapse.step = 0;
+    playButton.textContent = 'Pause';
+    timelapse.timer = setInterval(() => {
+      timelapse.step += 1;
+      draw();
+      if (timelapse.step >= TIMELAPSE_STEPS) pauseTimelapse();
+    }, TIMELAPSE_STEP);
+  }
+  function pauseTimelapse() {
+    if (!timelapse) return;
+    clearInterval(timelapse.timer);
+    timelapse.timer = null;
+    playButton.textContent = 'Play';
+  }
+  function drawTimeBar(until) {
+    timeInput.value = timelapse.step;
+    const date = plainDate(new Date(until).toISOString().slice(0, 10));
+    timeLabel.textContent = date;
+    timeInput.setAttribute('aria-valuetext', date);
+  }
+  function stopTimelapse() {
+    pauseTimelapse();
+    timelapse = null;
+    timeBar.hidden = true;
+    draw();
+    more.focus();
+  }
+
+  /* Saved views: yours only. */
+
+  const stateNow = () => ({
+    mode: center === null ? 'galaxy' : 'orbit',
+    center,
+    depth,
+    tag: filter.tag || null,
+    sector: filter.sector ? Number(filter.sector) : null,
+    isLinked: filter.isLinked,
+    colorBy,
+    ...map.getView(),
+  });
+  function apply(state) {
+    if (timelapse) stopTimelapse();
+    center = state.mode === 'orbit' && space.star(state.center) ? state.center : null;
+    depth = state.depth;
+    Object.assign(filter, { tag: state.tag ?? '', sector: state.sector && space.sector(state.sector) ? String(state.sector) : '', isLinked: state.isLinked });
+    linkedBox.checked = state.isLinked;
+    colorBy = state.colorBy;
+    colorSelect.value = colorBy;
+    paint();
+    history.replaceState(null, '', center === null ? space.base : `${space.base}?orbit=${center}`);
+    draw({ isNew: true });
+    map.setView(state);
+    map.canvas.focus();
+  }
+  async function viewsDialog() {
+    let views;
+    try {
+      ({ views } = await api.get(`${space.path}/map-views`));
+    } catch (error) {
+      return toast(error.message);
+    }
+    const list = h('ul', { class: 'map-views' });
+    const name = h('input', { id: 'view-name', maxlength: 60, autocomplete: 'off', required: true });
+    const { dialog } = openDialog({ class: 'ask', 'aria-labelledby': 'views-title' },
+      h('h2', { id: 'views-title' }, 'Saved views'),
+      list,
+      h('form', {
+        class: 'map-view-form',
+        onsubmit: async (event) => {
+          event.preventDefault();
+          try {
+            const { view } = await api.post(`${space.path}/map-views`, { name: name.value, state: stateNow() });
+            views = [...views.filter((one) => one.id !== view.id), view].sort((a, b) => a.name.localeCompare(b.name));
+            name.value = '';
+            drawList();
+            toast(`“${view.name}” is saved.`);
+          } catch (error) {
+            toast(error.message);
+          }
+        },
+      },
+      h('div', { class: 'field' }, h('label', { for: 'view-name' }, 'Save what you see now as'), name),
+      h('div', { class: 'form-actions' },
+        h('button', { class: 'button primary' }, 'Save view'),
+        h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Close'))));
+    function drawList() {
+      list.replaceChildren(...views.length ? views.map((view) => h('li', {},
+        h('button', { type: 'button', class: 'button text', onclick: () => { dialog.close(); apply(view.state); } }, view.name),
+        confirmButton('Delete', 'Delete it?', async () => {
+          await api.del(`${space.path}/map-views/${view.id}`);
+          views = views.filter((one) => one.id !== view.id);
+          drawList();
+          name.focus();
+        }))) : [h('li', { class: 'quiet' }, 'None yet. A view keeps the filters, the star in the centre and where you look.')]);
+    }
+    drawList();
+    name.focus();
+  }
+
+  /* Constellations: for the whole crew; editors make them. */
+
+  async function constellationsDialog() {
+    const label = (star) => {
+      const path = space.names.pathOf(star.sectorId).join(' / ');
+      return path ? `${star.title} · ${path}` : star.title;
+    };
+    const list = h('ul', { class: 'map-views' });
+    const chosen = [];
+    const picked = h('ol', { class: 'constellation-stars' });
+    const name = h('input', { id: 'constellation-name', maxlength: 60, autocomplete: 'off', required: true });
+    const options = h('datalist', { id: 'constellation-options' }, space.stars.map((star) => h('option', { value: label(star) })));
+    const byLabel = new Map(space.stars.map((star) => [label(star), star]));
+    const starInput = h('input', { id: 'constellation-star', list: 'constellation-options', autocomplete: 'off' });
+    function drawPicked() {
+      picked.replaceChildren(...chosen.map((star, i) => h('li', {}, star.title, h('button', {
+        type: 'button', class: 'button text square', 'aria-label': `Take out “${star.title}”`, title: 'Take out',
+        onclick: () => { chosen.splice(i, 1); drawPicked(); starInput.focus(); },
+      }, icon('close', 16)))));
+    }
+    function addStar() {
+      const star = byLabel.get(starInput.value.trim()) ?? space.stars.find((one) => one.title.toLowerCase() === starInput.value.trim().toLowerCase());
+      if (!star) return toast('Choose a star from the list.');
+      if (chosen.includes(star)) return toast(`“${star.title}” is in it already.`);
+      chosen.push(star);
+      starInput.value = '';
+      drawPicked();
+      starInput.focus();
+    }
+    const { dialog } = openDialog({ class: 'ask wide', 'aria-labelledby': 'constellations-title' },
+      h('h2', { id: 'constellations-title' }, 'Constellations'),
+      h('p', {}, 'A constellation is a named line through stars, drawn on the map for the whole crew.'),
+      list,
+      space.mayEdit && h('form', {
+        class: 'map-view-form',
+        onsubmit: async (event) => {
+          event.preventDefault();
+          try {
+            await api.post(`${space.path}/constellations`, { name: name.value, stars: chosen.map((star) => star.id) });
+            toast(`“${name.value.trim()}” is on the map.`);
+            name.value = '';
+            chosen.length = 0;
+            drawPicked();
+            await loadConstellations();
+            drawList();
+          } catch (error) {
+            toast(error.message);
+          }
+        },
+      },
+      h('h3', {}, 'A new constellation'),
+      h('div', { class: 'field' }, h('label', { for: 'constellation-name' }, 'Name'), name),
+      h('div', { class: 'field' }, h('label', { for: 'constellation-star' }, 'Stars, in the order of the line'),
+        h('div', { class: 'in-line' }, starInput, h('button', { type: 'button', class: 'button', onclick: addStar }, 'Add star')), options),
+      picked,
+      h('div', { class: 'form-actions' }, h('button', { class: 'button primary' }, 'Save constellation'))),
+      h('div', { class: 'form-actions' }, h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Close')));
+    starInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      addStar();
+    });
+    function drawList() {
+      list.replaceChildren(...constellations.length ? constellations.map((one) => h('li', {},
+        h('span', { class: 'crew-name' }, h('strong', {}, one.name),
+          h('span', { class: 'quiet' }, one.stars.map((id) => space.star(id)?.title).filter(Boolean).join(' → ') || 'Its stars are in Wreckage')),
+        space.mayEdit && confirmButton('Delete', 'Delete it?', async () => {
+          await api.del(`${space.path}/constellations/${one.id}`);
+          await loadConstellations();
+          drawList();
+          dialog.querySelector('h2').focus();
+        }))) : [h('li', { class: 'quiet' }, space.mayEdit ? 'None yet. Make one below.' : 'None yet.')]);
+    }
+    dialog.querySelector('h2').tabIndex = -1;
+    drawList();
+    (space.mayEdit ? name : dialog.querySelector('h2')).focus();
   }
 
   function showOrbit(id) {
@@ -237,7 +508,10 @@ export async function mapView(space, { query }) {
 
   build();
   draw({ isNew: true });
-  const offs = [space.live.on('links', reloadSoon), space.on('tree', reloadSoon), space.live.on('people', drawPeople)];
+  loadConstellations();
+  const offs = [
+    space.live.on('links', reloadSoon), space.on('tree', reloadSoon), space.live.on('people', drawPeople), space.live.on('constellations', loadConstellations),
+  ];
   pause.addEventListener('click', map.redraw);
   sunPhoto().then(async ({ src }) => {
     const image = new Image();
@@ -248,11 +522,13 @@ export async function mapView(space, { query }) {
 
   return {
     title: `Star Map · ${space.galaxy.name}`,
-    content: h('div', { class: 'map' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, map.marker, top, bottom, message),
+    content: h('div', { class: 'map' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, map.marker, top, timeBar, bottom, message),
     shown: () => map.redraw(),
     leave() {
       isLeft = true;
       clearTimeout(timer);
+      stopForming();
+      pauseTimelapse();
       offs.forEach((off) => off());
       map.stop();
     },

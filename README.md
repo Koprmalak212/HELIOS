@@ -46,7 +46,9 @@ prints a link that works once, for an hour. HELIOS sends no email.
   Links keep working when you rename or move a star. Next to a star are the stars that point to it.
 - **Find**: "Warp to…" (`Ctrl+K`), search in all text, and a list of tags. "Today's star" opens or creates the note of today.
 - **Star Map**: the whole galaxy, turning around a sun with the galaxy's name, or the orbit of one star with its links in rings around it. Filter by tag or sector,
-  and hide orphan stars. A star where somebody is writing pulses in their colour.
+  and hide orphan stars. A star where somebody is writing pulses in their colour. The orbit view goes 1 to 3 steps out.
+  Play a timelapse of how the galaxy grew, save your own views by name, and draw named constellations through stars
+  for the whole crew.
 - **History**: a version is kept every five minutes while somebody writes, when they are done, and when you ask for it.
   Compare one with the text of now, or restore it.
 - **Wreckage**: a deleted star or sector waits here for 30 days. Editors and owners can restore it, with its text,
