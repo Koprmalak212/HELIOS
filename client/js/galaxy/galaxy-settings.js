@@ -3,6 +3,7 @@ import { h } from '../dom.js';
 import { confirmButton, copy, field, form, toast } from '../ui.js';
 import { publicAddress } from '../format.js';
 import { vaultCard } from './vault-card.js';
+import { webhooksCard } from './webhooks-card.js';
 
 export async function galaxySettingsView(space) {
   const { crew } = await api.get(`${space.path}/crew`);
@@ -29,6 +30,7 @@ export async function galaxySettingsView(space) {
         }, field('Name of the galaxy', h('input', { name: 'name', value: space.galaxy.name, maxlength: 80, autocomplete: 'off' })))),
       space.mayEdit && dailyCard(space),
       space.isOwner && publicLinksCard(space),
+      space.isOwner && webhooksCard(space),
       vaultCard(space),
       h('section', { class: 'card', 'aria-labelledby': 'leave-title' },
         h('h2', { id: 'leave-title' }, space.isOwner ? 'Leave or delete' : 'Leave'),

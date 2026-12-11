@@ -14,9 +14,10 @@ function depthWithin(sectors) {
 
 /**
  * Creating, renaming, moving and deleting sectors and stars, and bringing them back from Wreckage.
- * `changed(galaxyId)` runs after each change.
+ * `changed(galaxyId)` runs after each change. `noted(galaxyId, type, stars, userId)` hears which stars were created,
+ * changed (renamed or moved), deleted or restored, as [{ id, title }]; renaming or moving a sector is not noted.
  */
-export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS, changed, removed }) {
+export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS, changed, removed, noted = () => {} }) {
   const sector = db.prepare('SELECT id, parent_id, name FROM sectors WHERE id = ? AND galaxy_id = ?');
   const star = db.prepare('SELECT id, sector_id, title FROM stars WHERE id = ? AND galaxy_id = ?');
   const sectors = db.prepare('SELECT id, parent_id AS parentId, name FROM sectors WHERE galaxy_id = ?');
@@ -91,12 +92,14 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
 
     /** For several additions at once, as an import does. Each star is { path, title, body }. */
     addAll(galaxyId, userId, additions) {
-      return change(galaxyId, userId, () => {
-        const ids = additions.map(({ path, title, body }) => insertStar(galaxyId, userId, { sectorId: sectorAt(galaxyId, path), title, body }));
+      const ids = change(galaxyId, userId, () => {
+        const added = additions.map(({ path, title, body }) => insertStar(galaxyId, userId, { sectorId: sectorAt(galaxyId, path), title, body }));
         const known = index.resolverFor(galaxyId);
-        ids.forEach((id) => index.read(id, known));
-        return ids;
+        added.forEach((id) => index.read(id, known));
+        return added;
       });
+      noted(galaxyId, 'star.created', ids.map((id, i) => ({ id, title: additions[i].title })), userId);
+      return ids;
     },
 
     createSector: (galaxyId, userId, { name, parentId }) => change(galaxyId, userId, () => insertSector(galaxyId, parentId, name)),
@@ -117,7 +120,8 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
     deleteSector(galaxyId, userId, id) {
       getSector(galaxyId, id);
       const inside = new Set(within.all(id));
-      const gone = stars.all(galaxyId).filter((one) => inside.has(one.sectorId)).map((one) => one.id);
+      const goneStars = stars.all(galaxyId).filter((one) => inside.has(one.sectorId));
+      const gone = goneStars.map((one) => one.id);
       // What was typed in the last moment goes along. After forget() it could not be saved any more.
       docs.settle(galaxyId);
       docs.forget(gone);
@@ -130,14 +134,17 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
         wreckage.markAfter(wreckId);
       })();
       removed(galaxyId, gone);
+      noted(galaxyId, 'star.deleted', goneStars.map(({ id: starId, title }) => ({ id: starId, title })), userId);
     },
 
     createStar(galaxyId, userId, input) {
-      return change(galaxyId, userId, () => {
-        const id = insertStar(galaxyId, userId, input);
-        index.read(id);
-        return id;
+      const id = change(galaxyId, userId, () => {
+        const created = insertStar(galaxyId, userId, input);
+        index.read(created);
+        return created;
       });
+      noted(galaxyId, 'star.created', [{ id, title: input.title }], userId);
+      return id;
     },
 
     /** The star a [[target]] leads to from a note in that sector. It is created when there is none. */
@@ -156,6 +163,7 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
         index.read(created);
         return created;
       });
+      noted(galaxyId, 'star.created', [{ id, title: names.at(-1) }], userId);
       return { id, isNew: true };
     },
 
@@ -165,11 +173,12 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
       const same = starByKey.get(galaxyId, sectorId, nameKey(title));
       if (same && same !== id) throw taken('star', title);
       change(galaxyId, userId, () => setStar.run(title, nameKey(title), sectorId, id, galaxyId));
+      noted(galaxyId, 'star.changed', [{ id, title }], userId);
     },
 
     /** Moves the star to Wreckage. */
     deleteStar(galaxyId, userId, id) {
-      getStar(galaxyId, id);
+      const { title } = getStar(galaxyId, id);
       docs.settle(galaxyId);
       docs.forget([id]);
       db.transaction(() => {
@@ -181,6 +190,7 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
         wreckage.markAfter(wreckId);
       })();
       removed(galaxyId, [id]);
+      noted(galaxyId, 'star.deleted', [{ id, title }], userId);
     },
 
     /**
@@ -216,6 +226,7 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
         };
       })();
       changed(galaxyId);
+      noted(galaxyId, 'star.restored', result.stars.map((starId) => ({ id: starId })), userId);
       return result;
     },
   };

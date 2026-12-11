@@ -35,8 +35,8 @@ function difference(from, to) {
 }
 
 /**
- * Events: 'update' (room, update, origin) for every change, 'saved' ({ starId, galaxyId, room, isIndexed })
- * after a save, and 'versions' (starId, galaxyId) when there is a new version.
+ * Events: 'update' (room, update, origin) for every change, 'saved' ({ starId, galaxyId, room, isIndexed, isChanged })
+ * after a save (isChanged: the text is not what was saved before), and 'versions' (starId, galaxyId) when there is a new version.
  */
 export function starDocs({ db, index, now }) {
   const events = new EventEmitter();
@@ -103,6 +103,7 @@ export function starDocs({ db, index, now }) {
     room.timer = null;
     if (!rooms.has(room.starId)) return;
     let isIndexed = false;
+    let isChanged = false;
     db.transaction(() => {
       const body = textOf(room.doc).toString();
       if (wasWaiting) {
@@ -110,6 +111,7 @@ export function starDocs({ db, index, now }) {
         room.bytes = state.length;
         store.run({ id: room.starId, doc: state, body, at: now().toISOString(), by: room.lastEditor });
         if (body !== room.saved) {
+          isChanged = true;
           isIndexed = index.read(room.starId);
           keepBefore(room);
         }
@@ -118,7 +120,7 @@ export function starDocs({ db, index, now }) {
       const last = lastVersion.get(room.starId);
       if (room.editors.size && (isClosing || !last || now() - new Date(last.saved_at) >= SNAPSHOT_EVERY)) snapshot(room, 'auto');
     })();
-    if (wasWaiting) events.emit('saved', { starId: room.starId, galaxyId: room.galaxyId, room, isIndexed });
+    if (wasWaiting) events.emit('saved', { starId: room.starId, galaxyId: room.galaxyId, room, isIndexed, isChanged });
   }
 
   /** Saves and forgets a document that nobody has open. */

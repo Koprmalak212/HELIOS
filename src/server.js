@@ -14,7 +14,9 @@ if (process.argv.includes('--dev')) {
   vite = (await createServer({ server: { middlewareMode: true, ws: { port: port + 20_000 } } })).middlewares;
 }
 
-const { server, close } = createHelios({ db, secret: sessionSecret(), sunDir: SUN_DIR, picturesDir: PICTURES_DIR, vite });
+// Webhooks to this computer or the local network only when whoever runs HELIOS allows it.
+const webhooks = { allowLocal: process.env.HELIOS_LOCAL_WEBHOOKS === '1' };
+const { server, close } = createHelios({ db, secret: sessionSecret(), sunDir: SUN_DIR, picturesDir: PICTURES_DIR, vite, webhooks });
 server.on('error', (error) => {
   console.error(error.code === 'EADDRINUSE'
     ? `Port ${port} is already in use. Stop the other program, or pick another port with PORT=3001.`

@@ -319,6 +319,22 @@ CREATE TABLE IF NOT EXISTS api_tokens (
 CREATE INDEX IF NOT EXISTS api_tokens_by_user ON api_tokens(user_id);
 CREATE INDEX IF NOT EXISTS api_tokens_by_galaxy ON api_tokens(galaxy_id, user_id);
 
+-- Where a galaxy's owners want to hear about changes. The secret signs each delivery, so it is kept as it is.
+CREATE TABLE IF NOT EXISTS webhooks (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  galaxy_id   INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  url         TEXT NOT NULL,
+  secret      TEXT NOT NULL,
+  is_active   INTEGER NOT NULL DEFAULT 1,
+  failures    INTEGER NOT NULL DEFAULT 0,
+  last_status INTEGER,
+  last_error  TEXT,
+  last_at     TEXT,
+  created_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webhooks_by_galaxy ON webhooks(galaxy_id);
+
 CREATE VIRTUAL TABLE IF NOT EXISTS star_search USING fts5(
   title, body, content='stars', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
 );

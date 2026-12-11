@@ -91,6 +91,8 @@ Settings for the server, all optional environment variables:
   HELIOS_DB        default data/helios.db       the database file
   SESSION_SECRET   default: random, kept in     signs the session cookie
                    data/session-secret
+  HELIOS_LOCAL_WEBHOOKS  default off            1 lets owners add webhooks to this computer and
+                                                the local network, also over http (see 4.18)
 
 When the port is taken, the server stops with a message that says so and how to pick another port.
 
@@ -491,6 +493,7 @@ The orbit view (/g/<id>?orbit=<star id>):
       HELIOS's copy. A picture that an export of HELIOS brought keeps its name, so a round trip
       through Obsidian changes nothing. Pictures nobody uses and other files are left out.
       Afterwards a line says what happened.
+- Webhooks (owners): see 4.18.
 - Leave galaxy. You need a new invite to come back. The only owner cannot leave.
 - Delete galaxy (owners). This removes all its stars for everybody, and cannot be undone. Its
   Wreckage goes with it.
@@ -588,6 +591,37 @@ The orbit view (/g/<id>?orbit=<star id>):
   Changing your password does not stop tokens: revoke the ones you do not know.
 - At most 20 tokens per person, and 300 requests per minute per token.
 
+4.18 Scripts: webhooks  (owners, in Galaxy settings)
+
+- A webhook is an address that HELIOS tells when stars change: a POST with JSON, a moment (2
+  seconds) after the change, so that a burst is one delivery of up to 100 events:
+      {"galaxy": {"id": 1, "name": "Solar System"},
+       "events": [{"type": "star.changed", "star": {"id": 24, "title": "Io"},
+                   "by": {"id": 2, "name": "Sam"}, "at": "2026-12-11T15:33:52.447Z"}],
+       "dropped": 0}
+  The types are star.created, star.changed (its text, its title or its sector), star.deleted (to
+  Wreckage) and star.restored, and ping for a test. Several changes of one star in a moment are
+  one event. Renaming or moving a sector is not an event. The text of a note is never sent: a
+  script reads it with a token (4.17).
+- Each delivery is signed. The headers X-Helios-Timestamp (seconds since 1970) and
+  X-Helios-Signature ("sha256=" and the HMAC-SHA256, in hex, of the timestamp, a dot and the body,
+  with the webhook's secret) let the receiver check that it came from HELIOS, and when.
+  X-Helios-Delivery is the same for every attempt of one delivery.
+- Settings lists each webhook with how it is doing ("On, last delivery just now: it answered
+  204"), and "Send a test", "Turn off" / "Turn on", "New secret" and "Delete". "Add webhook" asks
+  for the address and then shows the secret once. "New secret" signs with a new one from then on.
+- An answer from 200 to 299 is a success. Anything else is tried again after 10 seconds and after
+  a minute; after the third try the delivery is a failure. After 20 failed deliveries in a row
+  the webhook turns itself off, and Settings says so. Turning it on starts counting again. What
+  is waiting when HELIOS stops is not sent later.
+- Only https:// addresses on the internet. Addresses on this computer or a local network
+  (localhost, 127.x, 10.x, 192.168.x, 169.254.x, ::1, fc00::, and the like, also written as a
+  number or through a name that leads there) are refused when the webhook is added and again
+  when each delivery connects, to the address that was checked. Whoever runs the server can allow
+  them, and http with them, with HELIOS_LOCAL_WEBHOOKS=1, for scripts on the same computer.
+- HELIOS does not follow redirects, gives up after 10 seconds, and reads nothing of the answer
+  but its status. A user name and password in the address are refused; check the signature.
+
 
 5. ROLES: WHO MAY DO WHAT
 -------------------------
@@ -626,6 +660,7 @@ The orbit view (/g/<id>?orbit=<star id>):
   make a token for scripts that writes          -       yes      yes
   what a token may do: "Read only" as a viewer, "Read and write" as an editor, never more than
   the person who made it, and never what only owners do
+  add, test, turn off and delete webhooks       -        -       yes
   see the email addresses of the crew          -        -       yes
   invite, change roles, remove people          -        -       yes
   rename or delete the galaxy                  -        -       yes
@@ -704,6 +739,10 @@ exist.
                                           per minute per token; stop after 30, 90 or 365 days
                                           or never
   Text sent by a script                   the 400,000 characters of a star
+  Webhooks                                5 per galaxy; an address of 500 characters; 100
+                                          events per delivery, 1,000 waiting per webhook (more
+                                          are counted as dropped); 10 seconds per try, 3 tries;
+                                          off after 20 failed deliveries in a row
 
 
 8. LOOK AND FEEL
@@ -739,6 +778,8 @@ exist.
   password again, so somebody who only has a browser's session cannot make one that outlives it.
   A request with a token never reads or makes a session, reaches only its own galaxy, and gets
   at most an editor's role there (see 4.17). The live connection takes no tokens.
+- Webhooks cannot be used to reach the server's own computer or network: see 4.18. The secret of a
+  webhook is kept as it is, because HELIOS needs it to sign; Settings shows it only once.
 - The session cookie is httpOnly and SameSite=Lax. Signing in starts a new session id. Sessions are
   kept in the database.
 - Changes and live connections that come from another site are refused. Browsers always send the
@@ -780,6 +821,9 @@ exist.
   download the one that comes with HELIOS is used.
 - The browser loads the fonts from Google Fonts. Without internet you see your system's own fonts.
   The service worker does not keep them.
+- Webhooks that an owner adds: HELIOS sends which stars changed, their titles and who changed them
+  to those addresses (never the text of notes), signed with the webhook's secret. Only to
+  addresses on the internet, over https, unless the server allows local ones.
 - Nothing else. HELIOS sends no email at all.
 
 
@@ -949,6 +993,14 @@ The API (everything under /api; everything except signing in needs a session, or
     GET    /galaxies/:g/since                 what others changed since, newest 50, with the
                                               version from before to compare with
 
+  Webhooks (owners)
+    GET    /galaxies/:g/webhooks              the webhooks, with how they are doing (no secrets)
+    POST   /galaxies/:g/webhooks              add one: {url}; the answer holds the secret, once
+    PUT    /galaxies/:g/webhooks/:w           {isActive}: turn it off, or on again
+    POST   /galaxies/:g/webhooks/:w/secret    a new secret, shown once
+    POST   /galaxies/:g/webhooks/:w/test      send a ping now; answers {ok, status, error}
+    DELETE /galaxies/:g/webhooks/:w           delete it
+
   Read-only links (owners)
     GET    /galaxies/:g/public-links          the links of the galaxy
     POST   /galaxies/:g/public-links          make one, for {star} or {sector}; the same target
@@ -1012,13 +1064,14 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-179 tests in 29 files, run with "npm test". Each runs on its own temporary database. They cover
+186 tests in 30 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
-what the service worker keeps, and tokens for scripts with what they can and cannot reach. All pass.
+what the service worker keeps, tokens for scripts with what they can and cannot reach, and
+webhooks: refused local addresses, signed batches, retries and turning off. All pass.
 
 
 13. WHAT IS NOT BUILT

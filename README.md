@@ -52,6 +52,7 @@ prints a link that works once, for an hour. HELIOS sends no email.
 - **Daily stars**: today's star starts from the galaxy's template and brings along the open tasks of the last one. A month
   view shows which days have a star and how many tasks are open.
 - **Tokens for scripts**: a script reads and writes one galaxy with a token made in Settings (shown once, kept as a hash, never more than an editor).
+- **Webhooks**: owners get a signed POST when stars are created, changed, deleted or restored (titles, never text); local addresses only when the server allows them.
 - **Install and offline**: HELIOS can be installed as an app and opens without a connection; notes are never kept on the device.
 - **Formatting**: a small bar above the text (bold, italic, headings, lists, tasks, quote, code, link) and a / menu for blocks
   such as tables, dividers, today's date and pictures.

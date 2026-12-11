@@ -25,6 +25,8 @@ import { pinRoutes } from './routes/pins.js';
 import { publicLinkRoutes, publicPages } from './routes/public-links.js';
 import { starRoutes } from './routes/stars.js';
 import { tokenGate, tokenRoutes } from './routes/tokens.js';
+import { webhookRoutes } from './routes/webhooks.js';
+import { galaxyWebhooks } from './webhooks.js';
 import { vaultRoutes } from './routes/vault.js';
 import { versionRoutes } from './routes/versions.js';
 import { visitRoutes } from './routes/visits.js';
@@ -78,6 +80,7 @@ export function createHelios({
   publicLimit,
   maxStars,
   tokenLimit,
+  webhooks: webhookOptions = {},
   now = () => new Date(),
   sunDir,
   picturesDir = PICTURES_DIR,
@@ -100,11 +103,16 @@ export function createHelios({
   const docs = starDocs({ db, index, now });
   const live = liveGalaxies({ db, server, sessions, access, docs, isSameOrigin });
   const wreckage = galaxyWreckage({ db, now });
+  const webhooks = galaxyWebhooks({ db, now, ...webhookOptions });
   const tree = starTree({
-    db, index, docs, wreckage, now, maxStars, changed: (galaxyId) => live.tell(galaxyId, { type: 'tree' }), removed: live.starsRemoved,
+    db, index, docs, wreckage, now, maxStars, changed: (galaxyId) => live.tell(galaxyId, { type: 'tree' }), removed: live.starsRemoved, noted: webhooks.note,
+  });
+  // Text that changed: typed, written by a script, or links that followed a rename.
+  docs.events.on('saved', ({ starId, galaxyId, room, isChanged }) => {
+    if (isChanged) webhooks.note(galaxyId, 'star.changed', [{ id: starId }], room.lastEditor);
   });
   const pictures = galaxyPictures({ db, dir: picturesDir, now });
-  const context = { db, access, index, docs, live, tree, wreckage, pictures, bcryptRounds, loginLimit, registerLimit, now };
+  const context = { db, access, index, docs, live, tree, wreckage, pictures, webhooks, bcryptRounds, loginLimit, registerLimit, now };
   // What has been in Wreckage for 30 days goes for good. Every hour, so a computer that slept catches up.
   // A purge that fails waits for the next hour; it does not stop the server.
   const purgeWreckage = () => {
@@ -151,7 +159,7 @@ export function createHelios({
   api.use(accountRoutes(context));
   api.use(tokenRoutes(context));
   api.use(inboxRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), propertyRoutes(context), mentionRoutes(context)]));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), propertyRoutes(context), mentionRoutes(context), webhookRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
@@ -197,6 +205,7 @@ export function createHelios({
     cleanPictures,
     close() {
       clearInterval(purging);
+      webhooks.close();
       live.close();
     },
   };
