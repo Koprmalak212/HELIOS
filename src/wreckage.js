@@ -3,7 +3,7 @@
 
 export const WRECKAGE_DAYS = 30;
 /** Tables with a star_id that waits while its star is in Wreckage, and goes when the star is gone for good. */
-const WAITING = ['pins', 'comments'];
+const WAITING = ['pins', 'comments', 'public_links'];
 export const WRECK_GONE = 'This is not in Wreckage any more. Somebody restored it or deleted it for good.';
 const DAY = 86_400_000;
 
@@ -28,6 +28,9 @@ export function galaxyWreckage({ db, now }) {
   const addLinkTo = db.prepare(`INSERT INTO wreck_links (wreck_id, kind, from_id, target, to_id) VALUES (?, 'in', ?, ?, ?)`);
   const gone = WAITING.map((table) => db.prepare(`DELETE FROM ${table}
     WHERE star_id NOT IN (SELECT id FROM stars) AND star_id NOT IN (SELECT id FROM wreck_stars)`));
+  // A read-only link to a sector waits the same way.
+  gone.push(db.prepare(`DELETE FROM public_links WHERE sector_id IS NOT NULL
+    AND sector_id NOT IN (SELECT id FROM sectors) AND sector_id NOT IN (SELECT id FROM wreck_sectors)`));
   const forgetGone = () => gone.forEach((statement) => statement.run());
   // After the delete: where each link to the wreck leads now.
   const markAfter = db.prepare(`UPDATE wreck_links SET after_id = (SELECT l.to_id FROM star_links l WHERE l.from_id = wreck_links.from_id

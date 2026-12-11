@@ -17,6 +17,7 @@ import { exploreRoutes } from './routes/explore.js';
 import { galaxyRoutes } from './routes/galaxies.js';
 import { pictureRoutes } from './routes/pictures.js';
 import { pinRoutes } from './routes/pins.js';
+import { publicLinkRoutes, publicPages } from './routes/public-links.js';
 import { starRoutes } from './routes/stars.js';
 import { vaultRoutes } from './routes/vault.js';
 import { versionRoutes } from './routes/versions.js';
@@ -68,6 +69,7 @@ export function createHelios({
   bcryptRounds = 12,
   loginLimit = 10,
   registerLimit = 20,
+  publicLimit,
   maxStars,
   now = () => new Date(),
   sunDir,
@@ -143,10 +145,12 @@ export function createHelios({
   api.use(settingsRoutes(context));
   api.use(accountRoutes(context));
   api.use(inboxRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context)]));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
+  // Read-only links: plain pages for people without an account.
+  app.use('/p', publicPages({ ...context, publicLimit }));
   // Today's photograph of the sun goes before the one that came with HELIOS.
   if (sunDir) app.use('/img', express.static(sunDir));
   if (vite) app.use(vite);

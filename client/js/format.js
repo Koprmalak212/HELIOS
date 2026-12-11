@@ -26,3 +26,6 @@ export const until = (iso) => new Date(iso).toLocaleString('en-GB', { weekday: '
 export const plural = (count, one, many = `${one}s`) => `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
 
 export const ROLE = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
+
+/** The address of a read-only link. Behind a proxy, this is the address people use to reach HELIOS. */
+export const publicAddress = (token) => `${location.origin}/p/${token}`;

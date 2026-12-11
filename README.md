@@ -102,6 +102,12 @@ HELIOS is a prototype for use on your own computer. Before putting it on the int
 HTTPS that passes on WebSockets, and set Express's `trust proxy` in `src/app.js`. Without that, the session cookie is
 not marked `secure` and the sign-in limit counts all visitors as one.
 
+Read-only links ("Share a read-only link" in the menu of a star or sector, for owners) give anybody with the link a
+plain page with that text, without an account. They only reach other people through such a proxy: share them from
+the proxy's `https://` address, since the link is made from the address in your browser, and over plain http the
+code in it can be read on the way. Without `trust proxy`, their limit of 300 requests per 15 minutes counts everybody
+behind the proxy together.
+
 ### What goes online
 
 Once a day the server downloads a photograph of the sun from NASA's Solar Dynamics Observatory, for the sign-in page

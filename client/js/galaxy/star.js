@@ -267,6 +267,7 @@ export async function starView(space, { params: [param], query }) {
         h('div', { class: 'star-buttons' }, commentsButton, panelButton, h('a', { class: 'button text square', href: `${space.base}?orbit=${id}`, 'aria-label': 'See its orbit on the Star Map', title: 'See its orbit' }, icon('orbit')), menuButton({ class: 'button text square', 'aria-label': 'More for this star', title: 'More' }, icon('more'), () => [
           ['History', () => space.app.go(`${space.starPath(id)}/history`)],
           space.isPinned(id) ? ['Unpin from the sidebar', () => space.unpin(id)] : ['Pin to the sidebar', () => space.pin(id)],
+          space.isOwner && ['Share a read-only link', () => space.share({ star: id }, star().title)],
           ...space.mayEdit ? [
             note.isSynced && ['Add a picture…', () => pictureInput.click()],
             ['Keep a version now', () => space.keepVersion(id)],

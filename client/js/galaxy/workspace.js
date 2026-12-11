@@ -1,9 +1,9 @@
 import { resolver } from '../../../shared/resolver.js';
-import { api } from '../api.js';
+import { api, ApiError } from '../api.js';
 import { h } from '../dom.js';
 import { dome } from '../dome.js';
 import { emitter } from '../emitter.js';
-import { plural } from '../format.js';
+import { plural, publicAddress } from '../format.js';
 import { ask, empty, icon, toast } from '../ui.js';
 import { crewView } from './crew.js';
 import { galaxySettingsView } from './galaxy-settings.js';
@@ -202,6 +202,23 @@ export async function openWorkspace(app, id) {
     pinned: () => [...pins].map((star) => space.star(star)).filter(Boolean),
     pin: (star) => setPin(star, true),
     unpin: (star) => setPin(star, false),
+  });
+
+  /* Read-only links, made by owners. */
+
+  Object.assign(space, {
+    async share(target, name) {
+      try {
+        const { link } = await api.post(`${path}/public-links`, target);
+        await navigator.clipboard.writeText(publicAddress(link.token));
+        toast(`Read-only link to “${name}” copied. Anybody who has it can read it, without an account. Galaxy settings lists your links.`);
+      } catch (error) {
+        if (error instanceof ApiError) return toast(error.message);
+        // The browser did not allow copying: the link is on the settings page.
+        space.app.go(`${space.base}/settings`);
+        toast('The read-only link is in the list under “Read-only links”.');
+      }
+    },
   });
 
   /* Since you were last here: the server keeps when you arrive and leave. A break of an hour starts a new visit. */

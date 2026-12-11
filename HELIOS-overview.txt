@@ -3,7 +3,7 @@ HELIOS - THE WHOLE APP AS IT IS NOW
 
 Written on 11 December 2026 from the code at commit 8d49936 ("Tell the design check that Inter is a
 chosen font"), and brought up to date the same day for Wreckage, where deleted stars and sectors wait
-30 days, and since then for the roadmap items listed in section 13. All 135 automated tests pass.
+30 days, and since then for the roadmap items listed in section 13. All 140 automated tests pass.
 
 
 CONTENTS
@@ -426,6 +426,24 @@ The orbit view (/g/<id>?orbit=<star id>):
 - Delete galaxy (owners). This removes all its stars for everybody, and cannot be undone. Its
   Wreckage goes with it.
 
+4.14.1 Read-only links  (owners; the page itself is /p/<code>)
+
+- "Share a read-only link" in the "..." menu of a star, or in the menu of a star or sector in the
+  tree, makes a link and copies it. Sharing the same star or sector again gives the same link.
+  When the browser does not allow copying, Galaxy settings opens, where the link can be selected.
+- Galaxy settings lists the links under "Read-only links", with "Copy link" and "Stop sharing".
+  A stopped link no longer works, at once.
+- Anybody with the link can read, without an account:
+    - for a star: its title and text, with its pictures;
+    - for a sector: a list of its stars and sub-sectors at any depth, and each of those stars.
+  [[Links]] to stars that are shared through the same link work; others are only words.
+- The page is plain HTML made on the server: no script, no live connection, no sign-in, nothing
+  about the crew (no names, no colours, no times), not the galaxy's name. Tags are words, not links.
+- A star or sector in Wreckage is not shown; its link works again when it is restored, and goes
+  when it is deleted for good. Settings says so next to the link.
+- Search engines are told not to index or follow these pages (a header and a meta tag), the
+  address is not passed on to other sites, and the page cannot be shown in a frame.
+
 4.15 Wreckage  (/g/<id>/wreckage, editors and owners)
 
 - A deleted star or sector waits here for 30 days. After that it is gone for good. HELIOS checks
@@ -471,6 +489,8 @@ The orbit view (/g/<id>?orbit=<star id>):
   write, answer, resolve comments              -       yes      yes
   change or delete your own comments           -       yes      yes
   delete anybody's comment                     -        -       yes
+  make and stop read-only links                -        -       yes
+  read through a read-only link: anybody with the link, without an account
   create today's star                          -       yes      yes
   see the email addresses of the crew          -        -       yes
   invite, change roles, remove people          -        -       yes
@@ -525,6 +545,8 @@ exist.
   Comments on one star                    500, answers included
   Mentions and answers kept per person    the last 300; the inbox shows 100
   A new visit to a galaxy                 after a break of an hour
+  Read-only links                         100 per galaxy; one per star or sector
+  Pages through read-only links           300 requests per 15 minutes per connection
   Since you were last here                the 50 newest stars
   Wrong passwords when changing account   10 per 15 minutes per connection
   A link to choose a new password         works once, for an hour; 10 tries per 15 minutes
@@ -579,9 +601,18 @@ exist.
   session is valid, that the person is in the crew, that the star is in that galaxy, and for a
   change, that they may edit. Names and colours come from the account, not from the message.
 - Markdown never becomes an HTML string, so nothing typed in a note can become markup.
+- Read-only pages are separate from the app: no session is read or made, the policy is
+  "default-src 'none'" with only the page's own style sheet (by its hash) and pictures from HELIOS,
+  "X-Robots-Tag: noindex, nofollow, noarchive", "Referrer-Policy: no-referrer" and "no-store".
+  The code in the link is 24 random bytes. A picture is only sent when a shared star shows it.
 - Before putting HELIOS on the internet, it has to run behind a proxy with HTTPS that passes on
   WebSockets, with Express's "trust proxy" set in src/app.js. Without that the session cookie is
   not marked secure, and the sign-in limit counts all visitors as one.
+- Read-only links need that proxy even more: HELIOS itself only listens on this computer, so a
+  link only works for others when the proxy makes HELIOS reachable, and the link is copied with the
+  address the owner's browser uses, so owners should open HELIOS through the proxy's https address.
+  Over plain http the code in the link can be read on the way. Without "trust proxy" the limit of
+  300 requests counts all visitors through the proxy together.
 
 
 10. WHAT GOES ONLINE
@@ -664,6 +695,8 @@ Data model (SQLite):
                  heading above it), the thread it answers, when it was changed and resolved, and by
                  whom. Like pins, it waits while its star is in Wreckage
   notifications  a mention or an answer for somebody: who, which comment, when it was read
+  public_links   a read-only link: its secret code (32 characters), the galaxy, the star or the
+                 sector, who made it and when. It waits while its star or sector is in Wreckage
   visits         for each person and galaxy: when the current visit's list starts, and when they
                  were last seen there
 
@@ -745,6 +778,17 @@ The API (everything under /api; everything except signing in needs a session):
     GET    /galaxies/:g/since                 what others changed since, newest 50, with the
                                               version from before to compare with
 
+  Read-only links (owners)
+    GET    /galaxies/:g/public-links          the links of the galaxy
+    POST   /galaxies/:g/public-links          make one, for {star} or {sector}; the same target
+                                              gives the same link
+    DELETE /galaxies/:g/public-links/:l       stop one
+
+  The pages behind them (anybody, no session, not under /api)
+    GET    /p/:code                           the star, or the list of the sector
+    GET    /p/:code/star/:id                  a star of the shared sector
+    GET    /p/:code/pictures/:name            a picture that a shared star shows
+
   Inbox (your own)
     GET    /inbox                             the last 100 mentions and answers
     GET    /inbox/count                       how many are new
@@ -776,17 +820,16 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-135 tests in 19 files, run with "npm test". Each runs on its own temporary database. They cover
+140 tests in 20 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
-links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, and what changed since a visit. All pass.
+links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, and read-only links. All pass.
 
 
 13. WHAT IS NOT BUILT
 ---------------------
 
 - An app for phones (PWA)
-- Public read-only links
 - Email of any kind: no invitations by email, no password reset by email, no email verification,
   and no notifications
 - A reset link made by a galaxy owner. Only whoever runs the server can make one, on purpose
