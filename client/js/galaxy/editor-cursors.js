@@ -50,22 +50,46 @@ function decode(note, position) {
   }
 }
 
-/** Shows where the others are in a note, and tells them where you are. */
-export const sharedCursors = (live, note) => [look, ViewPlugin.fromClass(class {
+/** How long after your own typing the cursor of the person you follow leaves your view alone. */
+const TYPING_FOR = 3_000;
+
+/**
+ * Where in the text the cursor of the person you follow is, to bring it into sight, or null. Not while you are
+ * typing in the same note, so your own place stays where it is.
+ */
+export function cursorToShow({ cursors, followed, decode: place, hasFocus, typedAt, now }) {
+  const cursor = followed === null ? null : cursors?.get(followed);
+  if (!cursor || (hasFocus && now - typedAt < TYPING_FOR)) return null;
+  return place(cursor.head);
+}
+
+/** Shows where the others are in a note, and tells them where you are. followed() is the connection you follow. */
+export const sharedCursors = (live, note, followed = () => null) => [look, ViewPlugin.fromClass(class {
   constructor(view) {
     this.view = view;
     this.sent = null;
+    this.typedAt = 0;
     this.decorations = this.read();
     const redraw = () => view.dispatch({ effects: moved.of(null) });
+    const redrawAndShow = ({ star }) => {
+      if (star !== note.id) return;
+      redraw();
+      const at = cursorToShow({
+        cursors: live.cursors.get(note.id), followed: followed(), decode: (head) => decode(note, head),
+        hasFocus: view.hasFocus, typedAt: this.typedAt, now: Date.now(),
+      });
+      if (at !== null && at <= view.state.doc.length) view.dispatch({ effects: EditorView.scrollIntoView(at, { y: 'nearest', yMargin: 64 }) });
+    };
     this.offs = [
-      live.on('cursor', ({ star }) => star === note.id && redraw()),
-      live.on('cursors', ({ star }) => star === note.id && redraw()),
+      live.on('cursor', redrawAndShow),
+      live.on('cursors', redrawAndShow),
       live.on('people', redraw),
       live.on('welcome', () => { this.sent = null; this.tellSoon(); }),
     ];
   }
 
   update(update) {
+    if (update.transactions.some((one) => one.isUserEvent('input') || one.isUserEvent('delete'))) this.typedAt = Date.now();
     if (update.docChanged || update.transactions.some((one) => one.effects.some((effect) => effect.is(moved)))) this.decorations = this.read();
     if (update.docChanged || update.selectionSet || update.focusChanged) this.tellSoon();
   }

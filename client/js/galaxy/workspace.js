@@ -4,7 +4,7 @@ import { h } from '../dom.js';
 import { dome } from '../dome.js';
 import { emitter } from '../emitter.js';
 import { plural, publicAddress } from '../format.js';
-import { ask, empty, icon, toast } from '../ui.js';
+import { ask, empty, hasUnsavedWork, icon, toast } from '../ui.js';
 import { crewView } from './crew.js';
 import { galaxySettingsView } from './galaxy-settings.js';
 import { searchView, tagsView } from './explore.js';
@@ -280,11 +280,21 @@ export async function openWorkspace(app, id) {
   live.on('inbox', refreshInbox);
 
   // Follow mode: you go where somebody goes, until you go somewhere yourself.
+  /** Text in a field that is not sent yet, like a comment being written. The note itself is always sent. */
+  const isTyping = () => {
+    const field = document.activeElement;
+    const isField = field?.matches?.('textarea, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"])') && !field.closest('.cm-editor');
+    return Boolean(isField && field.value.trim()) || hasUnsavedWork();
+  };
   const follow = follower({
     others: () => othersOnline(space),
     go: (star) => {
-      if (space.star(star)) app.go(space.starPath(star));
+      if (!space.star(star)) return false;
+      app.go(space.starPath(star));
+      return true;
     },
+    isBusy: isTyping,
+    held: (star, person) => toast(`${person.name} went to “${space.star(star)?.title ?? 'another star'}”. You follow when you are done typing.`),
     stopped: (why, person) => {
       emit('follow');
       if (why === 'yourself') toast(`You went your own way, so you stopped following ${person.name}.`);
@@ -295,19 +305,20 @@ export async function openWorkspace(app, id) {
     follow.peopleChanged();
     emit('follow');
   });
-  // Where they write in the star you are both in, their cursor stays in sight.
-  live.on('cursor', ({ star, id }) => {
-    if (!follow.person || id !== follow.person.id || star !== space.currentStar()?.id) return;
-    requestAnimationFrame(() => document.querySelector(`.cm-person[data-connection="${id}"]`)?.scrollIntoView({ block: 'nearest' }));
-  });
+  // A star they just lit arrives with the tree; a field you leave may have been holding you back.
+  space.on('tree', () => follow.retry());
+  const onFieldLeft = () => setTimeout(() => follow.retry());
+  document.addEventListener('focusout', onFieldLeft);
+  // Where they write in the star you are both in, their cursor stays in sight: see editor-cursors.js.
   /** The person you follow, or null. */
   Object.defineProperty(space, 'following', { get: () => follow.person });
+  // Not "follow": that name lights the star of a [[link]].
   Object.assign(space, {
-    follow(userId) {
+    followPerson(userId) {
       if (follow.start(userId, space.currentStar()?.id ?? null, space.current)) emit('follow');
       else toast('They are not here any more.');
     },
-    unfollow: () => follow.stop(),
+    unfollowPerson: () => follow.stop(),
   });
   space.on('tree', () => space.drawName());
   live.on('role', ({ role }) => {
@@ -410,6 +421,7 @@ export async function openWorkspace(app, id) {
       live.stop();
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onPress);
+      document.removeEventListener('focusout', onFieldLeft);
       setDrawer(false);
     },
   });

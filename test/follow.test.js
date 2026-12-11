@@ -3,13 +3,18 @@ import { test } from 'node:test';
 import { follower } from '../client/js/galaxy/follow.js';
 
 /** A follower with fake people, pages and timers, and what it did. */
-function setUp() {
+function setUp(options = {}) {
   const done = { went: [], stopped: [] };
+  const unknown = new Set(); // stars this browser does not know yet
   let people = [];
   let timers = [];
   const follow = follower({
+    ...options,
     others: () => people,
-    go: (star) => done.went.push(star),
+    go: (star) => {
+      done.went.push(star);
+      return !unknown.has(star);
+    },
     stopped: (why, person) => done.stopped.push([why, person?.name]),
     wait: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clear: (id) => { if (timers[id - 1]) timers[id - 1].fn = null; },
@@ -17,6 +22,7 @@ function setUp() {
   return {
     follow,
     done,
+    unknown,
     set: (list) => { people = list; follow.peopleChanged(); },
     runTimers: () => { const now = timers; timers = []; now.forEach(({ fn }) => fn?.()); },
   };
@@ -113,4 +119,44 @@ test('the same page drawn again is not going somewhere, but another page without
   other.follow.start(2, null, '/tags');
   other.follow.pageShown(null, '/search');
   assert.equal(other.follow.userId, null);
+});
+
+test('a star that is new to the follower is gone to as soon as the follower knows it', () => {
+  const { follow, done, set, unknown } = setUp();
+  set([sam(10)]);
+  follow.start(2, 10);
+  unknown.add(20);
+  set([sam(20)]);
+  assert.deepEqual(done.went, [20], 'tried, but the tree has not arrived yet');
+  unknown.delete(20);
+  follow.retry();
+  assert.deepEqual(done.went, [20, 20]);
+  follow.pageShown(20);
+  assert.deepEqual(done.stopped, []);
+});
+
+test('a page that was left behind on the way does not keep you from going back to it', () => {
+  const { follow, done, set } = setUp();
+  set([sam(10)]);
+  follow.start(2, 5);
+  // They move on before page 10 is drawn, so the page for 10 is never shown.
+  set([sam(11)]);
+  follow.pageShown(11);
+  set([sam(10)]);
+  assert.deepEqual(done.went, [10, 11, 10]);
+});
+
+test('while you type something that is not saved, following waits, and says so once', () => {
+  let isBusy = true;
+  const held = [];
+  const { follow, done, set } = setUp({ isBusy: () => isBusy, held: (star, person) => held.push([star, person.name]) });
+  set([sam(10)]);
+  follow.start(2, 5);
+  set([sam(10)]);
+  assert.deepEqual(done.went, []);
+  assert.deepEqual(held, [[10, 'Sam']]);
+  isBusy = false;
+  follow.retry();
+  assert.deepEqual(done.went, [10]);
+  assert.equal(follow.userId, 2);
 });

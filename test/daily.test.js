@@ -93,3 +93,15 @@ test('the month of daily stars, with their open tasks, and lighting the star of 
   const today = await editor.post(`${at}/daily`, { date: '2026-12-11' });
   assert.deepEqual(today.body, { id: eleventh, isNew: false });
 });
+
+test('a task the template brings already is not carried again, nor twice, nor out of a code block', async (t) => {
+  const crew = await crewed(t, { now: () => NOON });
+  const { editor, at } = crew;
+  crew.tree.addAll(crew.galaxy, ownerOf(crew), [
+    { path: ['Daily'], title: '2026-12-10', body: '## Routine\n- [ ] Standup\n- [ ] Review\n\n## Tasks\n- [ ] call Sam\n- [ ] call Sam\n\n```md\n- [ ] an example\n```\n' },
+  ]);
+  await editor.put(`${at}/daily/settings`, { template: '## Routine\n- [ ] Standup\n- [ ] Review\n\n## Tasks\n{{tasks}}', carryOver: true });
+  const { body } = await editor.post(`${at}/today`);
+  assert.equal(body.carried, 1);
+  assert.equal(bodyOf(crew, body.id), '## Routine\n- [ ] Standup\n- [ ] Review\n\n## Tasks\n- [ ] call Sam\n');
+});

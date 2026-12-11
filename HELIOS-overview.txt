@@ -176,8 +176,11 @@ Everything is stored in the data folder: the database, the session secret, the p
   The chip shows when somebody is writing, until 12 seconds after they last typed. Clicking a chip
   opens a menu: "Go to <star>" and "Follow <name>". After five people the rest is shown as "+N".
 - Follow mode: after "Follow <name>" you go where they go, from star to star, and where they write
-  in the star you are both in, their cursor stays in sight. When they are not in a star (on the
-  Star Map, say), you stay where you are and keep following. A note at the bottom says "Following
+  in the star you are both in, their cursor stays in sight, also far down a long note (not while
+  you are typing there yourself). When they are not in a star (on the Star Map, say), you stay
+  where you are and keep following. A star they just lit is followed as soon as it reaches you.
+  While you type something that is not sent yet, such as a comment, you are not moved: a toast says
+  where they went, and you follow when you leave the field. A note at the bottom says "Following
   <name> · <star>" with "Stop following", and their chip has a ring. It stops when you go to
   another page yourself ("You went your own way..."), when you choose Stop following, or when they
   have been out of the galaxy for 10 seconds (a reload is not leaving). Everybody can follow,
@@ -372,7 +375,8 @@ Everything is stored in the data folder: the database, the session secret, the p
 - Today's star: opens the star titled with today's date (YYYY-MM-DD, in your own timezone). When it
   does not exist yet, it is created in the sector "Daily". Viewers can open it, but not create it.
   A new daily star starts with the galaxy's template, and the open tasks ("- [ ] ...", at any
-  depth, without their indent) of the last daily star before it come along: where the template
+  depth, without their indent, each once, not from code blocks, and not the ones the template
+  has itself) of the last daily star before it come along: where the template
   says {{tasks}}, or at the end under "## Carried over from [[<that day>]]". A toast says how many.
   The tasks stay in the old star too. Only today's star carries tasks over, not another day's.
 - Daily stars (/g/<id>/daily?month=YYYY-MM): the month as a calendar, weeks from Monday. A day
@@ -953,7 +957,7 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-167 tests in 26 files, run with "npm test". Each runs on its own temporary database. They cover
+173 tests in 28 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and

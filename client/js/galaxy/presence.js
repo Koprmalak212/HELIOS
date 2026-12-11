@@ -30,7 +30,7 @@ function chip(space, person) {
     'aria-haspopup': 'menu',
     onclick: () => openMenu(node, [
       star && [`Go to “${star.title}”`, () => space.app.go(space.starPath(star.id))],
-      isFollowed ? [`Stop following ${person.name}`, () => space.unfollow()] : [`Follow ${person.name}`, () => space.follow(person.userId)],
+      isFollowed ? [`Stop following ${person.name}`, () => space.unfollowPerson()] : [`Follow ${person.name}`, () => space.followPerson(person.userId)],
     ], { back: node }),
   }, content);
   node.style.setProperty('--person', person.color);
@@ -57,7 +57,7 @@ export function presenceBar(space) {
 /** While you follow somebody: whom, where they are, and a way to stop. */
 export function followNote(space) {
   const text = h('span', { role: 'status' });
-  const stop = h('button', { type: 'button', class: 'button text', onclick: () => space.unfollow() }, 'Stop following');
+  const stop = h('button', { type: 'button', class: 'button text', onclick: () => space.unfollowPerson() }, 'Stop following');
   const note = h('div', { class: 'follow-note', hidden: true }, icon('crew', 18), text, stop);
   let wasFollowing = false;
   function draw() {

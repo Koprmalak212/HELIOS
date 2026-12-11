@@ -38,8 +38,22 @@ function templateRule(value) {
 }
 const flag = (value) => (typeof value === 'boolean' ? value : (() => { throw new HttpError(400, 'Choose whether tasks are carried over.'); })());
 
-/** The tasks of a note that are not ticked yet, each as "- [ ] ..." without its indent. */
-export const openTasks = (body) => [...body.matchAll(OPEN_TASK)].map((match) => `- [ ] ${match[1].trimEnd()}`);
+/** The note without its code blocks, which can show tasks as examples. Lines stay where they are. */
+function withoutFences(body) {
+  let fence = null;
+  return body.split('\n').map((line) => {
+    const mark = /^[ \t]*(`{3,}|~{3,})/.exec(line);
+    if (fence) {
+      if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length) fence = null;
+      return '';
+    }
+    if (mark) [, fence] = mark;
+    return fence ? '' : line;
+  }).join('\n');
+}
+
+/** The tasks of a note that are not ticked yet, each once, as "- [ ] ..." without its indent. */
+export const openTasks = (body) => [...new Set([...withoutFences(body).matchAll(OPEN_TASK)].map((match) => `- [ ] ${match[1].trimEnd()}`))];
 
 /** The text of a new daily star: the template with its {{words}} filled in, and the carried tasks. */
 export function dailyText(template, { date, tasks = [], from = null }) {
@@ -84,7 +98,11 @@ export function dailyRoutes({ db, docs, index, tree, now }) {
       // What is typed in yesterday's star right now counts too.
       docs.settle(req.galaxy.id);
       const last = lastBefore.get(req.galaxy.id, date);
-      if (last) [tasks, from] = [openTasks(last.body), last.title];
+      if (last) {
+        // The template's own tasks are there already.
+        const own = new Set(openTasks(dailyText(template, { date })));
+        [tasks, from] = [openTasks(last.body).filter((task) => !own.has(task)), last.title];
+      }
     }
     const [id] = tree.addAll(req.galaxy.id, req.user.id, [{ path: ['Daily'], title: date, body: dailyText(template, { date, tasks, from }) }]);
     res.status(201).json({ id, isNew: true, carried: tasks.length });

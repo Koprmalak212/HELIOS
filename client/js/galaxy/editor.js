@@ -117,7 +117,7 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
         }),
         yCollab(note.text, null, { undoManager }),
         // After the text itself, so that it already has the new letters when it looks up a cursor.
-        sharedCursors(space.live, note),
+        sharedCursors(space.live, note, () => space.following?.id ?? null),
         keymap.of([
           { key: 'Tab', run: tabInLists(indentMore), shift: tabInLists(indentLess) },
           ...yUndoManagerKeymap, ...searchKeymap, ...defaultKeymap,

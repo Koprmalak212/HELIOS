@@ -6,15 +6,17 @@ export const GONE_FOR = 10_000;
 
 /**
  * others(): the others in the galaxy, one entry per person ({ id, userId, name, star }).
- * go(star): opens a star. stopped(why, person): following ended, because you went somewhere 'yourself', they 'left'
- * or you 'asked'.
+ * go(star): opens a star, and returns false when this browser does not know it yet. stopped(why, person): following
+ * ended, because you went somewhere 'yourself', they 'left' or you 'asked'. isBusy(): you are typing something that
+ * is not saved, so you are not moved; held(star, person) says so, once for each star.
  */
-export function follower({ others, go, stopped, wait = setTimeout, clear = clearTimeout }) {
+export function follower({ others, go, stopped, isBusy = () => false, held = () => {}, wait = setTimeout, clear = clearTimeout }) {
   let person = null; // the one you follow, as last seen
   let pending = new Set(); // stars that are on their way because of following
   let here = null; // the star you are in
   let place = null; // the page you are on
   let goneTimer = null;
+  let heldAt = null; // the star you were not moved to, because you were typing
 
   const find = (userId) => others().find((one) => one.userId === userId) ?? null;
   function end(why) {
@@ -28,8 +30,14 @@ export function follower({ others, go, stopped, wait = setTimeout, clear = clear
   function catchUp() {
     const star = person.star;
     if (star === null || star === here || pending.has(star)) return;
-    pending.add(star);
-    go(star);
+    if (isBusy()) {
+      if (heldAt !== star) held(star, person);
+      heldAt = star;
+      return;
+    }
+    heldAt = null;
+    // A star that is not known yet is tried again with retry(), when the tree has arrived.
+    if (go(star)) pending.add(star);
   }
 
   return {
@@ -50,6 +58,11 @@ export function follower({ others, go, stopped, wait = setTimeout, clear = clear
 
     stop() {
       if (person) end('asked');
+    },
+
+    /** Tries again to go where they are: after the tree changed, or when you stopped typing. */
+    retry() {
+      if (person) catchUp();
     },
 
     /** The others changed: where they are, or who is here. */
@@ -76,7 +89,8 @@ export function follower({ others, go, stopped, wait = setTimeout, clear = clear
       place = page;
       if (!person || isSame) return;
       if (pending.has(star)) {
-        pending.delete(star);
+        // Pages asked for before this one were left behind on the way.
+        pending = new Set();
         return;
       }
       if (star !== person.star || star === null) end('yourself');
