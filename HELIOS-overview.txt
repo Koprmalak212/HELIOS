@@ -576,6 +576,7 @@ The orbit view (/g/<id>?orbit=<star id>):
 - The text of a star, for scripts (and for anybody with an editor's role):
     - GET  /api/galaxies/<g>/stars/<id>        the star, with its text in star.body
     - POST /api/galaxies/<g>/stars             {"title", "sectorId", "text"}: a new star with text
+                                                (JSON, up to 100 KB; send longer texts with PUT)
     - PUT  /api/galaxies/<g>/stars/<id>/text   the body, sent as text/plain, becomes the whole text
     - POST /api/galaxies/<g>/stars/<id>/text   the body, sent as text/plain, is added at the end,
                                                 on a line of its own
@@ -596,7 +597,8 @@ The orbit view (/g/<id>?orbit=<star id>):
 4.18 Scripts: webhooks  (owners, in Galaxy settings)
 
 - A webhook is an address that HELIOS tells when stars change: a POST with JSON, a moment (2
-  seconds) after the change, so that a burst is one delivery of up to 100 events:
+  seconds) after the change, so that what changed in that moment is one delivery of up to 100
+  events (while somebody keeps typing, about one every 2 seconds):
       {"galaxy": {"id": 1, "name": "Solar System"},
        "events": [{"type": "star.changed", "star": {"id": 24, "title": "Io"},
                    "by": {"id": 2, "name": "Sam"}, "at": "2026-12-11T15:33:52.447Z"}],
@@ -618,6 +620,8 @@ The orbit view (/g/<id>?orbit=<star id>):
   the webhook turns itself off, and Settings says so. Turning it on starts counting again. What
   is waiting when HELIOS stops is not sent later. "dropped" in a delivery counts the events that
   were not sent before it: more than 1,000 waiting, or in a delivery that failed.
+- A webhook goes when the owner who added it leaves the galaxy, is removed from it, or deletes
+  their account, so nobody keeps hearing about a galaxy they are no longer in.
 - Only https:// addresses on the internet. Addresses on this computer or a local network
   (localhost, 127.x, 10.x, 192.168.x, 169.254.x, ::1, fc00::, and the like, also written as a
   number or through a name that leads there) are refused when the webhook is added and again
@@ -743,7 +747,8 @@ exist.
   Tokens for scripts                      20 per person; a name of 60 characters; 300 requests
                                           per minute per token; stop after 30, 90 or 365 days
                                           or never
-  Text sent by a script                   the 400,000 characters of a star
+  Text sent by a script                   the 400,000 characters of a star with PUT or POST
+                                          .../text; 100 KB of JSON when making a star
   Webhooks                                5 per galaxy; an address of 500 characters; 100
                                           events per delivery, 1,000 waiting per webhook (more
                                           are counted as dropped); 10 seconds per try, 3 tries;
@@ -1070,7 +1075,7 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-191 tests in 30 files, run with "npm test". Each runs on its own temporary database. They cover
+192 tests in 30 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and

@@ -40,7 +40,7 @@ export function resetRoutes({ db, live, bcryptRounds, loginLimit, now }) {
 }
 
 /** Password, email and deleting the account. Each asks for the password again. */
-export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
+export function accountRoutes({ db, live, webhooks, bcryptRounds, loginLimit }) {
   const router = Router();
   const sessions = userSessions(db);
   const hashOf = db.prepare('SELECT password_hash FROM users WHERE id = ?').pluck();
@@ -50,6 +50,7 @@ export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
   const removeUser = db.prepare('DELETE FROM users WHERE id = ?');
   const forgetResets = db.prepare('DELETE FROM password_resets WHERE user_id = ?');
   const forgetTokens = db.prepare('DELETE FROM api_tokens WHERE user_id = ?');
+  const forgetWebhooks = db.prepare('DELETE FROM webhooks WHERE created_by = ?');
   const removeGalaxy = db.prepare('DELETE FROM galaxies WHERE id = ?');
   // Galaxies the account would leave without an owner, while others are still in them.
   const lastOwnerOf = db.prepare(`SELECT g.name FROM crew c JOIN galaxies g ON g.id = c.galaxy_id
@@ -133,8 +134,11 @@ export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
     db.transaction(() => {
       // A galaxy that nobody else is in would have no crew at all.
       for (const galaxy of galaxies.filter((one) => one.crew === 1)) removeGalaxy.run(galaxy.id);
+      // Webhooks this person added would go on telling them about galaxies they left.
+      forgetWebhooks.run(userId);
       removeUser.run(userId);
     })();
+    webhooks.changed();
     for (const galaxy of galaxies.filter((one) => one.crew > 1)) live.tell(galaxy.id, { type: 'crew' });
     sessions.endAll(userId, live);
     req.session.destroy(() => {

@@ -224,3 +224,21 @@ test('an owner can send at most 10 tests a minute', async (t) => {
   assert.equal(limited.status, 429);
   assert.equal(hook.got.length, 10);
 });
+
+test("a webhook goes with the owner who added it, when they leave the galaxy or delete their account", async (t) => {
+  const crew = await crewed(t, { webhooks: { allowLocal: true, batchAfter: 10 } });
+  const { owner, editor, viewer, at, db } = crew;
+  const idOf = (email) => db.prepare('SELECT id FROM users WHERE email = ?').pluck().get(email);
+  const hook = await receiver(t);
+  // Two more owners, each with a webhook of their own.
+  await owner.put(`${at}/crew/${idOf('editor@example.com')}`, { role: 'owner' });
+  await owner.put(`${at}/crew/${idOf('viewer@example.com')}`, { role: 'owner' });
+  assert.equal((await editor.post(`${at}/webhooks`, { url: `${hook.url}/editor` })).status, 201);
+  assert.equal((await viewer.post(`${at}/webhooks`, { url: `${hook.url}/viewer` })).status, 201);
+  assert.equal((await owner.del(`${at}/crew/${idOf('editor@example.com')}`)).status, 204);
+  assert.equal((await viewer.post('/api/account/delete', { password: 'correct horse' })).status, 204);
+  assert.deepEqual((await owner.get(`${at}/webhooks`)).body.webhooks, []);
+  await owner.post(`${at}/stars`, { title: 'After they left' });
+  await new Promise((resolve) => { setTimeout(resolve, 150); });
+  assert.deepEqual(hook.got, [], 'nothing goes to the addresses of people who are gone');
+});

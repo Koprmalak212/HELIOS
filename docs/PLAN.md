@@ -42,6 +42,18 @@ star_search  full-text index (FTS5) on title and body
 wrecks       galaxy, kind (star | sector), name, place, path, stars, deleted at, deleted by
 wreck_sectors, wreck_stars, wreck_links, wreck_versions
              the rows of a deleted star or sector, as they were, until it is restored or purged
+password_resets  hash of a reset link, user, expires (made with npm run reset-link)
+pins         user, galaxy, star, pinned at
+pictures     galaxy, file name (hash), type, size, added by (the files are in data/pictures)
+comments     galaxy, star, parent, author, text, the text and heading it is about, resolved
+notifications  user, galaxy, kind (mention | reply), comment, read
+visits       user, galaxy, since, seen at
+public_links token, galaxy, star or sector (read-only links)
+map_views    user, galaxy, name, view (saved views of the Star Map)
+constellations  galaxy, name, stars
+daily_settings  galaxy, template, carry over
+api_tokens   hash of a token for scripts, user, galaxy, access (read | write), last used, expires
+webhooks     galaxy, url, secret, on, failures, last status, added by
 ```
 
 `body`, `star_links`, `star_tags` and `star_search` are derived from `doc`. A star's sector must be in the
@@ -110,4 +122,9 @@ test/                node --test, each run on its own temporary database
   same picture is kept once and every name works on Windows. Only the crew gets them, from HELIOS itself, so the
   Content Security Policy stays as it was. A picture goes once no text, version or wreck uses it for a day.
 - **Dates belong to the user.** The daily star uses the timezone in Settings, never the server's clock.
+- **The data model only grows.** New tables come with CREATE TABLE IF NOT EXISTS; nothing changes the rows or columns
+  an existing database already has.
+- **Scripts get a token for one galaxy, never more than an editor.** Only its hash is kept, it is made with the password,
+  and a new password revokes it. Webhooks send which stars changed and their titles, never their text, signed, and only
+  to addresses on the internet unless whoever runs the server allows local ones.
 - **The sky is calculated, not decorated**, and the wave belongs to signing in and out. See DESIGN.md.
