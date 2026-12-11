@@ -3,7 +3,7 @@ HELIOS - THE WHOLE APP AS IT IS NOW
 
 Written on 11 December 2026 from the code at commit 8d49936 ("Tell the design check that Inter is a
 chosen font"), and brought up to date the same day for Wreckage, where deleted stars and sectors wait
-30 days. All 92 automated tests pass.
+30 days. All 93 automated tests pass.
 
 
 CONTENTS
@@ -215,7 +215,8 @@ of the sun. To back up, stop the app and copy that folder.
   as the tab stays open, and sent when the connection is back.
 - A star holds at most 400,000 characters. A change beyond that is refused with a message.
 - When somebody else deletes the star you have open, a message says it was moved to Wreckage, and
-  the Star Map opens.
+  the Star Map opens. If you were offline and typed in it, the message says that what you typed
+  since then could not be kept: it never reached the server, so it is not in Wreckage either.
 
 4.8 What you can type in a star
 
@@ -334,7 +335,7 @@ The orbit view (/g/<id>?orbit=<star id>):
 4.15 Wreckage  (/g/<id>/wreckage, editors and owners)
 
 - A deleted star or sector waits here for 30 days. After that it is gone for good. HELIOS checks
-  this when it starts and every hour.
+  this when it starts and every hour. A check that fails is logged and tried again an hour later.
 - The newest is at the top. Each row has the star or sector icon, the name, where it was ("in
   Planets / Saturn" or "at the top"), for a sector how many stars it holds, who deleted it and when,
   and how many days are left: "Deleted by Sam, today 13:52. Gone in 29 days."
@@ -597,7 +598,7 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-92 tests in 13 files, run with "npm test". Each runs on its own temporary database. They cover
+93 tests in 13 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, and Wreckage. All pass.
