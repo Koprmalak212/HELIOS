@@ -627,3 +627,13 @@ table.properties tbody tr:hover { background: rgb(255 255 255 / 0.02); }
 .mention-text mark { padding: 0 0.1rem; border-radius: 3px; background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--ink); }
 .link-button { flex: none; min-height: 1.75rem; padding: 0.15rem 0.55rem; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
 .link-button:hover { border-color: var(--gold); color: var(--ink); }
+
+/* The formatting bar above the text */
+
+.format-bar { display: flex; align-items: center; gap: 0.15rem; padding: 0.3rem var(--side); overflow-x: auto; scrollbar-width: none; }
+.format-button { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink-2); cursor: pointer; }
+.format-button:hover { background: var(--card); color: var(--ink); }
+.format-button:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.format-button:nth-child(2), .format-button:nth-child(5), .format-button:nth-child(7) { margin-right: 0.4rem; }
+.format-hint { flex: none; margin-left: auto; padding-left: 1rem; color: var(--ink-3); font-family: var(--font-ui); font-size: 0.8125rem; }
+@media (max-width: 40rem) { .format-hint { display: none; } }

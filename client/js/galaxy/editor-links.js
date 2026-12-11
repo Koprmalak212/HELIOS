@@ -82,7 +82,7 @@ const linkMarks = (space, star) => ViewPlugin.fromClass(class {
 }, { decorations: (plugin) => plugin.decorations });
 
 /** Suggestions after [[ and #. */
-function suggestions(space, star) {
+function suggestions(space, star, more) {
   const closed = (view, to) => (view.state.sliceDoc(to, to + 2) === ']]' ? to + 2 : to);
   const insertLink = (target) => (view, completion, from, to) => {
     const end = closed(view, to);
@@ -122,11 +122,11 @@ function suggestions(space, star) {
     return options.length ? { from: typed.from, options, filter: false } : null;
   }
 
-  return autocompletion({ override: [links, hashTags], icons: false, activateOnTyping: true, maxRenderedOptions: 30 });
+  return autocompletion({ override: [links, hashTags, ...more], icons: false, activateOnTyping: true, maxRenderedOptions: 30 });
 }
 
 /** Everything that makes the editor know about stars. `open(link)` follows one. */
-export function starExtensions({ space, star, open }) {
+export function starExtensions({ space, star, open, more = [] }) {
   const openAt = (view, pos) => {
     const link = pos === null ? null : linkAt(view.state, pos);
     if (link) open(link);
@@ -134,7 +134,7 @@ export function starExtensions({ space, star, open }) {
   };
   return [
     linkMarks(space, star),
-    suggestions(space, star),
+    suggestions(space, star, more),
     EditorView.domEventHandlers({
       mousedown: (event, view) => (event.ctrlKey || event.metaKey) && event.button === 0 && openAt(view, view.posAtCoords({ x: event.clientX, y: event.clientY })),
     }),

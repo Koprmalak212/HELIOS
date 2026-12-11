@@ -1,0 +1,224 @@
+// Formatting in the editor: the commands of the toolbar, the keys and the / menu. Each change is worked out from the
+// state alone, so it can be tested without a page.
+import { startCompletion } from '@codemirror/autocomplete';
+import { syntaxTree } from '@codemirror/language';
+import { EditorSelection } from '@codemirror/state';
+
+/* Marks around words: **bold**, *italic*, ~~strikethrough~~, `code` */
+
+const RUN = 3;
+function runBefore(state, pos, character) {
+  let n = 0;
+  while (n < RUN && pos - n > 0 && state.sliceDoc(pos - n - 1, pos - n) === character) n += 1;
+  return n;
+}
+function runAfter(state, pos, character) {
+  let n = 0;
+  while (n < RUN && state.sliceDoc(pos + n, pos + n + 1) === character) n += 1;
+  return n;
+}
+const runStart = (text, character) => text.slice(0, RUN).match(new RegExp(`^\\${character}*`))[0].length;
+const runEnd = (text, character) => text.slice(-RUN).match(new RegExp(`\\${character}*$`))[0].length;
+
+/** One * is italic and two are bold, so ***word*** is both. */
+const isMarked = (before, after, mark) => (mark === '*' ? before % 2 === 1 && after % 2 === 1 : before >= mark.length && after >= mark.length);
+
+/** Puts the mark around each selection, or takes it away when it is there. A cursor in a word takes the word. */
+export function toggleWrap(state, mark) {
+  const n = mark.length;
+  const [character] = mark;
+  return state.changeByRange((range) => {
+    let { from, to } = range;
+    if (range.empty) {
+      const word = state.wordAt(from);
+      if (word) ({ from, to } = word);
+    }
+    const moved = (shift) => (range.empty ? EditorSelection.cursor(range.from + shift) : EditorSelection.range(from + shift, to + shift));
+    if (isMarked(runBefore(state, from, character), runAfter(state, to, character), mark)) {
+      return { changes: [{ from: from - n, to: from }, { from: to, to: to + n }], range: moved(-n) };
+    }
+    const inside = state.sliceDoc(from, to);
+    if (!range.empty && inside.length > 2 * n && isMarked(runStart(inside, character), runEnd(inside, character), mark)) {
+      return { changes: [{ from, to: from + n }, { from: to - n, to }], range: EditorSelection.range(from, to - 2 * n) };
+    }
+    return { changes: [{ from, insert: mark }, { from: to, insert: mark }], range: moved(n) };
+  });
+}
+
+/* Marks before lines: headings, lists, tasks and quotes */
+
+const KINDS = {
+  h1: { prefix: '# ', is: /^# / },
+  h2: { prefix: '## ', is: /^## / },
+  h3: { prefix: '### ', is: /^### / },
+  bullet: { prefix: '- ', is: /^[-*+]\s+(?!\[[ xX]\]\s)/ },
+  number: { prefix: (i) => `${i + 1}. `, is: /^\d+[.)]\s/ },
+  task: { prefix: '- [ ] ', is: /^[-*+]\s+\[[ xX]\]\s/ },
+  quote: { prefix: '> ', is: /^>/ },
+};
+const START = /^(\s*)(#{1,6}\s+|>\s?|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+)?/;
+
+/** The lines with text in the selection. A line where a selection only starts does not count. */
+function linesOf(state) {
+  const { doc } = state;
+  const numbers = new Set();
+  for (const range of state.selection.ranges) {
+    const first = doc.lineAt(range.from).number;
+    let last = doc.lineAt(range.to).number;
+    if (last > first && range.to === doc.line(last).from) last -= 1;
+    for (let n = first; n <= last; n += 1) if (doc.line(n).text.trim()) numbers.add(n);
+  }
+  return numbers.size ? [...numbers].sort((a, b) => a - b).map((n) => doc.line(n)) : [doc.lineAt(state.selection.main.head)];
+}
+
+/** Gives the lines this start, in place of the one they have. When all of them have it, it comes off. */
+export function toggleLines(state, kind) {
+  const { prefix, is } = KINDS[kind];
+  const lines = linesOf(state).map((line) => {
+    const [, indent, old = ''] = START.exec(line.text);
+    return { at: line.from + indent.length, old };
+  });
+  const isAll = lines.every(({ old }) => is.test(old));
+  const changes = state.changes(lines.map(({ at, old }, i) => ({ from: at, to: at + old.length, insert: isAll ? '' : typeof prefix === 'function' ? prefix(i) : prefix })));
+  // A selection keeps the whole of its lines, with their new starts.
+  const ranges = state.selection.ranges.map((range) => {
+    if (range.empty) return EditorSelection.cursor(changes.mapPos(range.head, 1));
+    const isForward = range.anchor < range.head;
+    return EditorSelection.range(changes.mapPos(range.anchor, isForward ? -1 : 1), changes.mapPos(range.head, isForward ? 1 : -1));
+  });
+  return { changes, selection: EditorSelection.create(ranges, state.selection.mainIndex) };
+}
+
+/** H1, H2, H3, and then no heading again. */
+export function nextHeading(state) {
+  const line = state.doc.lineAt(state.selection.main.head);
+  const level = /^\s*(#{1,6})\s/.exec(line.text)?.[1].length ?? 0;
+  return toggleLines(state, level >= 3 ? `h${level}` : `h${level + 1}`);
+}
+
+/* Blocks on lines of their own */
+
+const BLOCKS = {
+  divider: { text: '---' },
+  code: { text: '```\n\n```', caret: 4 },
+  table: { text: '| Column | Column |\n| --- | --- |\n|  |  |', select: [2, 8] },
+};
+
+/** A block below the line with the cursor, or in its place when it is empty, with an empty line around it. */
+export function insertBlock(state, kind) {
+  const { doc, selection: { main } } = state;
+  if (kind === 'code' && !main.empty) {
+    const open = main.from === doc.lineAt(main.from).from ? '```\n' : '\n```\n';
+    const close = main.to === doc.lineAt(main.to).to ? '\n```' : '\n```\n';
+    return {
+      changes: [{ from: main.from, insert: open }, { from: main.to, insert: close }],
+      selection: EditorSelection.range(main.from + open.length, main.to + open.length),
+    };
+  }
+  const block = BLOCKS[kind];
+  const line = doc.lineAt(main.head);
+  const isEmpty = !line.text.trim();
+  const above = line.number > 1 ? doc.line(line.number - 1) : null;
+  const below = line.number < doc.lines ? doc.line(line.number + 1) : null;
+  // "---" right under a line of text would make that line a heading.
+  const before = isEmpty ? (above?.text.trim() ? '\n' : '') : '\n\n';
+  const after = !below || below.text.trim() ? '\n' : '';
+  const from = isEmpty ? line.from : line.to;
+  const insert = before + block.text + after;
+  const start = from + before.length;
+  let selection;
+  if (block.select) selection = EditorSelection.range(start + block.select[0], start + block.select[1]);
+  else selection = EditorSelection.cursor(block.caret === undefined ? from + insert.length : start + block.caret);
+  return { changes: { from, to: isEmpty ? line.to : from, insert }, selection };
+}
+
+/** Text in place of the selection. */
+export const insertText = (state, text) => state.replaceSelection(text);
+
+/** [[ and ]] around the selection, or empty ones to type a title in. */
+export function wrapLink(state) {
+  const { main } = state.selection;
+  const words = state.sliceDoc(main.from, main.to);
+  if (main.empty || words.includes('\n')) return { changes: { from: main.head, insert: '[[]]' }, selection: EditorSelection.cursor(main.head + 2) };
+  return { changes: { from: main.from, to: main.to, insert: `[[${words}]]` }, selection: EditorSelection.cursor(main.from + words.length + 4) };
+}
+
+/* Commands for the toolbar, the keys and the menu. view.focus() keeps the cursor in the text. */
+
+const change = (make) => (view) => {
+  view.dispatch(make(view.state), { scrollIntoView: true, userEvent: 'input.format' });
+  view.focus();
+  return true;
+};
+
+export const commands = {
+  bold: change((state) => toggleWrap(state, '**')),
+  italic: change((state) => toggleWrap(state, '*')),
+  strike: change((state) => toggleWrap(state, '~~')),
+  code: change((state) => toggleWrap(state, '`')),
+  heading: change(nextHeading),
+  ...Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, change((state) => toggleLines(state, kind))])),
+  codeBlock: change((state) => insertBlock(state, 'code')),
+  divider: change((state) => insertBlock(state, 'divider')),
+  table: change((state) => insertBlock(state, 'table')),
+  link(view) {
+    const isEmpty = view.state.selection.main.empty;
+    change(wrapLink)(view);
+    if (isEmpty) startCompletion(view);
+    return true;
+  },
+};
+
+/* The / menu */
+
+const ITEMS = [
+  { label: 'Heading 1', hint: '#', keys: ['h1', 'title'], run: commands.h1 },
+  { label: 'Heading 2', hint: '##', keys: ['h2', 'subtitle'], run: commands.h2 },
+  { label: 'Heading 3', hint: '###', keys: ['h3'], run: commands.h3 },
+  { label: 'Bulleted list', hint: '-', keys: ['bullet', 'unordered', 'ul'], run: commands.bullet },
+  { label: 'Numbered list', hint: '1.', keys: ['ordered', 'ol'], run: commands.number },
+  { label: 'Task', hint: '- [ ]', keys: ['checkbox', 'to-do'], run: commands.task },
+  { label: 'Quote', hint: '>', keys: ['blockquote', 'citation'], run: commands.quote },
+  { label: 'Code block', hint: '```', keys: ['fence', 'snippet'], run: commands.codeBlock },
+  { label: 'Divider', hint: '---', keys: ['line', 'rule', 'hr', 'separator'], run: commands.divider },
+  { label: 'Table', hint: '| |', keys: ['grid', 'columns'], run: commands.table },
+  { label: 'Link to a star', hint: '[[ ]]', keys: ['wiki', 'star'], run: commands.link },
+  { label: 'Today’s date', hint: 'YYYY-MM-DD', keys: ['date', 'day'], run: (view, tools) => change((state) => insertText(state, tools.today()))(view) },
+  { label: 'Picture', hint: 'from your files', keys: ['image', 'photo', 'upload'], run: (view, tools) => tools.choosePictures(), needsPictures: true },
+];
+
+/** The / that opens the menu: at the start of a line or after a space, with letters or digits after it. */
+export function slashMatch(before) {
+  const match = /(?:^|\s)\/([\p{L}\p{N}]*)$/u.exec(before);
+  return match ? { from: match.index + match[0].length - match[1].length - 1, words: match[1].toLowerCase() } : null;
+}
+
+/** The menu items that fit what was typed after the /. */
+export function slashItems(words, { canAddPictures = false } = {}) {
+  return ITEMS.filter((item) => (canAddPictures || !item.needsPictures)
+    && (!words || item.label.toLowerCase().includes(words) || item.keys.some((key) => key.startsWith(words))));
+}
+
+/** The source of the / menu, for the autocompletion of the editor. */
+export function slashMenu(tools) {
+  return (context) => {
+    const line = context.state.doc.lineAt(context.pos);
+    const found = slashMatch(context.state.sliceDoc(line.from, context.pos));
+    if (!found || /Code|Comment/.test(syntaxTree(context.state).resolveInner(context.pos, -1).name)) return null;
+    const items = slashItems(found.words, tools);
+    if (!items.length) return null;
+    const from = line.from + found.from;
+    return {
+      from,
+      filter: false,
+      options: items.map((item) => ({
+        label: item.label,
+        detail: item.hint,
+        apply(view, completion, start, end) {
+          view.dispatch({ changes: { from, to: end }, userEvent: 'delete.menu' });
+          item.run(view, tools);
+        },
+      })),
+    };
+  };
+}

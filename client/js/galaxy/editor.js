@@ -9,6 +9,8 @@ import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { nameKey } from '../../../shared/syntax.js';
 import { sharedCursors } from './editor-cursors.js';
+import { slashMenu } from './editor-format.js';
+import { formatting } from './editor-toolbar.js';
 import { redrawLinks, starExtensions, starSyntax } from './editor-links.js';
 import { picturesIn } from './pictures.js';
 
@@ -34,6 +36,7 @@ const look = EditorView.theme({
   '.cm-completionDetail': { flex: 'none', marginLeft: 'auto', color: 'var(--ink-2)', fontSize: '0.8125rem', fontStyle: 'normal' },
   '.cm-panels': { backgroundColor: 'var(--ground)', color: 'var(--ink)', fontFamily: 'var(--font-ui)' },
   '.cm-panels-bottom': { borderTop: '1px solid var(--line)' },
+  '.cm-panels-top': { borderBottom: '1px solid var(--line)', backgroundColor: 'var(--planet)' },
 }, { dark: true });
 
 const heading = { fontFamily: 'var(--font-heading)', fontWeight: '600', lineHeight: '1.35', letterSpacing: '-0.01em' };
@@ -52,6 +55,15 @@ const colors = HighlightStyle.define([
   { tag: [tags.processingInstruction, tags.contentSeparator, tags.meta], color: 'var(--ink-3)' },
 ]);
 
+/** Today as YYYY-MM-DD where you are. */
+function today(timeZone) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  } catch {
+    return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  }
+}
+
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
 /** Tab indents lists and selected lines. Anywhere else it goes to the next control, as on every page. */
 const tabInLists = (command) => (view) => {
@@ -61,8 +73,9 @@ const tabInLists = (command) => (view) => {
 };
 
 /** The markdown editor for a note that other people can have open as well. open(link) follows a [[link]]. */
-export function createEditor({ space, star, note, label, open, addPictures }) {
+export function createEditor({ space, star, note, label, open, addPictures, choosePictures }) {
   const undoManager = new Y.UndoManager(note.text);
+  const tools = { canAddPictures: Boolean(choosePictures), choosePictures, today: () => today(space.app.user?.timezone) };
   const view = new EditorView({
     state: EditorState.create({
       doc: note.text.toString(),
@@ -77,7 +90,8 @@ export function createEditor({ space, star, note, label, open, addPictures }) {
         highlightSelectionMatches({ minSelectionLength: 3 }),
         indentUnit.of('    '),
         placeholder('Write in markdown…'),
-        starExtensions({ space, star, open }),
+        starExtensions({ space, star, open, more: [slashMenu(tools)] }),
+        formatting(),
         // Pasted and dropped pictures are sent, and go into the text where they were put.
         EditorView.domEventHandlers({
           paste(event, view) {

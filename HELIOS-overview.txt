@@ -257,6 +257,15 @@ Everything is stored in the data folder: the database, the session secret, the p
     - typing # suggests the tags of the galaxy, with how many stars have each
     - Ctrl+click on a link, or Ctrl+Enter with the cursor in it, opens that star. A link to a star
       that does not exist yet creates it
+    - a formatting bar above the text: Bold, Italic, Heading (1, 2, 3 and off again with each
+      click), Bulleted list, Numbered list, Task, Quote, Code and Link to a star. Each puts its
+      marks around the selection (or the word with the cursor in it) or before the selected lines,
+      and takes them away when they are there already. Arrow keys move along the bar. Ctrl+B and
+      Ctrl+I do bold and italic
+    - typing / at the start of a line or after a space opens a menu: Heading 1-3, Bulleted list,
+      Numbered list, Task, Quote, Code block, Divider, Table, Link to a star, Today's date (in
+      your timezone) and Picture. Typing after the / narrows it ("/tab" finds Table); Enter takes
+      the first, Escape closes it. Blocks get a line of their own with an empty line around them
 - The page (Read and Split):
     - the markdown as a page
     - editors can tick tasks ("- [ ] ...") on the page
@@ -570,6 +579,8 @@ exist.
   Ctrl+E / Cmd+E              switch a star between Edit and Read
   Ctrl+click on a link        open the star (or light it when it does not exist)
   Ctrl+Enter                  open the link at the cursor
+  Ctrl+B, Ctrl+I              bold and italic in the editor
+  /                           the menu of blocks, at the start of a line or after a space
   Ctrl+F                      search in the note
   Ctrl+Z, Ctrl+Y              undo and redo your own changes
   Tab, Shift+Tab              indent and unindent list items
@@ -919,12 +930,12 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-160 tests in 24 files, run with "npm test". Each runs on its own temporary database. They cover
+164 tests in 25 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
-their template, carried tasks and month, properties, and unlinked mentions. All pass.
+their template, carried tasks and month, properties, unlinked mentions, and the formatting commands and / menu. All pass.
 
 
 13. WHAT IS NOT BUILT
