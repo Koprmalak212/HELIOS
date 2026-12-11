@@ -12,6 +12,7 @@
     "dev": "node src/server.js --dev",
     "build": "vite build",
     "seed": "node scripts/seed.js",
+    "reset-link": "node scripts/reset-link.js",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {

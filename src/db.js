@@ -172,6 +172,15 @@ CREATE TABLE IF NOT EXISTS wreck_versions (
   PRIMARY KEY (wreck_id, id)
 );
 
+-- A link to choose a new password, made on the server with "npm run reset-link". Only a hash of it is kept.
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS password_resets_by_user ON password_resets(user_id);
+
 CREATE VIRTUAL TABLE IF NOT EXISTS star_search USING fts5(
   title, body, content='stars', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
 );

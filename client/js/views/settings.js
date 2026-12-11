@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { findLocation } from '../location.js';
 import { rememberTimezone } from '../places.js';
-import { field, form, toast } from '../ui.js';
+import { field, form, openDialog, toast } from '../ui.js';
 
 function timezoneSelect(current) {
   const zones = new Set(['UTC', ...Intl.supportedValuesOf('timeZone'), current]);
@@ -21,6 +21,71 @@ function colorPicker(current) {
         h('input', { type: 'radio', name: 'color', value: color, checked: color === current, 'aria-label': CREW_COLOR_NAMES[i] }), dot);
     })),
     h('p', { class: 'hint' }, 'Others see your cursor and your name in this colour.'));
+}
+
+const secret = (name, autocomplete, props = {}) => h('input', { name, type: 'password', autocomplete, required: true, ...props });
+
+/** The password, the email address and deleting the account. Each asks for the password again. */
+function accountCards(app) {
+  const passwordCard = h('section', { class: 'card', 'aria-labelledby': 'password-title' },
+    h('h2', { id: 'password-title' }, 'Password'),
+    form({
+      action: 'Change password',
+      busy: 'Changing…',
+      primary: false,
+      submit: async (values, node) => {
+        await api.put('/account/password', values);
+        node.reset();
+        toast('Password changed. Everywhere else you were signed in, you are signed out now.');
+      },
+    },
+    field('Current password', secret('current', 'current-password')),
+    field('New password', secret('password', 'new-password'), { hint: 'At least 8 characters. Every other browser where you are signed in is signed out.' })));
+
+  const emailCard = h('section', { class: 'card', 'aria-labelledby': 'email-title' },
+    h('h2', { id: 'email-title' }, 'Email address'),
+    form({
+      action: 'Change email address',
+      busy: 'Changing…',
+      primary: false,
+      submit: async (values, node) => {
+        app.user = (await api.put('/account/email', values)).user;
+        node.reset();
+        node.elements.email.value = app.user.email;
+        signedInAs.textContent = `You are signed in as ${app.user.email}.`;
+        toast('Email address changed.');
+      },
+    },
+    field('Email address', h('input', { name: 'email', type: 'email', autocomplete: 'email', required: true, value: app.user.email }),
+      { hint: 'You sign in with it. HELIOS sends no email, so the address is not checked.' }),
+    field('Password', secret('password', 'current-password'))));
+
+  const remove = h('button', { type: 'button', class: 'button danger', onclick: () => {
+    const { dialog } = openDialog({ class: 'ask', 'aria-labelledby': 'delete-account-title' },
+      h('h2', { id: 'delete-account-title' }, 'Delete your account?'),
+      h('p', {}, 'You leave every galaxy. Galaxies that nobody else is in are deleted with everything in them. What you wrote in other galaxies stays there. This cannot be undone.'),
+      form({
+        action: 'Delete account',
+        busy: 'Deleting…',
+        extra: h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Cancel'),
+        submit: async (values) => {
+          await api.post('/account/delete', values);
+          dialog.close();
+          toast('Your account is deleted.');
+          app.sessionEnded();
+        },
+      },
+      field('Password', secret('password', 'current-password', { autofocus: true }))));
+  } }, 'Delete account…');
+
+  const signedInAs = h('p', {}, `You are signed in as ${app.user.email}.`);
+  const accountCard = h('section', { class: 'card', 'aria-labelledby': 'account-title' },
+    h('h2', { id: 'account-title' }, 'Account'),
+    signedInAs,
+    h('div', { class: 'form-actions' },
+      h('button', { type: 'button', class: 'button', onclick: app.signOut }, 'Sign out'),
+      remove));
+  return [passwordCard, emailCard, accountCard];
 }
 
 export function settingsView(app) {
@@ -72,9 +137,6 @@ export function settingsView(app) {
         locate,
         locationNote),
       field('Timezone', timezone, { hint: 'Decides when a new daily star starts, and which sky is on the sign-in page.' }))),
-      h('section', { class: 'card', 'aria-labelledby': 'account-title' },
-        h('h2', { id: 'account-title' }, 'Account'),
-        h('p', {}, `You are signed in as ${user.email}.`),
-        h('button', { type: 'button', class: 'button', onclick: app.signOut }, 'Sign out'))),
+      accountCards(app)),
   };
 }

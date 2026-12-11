@@ -9,6 +9,7 @@ import { DIST } from './config.js';
 import { starDocs } from './docs.js';
 import { liveGalaxies } from './live.js';
 import { noteIndex } from './note-index.js';
+import { accountRoutes, resetRoutes } from './routes/account.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
 import { exploreRoutes } from './routes/explore.js';
 import { galaxyRoutes } from './routes/galaxies.js';
@@ -116,8 +117,10 @@ export function createHelios({
   api.use(sessions);
   api.use(express.json({ limit: '100kb' }));
   api.use(authRoutes(context));
+  api.use(resetRoutes(context));
   api.use(requireUser(db));
   api.use(settingsRoutes(context));
+  api.use(accountRoutes(context));
   api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 

@@ -1,0 +1,116 @@
+import bcrypt from 'bcrypt';
+import { Router } from 'express';
+import { hashToken, userSessions } from '../accounts.js';
+import { check, email, HttpError, newPassword, password } from '../validate.js';
+import { limiter, publicUser, signIn } from './auth.js';
+
+const NOT_YOURS = 'That is not your current password.';
+const LINK_GONE = 'This link does not work any more. It works once, for an hour. Ask for a new one.';
+const tokenOf = (req) => (/^[\w-]{20,64}$/.test(req.params.token) ? hashToken(req.params.token) : '');
+
+/** Choosing a new password with a link from "npm run reset-link". Before signing in, so outside requireUser. */
+export function resetRoutes({ db, live, bcryptRounds, loginLimit, now }) {
+  const router = Router();
+  const sessions = userSessions(db);
+  const find = db.prepare(`SELECT r.user_id AS userId, u.email FROM password_resets r JOIN users u ON u.id = r.user_id
+    WHERE r.token_hash = ? AND r.expires_at > ?`);
+  const used = db.prepare('DELETE FROM password_resets WHERE user_id = ?');
+  const setHash = db.prepare('UPDATE users SET password_hash = ? WHERE id = ? RETURNING *');
+  const tooMany = limiter(loginLimit, 'Too many attempts. Wait 15 minutes, then try again.');
+
+  const linkOf = (req) => find.get(tokenOf(req), now().toISOString()) ?? (() => { throw new HttpError(404, LINK_GONE); })();
+
+  router.get('/reset/:token', tooMany, (req, res) => res.json({ email: linkOf(req).email }));
+
+  router.post('/reset/:token', tooMany, async (req, res) => {
+    const input = check(req.body, { password: newPassword });
+    const { userId } = linkOf(req);
+    const hash = await bcrypt.hash(input.password, bcryptRounds);
+    // Checked again after the wait, so two tabs cannot both use the link.
+    const user = db.transaction(() => (linkOf(req) && used.run(userId).changes ? setHash.get(hash, userId) : null))();
+    if (!user) throw new HttpError(404, LINK_GONE);
+    sessions.endAll(userId, live);
+    await signIn(req, userId);
+    res.json({ user: publicUser(user) });
+  });
+
+  return router;
+}
+
+/** Password, email and deleting the account. Each asks for the password again. */
+export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
+  const router = Router();
+  const sessions = userSessions(db);
+  const hashOf = db.prepare('SELECT password_hash FROM users WHERE id = ?').pluck();
+  const setHash = db.prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+  const byEmail = db.prepare('SELECT id FROM users WHERE email = ? AND id <> ?').pluck();
+  const setEmail = db.prepare('UPDATE users SET email = ? WHERE id = ? RETURNING *');
+  const removeUser = db.prepare('DELETE FROM users WHERE id = ?');
+  const removeGalaxy = db.prepare('DELETE FROM galaxies WHERE id = ?');
+  // Galaxies the account would leave without an owner, while others are still in them.
+  const lastOwnerOf = db.prepare(`SELECT g.name FROM crew c JOIN galaxies g ON g.id = c.galaxy_id
+    WHERE c.user_id = @userId AND c.role = 'owner'
+      AND NOT EXISTS (SELECT 1 FROM crew o WHERE o.galaxy_id = c.galaxy_id AND o.role = 'owner' AND o.user_id <> @userId)
+      AND EXISTS (SELECT 1 FROM crew o WHERE o.galaxy_id = c.galaxy_id AND o.user_id <> @userId)
+    ORDER BY g.name COLLATE NOCASE`).pluck();
+  const galaxiesOf = db.prepare(`SELECT c.galaxy_id AS id, (SELECT count(*) FROM crew o WHERE o.galaxy_id = c.galaxy_id) AS crew
+    FROM crew c WHERE c.user_id = ?`);
+  const tooMany = limiter(loginLimit, 'Too many wrong passwords. Wait 15 minutes, then try again.', { skipSuccessfulRequests: true });
+
+  async function confirm(req, field) {
+    const given = check(req.body, { [field]: password })[field];
+    if (!await bcrypt.compare(given, hashOf.get(req.user.id))) throw new HttpError(400, NOT_YOURS, { [field]: NOT_YOURS });
+  }
+
+  router.put('/account/password', tooMany, async (req, res) => {
+    const input = check(req.body, { current: password, password: newPassword });
+    await confirm(req, 'current');
+    setHash.run(await bcrypt.hash(input.password, bcryptRounds), req.user.id);
+    // Whoever knew the old password is signed out; this browser stays signed in.
+    sessions.endAll(req.user.id, live, req.sessionID);
+    res.status(204).end();
+  });
+
+  router.put('/account/email', tooMany, async (req, res) => {
+    const input = check(req.body, { email, password });
+    await confirm(req, 'password');
+    const taken = () => new HttpError(409, 'There is already an account with this email.', { email: 'There is already an account with this email.' });
+    if (byEmail.get(input.email, req.user.id)) throw taken();
+    try {
+      res.json({ user: publicUser(setEmail.get(input.email, req.user.id)) });
+    } catch (error) {
+      if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') throw taken();
+      throw error;
+    }
+  });
+
+  router.post('/account/delete', tooMany, async (req, res) => {
+    await confirm(req, 'password');
+    const userId = req.user.id;
+    const stuck = lastOwnerOf.all({ userId });
+    if (stuck.length) {
+      const names = stuck.map((name) => `“${name}”`).join(', ');
+      throw new HttpError(409, `You are the only owner of ${names}. Make somebody else owner there first, or delete ${stuck.length > 1 ? 'those galaxies' : 'that galaxy'}.`);
+    }
+    const galaxies = galaxiesOf.all(userId);
+    db.transaction(() => {
+      // A galaxy that nobody else is in would have no crew at all.
+      for (const galaxy of galaxies.filter((one) => one.crew === 1)) removeGalaxy.run(galaxy.id);
+      removeUser.run(userId);
+    })();
+    for (const galaxy of galaxies) {
+      if (galaxy.crew === 1) live.endGalaxy(galaxy.id);
+      else {
+        live.removeMember(galaxy.id, userId);
+        live.tell(galaxy.id, { type: 'crew' });
+      }
+    }
+    sessions.endAll(userId, live);
+    req.session.destroy(() => {
+      res.clearCookie('helios.sid');
+      res.status(204).end();
+    });
+  });
+
+  return router;
+}

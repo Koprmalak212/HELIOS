@@ -8,11 +8,13 @@ import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
 import { galaxiesView } from './views/galaxies.js';
 import { joinView } from './views/join.js';
+import { resetView } from './views/reset.js';
 import { settingsView } from './views/settings.js';
 
 const ROUTES = [
   [/^\/login$/, loginView, { open: true }],
   [/^\/register$/, registerView, { open: true }],
+  [/^\/reset\/([\w-]+)$/, resetView, { open: true }],
   [/^\/$/, galaxiesView, { nav: '/', sky: dome }],
   [/^\/settings$/, settingsView, { nav: '/settings' }],
   [/^\/join\/([\w-]+)$/, joinView, {}],

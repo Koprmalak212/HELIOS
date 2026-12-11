@@ -5,7 +5,7 @@ import { burst, gather } from '../sun-show.js';
 import { field, form } from '../ui.js';
 
 /** A page next to the sun. `send` gives the new session's user, who then enters on the sun's wave. */
-async function page(app, title, { send, action, busy }, fields, other) {
+export async function page(app, title, { send, action, busy }, fields, other) {
   const submit = async (values) => {
     gather(true);
     try {

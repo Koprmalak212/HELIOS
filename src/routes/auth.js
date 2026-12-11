@@ -22,7 +22,7 @@ export function publicUser(user) {
 }
 
 /** Starts a fresh session id, so an id planted before login is useless afterwards. */
-function signIn(req, userId) {
+export function signIn(req, userId) {
   return new Promise((resolve, reject) => {
     req.session.regenerate((error) => {
       if (error) return reject(error);
@@ -32,7 +32,7 @@ function signIn(req, userId) {
   });
 }
 
-const limiter = (limit, message, options = {}) => rateLimit({
+export const limiter = (limit, message, options = {}) => rateLimit({
   windowMs: 15 * 60 * 1000,
   limit,
   standardHeaders: 'draft-8',

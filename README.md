@@ -24,6 +24,9 @@ To see writing together at work, sign in as `admin` in one browser and as `sam` 
 same star. `npm run seed` does nothing when the demo galaxy exists. `npm run seed -- --reset` makes that galaxy new
 and leaves all others alone. Do not seed a server that other people can reach, because anyone can guess these logins.
 
+Somebody who forgot their password gets a link from whoever runs the server: `npm run reset-link -- name@example.com`
+prints a link that works once, for an hour. HELIOS sends no email.
+
 ## Words
 
 | Word | Means |
@@ -52,6 +55,8 @@ and leaves all others alone. Do not seed a server that other people can reach, b
   seven days, for whoever opens it and signs in.
 - **Import and export**: on the Settings page of a galaxy. A zip or folder of `.md` files, like an Obsidian vault,
   becomes sectors and stars. The export is such a zip again.
+- **Your account**: change your password or email address, or delete the account, on the Settings page. Each asks for
+  the password again, and a new password signs you out everywhere else.
 
 ### What you can type
 
