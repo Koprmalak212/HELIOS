@@ -19,6 +19,7 @@ import { treeView } from './tree-view.js';
 import { warp } from './warp.js';
 import { sinceView } from './since.js';
 import { dailyView } from './daily.js';
+import { propertiesView } from './properties.js';
 import { wreckageView } from './wreckage.js';
 
 const VIEWS = [
@@ -32,6 +33,7 @@ const VIEWS = [
   [/^\/wreckage$/, wreckageView],
   [/^\/since$/, sinceView],
   [/^\/daily$/, dailyView],
+  [/^\/properties$/, propertiesView],
 ];
 
 async function startView(space, options) {
@@ -452,6 +454,7 @@ const sidebar = (space) => h('div', { class: 'sidebar' },
     h('button', { type: 'button', onclick: space.openToday }, icon('today', 20), 'Today’s star'),
     navLink(space, '/daily', 'Daily stars', 'calendar'),
     navLink(space, '/tags', 'Tags', 'tag'),
+    navLink(space, '/properties', 'Properties', 'table'),
     navLink(space, '/search', 'Search', 'search')),
   shelfView(space),
   treeView(space),

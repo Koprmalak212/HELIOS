@@ -50,6 +50,45 @@ export function frontmatter(text) {
   return match ? { length: match[0].length, source: match[1] } : { length: 0, source: '' };
 }
 
+/* Properties */
+
+export const MAX_PROPERTIES = 30;
+export const MAX_PROPERTY_VALUE = 300;
+const PROPERTY = /^([\p{L}\p{N}_][\p{L}\p{N}_ .-]{0,59}?)\s*:(?:\s+(.*?))?\s*$/u;
+const unquote = (value) => value.replace(/^"(.*)"$|^'(.*)'$/, (all, double, single) => double ?? single);
+const shorten = (value) => (value.length > MAX_PROPERTY_VALUE ? `${value.slice(0, MAX_PROPERTY_VALUE - 1)}…` : value);
+
+/**
+ * The properties in the block at the top of a note, as Obsidian writes them: "key: value", "key: [a, b]", or "key:"
+ * with "- item" lines under it. Values are text or lists of text. Tags are not here: tagsOf() has them. A key that
+ * comes again, also with other capitals, is left out.
+ */
+export function propertiesOf(text) {
+  const found = {};
+  const seen = new Set();
+  let listKey = null; // the key whose "- item" lines may follow
+  for (const line of frontmatter(text).source.split('\n')) {
+    const item = listKey && /^\s+-\s+(.*?)\s*$/.exec(line);
+    if (item) {
+      found[listKey] = [...(Array.isArray(found[listKey]) ? found[listKey] : []), shorten(unquote(item[1]))];
+      continue;
+    }
+    listKey = null;
+    const match = PROPERTY.exec(line);
+    if (!match || seen.has(match[1].toLowerCase()) || seen.size >= MAX_PROPERTIES) continue;
+    const [, key, raw = ''] = match;
+    seen.add(key.toLowerCase());
+    if (/^tags?$/i.test(key)) continue;
+    if (/^\[.*\]$/.test(raw)) found[key] = raw.slice(1, -1).split(',').map((one) => shorten(unquote(one.trim()))).filter(Boolean);
+    else if (raw) found[key] = shorten(unquote(raw));
+    else {
+      found[key] = '';
+      listKey = key;
+    }
+  }
+  return found;
+}
+
 const blank = (text) => text.replace(/[^\n]/g, ' ');
 
 /** The text with code, addresses and properties replaced by spaces, so all positions stay the same. */

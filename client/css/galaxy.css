@@ -586,3 +586,28 @@ table.month td > button:is(:hover, :focus-visible) .day-light { opacity: 1; }
   table.month td > a, table.month td > button, table.month td > span { padding: 0.3rem; }
   .day-tasks { display: none; }
 }
+
+/* Properties */
+
+.page.wide-page { max-width: 76rem; }
+.properties-page .page-head { margin-bottom: 0.5rem; }
+.properties-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
+.properties-filters input[type="search"] { flex: 1 1 14rem; width: auto; }
+.properties-filters select { flex: 0 1 13rem; width: auto; }
+.properties-count { margin: 0 0 0 auto; }
+.properties-page .table-box { padding: 0; }
+table.properties { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+table.properties th, table.properties td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.properties tbody tr:last-child > * { border-bottom: 0; }
+table.properties thead th { position: sticky; top: 0; padding: 0; background: var(--card); color: var(--ink-2); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
+table.properties thead button.sort { display: flex; align-items: center; gap: 0.3rem; width: 100%; padding: 0.6rem 0.75rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+table.properties thead button.sort:hover { color: var(--ink); }
+table.properties th[aria-sort="ascending"], table.properties th[aria-sort="descending"] { color: var(--gold); }
+.sort-mark { min-width: 0.7rem; }
+table.properties tbody th { font-weight: 500; }
+table.properties tbody th a { color: var(--ink); text-decoration: none; }
+table.properties tbody th a:hover { color: var(--gold); text-decoration: underline; }
+table.properties td .tag + .tag { margin-left: 0.4rem; }
+table.properties tbody tr:hover { background: rgb(255 255 255 / 0.02); }
+.column-list { display: grid; gap: 0.5rem; max-height: 50vh; margin: 0.75rem 0 1rem; overflow-y: auto; }
+.properties-page .page-head .button { gap: 0.45rem; }

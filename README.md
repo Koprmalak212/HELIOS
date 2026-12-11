@@ -51,6 +51,7 @@ prints a link that works once, for an hour. HELIOS sends no email.
   for the whole crew.
 - **Daily stars**: today's star starts from the galaxy's template and brings along the open tasks of the last one. A month
   view shows which days have a star and how many tasks are open.
+- **Properties**: a table of all stars with the properties at the top of their notes, as columns you choose, to sort and filter.
 - **Follow**: click somebody's chip at the top and choose "Follow" to go where they go, until you go somewhere yourself.
 - **History**: a version is kept every five minutes while somebody writes, when they are done, and when you ask for it.
   Compare one with the text of now, or restore it.
