@@ -5,6 +5,7 @@ import { placesReady, rememberTimezone } from './places.js';
 import { band } from './sky.js';
 import { burst, gather, prepareSun } from './sun-show.js';
 import { inboxLink, refreshInbox } from './inbox.js';
+import { keepShell } from './offline.js';
 import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
 import { galaxiesView } from './views/galaxies.js';
@@ -214,6 +215,16 @@ try {
   // and would hold up the page itself.
   setTimeout(() => prepareSun(), 2500);
 } catch (error) {
-  main.replaceChildren(empty('HELIOS could not start', error.message,
-    h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again')));
+  const isOffline = error.status === 0;
+  main.replaceChildren(isOffline
+    ? empty('You are offline', 'Your galaxies are kept on the server, so HELIOS needs a connection to show them. They open as soon as the server can be reached again.',
+      h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again'))
+    : empty('HELIOS could not start', error.message, h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again')));
+  if (isOffline) {
+    // Any answer at all means the server is back.
+    const retry = () => fetch('/api/me').then(() => location.reload(), () => {});
+    addEventListener('online', retry);
+    setInterval(retry, 15_000);
+  }
 }
+if (import.meta.env.PROD) keepShell();

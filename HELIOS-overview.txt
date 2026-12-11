@@ -530,6 +530,24 @@ The orbit view (/g/<id>?orbit=<star id>):
 - Warp to... has a place "Wreckage" for editors and owners. A viewer who opens the address gets
   "Wreckage is for editors".
 
+4.16 Installing HELIOS and opening it offline
+
+- HELIOS can be installed as an app (from the browser's menu, "Install HELIOS"): its own window,
+  its own icon (the sun rising over a planet, also as a maskable icon for phones). It needs HTTPS,
+  or localhost, like every installable site.
+- The browser keeps the page shell: the page, its scripts and styles, the icons and the map of
+  timezones and stars. Without a connection HELIOS still opens, and says "You are offline: your
+  galaxies are kept on the server, so HELIOS needs a connection to show them." It tries again by
+  itself every 15 seconds and when the browser is back online, and opens as soon as the server
+  answers.
+- Notes are never kept on the device: nothing from /api, no pictures of galaxies, no read-only
+  pages. So a shared computer holds nothing of anybody's galaxies, and signing out leaves nothing
+  behind.
+- A new version of HELIOS waits until it is asked for: a note at the bottom says "A new version of
+  HELIOS is ready" with "Reload" and "Later". Pages that are open keep working with the version
+  they started with. Nothing reloads by itself.
+- Only the built app does this (npm start). With npm run dev there is no service worker.
+
 
 5. ROLES: WHO MAY DO WHAT
 -------------------------
@@ -709,6 +727,7 @@ exist.
   sends nothing about you. Without internet the last photograph stays, and before the first
   download the one that comes with HELIOS is used.
 - The browser loads the fonts from Google Fonts. Without internet you see your system's own fonts.
+  The service worker does not keep them.
 - Nothing else. HELIOS sends no email at all.
 
 
@@ -880,7 +899,11 @@ The API (everything under /api; everything except signing in needs a session):
   The pages behind them (anybody, no session, not under /api)
     GET    /p/:code                           the star, or the list of the sector
     GET    /p/:code/star/:id                  a star of the shared sector
-    GET    /p/:code/pictures/:name            a picture that a shared star shows
+    GET    /p/:code/star/:id/pictures/:name   a picture that this shared star shows
+
+  The app itself (anybody, not under /api)
+    GET    /manifest.webmanifest              what a browser needs to install HELIOS
+    GET    /sw.js                             the service worker, with the files it keeps
 
   Inbox (your own)
     GET    /inbox                             the last 100 mentions and answers
@@ -930,18 +953,19 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-164 tests in 25 files, run with "npm test". Each runs on its own temporary database. They cover
+167 tests in 26 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
-their template, carried tasks and month, properties, unlinked mentions, and the formatting commands and / menu. All pass.
+their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu, and
+what the service worker keeps. All pass.
 
 
 13. WHAT IS NOT BUILT
 ---------------------
 
-- An app for phones (PWA)
+- Working on notes without a connection: HELIOS opens offline, but galaxies need the server
 - Email of any kind: no invitations by email, no password reset by email, no email verification,
   and no notifications
 - A reset link made by a galaxy owner. Only whoever runs the server can make one, on purpose

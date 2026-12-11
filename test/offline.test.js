@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { routeFor, shellFiles } from '../src/offline.js';
+import { client, startApp } from './helpers.js';
+
+/** A built front end in a folder of its own. */
+function builtFront(t) {
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'helios-dist-'));
+  t.after(() => fs.rmSync(dist, { recursive: true, force: true }));
+  for (const [name, text] of [
+    ['index.html', '<!doctype html><title>HELIOS</title><script type="module" src="/assets/index-abc.js" nonce="%NONCE%"></script>'],
+    ['assets/index-abc.js', 'console.log(1)'],
+    ['assets/index-abc.css', 'body{}'],
+    ['favicon.svg', '<svg/>'],
+    ['data/zones.json', '{}'],
+    ['icons/icon-192.png', 'png'],
+  ]) {
+    fs.mkdirSync(path.dirname(path.join(dist, name)), { recursive: true });
+    fs.writeFileSync(path.join(dist, name), text);
+  }
+  return dist;
+}
+
+test('the service worker keeps only the shell and its files, never what comes from the API', () => {
+  const here = (pathname, more = {}) => routeFor({ pathname, method: 'GET', isNavigation: false, isSameOrigin: true, ...more });
+  assert.equal(here('/g/1/star/2', { isNavigation: true }), 'shell');
+  assert.equal(here('/', { isNavigation: true }), 'shell');
+  assert.equal(here('/assets/index-abc.js'), 'asset');
+  assert.equal(here('/favicon.svg'), 'asset');
+  assert.equal(here('/data/zones.json'), 'asset');
+  assert.equal(here('/icons/icon-192.png'), 'asset');
+  assert.equal(here('/img/sun-small.webp'), 'fresh');
+  for (const pathname of ['/api/me', '/api/galaxies/1/stars/2', '/api/galaxies/1/export']) {
+    assert.equal(here(pathname), null, pathname);
+    assert.equal(here(pathname, { isNavigation: true }), null, pathname);
+  }
+  // Read-only links are for people without the app, and their pages can change at any time.
+  assert.equal(here('/p/token', { isNavigation: true }), null);
+  assert.equal(here('/sw.js'), null);
+  assert.equal(here('/assets/index-abc.js', { method: 'POST' }), null);
+  assert.equal(here('/assets/index-abc.js', { isSameOrigin: false }), null);
+});
+
+test('the files of the shell, with a version that changes with them', (t) => {
+  const dist = builtFront(t);
+  const first = shellFiles(dist);
+  assert.deepEqual(first.files, ['/', '/assets/index-abc.css', '/assets/index-abc.js', '/data/zones.json', '/favicon.svg', '/icons/icon-192.png', '/manifest.webmanifest']);
+  assert.match(first.version, /^[0-9a-f]{12}$/);
+  assert.equal(shellFiles(dist).version, first.version);
+  fs.renameSync(path.join(dist, 'assets/index-abc.js'), path.join(dist, 'assets/index-def.js'));
+  assert.notEqual(shellFiles(dist).version, first.version);
+});
+
+test('the app can be installed: a manifest and a service worker, both from this site', async (t) => {
+  const dist = builtFront(t);
+  const { base } = await startApp(t, { dist });
+  const visitor = client(base);
+
+  const worker = await visitor.get('/sw.js');
+  assert.equal(worker.status, 200);
+  assert.match(worker.headers.get('content-type'), /javascript/);
+  assert.equal(worker.headers.get('cache-control'), 'no-cache');
+  assert.match(worker.body, /"\/assets\/index-abc\.js"/);
+  assert.match(worker.body, /skip-waiting/);
+  // It is a script the browser can run, with the rules above in it.
+  assert.doesNotThrow(() => new Function(worker.body));
+  const rules = new Function(`${/const routeFor = [\s\S]*?\n};\n/.exec(worker.body)[0]} return routeFor;`)();
+  assert.equal(rules({ pathname: '/api/me', method: 'GET', isNavigation: true, isSameOrigin: true }), null);
+  assert.equal(rules({ pathname: '/g/1', method: 'GET', isNavigation: true, isSameOrigin: true }), 'shell');
+
+  const manifest = await visitor.get('/manifest.webmanifest');
+  assert.equal(manifest.status, 200);
+  assert.match(manifest.headers.get('content-type'), /application\/manifest\+json/);
+  const app = manifest.body;
+  assert.equal(app.name, 'HELIOS');
+  assert.equal(app.start_url, '/');
+  assert.equal(app.display, 'standalone');
+  assert.ok(app.icons.some((one) => one.sizes === '192x192'));
+  assert.ok(app.icons.some((one) => one.sizes === '512x512' && one.purpose === 'maskable'));
+});

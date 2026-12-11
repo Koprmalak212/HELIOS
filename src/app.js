@@ -6,6 +6,7 @@ import express from 'express';
 import session from 'express-session';
 import { galaxyAccess } from './access.js';
 import { DIST, PICTURES_DIR } from './config.js';
+import { manifest, shellFiles, workerSource } from './offline.js';
 import { starDocs } from './docs.js';
 import { liveGalaxies } from './live.js';
 import { noteIndex } from './note-index.js';
@@ -153,9 +154,12 @@ export function createHelios({
   app.use('/p', publicPages({ ...context, publicLimit }));
   // Today's photograph of the sun goes before the one that came with HELIOS.
   if (sunDir) app.use('/img', express.static(sunDir));
+  app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').set('Cache-Control', 'no-cache').send(JSON.stringify(manifest)));
   if (vite) app.use(vite);
   else {
     const shell = pageShell(dist);
+    // Read again each time, so that a new build is a new version.
+    app.get('/sw.js', (req, res) => res.type('text/javascript').set('Cache-Control', 'no-cache').send(workerSource(shellFiles(dist))));
     // Vite puts a hash of the content in these names.
     app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
     app.get('/', shell);

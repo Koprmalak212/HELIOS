@@ -51,6 +51,7 @@ prints a link that works once, for an hour. HELIOS sends no email.
   for the whole crew.
 - **Daily stars**: today's star starts from the galaxy's template and brings along the open tasks of the last one. A month
   view shows which days have a star and how many tasks are open.
+- **Install and offline**: HELIOS can be installed as an app and opens without a connection; notes are never kept on the device.
 - **Formatting**: a small bar above the text (bold, italic, headings, lists, tasks, quote, code, link) and a / menu for blocks
   such as tables, dividers, today's date and pictures.
 - **Unlinked mentions**: see where other stars name this one without a link, and turn them into links with one click.
