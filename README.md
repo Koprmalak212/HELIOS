@@ -82,6 +82,9 @@ note. Exports hold the pictures in a folder `pictures`, and an import brings alo
 Comments: the speech bubble at the top of a star opens them. Select text first to comment on it, and type @ to name
 somebody from the crew. Mentions and answers arrive in the inbox behind the bell in the header; HELIOS sends no email.
 
+Since you were last here: after a break of an hour or more, "Since your last visit" in the sidebar lists the stars
+others changed or made, with who did it and a "What changed" view against the version from before you came back.
+
 ## Settings for the server
 
 All are optional environment variables.

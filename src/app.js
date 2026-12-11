@@ -20,6 +20,7 @@ import { pinRoutes } from './routes/pins.js';
 import { starRoutes } from './routes/stars.js';
 import { vaultRoutes } from './routes/vault.js';
 import { versionRoutes } from './routes/versions.js';
+import { visitRoutes } from './routes/visits.js';
 import { wreckageRoutes } from './routes/wreckage.js';
 import { SqliteStore } from './session-store.js';
 import { starTree } from './tree.js';
@@ -142,7 +143,7 @@ export function createHelios({
   api.use(settingsRoutes(context));
   api.use(accountRoutes(context));
   api.use(inboxRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context), commentRoutes(context)]));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);

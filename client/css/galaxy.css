@@ -499,3 +499,16 @@ button.star-link:hover { color: var(--ink); }
   .page { padding: 1rem 0.75rem 2rem; }
   .invite-form { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Since you were last here */
+
+.news-link[hidden] { display: none; }
+.nav-count:not(:empty) { margin-left: auto; min-width: 1.4rem; padding: 0 0.4rem; border-radius: 999px; background: var(--gold); color: var(--space); font: 700 0.75rem/1.3rem var(--font-ui); text-align: center; }
+.news-list { display: grid; }
+.news-list li { display: flex; align-items: center; gap: 0.9rem; padding: 0.85rem 0; border-top: 1px solid var(--line); }
+.news-list li:first-child { border-top: 0; padding-top: 0; }
+.news-list li:last-child { padding-bottom: 0; }
+.news-list li > svg { flex: none; color: var(--gold); }
+.news-text { display: grid; flex: 1; gap: 0.15rem; min-width: 0; }
+.news-text a { color: var(--ink); text-decoration: none; }
+.news-text a:hover strong { text-decoration: underline; }

@@ -3,7 +3,7 @@ HELIOS - THE WHOLE APP AS IT IS NOW
 
 Written on 11 December 2026 from the code at commit 8d49936 ("Tell the design check that Inter is a
 chosen font"), and brought up to date the same day for Wreckage, where deleted stars and sectors wait
-30 days, and since then for the roadmap items listed in section 13. All 132 automated tests pass.
+30 days, and since then for the roadmap items listed in section 13. All 135 automated tests pass.
 
 
 CONTENTS
@@ -190,6 +190,19 @@ Everything is stored in the data folder: the database, the session secret, the p
   starts with, without the pinned ones and without the star you are in.
 - Each part is only there when it has stars. A pinned star in Wreckage is not shown, and is pinned
   again when it is restored. When it is deleted for good, the pin goes too.
+
+4.5.2 Since you were last here  (/g/<id>/since)
+
+- "Since your last visit" in the sidebar, with a number, is there when others changed or made stars
+  since you were last in the galaxy. Everybody has their own, viewers too.
+- The page lists those stars, newest first: where they are, "New" or "Changed", by whom and when.
+  "What changed" opens the history of the star at the version from before your visit, showing the
+  lines that were added (+) and taken out (−) since. Your own changes are not listed.
+- A visit starts when you open the galaxy, or come back to its tab, after a break of an hour or
+  more; the list starts where the visit before ended. A shorter break, like reading another tab,
+  is the same visit. The very first visit lists nothing.
+- "Mark all as seen" empties the list until the next visit. At most the 50 newest stars are listed;
+  the line above says how many there are. Stars in Wreckage are not listed.
 
 4.6 The tree of sectors and stars  (in the sidebar)
 
@@ -378,6 +391,8 @@ The orbit view (/g/<id>?orbit=<star id>):
 - The list shows when each version was made and who wrote it. Versions kept on purpose and
   versions from before a restore are marked.
 - For each version, "Text" shows it as a page, and "Compare with now" shows the lines that differ.
+  Opened from "Since you were last here", there is also "What changed since": the lines added and
+  taken out after that version.
 - "Restore" (editors and owners) brings a version back, also for everybody who has the star open.
   The text of now goes into the history first, so nothing is lost.
 - The last 100 automatic versions of each star are kept. Versions kept on purpose and versions from
@@ -451,6 +466,7 @@ The orbit view (/g/<id>?orbit=<star id>):
   import notes                                 -       yes      yes
   add pictures                                 -       yes      yes
   see pictures                                yes      yes      yes
+  see what changed since your last visit      yes      yes      yes
   read comments                               yes      yes      yes
   write, answer, resolve comments              -       yes      yes
   change or delete your own comments           -       yes      yes
@@ -508,6 +524,8 @@ exist.
   A comment                               4,000 characters; the text it is about 300 characters
   Comments on one star                    500, answers included
   Mentions and answers kept per person    the last 300; the inbox shows 100
+  A new visit to a galaxy                 after a break of an hour
+  Since you were last here                the 50 newest stars
   Wrong passwords when changing account   10 per 15 minutes per connection
   A link to choose a new password         works once, for an hour; 10 tries per 15 minutes
   Attempts to create an account           20 per 15 minutes per connection
@@ -646,6 +664,8 @@ Data model (SQLite):
                  heading above it), the thread it answers, when it was changed and resolved, and by
                  whom. Like pins, it waits while its star is in Wreckage
   notifications  a mention or an answer for somebody: who, which comment, when it was read
+  visits         for each person and galaxy: when the current visit's list starts, and when they
+                 were last seen there
 
 A delete copies the rows into the wreck tables and removes them from the others, in one transaction.
 A restore puts them back with their old ids, which SQLite never hands out again.
@@ -718,6 +738,13 @@ The API (everything under /api; everything except signing in needs a session):
     POST   /galaxies/:g/comments/:c/resolve     resolve a thread
     POST   /galaxies/:g/comments/:c/reopen      open it again
 
+  Since you were last here (everybody in the crew, each their own)
+    POST   /galaxies/:g/visit                 arriving; a new visit after a break of an hour
+    POST   /galaxies/:g/visit/left            leaving, or looking at another tab
+    POST   /galaxies/:g/visit/done            mark all as seen
+    GET    /galaxies/:g/since                 what others changed since, newest 50, with the
+                                              version from before to compare with
+
   Inbox (your own)
     GET    /inbox                             the last 100 mentions and answers
     GET    /inbox/count                       how many are new
@@ -749,10 +776,10 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-132 tests in 18 files, run with "npm test". Each runs on its own temporary database. They cover
+135 tests in 19 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
-links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, and comments with the inbox. All pass.
+links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, and what changed since a visit. All pass.
 
 
 13. WHAT IS NOT BUILT

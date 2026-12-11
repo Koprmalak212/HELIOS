@@ -19,14 +19,16 @@ export function shelfView(space) {
     const focused = box.contains(document.activeElement) ? document.activeElement : null;
     const focusedRow = focused?.closest('li');
     const hadFocus = focused && { star: focusedRow?.dataset.star, isButton: focused.matches('button'), next: focusedRow?.nextElementSibling?.dataset.star };
-    box.replaceChildren(
+    // replaceChildren would show a false as text.
+    box.replaceChildren(...[
       pinned.length > 0 && h('div', { class: 'shelf-part' },
         h('h2', { id: 'pinned-title' }, 'Pinned'),
         h('ul', { 'aria-labelledby': 'pinned-title' }, pinned.map((star) => row(star,
           h('button', { type: 'button', class: 'row-more', 'aria-label': `Unpin “${star.title}”`, title: 'Unpin', onclick: () => space.unpin(star.id) }, icon('close', 16)))))),
       recent.length > 0 && h('div', { class: 'shelf-part' },
         h('h2', { id: 'recent-title' }, 'Recent'),
-        h('ul', { 'aria-labelledby': 'recent-title' }, recent.map((star) => row(star)))));
+        h('ul', { 'aria-labelledby': 'recent-title' }, recent.map((star) => row(star)))),
+    ].filter(Boolean));
     box.hidden = !pinned.length && !recent.length;
     if (!hadFocus) return;
     const part = hadFocus.isButton ? 'button' : 'a';

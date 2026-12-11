@@ -16,6 +16,7 @@ import { shelfView } from './shelf.js';
 import { starView } from './star.js';
 import { treeView } from './tree-view.js';
 import { warp } from './warp.js';
+import { sinceView } from './since.js';
 import { wreckageView } from './wreckage.js';
 
 const VIEWS = [
@@ -27,6 +28,7 @@ const VIEWS = [
   [/^\/crew$/, crewView],
   [/^\/settings$/, galaxySettingsView],
   [/^\/wreckage$/, wreckageView],
+  [/^\/since$/, sinceView],
 ];
 
 async function startView(space, options) {
@@ -202,6 +204,31 @@ export async function openWorkspace(app, id) {
     unpin: (star) => setPin(star, false),
   });
 
+  /* Since you were last here: the server keeps when you arrive and leave. A break of an hour starts a new visit. */
+
+  let news = 0;
+  async function arrive() {
+    try {
+      ({ count: news } = await api.post(`${path}/visit`));
+      emit('news');
+    } catch {
+      // Without a connection it is tried again on the next return to the tab.
+    }
+  }
+  const leave = () => fetch(`/api${path}/visit/left`, { method: 'POST', keepalive: true }).catch(() => {});
+  const onVisible = () => (document.hidden ? leave() : arrive());
+  document.addEventListener('visibilitychange', onVisible);
+  addEventListener('pagehide', leave);
+  arrive();
+  Object.assign(space, {
+    news: () => news,
+    async seenAll() {
+      await api.post(`${path}/visit/done`);
+      news = 0;
+      emit('news');
+    },
+  });
+
   /* What was opened lately, and the tags. Both help when typing. */
 
   const recentKey = `helios.recent.${id}`;
@@ -320,6 +347,9 @@ export async function openWorkspace(app, id) {
     settled: () => live.settled(1500),
     hasUnsent: live.hasUnsent,
     close() {
+      leave();
+      document.removeEventListener('visibilitychange', onVisible);
+      removeEventListener('pagehide', leave);
       live.stop();
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onPress);
@@ -341,10 +371,28 @@ const header = (space, brand, toggleDrawer) => h('header', { class: 'bar' },
 
 const navLink = (space, href, label, name) => h('a', { href: space.base + href }, icon(name, 20), label);
 
+/** "Since you were last here", with how many stars others changed. Only there when there is something. */
+function newsLink(space) {
+  const count = h('span', { class: 'nav-count' });
+  const link = h('a', { href: `${space.base}/since`, class: 'news-link' }, icon('news', 20), h('span', {}, 'Since your last visit'), count);
+  const draw = () => {
+    const news = space.news();
+    // The page itself stays reachable while it is open.
+    link.hidden = !news && space.current !== '/since';
+    count.textContent = news ? String(news) : '';
+    link.setAttribute('aria-label', news ? `Since your last visit, ${news === 1 ? '1 star' : `${news} stars`}` : 'Since your last visit');
+  };
+  space.on('news', draw);
+  space.on('page', draw);
+  draw();
+  return link;
+}
+
 const sidebar = (space) => h('div', { class: 'sidebar' },
   h('button', { type: 'button', class: 'warp-button', onclick: () => warp(space) }, icon('search', 18), h('span', {}, 'Warp to…'), h('kbd', {}, navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K')),
   h('nav', { 'aria-label': 'Galaxy' },
     navLink(space, '', 'Star Map', 'map'),
+    newsLink(space),
     h('button', { type: 'button', onclick: space.openToday }, icon('today', 20), 'Today’s star'),
     navLink(space, '/tags', 'Tags', 'tag'),
     navLink(space, '/search', 'Search', 'search')),

@@ -15,7 +15,9 @@ export async function historyView(space, { params: [param], query }) {
   const id = Number(param);
   const path = `${space.path}/stars/${id}/versions`;
   let [{ versions }, { star: now }] = await Promise.all([api.get(path), api.get(`${space.path}/stars/${id}`)]);
-  let mode = 'text';
+  // From "Since you were last here": what changed since this version, the other way round from a restore.
+  const isSince = query.get('view') === 'since';
+  let mode = isSince ? 'since' : 'text';
   let shown = null;
   let asked = 0;
   let isLeft = false;
@@ -37,8 +39,8 @@ export async function historyView(space, { params: [param], query }) {
     return h('article', { class: 'note', 'aria-label': 'Text of this version' }, nodes.length ? nodes : h('p', { class: 'quiet' }, 'The star was empty.'));
   }
 
-  function changesPage() {
-    const lines = lineDiff(now.body, shown.body);
+  function changesPage({ isForward = false } = {}) {
+    const lines = isForward ? lineDiff(shown.body, now.body) : lineDiff(now.body, shown.body);
     if (lines.every((line) => line.type === 'same')) return h('p', { class: 'version-note' }, 'This is the same as the star is now.');
     const isNear = lines.map((_, i) => lines.slice(Math.max(0, i - AROUND), i + AROUND + 1).some((line) => line.type !== 'same'));
     const rows = [];
@@ -53,14 +55,16 @@ export async function historyView(space, { params: [param], query }) {
       }
     }
     return [
-      h('p', { class: 'version-note' }, 'Restoring brings back the lines with + and removes the lines with −.'),
+      h('p', { class: 'version-note' }, isForward
+        ? 'Since this version, the lines with + were added and the lines with − were taken out.'
+        : 'Restoring brings back the lines with + and removes the lines with −.'),
       h('div', { class: 'changes', role: 'group', 'aria-label': 'Changes' }, rows),
     ];
   }
 
   function drawVersion() {
     if (!shown) return;
-    const modes = h('div', { class: 'modes', role: 'group', 'aria-label': 'View' }, [['text', 'Text'], ['changes', 'Compare with now']].map(([name, label]) => h('button', {
+    const modes = h('div', { class: 'modes', role: 'group', 'aria-label': 'View' }, [['text', 'Text'], isSince && ['since', 'What changed since'], ['changes', 'Compare with now']].filter(Boolean).map(([name, label]) => h('button', {
       type: 'button', 'aria-pressed': String(mode === name), onclick: async () => {
         mode = name;
         await choose(shown.id, { isQuiet: true });
@@ -76,7 +80,7 @@ export async function historyView(space, { params: [param], query }) {
         toast('Restored. The text from before is in the history too.');
       } else restore.disabled = false;
     } }, 'Restore');
-    body.replaceChildren(h('div', { class: 'version-head' }, modes, restore || null), ...[mode === 'text' ? textPage() : changesPage()].flat());
+    body.replaceChildren(h('div', { class: 'version-head' }, modes, restore || null), ...[mode === 'text' ? textPage() : changesPage({ isForward: mode === 'since' })].flat());
   }
 
   async function choose(version, { isQuiet = false } = {}) {
@@ -86,7 +90,7 @@ export async function historyView(space, { params: [param], query }) {
       if (thisOne !== asked) return;
       shown = found.version;
       now = star.star;
-      history.replaceState(null, '', `?version=${version}`);
+      history.replaceState(null, '', `?version=${version}${isSince ? '&view=since' : ''}`);
       drawList();
       drawVersion();
       body.scrollTop = 0;

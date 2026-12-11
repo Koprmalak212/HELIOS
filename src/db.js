@@ -220,6 +220,17 @@ CREATE INDEX IF NOT EXISTS notifications_by_comment ON notifications(comment_id)
 
 -- A picture in a galaxy. The file is in the data folder, as pictures/<galaxy id>/<name>. The name is the start of
 -- the hash of the file HELIOS made; source_hash is that of the file as it was sent, so the same picture is kept once.
+-- When somebody was last in a galaxy. "since" is where "Since you were last here" starts: the end of the visit before.
+CREATE TABLE IF NOT EXISTS visits (
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  since     TEXT NOT NULL,
+  seen_at   TEXT NOT NULL,
+  PRIMARY KEY (user_id, galaxy_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS visits_by_galaxy ON visits(galaxy_id);
+CREATE INDEX IF NOT EXISTS stars_by_change ON stars(galaxy_id, updated_at);
+
 CREATE TABLE IF NOT EXISTS pictures (
   galaxy_id   INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
   name        TEXT NOT NULL,
