@@ -3,7 +3,7 @@ HELIOS - THE WHOLE APP AS IT IS NOW
 
 Written on 11 December 2026 from the code at commit 8d49936 ("Tell the design check that Inter is a
 chosen font"), and brought up to date the same day for Wreckage, where deleted stars and sectors wait
-30 days, and since then for the roadmap items listed in section 13. All 125 automated tests pass.
+30 days, and since then for the roadmap items listed in section 13. All 132 automated tests pass.
 
 
 CONTENTS
@@ -256,6 +256,34 @@ Everything is stored in the data folder: the database, the session secret, the p
   the Star Map opens. If you were offline and typed in it, the message says that what you typed
   since then could not be kept: it never reached the server, so it is not in Wreckage either.
 
+4.7.1 Comments  (next to a star)
+
+- The speech bubble at the top of a star opens the comments in place of the links panel. Its
+  number is how many threads are open.
+- Editors and owners write comments; viewers read them. Select text in the note first, and the
+  comment is about that text (up to 300 characters are kept with it). Otherwise it is about the
+  heading the cursor is under, or about the whole star. The x next to "About ..." drops it.
+- Clicking what a comment is about shows that text in the note. If it was changed since, HELIOS
+  says so.
+- Typing @ suggests the people of the crew; arrows choose, Enter or Tab takes one, Escape closes
+  the list. Somebody named with @ gets it in their inbox; names are found by display name.
+- A comment and its answers form a thread. "Answer" adds one; the writer of the thread gets it in
+  their inbox. "Resolve" closes a thread, "Open again" opens it. Resolved threads are under
+  "Resolved (n)" at the bottom.
+- "Change" and "Delete" are for your own comments; an owner can delete any comment. Deleting a
+  thread deletes its answers. Delete asks in place.
+- Comments follow changes by others while the panel is open. A comment of a star in Wreckage waits
+  with the star and comes back with it; deleting the star for good deletes its comments.
+
+4.7.2 Inbox  (/inbox)
+
+- The bell in the header shows how many mentions and answers are new, from all your galaxies.
+  HELIOS sends no email: this is where they arrive.
+- Opening one goes to the star with the comments open and that comment marked, and marks it read.
+  "Mark all as read" does that for all of them.
+- The last 100 are shown. Somebody who leaves a galaxy no longer sees what came from it. A comment
+  in a star that is gone says so, without a link.
+
 4.8 What you can type in a star
 
   You type                     It becomes
@@ -423,6 +451,10 @@ The orbit view (/g/<id>?orbit=<star id>):
   import notes                                 -       yes      yes
   add pictures                                 -       yes      yes
   see pictures                                yes      yes      yes
+  read comments                               yes      yes      yes
+  write, answer, resolve comments              -       yes      yes
+  change or delete your own comments           -       yes      yes
+  delete anybody's comment                     -        -       yes
   create today's star                          -       yes      yes
   see the email addresses of the crew          -        -       yes
   invite, change roles, remove people          -        -       yes
@@ -473,6 +505,9 @@ exist.
   Search results                          50
   Sign-in attempts                        10 failed attempts per 15 minutes per connection
   Pinned stars                            50 per person per galaxy
+  A comment                               4,000 characters; the text it is about 300 characters
+  Comments on one star                    500, answers included
+  Mentions and answers kept per person    the last 300; the inbox shows 100
   Wrong passwords when changing account   10 per 15 minutes per connection
   A link to choose a new password         works once, for an hour; 10 tries per 15 minutes
   Attempts to create an account           20 per 15 minutes per connection
@@ -573,7 +608,7 @@ Files:
   shared/            used by the server and the browser: the grammar of links and tags, which star
                      a link leads to, markdown, colours, and the messages of the live connection
   client/            the front end, built by Vite into dist/
-    js/views/        sign in, galaxies, settings, joining
+    js/views/        sign in, galaxies, settings, joining, the inbox
     js/galaxy/       everything inside a galaxy: tree, editor, live connection, Star Map, history,
                      crew, search, Warp
     public/          the star catalogue, timezone places and the sun photograph that comes with it
@@ -607,6 +642,10 @@ Data model (SQLite):
                  width and height, who added it and when. The files are in data/pictures/<galaxy>
   pins           who pinned which star in which galaxy, and when. The star has no foreign key, so a
                  pin waits while its star is in Wreckage
+  comments       a comment on a star: who wrote it, the text, what it is about (a quote and the
+                 heading above it), the thread it answers, when it was changed and resolved, and by
+                 whom. Like pins, it waits while its star is in Wreckage
+  notifications  a mention or an answer for somebody: who, which comment, when it was read
 
 A delete copies the rows into the wreck tables and removes them from the others, in one transaction.
 A restore puts them back with their old ids, which SQLite never hands out again.
@@ -671,6 +710,19 @@ The API (everything under /api; everything except signing in needs a session):
     PUT    /galaxies/:g/pins/:star            pin a star
     DELETE /galaxies/:g/pins/:star            unpin it
 
+  Comments (reading: the crew; writing: editors and owners)
+    GET    /galaxies/:g/stars/:id/comments      the threads of a star, with their answers
+    POST   /galaxies/:g/stars/:id/comments      a new thread, or an answer (parentId)
+    PUT    /galaxies/:g/comments/:c             change your own comment
+    DELETE /galaxies/:g/comments/:c             delete your own, or any as an owner
+    POST   /galaxies/:g/comments/:c/resolve     resolve a thread
+    POST   /galaxies/:g/comments/:c/reopen      open it again
+
+  Inbox (your own)
+    GET    /inbox                             the last 100 mentions and answers
+    GET    /inbox/count                       how many are new
+    POST   /inbox/read                        mark some ({ids}) or all ({all: true}) as read
+
   Wreckage (editors and owners)
     GET    /galaxies/:g/wreckage              deleted stars and sectors, newest first
     POST   /galaxies/:g/wreckage/:w/restore   restore one
@@ -689,25 +741,23 @@ The API (everything under /api; everything except signing in needs a session):
 
   Live connection
     WebSocket /api/galaxies/:g/live           one per tab and galaxy: the text of open stars,
-                                              cursors, who is where, and changes to the tree and
-                                              the crew
+                                              cursors, who is where, and changes to the tree,
+                                              the crew and the comments; "inbox" when something
+                                              new is in yours
 
 
 12. TESTS
 ---------
 
-125 tests in 17 files, run with "npm test". Each runs on its own temporary database. They cover
+132 tests in 18 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
-links and tags, import and export, the history, Wreckage, account management, sessions, pins and pictures. All pass.
+links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, and comments with the inbox. All pass.
 
 
 13. WHAT IS NOT BUILT
 ---------------------
 
-- Pictures in notes
-- Comments on stars
-- @mentions
 - An app for phones (PWA)
 - Public read-only links
 - Email of any kind: no invitations by email, no password reset by email, no email verification,

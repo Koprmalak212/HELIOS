@@ -212,6 +212,8 @@ export function liveGalaxies({ db, server, sessions, access, docs, isSameOrigin 
 
   return {
     tell,
+    /** To every tab of one person, in any galaxy: for their inbox. */
+    tellUser: (userId, message) => [...connections].filter((one) => one.user.id === userId).forEach((one) => send(one, message)),
     /** The stars are gone, so nobody can have them open. */
     starsRemoved: (galaxyId, starIds) => {
       for (const connection of inGalaxy(galaxyId)) {

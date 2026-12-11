@@ -12,6 +12,7 @@ import { noteIndex } from './note-index.js';
 import { SESSION_DAYS } from './accounts.js';
 import { accountRoutes, resetRoutes } from './routes/account.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
+import { commentRoutes, inboxRoutes } from './routes/comments.js';
 import { exploreRoutes } from './routes/explore.js';
 import { galaxyRoutes } from './routes/galaxies.js';
 import { pictureRoutes } from './routes/pictures.js';
@@ -140,7 +141,8 @@ export function createHelios({
   api.use(requireUser(db));
   api.use(settingsRoutes(context));
   api.use(accountRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context)]));
+  api.use(inboxRoutes(context));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context), commentRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);

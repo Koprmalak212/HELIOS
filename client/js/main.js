@@ -4,9 +4,11 @@ import { dome } from './dome.js';
 import { placesReady, rememberTimezone } from './places.js';
 import { band } from './sky.js';
 import { burst, gather, prepareSun } from './sun-show.js';
+import { inboxLink, refreshInbox } from './inbox.js';
 import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
 import { galaxiesView } from './views/galaxies.js';
+import { inboxView } from './views/inbox.js';
 import { joinView } from './views/join.js';
 import { resetView } from './views/reset.js';
 import { settingsView } from './views/settings.js';
@@ -18,6 +20,7 @@ const ROUTES = [
   [/^\/reset\/([\w-]+)$/, resetView, { open: true, signedInToo: true }],
   [/^\/$/, galaxiesView, { nav: '/', sky: dome }],
   [/^\/settings$/, settingsView, { nav: '/settings' }],
+  [/^\/inbox$/, inboxView, {}],
   [/^\/join\/([\w-]+)$/, joinView, {}],
   [/^\/g\/(\d+)(\/.*)?$/, galaxyView, { isGalaxy: true }],
 ];
@@ -64,6 +67,7 @@ function drawFrame({ nav, sky = band, isGalaxy } = {}, rest = '/') {
       href, 'aria-current': href === nav && 'page',
     }, icon(name), h('span', {}, label)))),
     h('div', { class: 'account' },
+      inboxLink(),
       h('span', {}, app.user.displayName),
       h('button', { type: 'button', class: 'button text', onclick: signOut }, 'Sign out'))));
 }
@@ -123,6 +127,7 @@ async function show({ keepScroll = false, through } = {}) {
     document.title = `${title} · HELIOS`;
     main.removeAttribute('aria-busy');
     main.replaceChildren(content);
+    if (app.user) refreshInbox();
     shown?.();
     if (keepScroll) return;
     const target = hash && document.getElementById(hash.slice(1));

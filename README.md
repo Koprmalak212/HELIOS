@@ -79,6 +79,9 @@ WebP up to 5 MB. The server makes each picture again, so nothing a camera wrote 
 taken) stays in it. A picture from another site shows as a link, so loading it does not tell that site who reads the
 note. Exports hold the pictures in a folder `pictures`, and an import brings along the pictures its notes use.
 
+Comments: the speech bubble at the top of a star opens them. Select text first to comment on it, and type @ to name
+somebody from the crew. Mentions and answers arrive in the inbox behind the bell in the header; HELIOS sends no email.
+
 ## Settings for the server
 
 All are optional environment variables.

@@ -39,7 +39,7 @@ Obsidian's way of linking notes, with others in the same note at the same time, 
 - The Star Map stays smooth with 500 and more stars
 - The server downloads a photograph of the sun from NASA every day, and the browser loads the fonts from Google
   Fonts. Both were asked for by the owner on 2026-12-10
-- Not built yet: comments on stars, @mentions, a mobile PWA, public read-only links
+- Not built yet: a mobile PWA, public read-only links
 
 ## Brand Commitments
 

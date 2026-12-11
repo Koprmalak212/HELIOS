@@ -259,6 +259,39 @@ a.last-change:hover { color: var(--ink); text-decoration: underline; text-underl
 .star-panel { flex: none; width: 18rem; padding: 1.1rem 1.25rem 2rem; overflow: auto; border-left: 1px solid var(--line); background: var(--planet); color: var(--ink-2); font-size: 0.9375rem; overflow-wrap: anywhere; }
 .star-panel section + section { margin-top: 1.75rem; }
 .star-panel h2 { margin-bottom: 0.5rem; color: var(--ink); font-size: 0.9375rem; letter-spacing: 0; }
+
+/* Comments */
+
+.comments-button { position: relative; }
+.comments-panel { width: 21rem; }
+.comment-form { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
+.comment-form .form-actions { margin-top: 0; }
+.comment-box { position: relative; }
+.comment-text { width: 100%; min-height: 4.5rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: var(--space); color: var(--ink); font: inherit; line-height: 1.45; resize: vertical; }
+.mention-list { position: absolute; top: calc(100% + 0.25rem); left: 0; z-index: 5; min-width: 12rem; padding: 0.3rem; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: var(--raised); box-shadow: 0 12px 30px rgb(3 5 12 / 0.5); }
+.mention-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.55rem; border-radius: 6px; color: var(--ink); cursor: pointer; }
+.mention-list li[aria-selected="true"], .mention-list li:hover { background: var(--card); }
+.mention-list i, .comment-who i { flex: none; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--ink-3); }
+.comment-about { display: flex; align-items: center; gap: 0.25rem; margin: 0; padding-left: 0.6rem; border-left: 2px solid var(--gold); color: var(--ink-2); font-size: 0.875rem; }
+.comment-about span { flex: 1; }
+.thread { padding: 0.8rem 0; border-top: 1px solid var(--line); }
+.thread.resolved { opacity: 0.8; }
+.thread-about { display: block; width: 100%; margin-bottom: 0.45rem; padding: 0 0 0 0.6rem; border: 0; border-left: 2px solid var(--gold); background: none; color: var(--ink-2); font: italic 0.875rem/1.4 var(--font-ui); text-align: left; cursor: pointer; }
+.thread-about:hover { color: var(--ink); }
+.comment { border-radius: var(--radius-s); }
+.comment.is-shown { outline: 2px solid var(--gold-light); outline-offset: 4px; }
+.comment-who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; }
+.comment-who strong { color: var(--ink); font-size: 0.875rem; }
+.comment-who .quiet { font-size: 0.8125rem; }
+.comment-body { margin: 0.25rem 0 0; color: var(--ink); white-space: pre-wrap; }
+.mention { color: var(--gold-light); font-weight: 600; }
+.replies { margin-top: 0.6rem; padding-left: 0.8rem; border-left: 1px solid var(--line-strong); display: grid; gap: 0.6rem; }
+.comment-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.25rem 0 0 -0.6rem; }
+.comment-actions .button { min-height: 2rem; padding: 0 0.6rem; font-size: 0.875rem; }
+.thread-state { margin: 0.4rem 0 0; font-size: 0.8125rem; }
+.resolved-threads { margin-top: 1rem; }
+.resolved-threads summary { padding: 0.4rem 0; color: var(--ink-2); cursor: pointer; }
+.note .is-shown { outline: 2px solid var(--gold-light); outline-offset: 4px; border-radius: 4px; }
 .backlinks { display: grid; gap: 0.25rem; margin: 0 -0.6rem; }
 .backlinks a { display: grid; gap: 0.1rem; padding: 0.4rem 0.6rem; border-radius: var(--radius-s); color: var(--ink-2); font-size: 0.875rem; line-height: 1.4; text-decoration: none; }
 .backlinks strong { color: var(--gold-light); font-size: 0.9375rem; font-weight: 500; }

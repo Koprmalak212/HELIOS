@@ -185,6 +185,39 @@ CREATE TABLE IF NOT EXISTS pins (
 CREATE INDEX IF NOT EXISTS pins_by_star ON pins(star_id);
 CREATE INDEX IF NOT EXISTS wreck_stars_by_id ON wreck_stars(id);
 
+-- A comment on a star: a thread, or a reply in one (parent_id). star_id has no foreign key, so comments wait with their
+-- star in Wreckage. quote and heading say what a thread is about; the text can change, so they are kept as text.
+CREATE TABLE IF NOT EXISTS comments (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  galaxy_id   INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  star_id     INTEGER NOT NULL,
+  parent_id   INTEGER REFERENCES comments(id) ON DELETE CASCADE,
+  body        TEXT NOT NULL,
+  quote       TEXT,
+  heading     TEXT,
+  author_id   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at  TEXT NOT NULL,
+  edited_at   TEXT,
+  resolved_at TEXT,
+  resolved_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS comments_by_star ON comments(star_id, id);
+CREATE INDEX IF NOT EXISTS comments_by_parent ON comments(parent_id);
+
+-- What somebody's inbox holds: a mention of them, or a reply to their thread.
+CREATE TABLE IF NOT EXISTS notifications (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  galaxy_id  INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL CHECK (kind IN ('mention', 'reply')),
+  comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+  actor_id   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  read_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS notifications_by_user ON notifications(user_id, id);
+CREATE INDEX IF NOT EXISTS notifications_by_comment ON notifications(comment_id);
+
 -- A picture in a galaxy. The file is in the data folder, as pictures/<galaxy id>/<name>. The name is the start of
 -- the hash of the file HELIOS made; source_hash is that of the file as it was sent, so the same picture is kept once.
 CREATE TABLE IF NOT EXISTS pictures (

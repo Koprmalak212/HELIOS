@@ -10,6 +10,7 @@ import { galaxySettingsView } from './galaxy-settings.js';
 import { searchView, tagsView } from './explore.js';
 import { historyView } from './history.js';
 import { connect } from './live.js';
+import { inboxLink, refreshInbox } from '../inbox.js';
 import { presenceBar } from './presence.js';
 import { shelfView } from './shelf.js';
 import { starView } from './star.js';
@@ -224,6 +225,8 @@ export async function openWorkspace(app, id) {
   live.on('tree', () => space.refresh().catch(() => {}));
   live.on('links', () => { tags = null; });
   live.on('crew', () => emit('crew'));
+  // A mention or a reply for you, from this galaxy or another one you have open.
+  live.on('inbox', refreshInbox);
   space.on('tree', () => space.drawName());
   live.on('role', ({ role }) => {
     if (role === space.galaxy.role) return;
@@ -332,6 +335,7 @@ const header = (space, brand, toggleDrawer) => h('header', { class: 'bar' },
   h('p', { class: 'offline-note', role: 'status' }),
   presenceBar(space),
   h('div', { class: 'account' },
+    inboxLink(),
     h('a', { class: 'quiet-link', href: '/settings' }, space.app.user.displayName),
     h('button', { type: 'button', class: 'button text', onclick: space.app.signOut }, 'Sign out')));
 
