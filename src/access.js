@@ -10,6 +10,10 @@ const REFUSAL = {
 
 export const mayEdit = (role) => RANK[role] >= RANK.editor;
 
+/** The most a token for scripts may do, whoever made it: never what only owners do. */
+const TOKEN_ROLE = { read: 'viewer', write: 'editor' };
+const lesser = (one, other) => (RANK[one] <= RANK[other] ? one : other);
+
 /** Who may do what in which galaxy. Both the API and the live connections ask here. */
 export function galaxyAccess(db) {
   const find = db.prepare(`SELECT g.id, g.name, c.role FROM crew c JOIN galaxies g ON g.id = c.galaxy_id
@@ -23,6 +27,10 @@ export function galaxyAccess(db) {
   function enter(req, res, next) {
     const galaxyId = Number(req.params.galaxy);
     req.galaxy = Number.isSafeInteger(galaxyId) && galaxyId > 0 ? galaxyFor(galaxyId, req.user.id) : undefined;
+    // A script: only the galaxy of its token, and at most what the token allows.
+    if (req.galaxy && req.token) {
+      req.galaxy = req.token.galaxyId === galaxyId ? { ...req.galaxy, role: lesser(req.galaxy.role, TOKEN_ROLE[req.token.access]) } : undefined;
+    }
     // The same answer whether it does not exist or belongs to others.
     if (!req.galaxy) throw new HttpError(404, 'This galaxy could not be found. It may be deleted, or you are not in its crew.');
     next();

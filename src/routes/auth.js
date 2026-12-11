@@ -118,6 +118,8 @@ export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }
 export function requireUser(db) {
   const byId = db.prepare('SELECT id, email, display_name, color, lat, lon, timezone, created_at FROM users WHERE id = ?');
   return (req, res, next) => {
+    // A script was let in by its token already.
+    if (req.token) return next();
     req.user = req.session.userId ? byId.get(req.session.userId) : undefined;
     if (!req.user) throw new HttpError(401, 'Your session has ended. Sign in to continue.');
     next();

@@ -31,6 +31,7 @@ export function galaxyRoutes({ db, access, live, now }, inside) {
   const addMember = db.prepare('INSERT INTO crew (galaxy_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)');
   const setRole = db.prepare('UPDATE crew SET role = ? WHERE galaxy_id = ? AND user_id = ?');
   const removeMember = db.prepare('DELETE FROM crew WHERE galaxy_id = ? AND user_id = ?');
+  const forgetTokens = db.prepare('DELETE FROM api_tokens WHERE galaxy_id = ? AND user_id = ?');
   const otherOwners = db.prepare("SELECT count(*) FROM crew WHERE galaxy_id = ? AND role = 'owner' AND user_id <> ?").pluck();
 
   const invitesOf = db.prepare(`SELECT id, token, email, role, expires_at AS expiresAt FROM invites
@@ -140,10 +141,13 @@ export function galaxyRoutes({ db, access, live, now }, inside) {
 
   // Owners can remove anybody, and everybody can leave.
   one.delete('/crew/:user', (req, res) => {
+    if (req.token) throw new HttpError(403, 'A token for scripts cannot change the crew.');
     const { userId, current } = member(req);
     if (userId !== req.user.id && req.galaxy.role !== 'owner') throw new HttpError(403, 'Only an owner of this galaxy can do that.');
     if (current === 'owner') needsOwnerLeft(req.galaxy.id, userId, 'You are the only owner. Make somebody else owner first, or delete the galaxy.');
     removeMember.run(req.galaxy.id, userId);
+    // Their tokens for scripts would only work again if they came back.
+    forgetTokens.run(req.galaxy.id, userId);
     live.removeMember(req.galaxy.id, userId);
     live.tell(req.galaxy.id, { type: 'crew' });
     res.status(204).end();

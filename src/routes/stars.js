@@ -1,10 +1,15 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { findLinks } from '../../shared/syntax.js';
 import { needs } from '../access.js';
-import { check, id, optional, text, treeName } from '../validate.js';
+import { cleanText, MAX_TEXT } from '../docs.js';
+import { check, HttpError, id, optional, text, treeName } from '../validate.js';
 
 const sectorName = treeName('Give the sector a name.');
 const starTitle = treeName('Give the star a title.');
+
+// A star's text as the body of a request, for scripts: up to MAX_TEXT characters of UTF-8.
+const plainText = express.text({ type: 'text/*', limit: `${MAX_TEXT * 4}b` });
+const FULL = `A star holds at most ${MAX_TEXT.toLocaleString('en')} characters.`;
 
 const HERE = '\u0001';
 const AROUND = 80;
@@ -38,6 +43,12 @@ export function starRoutes({ db, docs, index, tree }) {
     WHERE l.to_id = @id AND s.galaxy_id = @galaxyId AND s.id <> @id GROUP BY s.id ORDER BY s.title COLLATE NOCASE`);
 
   const only = (req) => check(req.params, { id }).id;
+  const starText = (value) => {
+    if (typeof value !== 'string') throw new HttpError(400, 'The text should be text.');
+    const cleaned = cleanText(value);
+    if (cleaned.length > MAX_TEXT) throw new HttpError(413, FULL);
+    return cleaned;
+  };
 
   router.get('/', (req, res) => res.json({ galaxy: req.galaxy, ...tree.list(req.galaxy.id) }));
 
@@ -55,8 +66,8 @@ export function starRoutes({ db, docs, index, tree }) {
   });
 
   router.post('/stars', needs('editor'), (req, res) => {
-    const input = check(req.body, { title: starTitle, sectorId: optional(id) });
-    res.status(201).json({ id: tree.createStar(req.galaxy.id, req.user.id, input) });
+    const input = check(req.body, { title: starTitle, sectorId: optional(id), text: optional(starText) });
+    res.status(201).json({ id: tree.createStar(req.galaxy.id, req.user.id, { title: input.title, sectorId: input.sectorId, body: input.text ?? '' }) });
   });
   // A [[link]] that was clicked. `from` is the star it is in.
   router.post('/follow', needs('editor'), (req, res) => {
@@ -86,6 +97,35 @@ export function starRoutes({ db, docs, index, tree }) {
   });
   router.delete('/stars/:id', needs('editor'), (req, res) => {
     tree.deleteStar(req.galaxy.id, req.user.id, only(req));
+    res.status(204).end();
+  });
+
+  /** The text sent as text/plain, cleaned as typed text is. */
+  function sentText(req) {
+    if (typeof req.body !== 'string') throw new HttpError(415, 'Send the text as text/plain.');
+    return cleanText(req.body);
+  }
+  // For scripts: the whole text at once, or a part at the end. Through the live document, so open editors see it.
+  router.put('/stars/:id/text', needs('editor'), plainText, (req, res) => {
+    const starId = only(req);
+    tree.getStar(req.galaxy.id, starId);
+    const body = sentText(req);
+    if (body.length > MAX_TEXT) throw new HttpError(413, FULL);
+    docs.replaceText(starId, req.user.id, body);
+    res.status(204).end();
+  });
+  router.post('/stars/:id/text', needs('editor'), plainText, (req, res) => {
+    const starId = only(req);
+    tree.getStar(req.galaxy.id, starId);
+    const added = sentText(req);
+    let isFull = false;
+    docs.edit(starId, req.user.id, (old) => {
+      // An addition starts on a line of its own.
+      const insert = old && !old.endsWith('\n') ? `\n${added}` : added;
+      isFull = old.length + insert.length > MAX_TEXT;
+      return isFull || !added ? [] : [{ from: old.length, to: old.length, insert }];
+    });
+    if (isFull) throw new HttpError(413, FULL);
     res.status(204).end();
   });
 

@@ -304,6 +304,21 @@ CREATE TABLE IF NOT EXISTS password_resets (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS password_resets_by_user ON password_resets(user_id);
 
+-- Tokens for scripts: one person, one galaxy. Only a hash of the token is kept.
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  token_hash   TEXT NOT NULL UNIQUE,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  galaxy_id    INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  name         TEXT NOT NULL,
+  access       TEXT NOT NULL CHECK (access IN ('read', 'write')),
+  created_at   TEXT NOT NULL,
+  last_used_at TEXT,
+  expires_at   TEXT
+);
+CREATE INDEX IF NOT EXISTS api_tokens_by_user ON api_tokens(user_id);
+CREATE INDEX IF NOT EXISTS api_tokens_by_galaxy ON api_tokens(galaxy_id, user_id);
+
 CREATE VIRTUAL TABLE IF NOT EXISTS star_search USING fts5(
   title, body, content='stars', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
 );

@@ -142,6 +142,10 @@ Everything is stored in the data folder: the database, the session secret, the p
   "Firefox on Windows", with when it signed in and when it was used last. "Sign out" ends one
   other session and "Sign out everywhere else" ends all others. Ending a session also closes its
   live connections at once. The list never shows the session ids themselves.
+- Tokens for scripts: see 4.17. The list shows each token's name, galaxy, what it may do, when it
+  was made and last used, and when it stops working, with "Revoke". "Make a token..." asks for a
+  name, the galaxy, "Read only" or "Read and write", when it stops working (30 days, 90 days, a
+  year or never) and your password, and then shows the token once, with "Copy" and an example.
 - Account: who you are signed in as, "Sign out", and "Delete account...". Deleting asks for the
   password in a window. It is refused while you are the only owner of a galaxy that has other
   people in it ("Make somebody else owner there first, or delete that galaxy"). Otherwise you
@@ -552,6 +556,38 @@ The orbit view (/g/<id>?orbit=<star id>):
   they started with. Nothing reloads by itself.
 - Only the built app does this (npm start). With npm run dev there is no service worker.
 
+4.17 Scripts: tokens  (made in Settings, used under /api)
+
+- A token lets a script work in one galaxy as you, without your password and without a session.
+  It looks like "helios_" and 43 letters, digits, - and _. The script sends it with every request:
+      Authorization: Bearer helios_...
+- A token works only under /api/galaxies/<its galaxy>/... . Everything else, your account, your
+  other galaxies, the list of galaxies, the inbox and the live connection, answers 403, 404 or
+  401. It never gets or uses a session cookie, and a token that does not work is a 401, also when
+  the browser has a cookie.
+- What it may do: "Read only" works as a viewer, "Read and write" as an editor. Never more than
+  you can do yourself at that moment (when an owner makes you a viewer, your write token only
+  reads), and never what only owners do, also when an owner made it. It cannot make you leave the
+  galaxy. A viewer can only make a token that reads.
+- The text of a star, for scripts (and for anybody with an editor's role):
+    - GET  /api/galaxies/<g>/stars/<id>        the star, with its text in star.body
+    - POST /api/galaxies/<g>/stars             {"title", "sectorId", "text"}: a new star with text
+    - PUT  /api/galaxies/<g>/stars/<id>/text   the body, sent as text/plain, becomes the whole text
+    - POST /api/galaxies/<g>/stars/<id>/text   the body, sent as text/plain, is added at the end,
+                                                on a line of its own
+  These go through the live document, so people who have the star open see the change at once,
+  and it is in History like any change. Line ends become \n. Up to the 400,000 characters of a
+  star; more is refused with 413. Other requests are the same as the app's own (section 11).
+- Example, adding a line to today's star with curl:
+      curl -X POST -H "Authorization: Bearer helios_..." http://localhost:3000/api/galaxies/1/today
+      curl -X POST -H "Authorization: Bearer helios_..." -H "Content-Type: text/plain" \
+           --data-binary "- [ ] water the plants" http://localhost:3000/api/galaxies/1/stars/<id>/text
+- HELIOS keeps only a SHA-256 hash of a token, so it can show it only once. A lost token is
+  revoked and made again. It stops working when it is revoked, when it expires, when you leave or
+  are removed from the galaxy (it is deleted then), and when the account or the galaxy is deleted.
+  Changing your password does not stop tokens: revoke the ones you do not know.
+- At most 20 tokens per person, and 300 requests per minute per token.
+
 
 5. ROLES: WHO MAY DO WHAT
 -------------------------
@@ -586,6 +622,10 @@ The orbit view (/g/<id>?orbit=<star id>):
   turn a mention into a link                   -       yes      yes
   light the star of another day                -       yes      yes
   change the daily template and carrying over  -       yes      yes
+  make a token for scripts that reads         yes      yes      yes
+  make a token for scripts that writes          -       yes      yes
+  what a token may do: "Read only" as a viewer, "Read and write" as an editor, never more than
+  the person who made it, and never what only owners do
   see the email addresses of the crew          -        -       yes
   invite, change roles, remove people          -        -       yes
   rename or delete the galaxy                  -        -       yes
@@ -660,6 +700,10 @@ exist.
   A link to choose a new password         works once, for an hour; 10 tries per 15 minutes
   Attempts to create an account           20 per 15 minutes per connection
   A session                               30 days, renewed while you use the app
+  Tokens for scripts                      20 per person; a name of 60 characters; 300 requests
+                                          per minute per token; stop after 30, 90 or 365 days
+                                          or never
+  Text sent by a script                   the 400,000 characters of a star
 
 
 8. LOOK AND FEEL
@@ -691,6 +735,10 @@ exist.
   moment: the end of a request only renews a session that is still there.
 - A reset link is only kept as a SHA-256 hash, works once and for an hour, and can only be made
   by somebody who can run commands on the server.
+- A token for scripts is 32 random bytes and kept only as a SHA-256 hash. Making one asks for the
+  password again, so somebody who only has a browser's session cannot make one that outlives it.
+  A request with a token never reads or makes a session, reaches only its own galaxy, and gets
+  at most an editor's role there (see 4.17). The live connection takes no tokens.
 - The session cookie is httpOnly and SameSite=Lax. Signing in starts a new session id. Sessions are
   kept in the database.
 - Changes and live connections that come from another site are refused. Browsers always send the
@@ -823,7 +871,8 @@ The text, links, tags and search index of a star all come from its live document
 source of its text. Importing, restoring and rewriting links after a rename are edits to that
 document, so they reach everybody who has the star open.
 
-The API (everything under /api; everything except signing in needs a session):
+The API (everything under /api; everything except signing in needs a session, or under
+/api/galaxies/<g> a token for scripts, see 4.17):
 
   Account
     POST   /register                          create an account
@@ -837,6 +886,10 @@ The API (everything under /api; everything except signing in needs a session):
     GET    /sessions                          where you are signed in
     DELETE /sessions/:id                      sign out one other session
     POST   /sessions/end-others               sign out everywhere else
+    GET    /tokens                            your tokens for scripts (never the tokens themselves)
+    POST   /tokens                            make one: name, galaxyId, access, expiresInDays,
+                                              password; the answer holds the token, once
+    DELETE /tokens/:id                        revoke one
     GET    /reset/:code                       which account a reset link is for
     POST   /reset/:code                       choose a new password with it, and sign in
 
@@ -858,7 +911,9 @@ The API (everything under /api; everything except signing in needs a session):
     POST   /galaxies/:g/sectors               new sector
     PUT    /galaxies/:g/sectors/:id           rename or move a sector
     DELETE /galaxies/:g/sectors/:id           move a sector and what is in it to Wreckage
-    POST   /galaxies/:g/stars                 new star
+    POST   /galaxies/:g/stars                 new star, with text if you like
+    PUT    /galaxies/:g/stars/:id/text        replace the text (text/plain), for scripts
+    POST   /galaxies/:g/stars/:id/text        add text at the end (text/plain), for scripts
     GET    /galaxies/:g/stars/:id             a star with its tags, links and backlinks
     PUT    /galaxies/:g/stars/:id             rename or move a star
     DELETE /galaxies/:g/stars/:id             move a star to Wreckage
@@ -957,13 +1012,13 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-173 tests in 28 files, run with "npm test". Each runs on its own temporary database. They cover
+179 tests in 29 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
-their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu, and
-what the service worker keeps. All pass.
+their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
+what the service worker keeps, and tokens for scripts with what they can and cannot reach. All pass.
 
 
 13. WHAT IS NOT BUILT

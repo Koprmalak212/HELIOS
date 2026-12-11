@@ -24,6 +24,7 @@ import { mentionRoutes } from './routes/mentions.js';
 import { pinRoutes } from './routes/pins.js';
 import { publicLinkRoutes, publicPages } from './routes/public-links.js';
 import { starRoutes } from './routes/stars.js';
+import { tokenGate, tokenRoutes } from './routes/tokens.js';
 import { vaultRoutes } from './routes/vault.js';
 import { versionRoutes } from './routes/versions.js';
 import { visitRoutes } from './routes/visits.js';
@@ -76,6 +77,7 @@ export function createHelios({
   registerLimit = 20,
   publicLimit,
   maxStars,
+  tokenLimit,
   now = () => new Date(),
   sunDir,
   picturesDir = PICTURES_DIR,
@@ -138,13 +140,16 @@ export function createHelios({
     next();
   });
   api.use(sameOriginWrites);
-  api.use(sessions);
+  // Scripts send a token instead of a cookie, and get no session.
+  api.use(tokenGate({ db, now, tokenLimit }));
+  api.use((req, res, next) => (req.token ? next() : sessions(req, res, next)));
   api.use(express.json({ limit: '100kb' }));
   api.use(authRoutes(context));
   api.use(resetRoutes(context));
   api.use(requireUser(db));
   api.use(settingsRoutes(context));
   api.use(accountRoutes(context));
+  api.use(tokenRoutes(context));
   api.use(inboxRoutes(context));
   api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), propertyRoutes(context), mentionRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });

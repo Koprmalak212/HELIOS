@@ -172,6 +172,9 @@ main[aria-busy] > :not(.welcome) { opacity: 0.6; transition: opacity 200ms 150ms
 .session-text { display: grid; flex: 1 1 14rem; min-width: 0; line-height: 1.4; }
 .session-text > .quiet { font-size: 0.875rem; }
 .sessions + .form-actions { margin-top: 1rem; }
+.token-row { display: flex; gap: 0.5rem; }
+.token-secret { flex: 1; min-width: 0; font-family: var(--font-code); font-size: 0.875rem; }
+.token-example { margin: 0.25rem 0 0; padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; font-family: var(--font-code); font-size: 0.8rem; white-space: pre; }
 .sessions + .form-actions:has(> [hidden]:only-child) { display: none; }
 .card > p + .button, .card > p + .form-actions { margin-top: 1rem; }
 /* Controls */

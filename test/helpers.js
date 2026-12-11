@@ -26,7 +26,8 @@ export function client(base) {
   const send = async (method, path, body, headers = {}) => {
     const response = await fetch(base + path, {
       method,
-      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), cookie, ...headers },
+      // A type of its own, as text/plain, replaces JSON.
+      headers: { ...(body === undefined || Object.keys(headers).some((name) => name.toLowerCase() === 'content-type') ? {} : { 'Content-Type': 'application/json' }), cookie, ...headers },
       body: body === undefined || typeof body === 'string' ? body : JSON.stringify(body),
     });
     const set = response.headers.getSetCookie().find((c) => c.startsWith('helios.sid='));
