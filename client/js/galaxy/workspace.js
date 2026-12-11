@@ -18,6 +18,7 @@ import { starView } from './star.js';
 import { treeView } from './tree-view.js';
 import { warp } from './warp.js';
 import { sinceView } from './since.js';
+import { dailyView } from './daily.js';
 import { wreckageView } from './wreckage.js';
 
 const VIEWS = [
@@ -30,6 +31,7 @@ const VIEWS = [
   [/^\/settings$/, galaxySettingsView],
   [/^\/wreckage$/, wreckageView],
   [/^\/since$/, sinceView],
+  [/^\/daily$/, dailyView],
 ];
 
 async function startView(space, options) {
@@ -142,7 +144,9 @@ export async function openWorkspace(app, id) {
     },
     async openToday() {
       const found = await attempt(() => api.post(`${path}/today`));
-      if (found) app.go(`${space.starPath(found.id)}${found.isNew ? '?write' : ''}`);
+      if (!found) return;
+      app.go(`${space.starPath(found.id)}${found.isNew ? '?write' : ''}`);
+      if (found.carried) toast(`${found.carried === 1 ? 'One open task is' : `${found.carried} open tasks are`} carried over from the last daily star.`);
     },
     /** Opens the star a [[target]] leads to, and lights it when there is none. */
     async follow(target, from) {
@@ -446,6 +450,7 @@ const sidebar = (space) => h('div', { class: 'sidebar' },
     navLink(space, '', 'Star Map', 'map'),
     newsLink(space),
     h('button', { type: 'button', onclick: space.openToday }, icon('today', 20), 'Today’s star'),
+    navLink(space, '/daily', 'Daily stars', 'calendar'),
     navLink(space, '/tags', 'Tags', 'tag'),
     navLink(space, '/search', 'Search', 'search')),
   shelfView(space),

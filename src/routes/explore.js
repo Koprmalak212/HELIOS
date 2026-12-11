@@ -1,8 +1,6 @@
 import { Router } from 'express';
-import { mayEdit } from '../access.js';
-import { localDate } from '../time.js';
 import { cleanTag } from '../../shared/syntax.js';
-import { check, HttpError, text } from '../validate.js';
+import { check, text } from '../validate.js';
 
 const MAX_RESULTS = 50;
 // Around the words that were found. They cannot be in a note, see cleanText() in docs.js.
@@ -22,7 +20,7 @@ const pieces = (snippet) => snippet.replace(/!?\[\[|\]\]/g, '').split(FOUND).fla
   return [{ text: found, isFound: true }, { text: rest }];
 }).filter((piece) => piece.text);
 
-/** Finding stars: by their text, by tag and by today's date. */
+/** Finding stars: by their text and by tag. Today's star is in daily.js. */
 export function exploreRoutes({ db, docs, index, tree, now }) {
   const router = Router({ mergeParams: true });
   const search = db.prepare(`SELECT s.id, snippet(star_search, 1, '${FOUND}', '${END}', '…', 24) AS snippet
@@ -73,16 +71,6 @@ export function exploreRoutes({ db, docs, index, tree, now }) {
   /** For the timelapse: when each star was made, oldest first, in milliseconds. */
   router.get('/map/timeline', (req, res) => {
     res.json({ stars: born.all(req.galaxy.id).map(([star, at]) => [star, Date.parse(at)]) });
-  });
-
-  /** Today's star, which is created when there is none. */
-  router.post('/today', (req, res) => {
-    const title = localDate(now(), req.user.timezone);
-    const found = index.resolverFor(req.galaxy.id).resolve(title);
-    if (found) return res.json({ id: found, isNew: false });
-    if (!mayEdit(req.galaxy.role)) throw new HttpError(403, 'Nobody has lit a star for today yet, and you can only read this galaxy.');
-    const [id] = tree.addAll(req.galaxy.id, req.user.id, [{ path: ['Daily'], title, body: '' }]);
-    res.status(201).json({ id, isNew: true });
   });
 
   return router;

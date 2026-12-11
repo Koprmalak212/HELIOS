@@ -182,7 +182,7 @@ Everything is stored in the data folder: the database, the session secret, the p
   another page yourself ("You went your own way..."), when you choose Stop following, or when they
   have been out of the galaxy for 10 seconds (a reload is not leaving). Everybody can follow,
   viewers too. Nothing about it goes to the server: the others do not see who follows them.
-- The sidebar on the left has "Warp to..." with its shortcut, then Star Map, Today's star, Tags and
+- The sidebar on the left has "Warp to..." with its shortcut, then Star Map, Today's star, Daily stars, Tags and
   Search, then Pinned and Recent, then the tree of sectors and stars, and at the bottom Crew and Settings, and for editors and
   owners Wreckage.
 - On a narrow screen the sidebar is a drawer that opens with a menu button. Escape closes it.
@@ -362,6 +362,18 @@ Everything is stored in the data folder: the database, the session secret, the p
   below it.
 - Today's star: opens the star titled with today's date (YYYY-MM-DD, in your own timezone). When it
   does not exist yet, it is created in the sector "Daily". Viewers can open it, but not create it.
+  A new daily star starts with the galaxy's template, and the open tasks ("- [ ] ...", at any
+  depth, without their indent) of the last daily star before it come along: where the template
+  says {{tasks}}, or at the end under "## Carried over from [[<that day>]]". A toast says how many.
+  The tasks stay in the old star too. Only today's star carries tasks over, not another day's.
+- Daily stars (/g/<id>/daily?month=YYYY-MM): the month as a calendar, weeks from Monday. A day
+  with a star links to it, with a star mark and "2 open" or "all done"; today has a gold ring.
+  Editors light the star of any other day from it (with the template, without carried tasks).
+  Previous month, next month, and "This month". A star counts as a daily star when its title is a
+  date, in whatever sector it is.
+- Galaxy settings has a "Daily stars" card for editors and owners: the template, where {{date}},
+  {{weekday}}, {{yesterday}}, {{tomorrow}} and {{tasks}} are filled in, and "Carry over the open
+  tasks of the last daily star to today's" (on until somebody turns it off).
 
 4.11 The Star Map  (the start page of a galaxy)
 
@@ -520,6 +532,9 @@ The orbit view (/g/<id>?orbit=<star id>):
   make and stop read-only links                -        -       yes
   read through a read-only link: anybody with the link, without an account
   create today's star                          -       yes      yes
+  see the month of daily stars                yes      yes      yes
+  light the star of another day                -       yes      yes
+  change the daily template and carrying over  -       yes      yes
   see the email addresses of the crew          -        -       yes
   invite, change roles, remove people          -        -       yes
   rename or delete the galaxy                  -        -       yes
@@ -582,6 +597,8 @@ exist.
   Constellations                          50 per galaxy; 2 to 30 stars each; a name of 60
                                           characters, once per galaxy
   Steps in the orbit view                 1 to 3
+  The daily template                      20,000 characters
+  Daily stars                             days from 1900 to 2200
   Wrong passwords when changing account   10 per 15 minutes per connection
   A link to choose a new password         works once, for an hour; 10 tries per 15 minutes
   Attempts to create an account           20 per 15 minutes per connection
@@ -735,6 +752,8 @@ Data model (SQLite):
                  were last seen there
   map_views      a saved view of the Star Map: whose, which galaxy, its name and what it shows
                  (as JSON)
+  daily_settings for each galaxy: the template of new daily stars and whether open tasks are
+                 carried over
   constellations a named line through stars: the galaxy, the name, the stars in order (as JSON),
                  who made it and when it last changed. Stars that are not there are left out when
                  it is read
@@ -851,7 +870,11 @@ The API (everything under /api; everything except signing in needs a session):
     POST   /galaxies/:g/constellations        make one (editors and owners)
     PUT    /galaxies/:g/constellations/:c     change its name or stars
     DELETE /galaxies/:g/constellations/:c     delete it
-    POST   /galaxies/:g/today                 open or create today's star
+    POST   /galaxies/:g/today                 open or create today's star (with carried tasks)
+    POST   /galaxies/:g/daily                 open or create the star of a date {date}
+    GET    /galaxies/:g/daily?month=YYYY-MM   the daily stars of a month, with open and done tasks
+    GET    /galaxies/:g/daily/settings        the template and carrying over
+    PUT    /galaxies/:g/daily/settings        change them (editors and owners)
 
   Import and export
     GET    /galaxies/:g/export                the galaxy as a zip of .md files, sent while it is made
@@ -869,11 +892,12 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-152 tests in 21 files, run with "npm test". Each runs on its own temporary database. They cover
+156 tests in 22 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
-constellations, and the rules of follow mode. All pass.
+constellations, the rules of follow mode, and daily stars with
+their template, carried tasks and month. All pass.
 
 
 13. WHAT IS NOT BUILT

@@ -27,6 +27,7 @@ export async function galaxySettingsView(space) {
             toast('Name saved.');
           },
         }, field('Name of the galaxy', h('input', { name: 'name', value: space.galaxy.name, maxlength: 80, autocomplete: 'off' })))),
+      space.mayEdit && dailyCard(space),
       space.isOwner && publicLinksCard(space),
       vaultCard(space),
       h('section', { class: 'card', 'aria-labelledby': 'leave-title' },
@@ -41,6 +42,42 @@ export async function galaxySettingsView(space) {
             toast(`${space.galaxy.name} is deleted.`);
           })))),
   };
+}
+
+/** How new daily stars start: a template, and whether open tasks come along. For editors and owners. */
+function dailyCard(space) {
+  const template = h('textarea', { id: 'daily-template', rows: 7, maxlength: 20000, spellcheck: 'false', 'aria-describedby': 'daily-template-hint' });
+  const carry = h('input', { type: 'checkbox', id: 'daily-carry' });
+  const save = h('button', { class: 'button primary' }, 'Save');
+  const card = h('section', { class: 'card daily-card', 'aria-labelledby': 'daily-title' },
+    h('h2', { id: 'daily-title' }, 'Daily stars'),
+    h('p', {}, 'Today’s star and the stars lit from the month view start with this text.'),
+    h('form', {
+      onsubmit: async (event) => {
+        event.preventDefault();
+        save.disabled = true;
+        try {
+          await api.put(`${space.path}/daily/settings`, { template: template.value, carryOver: carry.checked });
+          toast('The daily star is saved for the whole crew.');
+        } catch (error) {
+          toast(error.message);
+        } finally {
+          save.disabled = false;
+        }
+      },
+    },
+    h('div', { class: 'field' },
+      h('label', { for: 'daily-template' }, 'Template'),
+      template,
+      h('p', { class: 'hint', id: 'daily-template-hint' },
+        'Filled in for each day: {{date}}, {{weekday}}, {{yesterday}} and {{tomorrow}}. Put [[ ]] around a day to link to it. Carried tasks go where {{tasks}} is, or at the end.')),
+    h('label', { class: 'check' }, carry, 'Carry over the open tasks of the last daily star to today’s'),
+    h('div', { class: 'form-actions' }, save)));
+  api.get(`${space.path}/daily/settings`).then((settings) => {
+    template.value = settings.template;
+    carry.checked = settings.carryOver;
+  }).catch(() => {});
+  return card;
 }
 
 /** The read-only links of the galaxy, for owners: copy one, or stop it. */

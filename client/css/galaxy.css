@@ -552,3 +552,37 @@ dialog.ask.wide { width: min(34rem, calc(100% - 2rem)); }
 .follow-note > svg { flex: none; color: var(--person, var(--gold)); }
 .follow-note > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .follow-note .button { flex: none; }
+
+/* Daily stars: the month */
+
+.daily-page .page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.month-nav { display: flex; align-items: center; gap: 0.35rem; }
+.month-nav .next svg { transform: scaleX(-1); }
+.month-name { min-width: 10rem; margin: 0; color: var(--ink); font-family: var(--font-display, inherit); font-size: 1.125rem; font-weight: 600; text-align: center; }
+.daily-summary { margin: 0 0 1rem; }
+.daily-month { padding: 0.75rem; overflow-x: auto; }
+table.month { width: 100%; min-width: 30rem; border-collapse: separate; border-spacing: 0.3rem; table-layout: fixed; }
+table.month th { padding: 0.25rem 0; color: var(--ink-2); font-size: 0.8125rem; font-weight: 500; text-align: left; padding-left: 0.6rem; }
+table.month td { height: 5.25rem; padding: 0; vertical-align: top; }
+table.month td.outside { background: none; }
+table.month td > a, table.month td > button, table.month td > span { position: relative; display: flex; flex-direction: column; gap: 0.2rem; box-sizing: border-box; width: 100%; height: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--ink-2); font: inherit; text-align: left; text-decoration: none; }
+table.month td > button { cursor: pointer; }
+table.month td > a:hover, table.month td > button:hover { border-color: var(--line-strong); background: var(--card-2, rgb(255 255 255 / 0.03)); }
+table.month td.has-star > a { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); background: color-mix(in srgb, var(--gold) 7%, transparent); color: var(--ink); }
+table.month td.today > * { box-shadow: 0 0 0 2px var(--gold); }
+.day-number { font-variant-numeric: tabular-nums; font-weight: 600; }
+.day-star { position: absolute; top: 0.5rem; right: 0.55rem; color: var(--gold); }
+.day-tasks { margin-top: auto; color: var(--ink-2); font-size: 0.75rem; }
+.day-tasks.open { color: var(--gold); }
+.day-light { position: absolute; top: 0.5rem; right: 0.55rem; opacity: 0; color: var(--ink-2); }
+table.month td > button:is(:hover, :focus-visible) .day-light { opacity: 1; }
+.daily-card form { display: grid; gap: 1rem; margin-top: 1rem; }
+.daily-card textarea { box-sizing: border-box; width: 100%; min-height: 9rem; padding: 0.6rem 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: var(--ground); font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.875rem; line-height: 1.5; resize: vertical; transition: border-color 150ms; }
+.daily-card textarea:hover { border-color: var(--ink-3); }
+.daily-card .form-actions { margin-top: 0; }
+@media (max-width: 40rem) {
+  table.month { min-width: 0; border-spacing: 0.15rem; }
+  table.month td { height: 3.5rem; }
+  table.month td > a, table.month td > button, table.month td > span { padding: 0.3rem; }
+  .day-tasks { display: none; }
+}

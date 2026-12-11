@@ -247,6 +247,15 @@ CREATE TABLE IF NOT EXISTS constellations (
 
 -- A read-only link to one star or one sector, made by an owner. Like pins, it waits while its star or sector is in
 -- Wreckage, and goes when that is deleted for good.
+-- How new daily stars start in a galaxy: the template, and whether the unticked tasks of the last one come along.
+CREATE TABLE IF NOT EXISTS daily_settings (
+  galaxy_id  INTEGER PRIMARY KEY REFERENCES galaxies(id) ON DELETE CASCADE,
+  template   TEXT NOT NULL DEFAULT '',
+  carry_over INTEGER NOT NULL DEFAULT 1,
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS public_links (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   token      TEXT NOT NULL UNIQUE,
