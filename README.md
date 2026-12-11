@@ -56,7 +56,8 @@ prints a link that works once, for an hour. HELIOS sends no email.
 - **Import and export**: on the Settings page of a galaxy. A zip or folder of `.md` files, like an Obsidian vault,
   becomes sectors and stars. The export is such a zip again.
 - **Your account**: change your password or email address, or delete the account, on the Settings page. Each asks for
-  the password again, and a new password signs you out everywhere else.
+  the password again, and a new password signs you out everywhere else. See where you are signed in, and sign out
+  one browser or all others.
 
 ### What you can type
 

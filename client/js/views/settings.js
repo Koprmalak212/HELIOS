@@ -1,6 +1,7 @@
 import { CREW_COLOR_NAMES, CREW_COLORS } from '../../../shared/colors.js';
 import { api } from '../api.js';
 import { h } from '../dom.js';
+import { moment } from '../format.js';
 import { findLocation } from '../location.js';
 import { rememberTimezone } from '../places.js';
 import { field, form, openDialog, toast } from '../ui.js';
@@ -24,6 +25,52 @@ function colorPicker(current) {
 }
 
 const secret = (name, autocomplete, props = {}) => h('input', { name, type: 'password', autocomplete, required: true, ...props });
+
+/** Where this account is signed in, with a way to end each other session. */
+function sessionsCard() {
+  const list = h('ul', { class: 'sessions' });
+  const endOthers = h('button', { type: 'button', class: 'button', hidden: true, onclick: async () => {
+    endOthers.disabled = true;
+    try {
+      const { ended } = await api.post('/sessions/end-others');
+      toast(ended === 1 ? 'One other browser is signed out.' : `${ended} other browsers are signed out.`);
+      await load();
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      endOthers.disabled = false;
+    }
+  } }, 'Sign out everywhere else');
+
+  async function load() {
+    try {
+      const { sessions } = await api.get('/sessions');
+      list.replaceChildren(...sessions.map((one) => h('li', {},
+        h('span', { class: 'session-text' },
+          h('strong', {}, one.agent, one.isThis && h('span', { class: 'quiet' }, ' · this browser')),
+          h('span', { class: 'quiet' }, [one.createdAt && `Signed in ${moment(one.createdAt)}`, `last used ${moment(one.lastUsedAt)}`].filter(Boolean).join(', '))),
+        !one.isThis && h('button', { type: 'button', class: 'button text', onclick: async (event) => {
+          event.currentTarget.disabled = true;
+          try {
+            await api.del(`/sessions/${one.id}`);
+            toast(`${one.agent} is signed out.`);
+          } catch (error) {
+            toast(error.message);
+          }
+          await load();
+          (list.querySelector('button') ?? endOthers.closest('section').querySelector('h2')).focus?.();
+        } }, 'Sign out'))));
+      endOthers.hidden = sessions.length < 2;
+    } catch (error) {
+      list.replaceChildren(h('li', { class: 'quiet' }, error.message));
+    }
+  }
+  load();
+  return h('section', { class: 'card', 'aria-labelledby': 'sessions-title' },
+    h('h2', { id: 'sessions-title', tabindex: -1 }, 'Where you are signed in'),
+    list,
+    h('div', { class: 'form-actions' }, endOthers));
+}
 
 /** The password, the email address and deleting the account. Each asks for the password again. */
 function accountCards(app) {
@@ -85,7 +132,7 @@ function accountCards(app) {
     h('div', { class: 'form-actions' },
       h('button', { type: 'button', class: 'button', onclick: app.signOut }, 'Sign out'),
       remove));
-  return [passwordCard, emailCard, accountCard];
+  return [passwordCard, emailCard, sessionsCard(), accountCard];
 }
 
 export function settingsView(app) {

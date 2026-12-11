@@ -9,6 +9,7 @@ import { DIST } from './config.js';
 import { starDocs } from './docs.js';
 import { liveGalaxies } from './live.js';
 import { noteIndex } from './note-index.js';
+import { SESSION_DAYS } from './accounts.js';
 import { accountRoutes, resetRoutes } from './routes/account.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
 import { exploreRoutes } from './routes/explore.js';
@@ -77,7 +78,7 @@ export function createHelios({
     resave: false,
     saveUninitialized: false,
     rolling: true,
-    cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 30 * 24 * 60 * 60 * 1000 },
+    cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: SESSION_DAYS * 86_400_000 },
   });
   const access = galaxyAccess(db);
   const index = noteIndex(db);

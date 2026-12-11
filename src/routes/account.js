@@ -62,6 +62,23 @@ export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
     if (!await bcrypt.compare(given, hashOf.get(req.user.id))) throw new HttpError(400, NOT_YOURS, { [field]: NOT_YOURS });
   }
 
+  /** Where this person is signed in. Never the session ids themselves. */
+  router.get('/sessions', (req, res) => {
+    res.json({ sessions: sessions.list(req.user.id, req.sessionID).map(({ sid, ...shown }) => shown) });
+  });
+
+  router.delete('/sessions/:id', (req, res) => {
+    const found = sessions.list(req.user.id, req.sessionID).find((one) => one.id === req.params.id);
+    if (!found) throw new HttpError(404, 'This session has ended already.');
+    if (found.isThis) throw new HttpError(400, 'This is the browser you are using now. Use “Sign out” for it.');
+    sessions.end(found.sid, live);
+    res.status(204).end();
+  });
+
+  router.post('/sessions/end-others', (req, res) => {
+    res.json({ ended: sessions.endAll(req.user.id, live, req.sessionID) });
+  });
+
   router.put('/account/password', tooMany, async (req, res) => {
     const input = check(req.body, { current: password, password: newPassword });
     await confirm(req, 'current');

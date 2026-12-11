@@ -167,6 +167,12 @@ main[aria-busy] > :not(.welcome) { opacity: 0.6; transition: opacity 200ms 150ms
 }
 .card + .card { margin-top: 1.25rem; }
 .card > h2 { margin-bottom: 1rem; }
+.sessions > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.65rem 0; border-top: 1px solid var(--line); }
+.sessions > li:first-child { border-top: 0; padding-top: 0; }
+.session-text { display: grid; flex: 1 1 14rem; min-width: 0; line-height: 1.4; }
+.session-text > .quiet { font-size: 0.875rem; }
+.sessions + .form-actions { margin-top: 1rem; }
+.sessions + .form-actions:has(> [hidden]:only-child) { display: none; }
 .card > p + .button, .card > p + .form-actions { margin-top: 1rem; }
 /* Controls */
 

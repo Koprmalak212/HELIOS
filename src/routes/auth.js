@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { CREW_COLORS } from '../../shared/colors.js';
+import { describeAgent } from '../accounts.js';
 import { isTimezone } from '../time.js';
 import { check, email, HttpError, newPassword, number, oneOf, optional, password, text, timezone } from '../validate.js';
 
@@ -27,6 +28,9 @@ export function signIn(req, userId) {
     req.session.regenerate((error) => {
       if (error) return reject(error);
       req.session.userId = userId;
+      // For the list of sessions in Settings.
+      req.session.createdAt = new Date().toISOString();
+      req.session.agent = describeAgent(req.headers['user-agent']);
       req.session.save((saveError) => (saveError ? reject(saveError) : resolve()));
     });
   });

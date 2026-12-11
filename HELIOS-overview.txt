@@ -3,7 +3,7 @@ HELIOS - THE WHOLE APP AS IT IS NOW
 
 Written on 11 December 2026 from the code at commit 8d49936 ("Tell the design check that Inter is a
 chosen font"), and brought up to date the same day for Wreckage, where deleted stars and sectors wait
-30 days, and since then for the roadmap items listed in section 13. All 103 automated tests pass.
+30 days, and since then for the roadmap items listed in section 13. All 107 automated tests pass.
 
 
 CONTENTS
@@ -136,6 +136,10 @@ of the sun. To back up, stop the app and copy that folder.
   in is signed out; this one stays signed in.
 - Email address: a new address and the password. An address that another account uses is
   refused. HELIOS sends no email, so the address is not checked.
+- Where you are signed in: every browser with a session for this account, this one first, as
+  "Firefox on Windows", with when it signed in and when it was used last. "Sign out" ends one
+  other session and "Sign out everywhere else" ends all others. Ending a session also closes its
+  live connections at once. The list never shows the session ids themselves.
 - Account: who you are signed in as, "Sign out", and "Delete account...". Deleting asks for the
   password in a window. It is refused while you are the only owner of a galaxy that has other
   people in it ("Make somebody else owner there first, or delete that galaxy"). Otherwise you
@@ -538,7 +542,7 @@ Files:
 Data model (SQLite):
 
   users          email, password hash, display name, colour, location, timezone
-  sessions       the sign-in sessions
+  sessions       the sign-in sessions, with when each started and in which browser
   password_resets a hash of a reset link, whose account, when it was made and when it expires
   galaxies       name
   crew           galaxy, user, role (owner, editor or viewer)
@@ -573,6 +577,9 @@ The API (everything under /api; everything except signing in needs a session):
     PUT    /account/password                  new password (asks for the current one)
     PUT    /account/email                     new email address (asks for the password)
     POST   /account/delete                    delete the account (asks for the password)
+    GET    /sessions                          where you are signed in
+    DELETE /sessions/:id                      sign out one other session
+    POST   /sessions/end-others               sign out everywhere else
     GET    /reset/:code                       which account a reset link is for
     POST   /reset/:code                       choose a new password with it, and sign in
 
@@ -631,10 +638,10 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-103 tests in 14 files, run with "npm test". Each runs on its own temporary database. They cover
+107 tests in 15 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
-links and tags, import and export, the history, Wreckage, and account management. All pass.
+links and tags, import and export, the history, Wreckage, account management and sessions. All pass.
 
 
 13. WHAT IS NOT BUILT
