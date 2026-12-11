@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import WebSocket from 'ws';
+import { makeResetLink } from '../src/accounts.js';
 import { client, crewed } from './helpers.js';
 import { connect } from './live-client.js';
 
@@ -87,7 +88,9 @@ test('a token only works inside its own galaxy, never for the account, and never
   assert.equal((await writer.del(`${at}/crew/${editorId}`)).status, 403, 'a script cannot make you leave the galaxy');
   // A wrong token never falls back to the cookie.
   assert.equal((await editor.get(`${at}/`, bearer('helios_' + 'x'.repeat(43)))).status, 401);
-  assert.equal((await editor.get(`${at}/`, { authorization: 'Basic abc' })).status, 401);
+  assert.equal((await editor.get(`${at}/`, { authorization: 'Bearer nonsense' })).status, 401);
+  // A proxy with a password of its own sends Basic: that is not a token, and the session goes on.
+  assert.equal((await editor.get(`${at}/`, { authorization: 'Basic YWRtaW46YWRtaW4=' })).status, 200);
   // The live connection needs a session.
   const refused = await new Promise((resolve) => {
     const socket = new WebSocket(`${base.replace('http', 'ws')}/api/galaxies/${galaxy}/live`, { headers: bearer(writer.secret), origin: base });
@@ -160,4 +163,17 @@ test('a token is limited to 300 requests a minute, and a person to 20 tokens', a
   for (let i = 2; i < 20; i += 1) await tokenFor(crew, editor);
   const tooMany = await editor.post('/api/tokens', { name: 'One more', galaxyId: crew.galaxy, access: 'read', expiresInDays: 30, password: PASSWORD });
   assert.equal(tooMany.status, 400);
+});
+
+test('a new password, also through a reset link, revokes every token of the account', async (t) => {
+  const crew = await crewed(t);
+  const { editor, at, db, base } = crew;
+  const first = await tokenFor(crew, editor, { expiresInDays: null });
+  assert.equal((await editor.put('/api/account/password', { current: PASSWORD, password: 'another horse' })).status, 204);
+  assert.equal((await first.get(`${at}/`)).status, 401);
+  const second = await tokenFor(crew, editor, { expiresInDays: null, password: 'another horse' });
+  const { token } = makeResetLink({ db, email: 'editor@example.com' });
+  assert.equal((await client(base).post(`/api/reset/${token}`, { password: 'battery staple' })).status, 200);
+  assert.equal((await second.get(`${at}/`)).status, 401);
+  assert.equal(db.prepare('SELECT count(*) FROM api_tokens').pluck().get(), 0);
 });

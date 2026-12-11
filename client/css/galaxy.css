@@ -577,7 +577,7 @@ table.month td.today > * { box-shadow: 0 0 0 2px var(--gold); }
 .day-light { position: absolute; top: 0.5rem; right: 0.55rem; opacity: 0; color: var(--ink-2); }
 table.month td > button:is(:hover, :focus-visible) .day-light { opacity: 1; }
 .daily-card form { display: grid; gap: 1rem; margin-top: 1rem; }
-.daily-card textarea { box-sizing: border-box; width: 100%; min-height: 9rem; padding: 0.6rem 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: var(--ground); font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.875rem; line-height: 1.5; resize: vertical; transition: border-color 150ms; }
+.daily-card textarea { box-sizing: border-box; width: 100%; min-height: 9rem; padding: 0.6rem 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: var(--ground); font-family: var(--font-code); font-size: 0.875rem; line-height: 1.5; resize: vertical; transition: border-color 150ms; }
 .daily-card textarea:hover { border-color: var(--ink-3); }
 .daily-card .form-actions { margin-top: 0; }
 @media (max-width: 40rem) {

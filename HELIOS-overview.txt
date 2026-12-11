@@ -135,8 +135,8 @@ Everything is stored in the data folder: the database, the session secret, the p
   stays in your account. A comma works as the decimal sign.
 - Timezone. It decides when a new daily star starts and which sky you see.
 - Password: the current password and a new one. Every other browser where the account is signed
-  in is signed out. This one stays signed in with a new session, so a copy of its cookie stops
-  working too; its other tabs carry on by themselves. A reset link that was made before stops
+  in is signed out, and every token for scripts is revoked. This one stays signed in with a new
+  session, so a copy of its cookie stops working too; its other tabs carry on by themselves. A reset link that was made before stops
   working, also after changing the email address.
 - Email address: a new address and the password. An address that another account uses is
   refused. HELIOS sends no email, so the address is not checked.
@@ -567,7 +567,8 @@ The orbit view (/g/<id>?orbit=<star id>):
 - A token works only under /api/galaxies/<its galaxy>/... . Everything else, your account, your
   other galaxies, the list of galaxies, the inbox and the live connection, answers 403, 404 or
   401. It never gets or uses a session cookie, and a token that does not work is a 401, also when
-  the browser has a cookie.
+  the browser has a cookie. Only "Bearer" is a token: other Authorization headers, such as the
+  password of a proxy in front of HELIOS, are left alone.
 - What it may do: "Read only" works as a viewer, "Read and write" as an editor. Never more than
   you can do yourself at that moment (when an owner makes you a viewer, your write token only
   reads), and never what only owners do, also when an owner made it. It cannot make you leave the
@@ -588,7 +589,8 @@ The orbit view (/g/<id>?orbit=<star id>):
 - HELIOS keeps only a SHA-256 hash of a token, so it can show it only once. A lost token is
   revoked and made again. It stops working when it is revoked, when it expires, when you leave or
   are removed from the galaxy (it is deleted then), and when the account or the galaxy is deleted.
-  Changing your password does not stop tokens: revoke the ones you do not know.
+  A new password, chosen in Settings or with a reset link, revokes all your tokens, so whoever
+  knew the old one keeps nothing.
 - At most 20 tokens per person, and 300 requests per minute per token.
 
 4.18 Scripts: webhooks  (owners, in Galaxy settings)
@@ -610,10 +612,12 @@ The orbit view (/g/<id>?orbit=<star id>):
 - Settings lists each webhook with how it is doing ("On, last delivery just now: it answered
   204"), and "Send a test", "Turn off" / "Turn on", "New secret" and "Delete". "Add webhook" asks
   for the address and then shows the secret once. "New secret" signs with a new one from then on.
+  "Send a test" works at most 10 times a minute per person.
 - An answer from 200 to 299 is a success. Anything else is tried again after 10 seconds and after
   a minute; after the third try the delivery is a failure. After 20 failed deliveries in a row
   the webhook turns itself off, and Settings says so. Turning it on starts counting again. What
-  is waiting when HELIOS stops is not sent later.
+  is waiting when HELIOS stops is not sent later. "dropped" in a delivery counts the events that
+  were not sent before it: more than 1,000 waiting, or in a delivery that failed.
 - Only https:// addresses on the internet. Addresses on this computer or a local network
   (localhost, 127.x, 10.x, 192.168.x, 169.254.x, ::1, fc00::, and the like, also written as a
   number or through a name that leads there) are refused when the webhook is added and again
@@ -727,7 +731,8 @@ exist.
   Steps in the orbit view                 1 to 3
   The daily template                      20,000 characters
   Unlinked mentions                       50 stars, 20 mentions each are shown; 10 aliases
-                                          per star; names of one character find nothing
+                                          per star; names of one character find nothing; one
+                                          list reads at most 2 million characters of other notes
   Properties                              read from the first 8,000 characters of a note; 30 per
                                           note; a value is cut at 300 characters
   Daily stars                             days from 1900 to 2200
@@ -742,7 +747,8 @@ exist.
   Webhooks                                5 per galaxy; an address of 500 characters; 100
                                           events per delivery, 1,000 waiting per webhook (more
                                           are counted as dropped); 10 seconds per try, 3 tries;
-                                          off after 20 failed deliveries in a row
+                                          off after 20 failed deliveries in a row; 10 tests a
+                                          minute per person
 
 
 8. LOOK AND FEEL
@@ -1064,7 +1070,7 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-186 tests in 30 files, run with "npm test". Each runs on its own temporary database. They cover
+191 tests in 30 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and

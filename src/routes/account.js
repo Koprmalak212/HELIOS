@@ -16,6 +16,7 @@ export function resetRoutes({ db, live, bcryptRounds, loginLimit, now }) {
     WHERE r.token_hash = ? AND r.expires_at > ?`);
   const used = db.prepare('DELETE FROM password_resets WHERE user_id = ?');
   const setHash = db.prepare('UPDATE users SET password_hash = ? WHERE id = ? RETURNING *');
+  const revokeTokens = db.prepare('DELETE FROM api_tokens WHERE user_id = ?');
   const tooMany = limiter(loginLimit, 'Too many attempts. Wait 15 minutes, then try again.');
 
   const linkOf = (req) => find.get(tokenOf(req), now().toISOString()) ?? (() => { throw new HttpError(404, LINK_GONE); })();
@@ -27,7 +28,8 @@ export function resetRoutes({ db, live, bcryptRounds, loginLimit, now }) {
     const { userId } = linkOf(req);
     const hash = await bcrypt.hash(input.password, bcryptRounds);
     // Checked again after the wait, so two tabs cannot both use the link.
-    const user = db.transaction(() => (linkOf(req) && used.run(userId).changes ? setHash.get(hash, userId) : null))();
+    // Whoever took over the account loses their tokens for scripts too.
+    const user = db.transaction(() => (linkOf(req) && used.run(userId).changes ? (revokeTokens.run(userId), setHash.get(hash, userId)) : null))();
     if (!user) throw new HttpError(404, LINK_GONE);
     sessions.endAll(userId, live);
     await signIn(req, userId);
@@ -47,6 +49,7 @@ export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
   const setEmail = db.prepare('UPDATE users SET email = ? WHERE id = ? RETURNING *');
   const removeUser = db.prepare('DELETE FROM users WHERE id = ?');
   const forgetResets = db.prepare('DELETE FROM password_resets WHERE user_id = ?');
+  const forgetTokens = db.prepare('DELETE FROM api_tokens WHERE user_id = ?');
   const removeGalaxy = db.prepare('DELETE FROM galaxies WHERE id = ?');
   // Galaxies the account would leave without an owner, while others are still in them.
   const lastOwnerOf = db.prepare(`SELECT g.name FROM crew c JOIN galaxies g ON g.id = c.galaxy_id
@@ -86,6 +89,7 @@ export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
     const userId = req.user.id;
     setHash.run(await bcrypt.hash(input.password, bcryptRounds), userId);
     forgetResets.run(userId);
+    forgetTokens.run(userId);
     // Whoever knew the old password is signed out. This browser stays signed in, with a new session id, so a
     // copy of its cookie stops working too. Its own tabs notice and carry on with the new one.
     const before = req.sessionID;

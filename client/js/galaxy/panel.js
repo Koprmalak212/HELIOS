@@ -107,7 +107,7 @@ function unlinkedMentions(space, id) {
           h('span', { class: 'mention-text' }, mention.context.before, h('mark', {}, mention.context.found), mention.context.after),
           space.mayEdit && h('button', { type: 'button', class: 'link-button', 'aria-label': `Link “${mention.text}” in ${star.title}`, onclick: (event) => link(star.id, mention.at, place(event.currentTarget)) }, 'Link')))),
         star.count > star.mentions.length && h('p', { class: 'quiet' }, `And ${(star.count - star.mentions.length).toLocaleString('en')} more in this star.`)))),
-      hasMore && h('p', { class: 'quiet' }, 'Only the first 50 stars are shown.'),
+      hasMore && h('p', { class: 'quiet' }, 'There may be more: HELIOS stops looking after 50 stars, or after a few million characters of notes.'),
     ].filter(Boolean));
     if (focusAt !== undefined) {
       const buttons = list.querySelectorAll('button');

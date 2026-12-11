@@ -1,9 +1,11 @@
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { needs } from '../access.js';
 import { MAX_WEBHOOKS, newSecret } from '../webhooks.js';
 import { check, HttpError, id } from '../validate.js';
 
 const GONE = 'This webhook was deleted already.';
+export const TESTS_PER_MINUTE = 10;
 
 /** The webhooks of a galaxy. Only owners see them: they decide where news of the galaxy goes. */
 export function webhookRoutes({ db, webhooks, now }) {
@@ -23,6 +25,16 @@ export function webhookRoutes({ db, webhooks, now }) {
     if (!exists.get(hookId, req.galaxy.id)) throw new HttpError(404, GONE);
     return hookId;
   };
+
+  // Each test reaches out to another computer, so there are not many.
+  const fewTests = rateLimit({
+    windowMs: 60_000,
+    limit: TESTS_PER_MINUTE,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) => `user ${req.user.id}`,
+    handler: (req, res) => res.status(429).json({ error: `At most ${TESTS_PER_MINUTE} tests a minute. Wait a moment, then try again.` }),
+  });
 
   router.use('/webhooks', needs('owner'));
 
@@ -53,7 +65,7 @@ export function webhookRoutes({ db, webhooks, now }) {
     res.json({ secret });
   });
 
-  router.post('/webhooks/:hook/test', async (req, res) => {
+  router.post('/webhooks/:hook/test', fewTests, async (req, res) => {
     res.json(await webhooks.ping(hookOf(req), req.user.id));
   });
 

@@ -40,7 +40,8 @@ export function tokenGate({ db, now, tokenLimit = TOKEN_LIMIT }) {
 
   const gate = (req, res, next) => {
     const header = req.headers.authorization;
-    if (header === undefined) return next();
+    // Basic and others belong to a proxy in front of HELIOS. A Bearer header is always a token, and never the session.
+    if (header === undefined || !/^Bearer\s/i.test(header)) return next();
     const secret = TOKEN.exec(header)?.[1];
     const found = secret ? find.get(hashToken(secret)) : undefined;
     const at = now();

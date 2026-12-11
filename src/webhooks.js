@@ -195,7 +195,8 @@ export function galaxyWebhooks({
     }
     const batch = [...queue.events.values()].slice(0, BATCH_SIZE);
     for (const event of batch) queue.events.delete(`${event.type} ${event.star.id}`);
-    const body = payloadOf(hook.galaxyId, batch, queue.dropped);
+    const carried = queue.dropped;
+    const body = payloadOf(hook.galaxyId, batch, carried);
     queue.dropped = 0;
     queue.isSending = true;
     const delivery = crypto.randomUUID();
@@ -217,10 +218,14 @@ export function galaxyWebhooks({
         queues.delete(id);
         withHooks = new Set(galaxiesWithHooks.all());
         return;
+      } else {
+        // The receiver hears in the next delivery that it missed these.
+        queue.dropped += batch.length + carried;
       }
     }
     if (queue.events.size) queue.timer = later(() => flush(id), 0);
-    else queues.delete(id);
+    // A count of lost events waits for the next delivery.
+    else if (!queue.dropped) queues.delete(id);
   }
 
   return {

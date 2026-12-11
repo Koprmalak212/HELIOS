@@ -54,7 +54,8 @@ export function frontmatter(text) {
 
 export const MAX_PROPERTIES = 30;
 export const MAX_PROPERTY_VALUE = 300;
-const PROPERTY = /^([\p{L}\p{N}_][\p{L}\p{N}_ .-]{0,59}?)\s*:(?:\s+(.*?))?\s*$/u;
+// Matched on a line without its trailing spaces, so a long line of spaces costs no more than its length.
+const PROPERTY = /^([\p{L}\p{N}_][\p{L}\p{N}_ .-]{0,59}?)\s*:(?:\s+(.*))?$/u;
 const unquote = (value) => value.replace(/^"(.*)"$|^'(.*)'$/, (all, double, single) => double ?? single);
 const shorten = (value) => (value.length > MAX_PROPERTY_VALUE ? `${value.slice(0, MAX_PROPERTY_VALUE - 1)}…` : value);
 
@@ -67,8 +68,8 @@ export function propertiesOf(text) {
   const found = {};
   const seen = new Set();
   let listKey = null; // the key whose "- item" lines may follow
-  for (const line of frontmatter(text).source.split('\n')) {
-    const item = listKey && /^\s+-\s+(.*?)\s*$/.exec(line);
+  for (const line of frontmatter(text).source.split('\n').map((one) => one.trimEnd())) {
+    const item = listKey && /^\s+-\s+(.*)$/.exec(line);
     if (item) {
       found[listKey] = [...(Array.isArray(found[listKey]) ? found[listKey] : []), shorten(unquote(item[1]))];
       continue;

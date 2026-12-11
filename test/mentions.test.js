@@ -72,3 +72,19 @@ test('unlinked mentions: everybody sees them, editors turn them into links', asy
   const backlinks = (await viewer.get(`${base}/stars/${io}`)).body.backlinks.map((one) => one.title);
   assert.deepEqual(backlinks, ['Myth', 'Trip']);
 });
+
+test('looking for mentions stops after reading a few million characters, so one galaxy cannot hold up the server', async (t) => {
+  const crew = await crewed(t);
+  const { viewer, at, db } = crew;
+  const ownerId = db.prepare("SELECT id FROM users WHERE email = 'owner@example.com'").pluck().get();
+  const filler = `${'word '.repeat(80_000)}\n`;
+  const [titan] = crew.tree.addAll(crew.galaxy, ownerId, [
+    { path: [], title: 'Titan', body: `---\naliases: T${' '.repeat(100_000)}x\n---\n` },
+    // Titan only in code: the search index finds them, but they are no mentions.
+    ...Array.from({ length: 6 }, (_, i) => ({ path: [], title: `Code ${i}`, body: `${filler}\`\`\`\nTitan\n\`\`\`\n` })),
+  ]);
+  const started = performance.now();
+  const found = await viewer.get(`${at}/stars/${titan}/mentions`);
+  assert.ok(performance.now() - started < 3000, `took ${Math.round(performance.now() - started)} ms`);
+  assert.deepEqual(found.body, { stars: [], hasMore: true });
+});

@@ -68,3 +68,13 @@ test('the properties page lists every star with its sector, tags and properties,
   assert.deepEqual(byId.get(plain).properties, {});
   assert.equal((await outsider.get(`${at}/properties`)).status, 404);
 });
+
+test('a line with very many spaces in the properties is read at once, not in minutes', () => {
+  const padded = `---\naliases: b${' '.repeat(100_000)}x\nlist:\n  - a${' '.repeat(100_000)}z\n---\n`;
+  const started = performance.now();
+  const found = propertiesOf(padded);
+  assert.ok(performance.now() - started < 200, `took ${Math.round(performance.now() - started)} ms`);
+  assert.equal(found.aliases.length, 300);
+  assert.ok(found.aliases.startsWith('b '));
+  assert.equal(found.list.length, 1);
+});

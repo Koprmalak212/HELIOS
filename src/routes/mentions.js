@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { findMentions, nameKey, propertiesOf } from '../../shared/syntax.js';
 import { needs } from '../access.js';
 import { MAX_TEXT } from '../docs.js';
+import { PROPERTIES_READ } from './properties.js';
 import { check, HttpError, id, number, optional } from '../validate.js';
 
 /** Stars listed at a time, and mentions shown of each. */
@@ -10,11 +11,13 @@ export const MAX_MENTIONS = 20;
 /** Aliases of a star that count as its name, besides its title. */
 export const MAX_ALIASES = 10;
 const MAX_CANDIDATES = 2000;
+/** Characters of other notes read for one list: the rest waits for "more", so one request cannot hold up the server. */
+export const MENTIONS_READ = 2_000_000;
 const AROUND = 60;
 
 /** The title and the aliases in the properties. An alias that could not be the text of a link is left out. */
 function namesOf(star) {
-  const { aliases = [], alias = [] } = Object.fromEntries(Object.entries(propertiesOf(star.body)).map(([key, value]) => [key.toLowerCase(), value]));
+  const { aliases = [], alias = [] } = Object.fromEntries(Object.entries(propertiesOf(star.body.slice(0, PROPERTIES_READ))).map(([key, value]) => [key.toLowerCase(), value]));
   const more = [aliases, alias].flat().filter((name) => name && !/[[\]|#^\\\n]/.test(name)).slice(0, MAX_ALIASES);
   return [star.title, ...more];
 }
@@ -66,11 +69,18 @@ export function mentionRoutes({ db, docs, index, tree }) {
   router.get('/stars/:id/mentions', (req, res) => {
     docs.settle(req.galaxy.id);
     const star = named(req);
-    const names = namesOf(star);
-    const query = searchFor(names);
+    // findMentions() leaves out names of one character, or without a letter or digit.
+    const names = namesOf(star).filter((name) => name.length > 1 && /[\p{L}\p{N}]/u.test(name));
+    const query = names.length ? searchFor(names) : null;
     const stars = [];
     let hasMore = false;
-    for (const source of query ? candidates.all(query, req.galaxy.id, star.id) : []) {
+    let read = 0;
+    for (const source of query ? candidates.iterate(query, req.galaxy.id, star.id) : []) {
+      if (read && read + source.body.length > MENTIONS_READ) {
+        hasMore = true;
+        break;
+      }
+      read += source.body.length;
       const mentions = findMentions(source.body, names);
       if (!mentions.length) continue;
       if (stars.length === MAX_MENTION_STARS) {

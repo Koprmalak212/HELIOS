@@ -195,3 +195,32 @@ test('a test sends a ping at once and says how it went; a new secret signs from 
   const shown = (await owner.get(`${at}/webhooks`)).body.webhooks[0];
   assert.equal(shown.lastStatus, 503);
 });
+
+test('events lost with a failed delivery are counted as dropped in the next one', async (t) => {
+  const crew = await crewed(t, { webhooks: { allowLocal: true, batchAfter: 10, retries: [10, 10] } });
+  const { owner, editor, at } = crew;
+  let isDown = true;
+  const hook = await receiver(t, (req, res) => res.writeHead(isDown ? 500 : 204).end());
+  await owner.post(`${at}/webhooks`, { url: hook.url });
+  await editor.post(`${at}/stars`, { title: 'One' });
+  await editor.post(`${at}/stars`, { title: 'Two' });
+  await until(() => hook.got.length === 3, 'three attempts');
+  await new Promise((resolve) => { setTimeout(resolve, 100); });
+  isDown = false;
+  await editor.post(`${at}/stars`, { title: 'Three' });
+  await until(() => hook.got.length === 4, 'the next delivery');
+  const next = JSON.parse(hook.got[3].body);
+  assert.deepEqual(next.events.map((event) => event.star.title), ['Three']);
+  assert.equal(next.dropped, 2);
+});
+
+test('an owner can send at most 10 tests a minute', async (t) => {
+  const crew = await crewed(t, { webhooks: { allowLocal: true } });
+  const { owner, at } = crew;
+  const hook = await receiver(t);
+  const { webhook } = (await owner.post(`${at}/webhooks`, { url: hook.url })).body;
+  for (let i = 0; i < 10; i += 1) assert.equal((await owner.post(`${at}/webhooks/${webhook.id}/test`)).status, 200);
+  const limited = await owner.post(`${at}/webhooks/${webhook.id}/test`);
+  assert.equal(limited.status, 429);
+  assert.equal(hook.got.length, 10);
+});

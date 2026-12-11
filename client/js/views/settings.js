@@ -86,11 +86,11 @@ function accountCards(app) {
       submit: async (values, node) => {
         await api.put('/account/password', values);
         node.reset();
-        toast('Password changed. Everywhere else you were signed in, you are signed out now.');
+        toast('Password changed. Everywhere else you were signed in, you are signed out now, and your tokens for scripts are revoked.');
       },
     },
     field('Current password', secret('current', 'current-password')),
-    field('New password', secret('password', 'new-password'), { hint: 'At least 8 characters. Every other browser where you are signed in is signed out.' })));
+    field('New password', secret('password', 'new-password'), { hint: 'At least 8 characters. Every other browser where you are signed in is signed out, and your tokens for scripts stop working.' })));
 
   const emailCard = h('section', { class: 'card', 'aria-labelledby': 'email-title' },
     h('h2', { id: 'email-title' }, 'Email address'),
