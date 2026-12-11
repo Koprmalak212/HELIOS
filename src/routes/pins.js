@@ -8,7 +8,7 @@ export function pinRoutes({ db, tree, now }) {
   const router = Router({ mergeParams: true });
   const list = db.prepare(`SELECT p.star_id FROM pins p JOIN stars s ON s.id = p.star_id AND s.galaxy_id = p.galaxy_id
     WHERE p.user_id = ? AND p.galaxy_id = ? ORDER BY p.pinned_at, p.star_id`).pluck();
-  const count = db.prepare('SELECT count(*) FROM pins WHERE user_id = ? AND galaxy_id = ?').pluck();
+
   const add = db.prepare('INSERT INTO pins (user_id, galaxy_id, star_id, pinned_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING');
   const remove = db.prepare('DELETE FROM pins WHERE user_id = ? AND galaxy_id = ? AND star_id = ?');
   const starOf = (req) => tree.getStar(req.galaxy.id, check(req.params, { star: id }).star).id;
@@ -17,8 +17,9 @@ export function pinRoutes({ db, tree, now }) {
 
   router.put('/pins/:star', (req, res) => {
     const star = starOf(req);
-    // Pins of stars in Wreckage count too: they come back with the star.
-    if (!list.all(req.user.id, req.galaxy.id).includes(star) && count.get(req.user.id, req.galaxy.id) >= MAX_PINS) {
+    // Only the pins that are shown count. A star that comes back from Wreckage may go past the limit.
+    const shown = list.all(req.user.id, req.galaxy.id);
+    if (!shown.includes(star) && shown.length >= MAX_PINS) {
       throw new HttpError(400, `You can pin at most ${MAX_PINS} stars in a galaxy. Unpin one first.`);
     }
     add.run(req.user.id, req.galaxy.id, star, now().toISOString());

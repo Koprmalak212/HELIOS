@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { test } from 'node:test';
 import { client, crewed, signUp, startApp } from './helpers.js';
 import { connect } from './live-client.js';
@@ -67,4 +68,19 @@ test('nobody can end the session of somebody else, and this one ends with Sign o
   assert.equal((await bob.get('/api/galaxies')).status, 200);
   assert.equal((await alice.del(`/api/sessions/${mine.id}`)).status, 400);
   assert.equal((await alice.del('/api/sessions/not-an-id')).status, 404);
+});
+
+test('a request that is still running when its session ends does not bring the session back', async (t) => {
+  const { base } = await startApp(t);
+  const alice = await signUp(base, 'alice');
+  const laptop = await signInAs(base, 'alice', FIREFOX);
+  const slow = http.request(`${base}/api/galaxies`, { method: 'POST', headers: { cookie: laptop.cookie, 'content-type': 'application/json' } });
+  const answered = new Promise((done) => { slow.on('response', (response) => { response.resume(); done(response.statusCode); }); });
+  slow.write('{"name":');
+  await new Promise((done) => { setTimeout(done, 100); });
+  assert.equal((await alice.post('/api/sessions/end-others')).body.ended, 1);
+  slow.end('"Late"}');
+  await answered;
+  assert.equal((await laptop.get('/api/galaxies')).status, 401);
+  assert.equal((await alice.get('/api/sessions')).body.sessions.length, 1);
 });

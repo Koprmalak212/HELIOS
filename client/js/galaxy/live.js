@@ -237,6 +237,12 @@ export function connect(galaxy) {
     close,
     isSaved,
     stop,
+    /** Connects again after the server ended the session, when this browser has a new one. */
+    resume() {
+      if (isStopped) return false;
+      start();
+      return true;
+    },
     look(star) {
       place = star;
       say({ type: 'look', star });

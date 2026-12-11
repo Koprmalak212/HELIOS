@@ -9,6 +9,7 @@ export class SqliteStore extends session.Store {
     this.selectOne = db.prepare('SELECT data FROM sessions WHERE sid = ? AND expires > ?');
     this.upsert = db.prepare(`INSERT INTO sessions (sid, data, expires) VALUES (?, ?, ?)
       ON CONFLICT (sid) DO UPDATE SET data = excluded.data, expires = excluded.expires`);
+    this.renew = db.prepare('UPDATE sessions SET data = ?, expires = ? WHERE sid = ?');
     this.remove = db.prepare('DELETE FROM sessions WHERE sid = ?');
     this.prune = db.prepare('DELETE FROM sessions WHERE expires <= ?');
   }
@@ -28,8 +29,15 @@ export class SqliteStore extends session.Store {
     });
   }
 
+  /**
+   * Runs at the end of every request. It only renews a session that is still there: a request that was running
+   * while the session was ended (by a new password, or "Sign out everywhere else") must not bring it back.
+   */
   touch(sid, data, done) {
-    this.set(sid, data, done);
+    this.run(done, () => {
+      const expires = data.cookie?.expires ? new Date(data.cookie.expires).getTime() : Date.now() + DAY;
+      this.renew.run(JSON.stringify(data), expires, sid);
+    });
   }
 
   destroy(sid, done) {

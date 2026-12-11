@@ -35,6 +35,8 @@ function sessionsCard() {
       const { ended } = await api.post('/sessions/end-others');
       toast(ended === 1 ? 'One other browser is signed out.' : `${ended} other browsers are signed out.`);
       await load();
+      // The button is gone now.
+      endOthers.closest('section').querySelector('h2').focus();
     } catch (error) {
       toast(error.message);
     } finally {

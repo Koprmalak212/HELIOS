@@ -136,3 +136,59 @@ test('the reset command refuses an email without an account, and a new link repl
   assert.equal((await client(base).get(`/api/reset/${second.token}`)).status, 200);
   assert.equal((await client(base).get('/api/reset/garbage!')).status, 404);
 });
+
+test('a new password also gives this browser a new session, so a copied cookie stops working', async (t) => {
+  const { base } = await startApp(t);
+  const alice = await signUp(base, 'alice');
+  const copied = client(base);
+  copied.cookie = alice.cookie;
+  const changed = await alice.put('/api/account/password', { current: PASSWORD, password: 'battery staple' });
+  assert.equal(changed.status, 204);
+  assert.ok(changed.setCookie, 'a new cookie');
+  assert.equal((await alice.get('/api/galaxies')).status, 200);
+  assert.equal((await copied.get('/api/galaxies')).status, 401);
+});
+
+test('a reset link stops working once the password or email address is changed', async (t) => {
+  const { base, db } = await startApp(t);
+  const alice = await signUp(base, 'alice');
+  const { token } = makeResetLink({ db, email: 'alice@example.com' });
+  await alice.put('/api/account/password', { current: PASSWORD, password: 'battery staple' });
+  assert.equal((await client(base).get(`/api/reset/${token}`)).status, 404);
+  const again = makeResetLink({ db, email: 'alice@example.com' }).token;
+  await alice.put('/api/account/email', { email: 'new@example.com', password: 'battery staple' });
+  assert.equal((await client(base).get(`/api/reset/${again}`)).status, 404);
+});
+
+test('deleting an account while its last typing is still being saved keeps the text and the server', async (t) => {
+  const { base, editor, owner, galaxy, at, db } = await crewed(t);
+  const star = (await editor.post(`${at}/stars`, { title: 'Shared', sectorId: null })).body.id;
+  const watching = await connect(base, owner, galaxy);
+  await watching.open(star);
+  const tab = await connect(base, editor, galaxy);
+  const { text } = await tab.open(star);
+  text.insert(0, 'Last words');
+  // It has arrived, but the server waits a moment before it saves.
+  await new Promise((done) => { setTimeout(done, 30); });
+  assert.equal((await editor.post('/api/account/delete', { password: PASSWORD })).status, 204);
+  // Longer than the server waits before it saves.
+  await new Promise((done) => { setTimeout(done, 1200); });
+  assert.equal(db.prepare('SELECT body FROM stars WHERE id = ?').pluck().get(star), 'Last words');
+  assert.equal((await owner.get(at)).status, 200);
+});
+
+test('deleting an account with an open galaxy of its own finishes, and ends the session', async (t) => {
+  const { base } = await startApp(t);
+  const alice = await signUp(base, 'alice');
+  const galaxy = (await alice.post('/api/galaxies', { name: 'Mine' })).body.galaxy.id;
+  const star = (await alice.post(`/api/galaxies/${galaxy}/stars`, { title: 'Draft', sectorId: null })).body.id;
+  const tab = await connect(base, alice, galaxy);
+  const { text } = await tab.open(star);
+  text.insert(0, 'Unsaved');
+  // It has arrived, but the server waits a moment before it saves.
+  await new Promise((done) => { setTimeout(done, 30); });
+  const copied = client(base);
+  copied.cookie = alice.cookie;
+  assert.equal((await alice.post('/api/account/delete', { password: PASSWORD })).status, 204);
+  assert.equal((await copied.get('/api/me')).body.user, null);
+});

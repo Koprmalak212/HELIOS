@@ -14,7 +14,8 @@ import { settingsView } from './views/settings.js';
 const ROUTES = [
   [/^\/login$/, loginView, { open: true }],
   [/^\/register$/, registerView, { open: true }],
-  [/^\/reset\/([\w-]+)$/, resetView, { open: true }],
+  // Also for somebody signed in to another account in this browser.
+  [/^\/reset\/([\w-]+)$/, resetView, { open: true, signedInToo: true }],
   [/^\/$/, galaxiesView, { nav: '/', sky: dome }],
   [/^\/settings$/, settingsView, { nav: '/settings' }],
   [/^\/join\/([\w-]+)$/, joinView, {}],
@@ -24,7 +25,7 @@ const ROUTES = [
 const main = document.getElementById('main');
 const bar = document.getElementById('nav');
 const side = document.getElementById('side');
-const app = { user: null, go, reload: () => show({ keepScroll: true }), signedIn, signOut, sessionEnded, leaveGalaxy };
+const app = { user: null, go, reload: () => show({ keepScroll: true }), signedIn, signOut, sessionEnded, isStillSignedIn, leaveGalaxy };
 let visit = 0;
 let shownPath;
 // The galaxy that is open. It keeps its tree and its live connection while you go from star to star.
@@ -79,7 +80,7 @@ async function show({ keepScroll = false, through } = {}) {
     const next = pathname === '/' ? '' : `?next=${encodeURIComponent(pathname + search)}`;
     return go(`/login${next}`, { replace: true });
   }
-  if (app.user && options?.open) return go('/', { replace: true, through });
+  if (app.user && options?.open && !options.signedInToo) return go('/', { replace: true, through });
 
   // Dims the page while it waits. Before the solar wave, the sun brightens instead.
   if (!through) main.setAttribute('aria-busy', 'true');
@@ -153,6 +154,11 @@ function mayLeave(path = '/') {
   if (hasUnsavedWork() && !confirm('You have not saved what you wrote. Leave anyway?')) return false;
   const isInside = workspace && `${path}/`.startsWith(`/g/${workspace.id}/`);
   return isInside || !workspace?.hasUnsent() || confirm('You are offline, and your last changes have not reached HELIOS yet. Leave and lose them?');
+}
+
+/** Whether the cookie of this browser still belongs to a session. */
+async function isStillSignedIn() {
+  return Boolean((await api.get('/me').catch(() => ({ user: null }))).user);
 }
 
 /** The session ended somewhere else, as when signing out in another tab. */

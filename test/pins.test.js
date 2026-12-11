@@ -59,3 +59,11 @@ test('deleting a pinned star for good removes the pin', async (t) => {
   await owner.del(`${at}/wreckage/${wreck.id}`);
   assert.equal(db.prepare('SELECT count(*) FROM pins').pluck().get(), 0);
 });
+
+test('pins of stars in Wreckage do not count toward the 50', async (t) => {
+  const { owner, at, add } = await started(t);
+  const stars = add(Array.from({ length: 51 }, (_, i) => ({ path: [], title: `Star ${i}`, body: '' })));
+  for (const star of stars.slice(0, 50)) await owner.put(`${at}/pins/${star}`);
+  await owner.del(`${at}/stars/${stars[0]}`);
+  assert.equal((await owner.put(`${at}/pins/${stars[50]}`)).status, 204);
+});

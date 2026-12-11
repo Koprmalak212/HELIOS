@@ -46,6 +46,7 @@ export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
   const byEmail = db.prepare('SELECT id FROM users WHERE email = ? AND id <> ?').pluck();
   const setEmail = db.prepare('UPDATE users SET email = ? WHERE id = ? RETURNING *');
   const removeUser = db.prepare('DELETE FROM users WHERE id = ?');
+  const forgetResets = db.prepare('DELETE FROM password_resets WHERE user_id = ?');
   const removeGalaxy = db.prepare('DELETE FROM galaxies WHERE id = ?');
   // Galaxies the account would leave without an owner, while others are still in them.
   const lastOwnerOf = db.prepare(`SELECT g.name FROM crew c JOIN galaxies g ON g.id = c.galaxy_id
@@ -82,9 +83,15 @@ export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
   router.put('/account/password', tooMany, async (req, res) => {
     const input = check(req.body, { current: password, password: newPassword });
     await confirm(req, 'current');
-    setHash.run(await bcrypt.hash(input.password, bcryptRounds), req.user.id);
-    // Whoever knew the old password is signed out; this browser stays signed in.
-    sessions.endAll(req.user.id, live, req.sessionID);
+    const userId = req.user.id;
+    setHash.run(await bcrypt.hash(input.password, bcryptRounds), userId);
+    forgetResets.run(userId);
+    // Whoever knew the old password is signed out. This browser stays signed in, with a new session id, so a
+    // copy of its cookie stops working too. Its own tabs notice and carry on with the new one.
+    const before = req.sessionID;
+    await signIn(req, userId);
+    live.endSession(before);
+    sessions.endAll(userId, live, req.sessionID);
     res.status(204).end();
   });
 
@@ -94,7 +101,10 @@ export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
     const taken = () => new HttpError(409, 'There is already an account with this email.', { email: 'There is already an account with this email.' });
     if (byEmail.get(input.email, req.user.id)) throw taken();
     try {
-      res.json({ user: publicUser(setEmail.get(input.email, req.user.id)) });
+      const user = setEmail.get(input.email, req.user.id);
+      // A reset link was made for the old address.
+      forgetResets.run(req.user.id);
+      res.json({ user: publicUser(user) });
     } catch (error) {
       if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') throw taken();
       throw error;
@@ -110,18 +120,18 @@ export function accountRoutes({ db, live, bcryptRounds, loginLimit }) {
       throw new HttpError(409, `You are the only owner of ${names}. Make somebody else owner there first, or delete ${stuck.length > 1 ? 'those galaxies' : 'that galaxy'}.`);
     }
     const galaxies = galaxiesOf.all(userId);
+    // First the live connections, while everything still exists: what this person typed last is saved with
+    // their name, and the open stars of a galaxy that goes are let go of.
+    for (const galaxy of galaxies) {
+      if (galaxy.crew === 1) live.endGalaxy(galaxy.id);
+      else live.removeMember(galaxy.id, userId);
+    }
     db.transaction(() => {
       // A galaxy that nobody else is in would have no crew at all.
       for (const galaxy of galaxies.filter((one) => one.crew === 1)) removeGalaxy.run(galaxy.id);
       removeUser.run(userId);
     })();
-    for (const galaxy of galaxies) {
-      if (galaxy.crew === 1) live.endGalaxy(galaxy.id);
-      else {
-        live.removeMember(galaxy.id, userId);
-        live.tell(galaxy.id, { type: 'crew' });
-      }
-    }
+    for (const galaxy of galaxies.filter((one) => one.crew > 1)) live.tell(galaxy.id, { type: 'crew' });
     sessions.endAll(userId, live);
     req.session.destroy(() => {
       res.clearCookie('helios.sid');

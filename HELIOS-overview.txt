@@ -3,7 +3,7 @@ HELIOS - THE WHOLE APP AS IT IS NOW
 
 Written on 11 December 2026 from the code at commit 8d49936 ("Tell the design check that Inter is a
 chosen font"), and brought up to date the same day for Wreckage, where deleted stars and sectors wait
-30 days, and since then for the roadmap items listed in section 13. All 119 automated tests pass.
+30 days, and since then for the roadmap items listed in section 13. All 125 automated tests pass.
 
 
 CONTENTS
@@ -133,7 +133,9 @@ Everything is stored in the data folder: the database, the session secret, the p
   stays in your account. A comma works as the decimal sign.
 - Timezone. It decides when a new daily star starts and which sky you see.
 - Password: the current password and a new one. Every other browser where the account is signed
-  in is signed out; this one stays signed in.
+  in is signed out. This one stays signed in with a new session, so a copy of its cookie stops
+  working too; its other tabs carry on by themselves. A reset link that was made before stops
+  working, also after changing the email address.
 - Email address: a new address and the password. An address that another account uses is
   refused. HELIOS sends no email, so the address is not checked.
 - Where you are signed in: every browser with a session for this account, this one first, as
@@ -155,6 +157,7 @@ Everything is stored in the data folder: the database, the session secret, the p
 - The page shows the sun, which account it is for, and one field for the new password. Saving
   signs out every browser where the account was signed in, and signs you in here.
 - A used or expired link says "This link does not work any more" and leads to sign in.
+- The link also works in a browser where somebody else is signed in.
 
 4.4 Joining a galaxy  (/join/<code>)
 
@@ -181,7 +184,8 @@ Everything is stored in the data folder: the database, the session secret, the p
 
 - Pinned: the stars you pinned in this galaxy, in the order you pinned them. Everybody has their
   own pins, viewers too. Pin a star with "Pin to the sidebar" in its "..." menu, or in its menu in
-  the tree. The x on a pinned row unpins it. At most 50 per galaxy.
+  the tree. The x on a pinned row unpins it. At most 50 per galaxy; pins of stars in Wreckage
+  do not count.
 - Recent: the last five stars you opened in this galaxy on this computer, the same list Warp to...
   starts with, without the pinned ones and without the star you are in.
 - Each part is only there when it has stars. A pinned star in Wreckage is not shown, and is pinned
@@ -500,6 +504,8 @@ exist.
 - Passwords are stored as bcrypt hashes. Signing in takes equally long whether the email address
   exists or not. Changing the password, the email address or deleting the account asks for the
   password again, and changing the password signs out every other session.
+- A session that was ended stays ended, also when a request of it was still running at that
+  moment: the end of a request only renews a session that is still there.
 - A reset link is only kept as a SHA-256 hash, works once and for an hour, and can only be made
   by somebody who can run commands on the server.
 - The session cookie is httpOnly and SameSite=Lax. Signing in starts a new session id. Sessions are
@@ -690,7 +696,7 @@ The API (everything under /api; everything except signing in needs a session):
 12. TESTS
 ---------
 
-119 tests in 17 files, run with "npm test". Each runs on its own temporary database. They cover
+125 tests in 17 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins and pictures. All pass.

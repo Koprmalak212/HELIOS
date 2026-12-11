@@ -247,8 +247,12 @@ export async function openWorkspace(app, id) {
     const line = document.querySelector('.offline-note');
     if (line) line.textContent = live.isOnline ? '' : 'Offline, reconnecting…';
   });
-  live.on('ended', (reason) => {
-    if (reason === 'signed-out') return app.sessionEnded();
+  live.on('ended', async (reason) => {
+    if (reason === 'signed-out') {
+      // A new password gives this browser a new session. Its other tabs carry on with it.
+      if (await app.isStillSignedIn() && live.resume()) return;
+      return app.sessionEnded();
+    }
     const { name } = space.galaxy;
     app.leaveGalaxy();
     app.go('/', { replace: true });

@@ -15,7 +15,10 @@ export function shelfView(space) {
     const pinned = space.pinned();
     const pinnedIds = new Set(pinned.map((star) => star.id));
     const recent = space.recent().filter((star) => !pinnedIds.has(star.id)).slice(0, RECENT_SHOWN);
-    const hadFocus = box.contains(document.activeElement) && document.activeElement.matches('button');
+    // Where the focus was, by star: the rows are made again.
+    const focused = box.contains(document.activeElement) ? document.activeElement : null;
+    const focusedRow = focused?.closest('li');
+    const hadFocus = focused && { star: focusedRow?.dataset.star, isButton: focused.matches('button'), next: focusedRow?.nextElementSibling?.dataset.star };
     box.replaceChildren(
       pinned.length > 0 && h('div', { class: 'shelf-part' },
         h('h2', { id: 'pinned-title' }, 'Pinned'),
@@ -25,8 +28,11 @@ export function shelfView(space) {
         h('h2', { id: 'recent-title' }, 'Recent'),
         h('ul', { 'aria-labelledby': 'recent-title' }, recent.map((star) => row(star)))));
     box.hidden = !pinned.length && !recent.length;
+    if (!hadFocus) return;
+    const part = hadFocus.isButton ? 'button' : 'a';
+    const at = (star) => star && box.querySelector(`li[data-star="${star}"] ${part}`);
     // After an unpin, the next pinned row takes the focus, or else the tree does.
-    if (hadFocus) (box.querySelector('.shelf-row button') ?? document.querySelector('.tree [tabindex="0"]'))?.focus();
+    (at(hadFocus.star) ?? at(hadFocus.next) ?? box.querySelector(`.shelf-row ${part}`) ?? document.querySelector('.tree [tabindex="0"]'))?.focus();
   }
 
   space.on('tree', draw);

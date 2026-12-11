@@ -42,7 +42,7 @@ export function starDocs({ db, index, now }) {
   const events = new EventEmitter();
   const rooms = new Map();
   const load = db.prepare('SELECT id, galaxy_id, doc, body, updated_at, updated_by FROM stars WHERE id = ?');
-  const store = db.prepare('UPDATE stars SET doc = @doc, body = @body, updated_at = @at, updated_by = coalesce(@by, updated_by) WHERE id = @id');
+  const store = db.prepare('UPDATE stars SET doc = @doc, body = @body, updated_at = @at, updated_by = coalesce((SELECT id FROM users WHERE id = @by), updated_by) WHERE id = @id');
   const lastVersion = db.prepare('SELECT id, body, reason, saved_at FROM star_versions WHERE star_id = ? ORDER BY id DESC LIMIT 1');
   const addVersion = db.prepare(`INSERT INTO star_versions (star_id, title, body, reason, edited_by, saved_at)
     SELECT id, title, @body, @reason, @editedBy, @at FROM stars WHERE id = @id`);
