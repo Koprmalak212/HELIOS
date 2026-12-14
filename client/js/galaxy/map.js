@@ -151,7 +151,7 @@ export async function mapView(space, { query }) {
     open(node, event) {
       if (event.ctrlKey || event.metaKey) return window.open(starPath(node), '_blank', 'noopener');
       // Coming back from this star, the map pulls out of it to where you were.
-      space.mapReturn = { id: node.id, view: map.isMoved() ? map.getView() : null };
+      space.mapReturn = { id: node.id, view: map.isMoved() ? map.getView() : null, center };
       const path = starPath(node);
       const isWarp = !isStill();
       // The page is made while the map flies, and takes over once the flight is well under way. A page that is
@@ -245,6 +245,8 @@ export async function mapView(space, { query }) {
     const rest = [...present].some((group) => group !== null && !colors.has(group)) ? 'Other' : colorBy === 'tag' ? 'No tag' : 'No sector';
     const entries = [...colors].filter(([group]) => present.has(group)).map(([group, color]) => [nameOf(group), color]);
     if (shown.some((node) => node.color === NO_GROUP_COLOR)) entries.push([rest, NO_GROUP_COLOR]);
+    // The map is drawn again often, as five times a second in the timelapse. The colour the keyboard is on stays so.
+    const focused = legend.contains(document.activeElement) ? document.activeElement.dataset.color : null;
     map.light(null);
     legend.replaceChildren(...entries.map(([name, color]) => {
       const dot = h('i', {});
@@ -253,10 +255,11 @@ export async function mapView(space, { query }) {
       const on = () => map.light(isOfIt);
       const off = () => map.light(null);
       return h('li', {}, h('button', {
-        type: 'button', class: 'legend-item', 'aria-label': `${name}: show its stars`,
+        type: 'button', class: 'legend-item', 'aria-label': `${name}: show its stars`, 'data-color': color,
         onpointerenter: on, onpointerleave: off, onfocus: on, onblur: off, onclick: () => map.frame(isOfIt),
       }, dot, name));
     }));
+    if (focused) [...legend.querySelectorAll('button')].find((button) => button.dataset.color === focused)?.focus({ preventScroll: true });
   }
 
   function say(...content) {
@@ -267,7 +270,8 @@ export async function mapView(space, { query }) {
   /* Drawing */
 
   function draw({ isNew = false } = {}) {
-    if (center !== null && !space.star(center)) center = null;
+    // The list of stars is of the galaxy now; the map is loaded again a moment after a star comes or goes.
+    if (center !== null && (!space.star(center) || !nodes.some((node) => node.id === center))) center = null;
     drawControls();
     if (center !== null) {
       const middle = nodes.find((node) => node.id === center);
@@ -304,7 +308,8 @@ export async function mapView(space, { query }) {
         links: lines,
         neighbours,
         orbits,
-        clouds: sectors.map((body) => ({ body, name: space.sector(body.key).name, color: (colorBy === 'sector' && colors.get(body.key)) || PLAIN_CLOUD })),
+        // A sector someone just removed is still here until the map is loaded again.
+        clouds: sectors.map((body) => ({ body, name: space.sector(body.key)?.name ?? '', color: (colorBy === 'sector' && colors.get(body.key)) || PLAIN_CLOUD })),
         constellations: shownConstellations(isShown),
         fresh: isStep ? shown.filter((node) => timelapse.born.get(node.id) > since) : [],
       }, { isNew });
@@ -421,6 +426,8 @@ export async function mapView(space, { query }) {
     ...map.getView(),
   });
   function apply(state) {
+    // The dialog can outlive the map, as when another page was opened meanwhile.
+    if (isLeft) return;
     if (timelapse) stopTimelapse();
     center = state.mode === 'orbit' && space.star(state.center) ? state.center : null;
     depth = state.depth;
@@ -558,6 +565,12 @@ export async function mapView(space, { query }) {
   }
 
   function showOrbit(id) {
+    // The timelapse is of the galaxy. Drawn just below; focus stays where the reader is.
+    if (id !== null && timelapse) {
+      pauseTimelapse();
+      timelapse = null;
+      timeBar.hidden = true;
+    }
     center = id;
     history.replaceState(null, '', id === null ? space.base : `${space.base}?orbit=${id}`);
     draw({ isNew: true });
@@ -585,7 +598,7 @@ export async function mapView(space, { query }) {
   // Back from the page of the star that was opened here, the map pulls out of it.
   const back = space.mapReturn;
   space.mapReturn = null;
-  if (back && space.current === `/star/${back.id}`) map.returnFrom(back.id, back.view);
+  if (back && space.current === `/star/${back.id}`) map.returnFrom(back.id, back.center === center ? back.view : null);
   loadConstellations();
   const offs = [
     space.live.on('links', reloadSoon), space.on('tree', reloadSoon), space.live.on('people', drawPeople), space.live.on('constellations', loadConstellations),

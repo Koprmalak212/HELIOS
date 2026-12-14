@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NOT_IN_CREW } from '../shared/frames.js';
-import { signUp, startApp } from './helpers.js';
+import { join, signUp, startApp } from './helpers.js';
 import { connect } from './live-client.js';
 
 const PASSWORD = 'correct horse';
@@ -99,6 +99,44 @@ test('a cluster always has an owner, and only owners invite managers', async (t)
   assert.equal((await boss.del(`/api/clusters/${cluster}`)).status, 409);
   assert.equal((await member.put(`/api/clusters/${cluster}`, { name: 'Ours' })).status, 403);
   assert.equal((await boss.put(`/api/clusters/${cluster}`, { name: 'Observatory' })).body.cluster.name, 'Observatory');
+});
+
+test('managers see and withdraw only the invites they could make themselves', async (t) => {
+  const { boss, manager, cluster } = await clustered(t);
+  const forManager = (await boss.post(`/api/clusters/${cluster}/invites`, { email: 'next@example.com', rank: 'manager' })).body.invite;
+  const forMember = (await manager.post(`/api/clusters/${cluster}/invites`, { email: 'new@example.com', rank: 'member' })).body.invite;
+  // With the link of an owner's invite for a manager, a manager could make managers after all.
+  const seen = (await manager.get(`/api/clusters/${cluster}/members`)).body.invites;
+  assert.deepEqual(seen.map(({ email }) => email), ['new@example.com']);
+  assert.equal((await manager.del(`/api/clusters/${cluster}/invites/${forManager.id}`)).status, 404);
+  assert.equal((await manager.del(`/api/clusters/${cluster}/invites/${forMember.id}`)).status, 204);
+  assert.deepEqual((await boss.get(`/api/clusters/${cluster}/members`)).body.invites.map(({ email }) => email), ['next@example.com']);
+});
+
+test('a galaxy taken out of a cluster counts for the 100 its new owner may have', async (t) => {
+  const { db, boss, cluster } = await clustered(t);
+  const plans = (await boss.post('/api/galaxies', { name: 'Plans', cluster })).body.galaxy.id;
+  const bossId = db.prepare("SELECT id FROM users WHERE email = 'boss@example.com'").pluck().get();
+  const add = db.prepare("INSERT INTO galaxies (name, created_at) VALUES ('Filler', '2026-01-01')");
+  const own = db.prepare("INSERT INTO crew (galaxy_id, user_id, role, joined_at) VALUES (?, ?, 'owner', '2026-01-01')");
+  db.transaction(() => { for (let i = 0; i < 100; i += 1) own.run(add.run().lastInsertRowid, bossId); })();
+  const out = await boss.put(`/api/galaxies/${plans}/cluster`, { cluster: null, openTo: 'member', clusterRole: 'editor' });
+  assert.equal(out.status, 400);
+  assert.match(out.body.error, /100 galaxies/);
+});
+
+test('a galaxy says whether you are in its cluster, and its settings name the cluster', async (t) => {
+  const { boss, member, outsider, cluster, everybody } = await clustered(t);
+  // Somebody of its crew who is not in the cluster sees its name, but has no cluster page to go to.
+  assert.equal((await join(boss, everybody, outsider, 'viewer')).status, 200);
+  const as = async (person) => (await person.get(`/api/galaxies/${everybody}`)).body.galaxy.cluster;
+  assert.deepEqual(await as(member), { id: cluster, name: 'Telescope team', isMember: true });
+  assert.deepEqual(await as(outsider), { id: cluster, name: 'Telescope team', isMember: false });
+  const listed = (await outsider.get('/api/galaxies')).body.galaxies.find((one) => one.id === everybody).cluster;
+  assert.equal(listed.isMember, false);
+  assert.equal((await member.get('/api/galaxies')).body.galaxies.find((one) => one.id === everybody).cluster.isMember, true);
+  const settings = (await boss.get(`/api/galaxies/${everybody}/cluster`)).body;
+  assert.deepEqual([settings.clusterId, settings.name, settings.rank], [cluster, 'Telescope team', 'owner']);
 });
 
 test('a galaxy moves into a cluster and out again', async (t) => {

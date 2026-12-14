@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
@@ -196,4 +197,28 @@ test('a picture of the galaxy is shown, and one from another site stays a link',
   assert.equal(outside.tag, 'a');
   assert.deepEqual(outside.children, ['Picture: x']);
   assert.equal(odd.tag, 'span');
+});
+
+test('pictures are served also when the data folder is inside a folder whose name starts with a dot', async (t) => {
+  const dotted = fs.mkdtempSync(path.join(os.tmpdir(), 'helios-'));
+  const picturesDir = path.join(dotted, '.helios', 'pictures');
+  t.after(() => fs.rmSync(dotted, { recursive: true, force: true }));
+  const crew = await crewed(t, { picturesDir });
+  const added = await upload(crew, crew.editor, await png());
+  assert.equal(added.status, 201);
+  assert.equal((await fetchPicture(crew, crew.viewer, added.body.name)).status, 200);
+});
+
+test('a picture added again counts as new, so the cleanup does not take it while its text is still on the way', async (t) => {
+  let clock = new Date('2026-12-01T10:00:00Z');
+  const crew = await crewed(t, { now: () => clock });
+  const { editor } = crew;
+  const bytes = await png('#123');
+  const first = (await upload(crew, editor, bytes)).body.name;
+  // Two days later somebody pastes it again. Their star is not saved yet when the hourly cleanup comes.
+  clock = new Date('2026-12-03T10:00:00Z');
+  assert.equal((await upload(crew, editor, bytes)).body.name, first);
+  clock = new Date('2026-12-03T11:00:00Z');
+  assert.equal(await crew.cleanPictures(), 0);
+  assert.equal((await fetchPicture(crew, editor, first)).status, 200);
 });

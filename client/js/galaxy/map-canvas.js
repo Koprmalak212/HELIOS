@@ -114,6 +114,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
   let stretch = [1, 1]; // of the orbits in the galaxy view, to the form of the window
   let labels = new Map(); // the names of the last picture
   let hasMoved = false; // by the reader, after which the map does not fit itself any more
+  let waiting = null; // a view to come back to, once the canvas has a size
   let sun = null;
   let clock = 0; // seconds that the map has moved, for twinkling, the corona and light along links
   let isCondensing = false; // the gas of a sector is fading in
@@ -131,7 +132,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
 
   /* Places */
 
-  const flat = () => clamp(size.height / size.width, 0.5, 1.6);
+  const flat = () => (size.width ? clamp(size.height / size.width, 0.5, 1.6) : 1);
   /** The middle of a sector, or a star without one. Sectors keep upright, so that their names stay where they are. */
   const middleOf = (body) => ({ x: Math.cos(angleOf(body)) * body.nowDistance * stretch[0], y: Math.sin(angleOf(body)) * body.nowDistance * stretch[1] });
   const place = (node) => {
@@ -191,13 +192,17 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     if (isInstant || matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(view, goal);
     redraw();
   }
-  /** Shows all stars, wherever they get on their way around. */
+  /** The zoom at which all stars show, wherever they get on their way around. */
+  function measure() {
+    const [across, down] = reach();
+    const { width, height } = room();
+    fitZoom = clamp(Math.min(width / across, height / down) / 2, MIN_ZOOM, 1.6);
+  }
+  /** Shows all stars. */
   function fit(options) {
     if (!scene || !size.width) return;
-    const [across, down] = reach();
-    const { width, height, lower } = room();
-    fitZoom = clamp(Math.min(width / across, height / down) / 2, MIN_ZOOM, 1.6);
-    moveTo({ x: 0, y: -lower / fitZoom, zoom: fitZoom }, options);
+    measure();
+    moveTo({ x: 0, y: -room().lower / fitZoom, zoom: fitZoom }, options);
   }
   function zoomBy(factor, px = size.width / 2, py = size.height / 2) {
     hasMoved = true;
@@ -1095,7 +1100,12 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     shape();
-    if (!hasMoved) fit({ isInstant: isFirst });
+    // Also when the reader moved the map: how far it zooms out, and how fast the orbits turn, depend on it.
+    if (scene) measure();
+    if (waiting) {
+      moveTo(waiting, { isInstant: true });
+      waiting = null;
+    } else if (!hasMoved) fit({ isInstant: isFirst });
     if (warp?.isBack && !warp.from) beginBack(performance.now());
     // Resizing clears a canvas, and waiting for the next frame would flash.
     if (scene) draw(performance.now());
@@ -1148,6 +1158,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
       if (!isStill()) for (const node of next.fresh ?? []) flares.set(node, performance.now());
       if (isNew) {
         hasMoved = false;
+        waiting = null;
         grown = isStill() ? 1 : 0;
         fit({ isInstant: isFirst });
       }
@@ -1177,7 +1188,9 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
       const node = scene?.nodes.find((one) => one.id === id);
       if (to) {
         hasMoved = true;
-        moveTo(to, { isInstant: true });
+        // Before the map is on the page it has no size, and where `to` is depends on it.
+        if (size.width) moveTo(to, { isInstant: true });
+        else waiting = to;
       }
       if (!node || isStill()) return;
       warp = { node, start: performance.now(), from: null, isBack: true };

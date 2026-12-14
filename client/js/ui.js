@@ -169,6 +169,43 @@ export function form({ submit, action, busy = 'Saving…', extra, guard = false,
 }
 
 /** Asks for a second click in place, instead of opening a dialog. */
+/**
+ * The name of a cluster: a link for its members, and plain text for somebody who only has one of its galaxies, as
+ * they have no cluster page to go to.
+ */
+export const clusterName = (cluster, props, ...content) => (cluster.isMember === false
+  ? h('span', props, ...content, cluster.name)
+  : h('a', { ...props, href: `/clusters/${cluster.id}` }, ...content, cluster.name));
+
+/**
+ * A select that changes something as soon as another option is chosen. Arrow keys on a closed select choose at once
+ * in Chrome on Windows: from the keyboard it waits for Enter, or for the focus to leave, so that going through the
+ * options does not change a rank on the way.
+ */
+export function actionSelect(props, options, act) {
+  let isKeyboard = false;
+  let isChosen = false;
+  const done = () => {
+    if (!isChosen) return;
+    isChosen = false;
+    act(select.value);
+  };
+  const select = h('select', {
+    ...props,
+    onkeydown: (event) => {
+      isKeyboard = true;
+      if (event.key === 'Enter') done();
+    },
+    onpointerdown: () => { isKeyboard = false; },
+    onchange: () => {
+      isChosen = true;
+      if (!isKeyboard) done();
+    },
+    onblur: done,
+  }, options);
+  return select;
+}
+
 export function confirmButton(label, question, action) {
   const box = h('span', { class: 'confirm' });
   const ask = h('button', { type: 'button', class: 'button text', onclick: () => {
@@ -265,5 +302,9 @@ export async function ask(title, body, action) {
   return isYes;
 }
 
-export const empty = (title, body, ...actions) => h('div', { class: 'empty' },
-  unlit(), h('h2', {}, title), h('p', {}, body), actions.length > 0 && h('div', { class: 'form-actions' }, actions));
+const emptyState = (heading) => (title, body, ...actions) => h('div', { class: 'empty' },
+  unlit(), heading(title), h('p', {}, body), actions.length > 0 && h('div', { class: 'form-actions' }, actions));
+/** Nothing to show in a part of a page, under the page's own heading. */
+export const empty = emptyState((title) => h('h2', {}, title));
+/** Nothing to show on a whole page: its title is the page's heading. */
+export const emptyPage = emptyState((title) => h('h1', { class: 'empty-title' }, title));

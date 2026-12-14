@@ -4,7 +4,7 @@ import { h } from '../dom.js';
 import { dome } from '../dome.js';
 import { emitter } from '../emitter.js';
 import { plural, publicAddress } from '../format.js';
-import { ask, empty, hasUnsavedWork, icon, toast } from '../ui.js';
+import { ask, clusterName, emptyPage, hasUnsavedWork, icon, toast } from '../ui.js';
 import { crewView } from './crew.js';
 import { galaxySettingsView } from './galaxy-settings.js';
 import { searchView, tagsView } from './explore.js';
@@ -47,10 +47,10 @@ async function startView(space, options) {
 }
 
 const emptyGalaxy = (space) => (space.mayEdit
-  ? empty('This galaxy is empty', 'Light the first star. A star is a note, and the links between stars draw the map.',
+  ? emptyPage('This galaxy is empty', 'Light the first star. A star is a note, and the links between stars draw the map.',
     h('button', { type: 'button', class: 'button primary', onclick: () => space.lightStar(null) }, 'Light the first star'),
     h('a', { class: 'button text', href: `${space.base}/settings` }, 'Import notes'))
-  : empty('This galaxy is empty', 'Nobody has lit a star here yet.'));
+  : emptyPage('This galaxy is empty', 'Nobody has lit a star here yet.'));
 
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
@@ -384,7 +384,7 @@ export async function openWorkspace(app, id) {
       if (found) return found[1](space, { params: rest.match(found[0]).slice(1), query });
       return {
         title: 'Not found',
-        content: h('div', { class: 'narrow' }, empty('There is nothing at this address', 'The link may be old or mistyped.', h('a', { class: 'button', href: space.base }, 'Go to the galaxy'))),
+        content: h('div', { class: 'narrow' }, emptyPage('There is nothing at this address', 'The link may be old or mistyped.', h('a', { class: 'button', href: space.base }, 'Go to the galaxy'))),
       };
     },
 
@@ -409,7 +409,17 @@ export async function openWorkspace(app, id) {
       follow.pageShown(star?.id ?? null, rest);
     },
 
-    drawName() { document.querySelector(`.galaxy-name[href="${space.base}"]`)?.replaceChildren(space.galaxy.name); },
+    drawName() {
+      const name = document.querySelector(`.galaxy-name[href="${space.base}"]`);
+      if (!name) return;
+      name.replaceChildren(space.galaxy.name);
+      // The galaxy can have gone into a cluster, or out of one, since the header was made.
+      const was = name.previousElementSibling?.classList.contains('galaxy-cluster') ? name.previousElementSibling : null;
+      const now = space.galaxy.cluster && clusterName(space.galaxy.cluster, { class: 'galaxy-name galaxy-cluster' });
+      if (was && now && was.isEqualNode(now)) return;
+      was?.remove();
+      if (now) name.before(now);
+    },
     /** Resolves once everything typed has reached the server, or after a moment. */
     settled: () => live.settled(1500),
     hasUnsent: live.hasUnsent,
@@ -430,7 +440,7 @@ export async function openWorkspace(app, id) {
 const header = (space, brand, toggleDrawer) => h('header', { class: 'bar' },
   h('button', { type: 'button', class: 'button text square drawer-button', 'aria-label': 'Stars and sectors', 'aria-expanded': 'false', onclick: toggleDrawer }, icon('menu')),
   brand(),
-  space.galaxy.cluster && h('a', { class: 'galaxy-name galaxy-cluster', href: `/clusters/${space.galaxy.cluster.id}` }, space.galaxy.cluster.name),
+  space.galaxy.cluster && clusterName(space.galaxy.cluster, { class: 'galaxy-name galaxy-cluster' }),
   h('a', { class: 'galaxy-name', href: space.base }, space.galaxy.name),
   h('p', { class: 'offline-note', role: 'status' }),
   presenceBar(space),

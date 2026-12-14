@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
-import { confirmButton, copy, field, form, toast } from '../ui.js';
+import { clusterName, confirmButton, copy, field, form, toast } from '../ui.js';
 import { OPEN_TO, publicAddress } from '../format.js';
 import { reachFields } from '../views/clusters.js';
 import { vaultCard } from './vault-card.js';
@@ -58,16 +58,23 @@ function clusterCard(space) {
   const card = h('section', { class: 'card cluster-card', 'aria-labelledby': 'cluster-title', hidden: true });
   const save = async (input) => {
     const moved = await api.put(`${space.path}/cluster`, input);
-    space.galaxy.cluster = moved.clusterId ? { id: moved.clusterId, name: moved.name } : null;
+    // Moving it in takes a manager or an owner of the cluster. An owner of the galaxy who is not in it may still
+    // choose who in the cluster opens it.
+    const isSame = space.galaxy.cluster?.id === moved.clusterId;
+    space.galaxy.cluster = moved.clusterId ? { id: moved.clusterId, name: moved.name, isMember: isSame ? space.galaxy.cluster.isMember : true } : null;
+    space.drawName();
     return moved;
   };
   async function load() {
     const settings = await api.get(`${space.path}/cluster`);
-    if (settings.clusterId) {
-      const { cluster } = space.galaxy;
+    // As it is now: somebody else may have moved it since this galaxy was opened.
+    const cluster = settings.clusterId ? { id: settings.clusterId, name: settings.name, isMember: settings.rank !== null } : null;
+    space.galaxy.cluster = cluster;
+    space.drawName();
+    if (cluster) {
       card.replaceChildren(...[
         h('h2', { id: 'cluster-title' }, 'Cluster'),
-        h('p', {}, 'This galaxy is in ', h('a', { href: `/clusters/${cluster.id}` }, cluster.name),
+        h('p', {}, 'This galaxy is in ', clusterName(cluster, {}),
           '. Its owners own it too. Who else in the cluster opens it is up to you.'),
         form({
           class: 'cluster-reach',

@@ -3,7 +3,7 @@ import { h } from '../dom.js';
 import { moment, OPEN_TO, plural, ROLE } from '../format.js';
 import { galaxyPicture } from '../galaxy-picture.js';
 import { sunPortrait } from '../sun-portrait.js';
-import { empty, field, form, icon } from '../ui.js';
+import { clusterName, empty, field, form, icon } from '../ui.js';
 
 /** For a galaxy in a cluster that not everybody in it can open: who can. */
 const reach = (cluster) => cluster && cluster.openTo !== 'member' && h('span', { class: 'reach' }, icon('lock', 15), OPEN_TO[cluster.openTo]);
@@ -32,7 +32,7 @@ function lists(galaxies) {
   return [
     own.length > 0 && h('ul', { class: 'galaxies' }, own.map(galaxyRow)),
     ...clusters.map((cluster) => h('section', { class: 'galaxies-of', 'aria-labelledby': `in-cluster-${cluster.id}` },
-      h('h2', { id: `in-cluster-${cluster.id}` }, h('a', { href: `/clusters/${cluster.id}` }, icon('cluster', 18), cluster.name)),
+      h('h2', { id: `in-cluster-${cluster.id}` }, clusterName(cluster, {}, icon('cluster', 18))),
       h('ul', { class: 'galaxies' }, cluster.galaxies.map(galaxyRow)))),
   ];
 }

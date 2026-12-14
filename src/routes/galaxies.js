@@ -16,7 +16,7 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
   const router = Router();
   // Everything this person can open: their own, the ones they were invited to, and those of their clusters.
   const mine = db.prepare(`SELECT g.id, g.name, max(r.rank) AS rank, g.cluster_id AS clusterId, cl.name AS clusterName,
-      g.open_to AS openTo, g.cluster_role AS clusterRole,
+      g.open_to AS openTo, g.cluster_role AS clusterRole, EXISTS (SELECT 1 FROM cluster_members m WHERE m.cluster_id = g.cluster_id AND m.user_id = r.user_id) AS isInCluster,
       (SELECT count(*) FROM stars WHERE galaxy_id = g.id) AS stars,
       (SELECT count(DISTINCT user_id) FROM reach WHERE galaxy_id = g.id) AS crew,
       (SELECT max(updated_at) FROM stars WHERE galaxy_id = g.id) AS updatedAt
@@ -60,10 +60,10 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
 
   const at = () => now().toISOString();
 
-  const listed = ({ rank, clusterId, clusterName: inCluster, openTo: open, clusterRole: write, ...galaxy }) => ({
+  const listed = ({ rank, clusterId, clusterName: inCluster, openTo: open, clusterRole: write, isInCluster, ...galaxy }) => ({
     ...galaxy,
     role: ROLE_AT[rank],
-    cluster: clusterId ? { id: clusterId, name: inCluster, openTo: open, role: write } : null,
+    cluster: clusterId ? { id: clusterId, name: inCluster, openTo: open, role: write, isMember: Boolean(isInCluster) } : null,
     picture: starGroups.all(galaxy.id),
   });
 
@@ -168,7 +168,8 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
 
   one.get('/cluster', needs('owner'), (req, res) => {
     const settings = clusterSettings.get(req.galaxy.id);
-    res.json({ ...settings, rank: settings.clusterId ? rankIn.get(settings.clusterId, req.user.id) ?? null : null });
+    const isIn = Boolean(settings.clusterId);
+    res.json({ ...settings, name: isIn ? clusterName.get(settings.clusterId) : null, rank: isIn ? rankIn.get(settings.clusterId, req.user.id) ?? null : null });
   });
 
   one.put('/cluster', needs('owner'), (req, res) => {
@@ -181,6 +182,8 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
         throw new HttpError(403, 'Only an owner of the cluster can take a galaxy out of it.');
       }
       if (input.cluster) clusterToFill(input.cluster, req.user.id);
+      // Out of a cluster, it is one of the 100 galaxies its owner may have.
+      else if (countMine.get(req.user.id) >= 100) throw new HttpError(400, 'You already own 100 galaxies. Delete one first.');
     }
     db.transaction(() => {
       setCluster.run({ ...input, clusterId: input.cluster, galaxyId: req.galaxy.id });

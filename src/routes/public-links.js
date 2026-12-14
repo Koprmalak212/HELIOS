@@ -161,6 +161,8 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
     const found = pictures.find(link.galaxyId, name);
     if (!found) return notFound(res);
     res.sendFile(found.file, {
+      // The name is checked already. Without this, a data folder inside a folder such as ~/.helios serves nothing.
+      dotfiles: 'allow',
       cacheControl: false,
       headers: {
         'Content-Type': found.type,

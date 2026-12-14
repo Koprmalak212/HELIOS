@@ -61,12 +61,16 @@ export function clusterRoutes({ db, access, live, webhooks, now }) {
   // Leaving a cluster is leaving its galaxies, also the ones made in it.
   const leaveCrews = db.prepare('DELETE FROM crew WHERE user_id = ? AND galaxy_id IN (SELECT id FROM galaxies WHERE cluster_id = ?)');
 
+  // Managers only see and withdraw invites for members: with the link of an owner's invite for a manager, they could
+  // make managers after all.
   const invitesOf = db.prepare(`SELECT id, token, email, rank, expires_at AS expiresAt FROM cluster_invites
-    WHERE cluster_id = ? AND expires_at > ? ORDER BY id DESC`);
+    WHERE cluster_id = @clusterId AND expires_at > @at AND (@isOwner OR rank = 'member') ORDER BY id DESC`);
   const countInvites = db.prepare('SELECT count(*) FROM cluster_invites WHERE cluster_id = ? AND expires_at > ?').pluck();
   const addInvite = db.prepare(`INSERT INTO cluster_invites (token, cluster_id, email, rank, invited_by, created_at, expires_at)
     VALUES (@token, @clusterId, @email, @rank, @userId, @at, @expiresAt)`);
   const removeInvite = db.prepare('DELETE FROM cluster_invites WHERE id = ? AND cluster_id = ?');
+  const withdrawInvite = db.prepare(`DELETE FROM cluster_invites WHERE id = @inviteId AND cluster_id = @clusterId
+    AND (@isOwner OR rank = 'member')`);
   const findInvite = db.prepare(`SELECT i.id, i.cluster_id AS clusterId, i.rank, cl.name AS cluster, u.display_name AS invitedBy,
       (SELECT count(*) FROM cluster_members WHERE cluster_id = i.cluster_id) AS members
     FROM cluster_invites i JOIN clusters cl ON cl.id = i.cluster_id LEFT JOIN users u ON u.id = i.invited_by
@@ -182,7 +186,7 @@ export function clusterRoutes({ db, access, live, webhooks, now }) {
         email: mayInvite || member.id === req.user.id ? member.email : undefined,
         isYou: member.id === req.user.id,
       })),
-      invites: mayInvite ? invitesOf.all(req.cluster.id, at()) : [],
+      invites: mayInvite ? invitesOf.all({ clusterId: req.cluster.id, at: at(), isOwner: Number(req.cluster.rank === 'owner') }) : [],
     });
   });
 
@@ -235,7 +239,8 @@ export function clusterRoutes({ db, access, live, webhooks, now }) {
 
   one.delete('/invites/:invite', needs('manager', 'Only owners and managers of this cluster can withdraw invites.'), (req, res) => {
     const { invite: inviteId } = check(req.params, { invite: id });
-    if (!removeInvite.run(inviteId, req.cluster.id).changes) throw new HttpError(404, 'This invite was already used or withdrawn.');
+    const isOwner = Number(req.cluster.rank === 'owner');
+    if (!withdrawInvite.run({ inviteId, clusterId: req.cluster.id, isOwner }).changes) throw new HttpError(404, 'This invite was already used or withdrawn.');
     res.status(204).end();
   });
 

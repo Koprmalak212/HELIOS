@@ -18,6 +18,16 @@ const MAX_PICTURES = 1000;
 const MAX_PICTURE_TOTAL = 200 * 1024 * 1024;
 const isHidden = (parts) => parts.some((part) => part.startsWith('.') || part === '__MACOSX');
 
+const utf8 = new TextDecoder('utf-8', { fatal: true });
+/** A name without the mark that says it is UTF-8. Most zip programs write UTF-8 anyway, and leave the mark out. */
+const nameFrom = (bytes) => {
+  try {
+    return utf8.decode(bytes);
+  } catch {
+    return Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
+  }
+};
+
 /** A file or folder name that works as the name of a star or a sector. */
 function usable(name) {
   let cleaned = name.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/:*?"<>|#^[\]]/g, '-').replace(/\s+/g, ' ')
@@ -45,7 +55,7 @@ function pictureFor(target, folder, files, byName) {
 
 /** Reads the notes from a zip. `name` is that of the file, without .zip. */
 export function readVault(data, name) {
-  const paths = [];
+  const entries = [];
   const tooLarge = [];
   let notes = 0;
   let total = 0;
@@ -54,30 +64,33 @@ export function readVault(data, name) {
   let files;
   try {
     files = unzipSync(data, {
-      // Runs before a file is unpacked. The unpacked file never gets larger than the size checked here.
-      filter({ name: path, originalSize }) {
+      filenameDecoder: nameFrom,
+      // Runs before a file is unpacked. A packed file never unpacks to more than it says, but a stored one is copied
+      // as it is, whatever it says, and entries can share their bytes. So each counts for the larger of both sizes.
+      filter({ name: path, size: packed, originalSize }) {
         const parts = path.replaceAll('\\', '/').split('/');
-        paths.push(parts);
+        const bytes = Math.max(packed, originalSize);
+        entries.push({ parts: parts.filter(Boolean), isFolder: parts.at(-1) === '' });
         if (isHidden(parts)) return false;
         // Pictures are read too. Only those that a note uses are kept.
         if (PICTURE_FILE.test(path)) {
-          if (originalSize > MAX_PICTURE) {
+          if (bytes > MAX_PICTURE) {
             tooLarge.push(parts.at(-1));
             return false;
           }
           pictures += 1;
-          pictureTotal += originalSize;
+          pictureTotal += bytes;
           if (pictures > MAX_PICTURES) throw new HttpError(400, `One import holds at most ${MAX_PICTURES.toLocaleString('en')} pictures. Split it into several zips.`);
           if (pictureTotal > MAX_PICTURE_TOTAL) throw new HttpError(400, 'The pictures in this zip are too large together. Split it into several zips.');
           return true;
         }
         if (!/\.(md|markdown)$/i.test(path)) return false;
-        if (originalSize > MAX_TEXT * 4) {
+        if (bytes > MAX_TEXT * 4) {
           tooLarge.push(parts.at(-1));
           return false;
         }
         notes += 1;
-        total += originalSize;
+        total += bytes;
         if (notes > MAX_FILES) throw new HttpError(400, `One import holds at most ${MAX_FILES.toLocaleString('en')} notes. Split it into several zips.`);
         if (total > MAX_TOTAL) throw new HttpError(400, 'The notes in this zip are too large together. Split it into several zips.');
         return true;
@@ -88,13 +101,17 @@ export function readVault(data, name) {
     throw new HttpError(400, 'This is not a zip file, or it is damaged.');
   }
 
-  // Zipping a vault often puts everything in one folder with its name, which is not a sector.
-  const root = paths[0]?.length > 1 && paths.every((parts) => parts[0] === paths[0][0]) ? paths[0][0] : null;
-  const isRoot = root !== null && (nameKey(root) === nameKey(name) || paths.some((parts) => parts[1] === '.obsidian'));
+  // Zipping a vault often puts everything in one folder with its name, which is not a sector. What a Mac adds next
+  // to that folder, as __MACOSX and .DS_Store, does not count; a file next to it does.
+  const shown = entries.filter(({ parts }) => parts.length && !isHidden(parts.slice(0, 1)));
+  const top = shown[0]?.parts[0];
+  const root = shown.length && shown.every(({ parts, isFolder }) => parts[0] === top && (isFolder || parts.length > 1)) ? top : null;
+  const isRoot = root !== null && (nameKey(root) === nameKey(name) || entries.some(({ parts }) => parts[0] === root && parts[1] === '.obsidian'));
   const found = [];
   const pictureFiles = new Map();
   for (const [path, bytes] of Object.entries(files)) {
     const parts = path.replaceAll('\\', '/').split('/').filter(Boolean).slice(isRoot ? 1 : 0);
+    if (!parts.length) continue;
     if (PICTURE_FILE.test(path)) {
       pictureFiles.set(parts.join('/'), bytes);
       continue;
@@ -104,7 +121,7 @@ export function readVault(data, name) {
     if (body.length > MAX_TEXT) tooLarge.push(`${title}.md`);
     else found.push({ path: parts.slice(0, MAX_FOLDERS).map(usable), title: usable(title), body, folder: parts.join('/') });
   }
-  const others = paths.filter((parts) => parts.at(-1) && !isHidden(parts) && !/\.(md|markdown)$/i.test(parts.at(-1)) && !PICTURE_FILE.test(parts.at(-1))).length;
+  const others = entries.filter(({ parts, isFolder }) => !isFolder && parts.length && !isHidden(parts) && !/\.(md|markdown)$/i.test(parts.at(-1)) && !PICTURE_FILE.test(parts.at(-1))).length;
   return { notes: found, others, tooLarge, pictures: pictureFiles };
 }
 
@@ -133,9 +150,15 @@ export function galaxyVault({ db, docs, index, tree, pictures }) {
       const found = [];
       for (const match of note.body.matchAll(EMBED)) found.push({ match, file: pictureFor(match[1].trim(), note.folder, files, byName), alt: path.posix.basename(match[1].trim()).replace(PICTURE_FILE, '') });
       for (const match of note.body.matchAll(IMAGE)) found.push({ match, file: pictureFor(match[2], note.folder, files, byName), alt: match[1] });
+      // One inside another, as ![a](x.png#![[y.png]]), would garble the text when both are replaced: the first stays.
+      const apart = [];
+      for (const one of found.filter(({ file }) => file).sort((a, b) => a.match.index - b.match.index)) {
+        const last = apart.at(-1);
+        if (!last || one.match.index >= last.match.index + last.match[0].length) apart.push(one);
+      }
       const changes = [];
-      for (const { match, file, alt } of found) {
-        const picture = file && await nameOf(file);
+      for (const { match, file, alt } of apart) {
+        const picture = await nameOf(file);
         if (picture) changes.push({ at: match.index, length: match[0].length, text: `![${alt.replace(/[[\]]/g, '')}](pictures/${picture})` });
       }
       for (const change of changes.sort((a, b) => b.at - a.at)) note.body = note.body.slice(0, change.at) + change.text + note.body.slice(change.at + change.length);
@@ -191,13 +214,15 @@ export function galaxyVault({ db, docs, index, tree, pictures }) {
     async add(galaxyId, userId, data, name) {
       const { notes, others, tooLarge, pictures: files } = readVault(data, name);
       const kept = await keepPictures(galaxyId, userId, notes, files);
+      // Pointing at its pictures makes a note longer. One that no longer fits in a star stays out, as a longer one did.
+      for (const note of notes) if (note.body.length > MAX_TEXT) tooLarge.push(`${note.title}.md`);
       docs.settle(galaxyId);
       const { pathOf } = index.resolverFor(galaxyId);
       const known = new Map(starsOf.all(galaxyId).map((star) => [keyOf(pathOf(star.sectorId), star.title), star.body]));
       const additions = [];
       let same = 0;
       let renamed = 0;
-      for (const note of notes) {
+      for (const note of notes.filter(({ body }) => body.length <= MAX_TEXT)) {
         let { title } = note;
         if (known.get(keyOf(note.path, title)) === note.body) {
           same += 1;

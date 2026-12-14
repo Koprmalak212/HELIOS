@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import zlib from 'node:zlib';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import sharp from 'sharp';
 import { MAX_TEXT } from '../src/docs.js';
-import { MAX_FILES } from '../src/vault.js';
+import { MAX_FILES, readVault } from '../src/vault.js';
 import { crewed } from './helpers.js';
 
 const pack = (files) => zipSync(Object.fromEntries(Object.entries(files).map(([path, body]) => [path, typeof body === 'string' ? strToU8(body) : body])));
@@ -111,4 +113,73 @@ test('an import has limits, also for a zip that lies about its size', async (t) 
   // has the answer, or only sees the connection close: both times the zip was refused.
   const refused = await bring(base, editor, at, new Uint8Array(101 * 1024 * 1024)).then(({ status }) => status, (error) => error.cause?.code);
   assert.ok([413, 'ECONNRESET', 'EPIPE'].includes(refused), String(refused));
+});
+
+/** A zip whose `count` entries all point at the bytes of one stored file, each saying that it unpacks to one byte. */
+function overlapping(extension, data, count) {
+  const one = Buffer.from(zipSync({ [`a.${extension}`]: data }, { level: 0 }));
+  const end = one.subarray(one.length - 22);
+  const record = one.subarray(end.readUInt32LE(16), end.readUInt32LE(16) + end.readUInt32LE(12));
+  const records = Array.from({ length: count }, (_, i) => {
+    const name = Buffer.from(`n${i}.${extension}`);
+    const copy = Buffer.alloc(46 + name.length);
+    record.copy(copy, 0, 0, 46);
+    copy.writeUInt32LE(zlib.crc32(data), 16);
+    copy.writeUInt32LE(data.length, 20);
+    copy.writeUInt32LE(1, 24);
+    copy.writeUInt16LE(name.length, 28);
+    copy.writeUInt16LE(0, 30);
+    copy.writeUInt16LE(0, 32);
+    copy.writeUInt32LE(0, 42);
+    name.copy(copy, 46);
+    return copy;
+  });
+  const directory = Buffer.concat(records);
+  const close = Buffer.alloc(22);
+  close.writeUInt32LE(0x06054b50, 0);
+  close.writeUInt16LE(count, 8);
+  close.writeUInt16LE(count, 10);
+  close.writeUInt32LE(directory.length, 12);
+  close.writeUInt32LE(end.readUInt32LE(16), 16);
+  return new Uint8Array(Buffer.concat([one.subarray(0, end.readUInt32LE(16)), directory, close]));
+}
+
+test('a file counts for the bytes it holds, also when the zip says it is smaller or shares them', () => {
+  // Sixty entries of 2 MB that say they are 1 byte: 120 MB of notes.
+  assert.throws(() => readVault(overlapping('md', new Uint8Array(2 * 1024 * 1024).fill(120), 60), 'Upload'),
+    { status: 400, message: 'The notes in this zip are too large together. Split it into several zips.' });
+  assert.deepEqual(readVault(overlapping('md', new Uint8Array(MAX_TEXT * 4 + 1).fill(120), 1), 'Upload').tooLarge, ['n0.md']);
+  assert.deepEqual(readVault(overlapping('png', new Uint8Array(6 * 1024 * 1024), 1), 'Upload').tooLarge, ['n0.png']);
+});
+
+test('names that start with a slash, or folders that only a Mac adds, keep the notes where they are', () => {
+  const titles = (zip, name) => readVault(zip, name).notes.map((note) => [...note.path, note.title].join('/')).sort();
+  assert.deepEqual(titles(pack({ '/A/n.md': 'x', '/b.md': 'y' }), ''), ['A/n', 'b']);
+  assert.deepEqual(titles(pack({ 'x.md/a.md': 'x', 'x.md': 'y' }), 'x.md'), ['x', 'x.md/a']);
+  // Finder puts copies of the extended attributes in __MACOSX next to the folder of the vault.
+  assert.deepEqual(titles(pack({ 'Vault/a.md': 'x', 'Vault/Moons/b.md': 'y', '__MACOSX/Vault/._a.md': 'z', '.DS_Store': '' }), 'Vault'), ['Moons/b', 'a']);
+});
+
+test('names without the UTF-8 mark are read as UTF-8 when they are', () => {
+  const zip = pack({ 'Café.md': 'x' });
+  // Clear bit 11, which says that names are UTF-8, as some zip programs leave it out.
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  for (let i = 0; i < zip.length - 4; i += 1) {
+    if (view.getUint32(i, true) === 0x04034b50) view.setUint16(i + 6, view.getUint16(i + 6, true) & ~0x800, true);
+    if (view.getUint32(i, true) === 0x02014b50) view.setUint16(i + 8, view.getUint16(i + 8, true) & ~0x800, true);
+  }
+  assert.deepEqual(readVault(zip, 'Upload').notes.map((note) => note.title), ['Café']);
+});
+
+test('pictures in a note do not garble it, nor make it longer than a star can be', async (t) => {
+  const { base, db, editor, at } = await crewed(t);
+  const png = await sharp({ create: { width: 4, height: 4, channels: 3, background: '#f80' } }).png().toBuffer();
+  const nested = 'before ![a](x.png#![[y.png]]) after';
+  const full = `${'x'.repeat(MAX_TEXT - 10)}![[a.png]]`;
+  const result = await bring(base, editor, at, pack({ 'Nested.md': nested, 'Full.md': full, 'x.png': png, 'y.png': png, 'a.png': png }));
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.deepEqual(result.body.tooLarge, ['Full.md']);
+  const body = db.prepare("SELECT body FROM stars WHERE title = 'Nested'").pluck().get();
+  assert.match(body, /^before !\[a\]\(pictures\/[0-9a-f]{16}\.png\) after$/);
+  assert.equal(db.prepare("SELECT count(*) FROM stars WHERE title = 'Full'").pluck().get(), 0);
 });

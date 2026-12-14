@@ -2,7 +2,7 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { clusterPicture } from '../cluster-picture.js';
 import { CLUSTER_ROLE, OPEN_TO, plural, RANK, until } from '../format.js';
-import { avatar, confirmButton, copy, empty, field, form, icon, toast } from '../ui.js';
+import { actionSelect, avatar, confirmButton, copy, empty, field, form, icon, toast } from '../ui.js';
 import { galaxyRow } from './galaxies.js';
 
 /** What each rank may do, said once on the members page and in the invite. */
@@ -139,19 +139,17 @@ async function galaxiesTab(space, galaxies) {
 function memberRow(space, member) {
   const { path, cluster, isOwner } = space;
   const rank = isOwner
-    ? h('select', {
-      'aria-label': `Rank of ${member.name}`,
-      value: member.rank,
-      onchange: async (event) => {
+    ? actionSelect({ 'aria-label': `Rank of ${member.name}`, value: member.rank },
+      Object.entries(RANK).map(([value, label]) => h('option', { value }, label)),
+      async (value) => {
         try {
-          await api.put(`${path}/members/${member.id}`, { rank: event.target.value });
-          toast(`${member.name} is now ${RANK[event.target.value].toLowerCase()}.`);
+          await api.put(`${path}/members/${member.id}`, { rank: value });
+          toast(`${member.name} is now ${RANK[value].toLowerCase()}.`);
         } catch (error) {
           toast(error.message);
         }
         space.reload();
-      },
-    }, Object.entries(RANK).map(([value, label]) => h('option', { value }, label)))
+      })
     : h('span', { class: 'quiet' }, RANK[member.rank]);
   const mayRemove = !member.isYou && (isOwner || (cluster.rank === 'manager' && member.rank === 'member'));
   return h('li', {},

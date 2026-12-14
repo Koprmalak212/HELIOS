@@ -6,7 +6,7 @@ import { band } from './sky.js';
 import { burst, gather, prepareSun } from './sun-show.js';
 import { inboxLink, refreshInbox } from './inbox.js';
 import { keepShell } from './offline.js';
-import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
+import { emptyPage, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
 import { clusterJoinView, clustersView, clusterView } from './views/clusters.js';
 import { galaxiesView } from './views/galaxies.js';
@@ -47,14 +47,24 @@ function leaveGalaxy() {
 }
 
 async function galaxyView(_, { params: [id, rest], query }) {
+  const thisVisit = visit;
   const { openWorkspace } = await import('./galaxy/workspace.js');
   if (workspace?.id !== Number(id)) {
     const opened = await openWorkspace(app, Number(id));
+    // Another page was opened meanwhile. This galaxy closes again, and the one that page opened stays.
+    if (thisVisit !== visit) {
+      opened.close();
+      return { title: '', content: null };
+    }
     leaveGalaxy();
     workspace = opened;
   }
   return workspace.view(rest || '/', query);
 }
+
+/** What a control is, so that the same one can have the focus again when the page is drawn anew. */
+const keyOf = (node) => [node.tagName, node.getAttribute('aria-label'), node.getAttribute('name'), node.textContent.trim().slice(0, 80),
+  node.closest('[aria-labelledby]')?.getAttribute('aria-labelledby')].join('\n');
 
 const brand = () => h('a', { class: 'brand', href: '/' },
   h('img', { src: '/favicon.svg', alt: '', width: 30, height: 30, 'data-sun': 7.5 / 32 }), 'HELIOS');
@@ -102,7 +112,7 @@ async function show({ keepScroll = false, through } = {}) {
     if (view) {
       ({ title, content, shown, leave: leaveNew } = await view(app, { params: pathname.match(pattern).slice(1), query: new URLSearchParams(search) }));
     } else {
-      content = empty('There is nothing at this address', 'The link may be old or mistyped.',
+      content = emptyPage('There is nothing at this address', 'The link may be old or mistyped.',
         h('a', { class: 'button', href: '/' }, 'Go to your galaxies'));
     }
   } catch (error) {
@@ -112,7 +122,7 @@ async function show({ keepScroll = false, through } = {}) {
     }
     if (error.status === undefined) console.error(error);
     title = 'Could not load';
-    content = h('div', { class: 'narrow' }, empty(error.status === 404 ? 'This could not be found' : 'This page could not be loaded',
+    content = h('div', { class: 'narrow' }, emptyPage(error.status === 404 ? 'This could not be found' : 'This page could not be loaded',
       error.status === undefined ? 'Something went wrong.' : error.message,
       error.status === 404
         ? h('a', { class: 'button', href: '/' }, 'Go to your galaxies')
@@ -124,6 +134,9 @@ async function show({ keepScroll = false, through } = {}) {
     // Another page was opened while this one was loading.
     if (thisVisit !== visit) return leaveNew?.();
 
+    // Drawn anew in place, after a change made on the page: where the focus was, so that it can stay there.
+    const had = keepScroll && (document.activeElement === document.body || main.contains(document.activeElement)) ? document.activeElement : null;
+    const hadKey = had && had !== document.body && keyOf(had);
     leave?.();
     leave = leaveNew;
     forgetUnsavedWork();
@@ -134,7 +147,13 @@ async function show({ keepScroll = false, through } = {}) {
     main.replaceChildren(content);
     if (app.user) refreshInbox();
     shown?.();
-    if (keepScroll) return;
+    if (keepScroll) {
+      if (had && (!document.activeElement || document.activeElement === document.body)) {
+        const same = hadKey ? [...main.querySelectorAll(had.tagName)].filter((node) => keyOf(node) === hadKey) : [];
+        (same.length === 1 ? same[0] : main).focus({ preventScroll: true });
+      }
+      return;
+    }
     const target = hash && document.getElementById(hash.slice(1));
     if (target) target.scrollIntoView();
     else {
@@ -221,9 +240,9 @@ try {
 } catch (error) {
   const isOffline = error.status === 0;
   main.replaceChildren(isOffline
-    ? empty('You are offline', 'Your galaxies are kept on the server, so HELIOS needs a connection to show them. They open as soon as the server can be reached again.',
+    ? emptyPage('You are offline', 'Your galaxies are kept on the server, so HELIOS needs a connection to show them. They open as soon as the server can be reached again.',
       h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again'))
-    : empty('HELIOS could not start', error.message, h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again')));
+    : emptyPage('HELIOS could not start', error.message, h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again')));
   if (isOffline) {
     // Any answer at all means the server is back.
     const retry = () => fetch('/api/me').then(() => location.reload(), () => {});

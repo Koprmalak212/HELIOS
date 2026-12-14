@@ -68,7 +68,9 @@ export function galaxyPictures({ db, dir, now }) {
     VALUES (@galaxyId, @name, @hash, @sourceHash, @type, @bytes, @width, @height, @userId, @at) ON CONFLICT DO NOTHING`);
   const namesOf = db.prepare('SELECT name FROM pictures WHERE galaxy_id = ?').pluck();
   const old = db.prepare('SELECT galaxy_id AS galaxyId, name FROM pictures WHERE added_at < ? ORDER BY galaxy_id');
-  const remove = db.prepare('DELETE FROM pictures WHERE galaxy_id = ? AND name = ?');
+  // Not when it was added again meanwhile: the text that uses it may not be saved yet.
+  const remove = db.prepare('DELETE FROM pictures WHERE galaxy_id = ? AND name = ? AND added_at < ?');
+  const addedAgain = db.prepare('UPDATE pictures SET added_at = ? WHERE galaxy_id = ? AND name = ?');
   const galaxies = db.prepare('SELECT id FROM galaxies').pluck();
   // Everything a picture can be used in: the text of a star, its history, and both of those in Wreckage. Read a
   // page at a time, and only the texts that have a picture at all: SQLite looks for that without handing them over.
@@ -117,7 +119,7 @@ export function galaxyPictures({ db, dir, now }) {
       for (const name of left) {
         // A star may have taken it while the others were read.
         if (inAStar.get(galaxyId, name)) continue;
-        remove.run(galaxyId, name);
+        if (!remove.run(galaxyId, name, cutoff).changes) continue;
         fs.rmSync(fileOf(galaxyId, name), { force: true });
         count += 1;
       }
@@ -130,20 +132,27 @@ export function galaxyPictures({ db, dir, now }) {
   }
 
   return {
-    /** Keeps a picture. The same picture again gives the name it has already. */
+    /**
+     * Keeps a picture. The same picture again gives the name it has already, and counts as added now: it is about to
+     * be used, so the cleanup leaves it for another day.
+     */
     async add(galaxyId, userId, bytes) {
+      const again = (picture) => {
+        addedAgain.run(now().toISOString(), galaxyId, picture.name);
+        return picture;
+      };
       if (bytes.length > MAX_PICTURE) throw new HttpError(413, 'A picture can be at most 5 MB.');
       const kind = kindOf(bytes);
       if (!kind) throw new HttpError(400, NOT_A_PICTURE);
       const sourceHash = sha256(bytes);
       // A picture that HELIOS made already comes back unchanged, for example from an export.
       const before = known.get(galaxyId, `${sourceHash.slice(0, 16)}.${kind}`, sourceHash);
-      if (before) return before;
+      if (before) return again(before);
       const { data, width, height } = await remake(bytes, kind);
       const hash = sha256(data);
       const name = `${hash.slice(0, 16)}.${kind}`;
       const same = known.get(galaxyId, name, hash);
-      if (same) return same;
+      if (same) return again(same);
       if (used.get(galaxyId) + data.length > GALAXY_PICTURES) {
         throw new HttpError(400, `The pictures of a galaxy can take at most ${GALAXY_PICTURES / 1024 / 1024} MB. Remove pictures that are no longer used, or start another galaxy.`);
       }

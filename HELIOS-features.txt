@@ -149,7 +149,7 @@ FOR WHOEVER RUNS IT
   HOST=0.0.0.0                     let others on the network open it
   npm run seed                     a demo galaxy "Solar System" with two demo logins
   npm run reset-link -- <email>    a link to choose a new password
-  npm test                         200 automated tests
+  npm test                         211 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

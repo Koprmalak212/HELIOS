@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { RANK, ROLE, until } from '../format.js';
-import { avatar, confirmButton, copy, field, form, toast } from '../ui.js';
+import { actionSelect, avatar, clusterName, confirmButton, copy, field, form, toast } from '../ui.js';
 
 const linkFor = (token) => `${location.origin}/join/${token}`;
 
@@ -11,22 +11,20 @@ function memberRow(space, member, reload) {
   const isThrough = member.crewRole === null;
   const through = member.clusterRank && cluster && h('span', { class: 'quiet' },
     isThrough ? `${RANK[member.clusterRank]} of ` : `Also ${RANK[member.clusterRank].toLowerCase()} of `,
-    h('a', { href: `/clusters/${cluster.id}` }, cluster.name));
+    clusterName(cluster, {}));
   const role = space.isOwner && !isThrough
-    ? h('select', {
-      'aria-label': `Role of ${member.name}`,
-      value: member.crewRole ?? member.role,
-      onchange: async (event) => {
+    ? actionSelect({ 'aria-label': `Role of ${member.name}`, value: member.crewRole ?? member.role },
+      Object.entries(ROLE).map(([value, label]) => h('option', { value }, label)),
+      async (value) => {
         try {
-          await api.put(`${space.path}/crew/${member.id}`, { role: event.target.value });
-          toast(`${member.name} is now ${ROLE[event.target.value].toLowerCase()}.`);
-          if (member.isYou) space.galaxy.role = event.target.value;
+          await api.put(`${space.path}/crew/${member.id}`, { role: value });
+          toast(`${member.name} is now ${ROLE[value].toLowerCase()}.`);
+          if (member.isYou) space.galaxy.role = value;
         } catch (error) {
           toast(error.message);
         }
         reload();
-      },
-    }, Object.entries(ROLE).map(([value, label]) => h('option', { value }, label)))
+      })
     : h('span', { class: 'quiet' }, ROLE[member.role]);
   return h('li', {},
     avatar(member),

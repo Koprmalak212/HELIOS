@@ -165,7 +165,12 @@ export function treeView(space) {
     if (renaming && rowOf(renaming)?.querySelector('input') === document.activeElement) return;
     const hadFocus = list.contains(document.activeElement);
     list.replaceChildren(...rows(null, 0));
-    if (!list.children.length) list.append(h('p', { class: 'quiet' }, 'No stars yet.'));
+    // A tree needs items. Without stars it is a plain note, so a screen reader does not announce an empty tree.
+    if (list.children.length) list.setAttribute('role', 'tree');
+    else {
+      list.removeAttribute('role');
+      list.append(h('p', { class: 'quiet' }, 'No stars yet.'));
+    }
     drawPeople();
     const star = space.currentStar();
     const reached = (focused && rowOf(focused)) || (star && rowOf(`n${star.id}`)) || list.querySelector('.tree-row');

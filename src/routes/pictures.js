@@ -25,6 +25,8 @@ export function pictureRoutes({ pictures }) {
     const found = pictures.find(req.galaxy.id, req.params.name);
     if (!found) throw new HttpError(404, 'This picture is not here.');
     res.sendFile(found.file, {
+      // The name is checked already. Without this, a data folder inside a folder such as ~/.helios serves nothing.
+      dotfiles: 'allow',
       cacheControl: false,
       headers: {
         'Content-Type': found.type,

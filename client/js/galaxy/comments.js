@@ -29,8 +29,10 @@ function withMentions(body, crew) {
 function commentBox(crew, { label, placeholder, value = '' }) {
   const id = `mentions-${Math.random().toString(36).slice(2, 8)}`;
   const options = h('ul', { class: 'mention-list', role: 'listbox', id, hidden: true, 'aria-label': 'People in the crew' });
+  // A text box cannot say it is expanded, as a combobox can, and a textarea cannot be a combobox. The chosen person
+  // is announced through aria-activedescendant.
   const box = h('textarea', {
-    class: 'comment-text', rows: 3, maxlength: MAX_COMMENT, placeholder, 'aria-label': label, 'aria-autocomplete': 'list', 'aria-controls': id, 'aria-expanded': 'false',
+    class: 'comment-text', rows: 3, maxlength: MAX_COMMENT, placeholder, 'aria-label': label, 'aria-autocomplete': 'list', 'aria-controls': id,
   });
   box.value = value;
   let found = [];
@@ -40,7 +42,6 @@ function commentBox(crew, { label, placeholder, value = '' }) {
   function close() {
     found = [];
     options.hidden = true;
-    box.setAttribute('aria-expanded', 'false');
     box.removeAttribute('aria-activedescendant');
   }
   function draw() {
@@ -48,7 +49,6 @@ function commentBox(crew, { label, placeholder, value = '' }) {
       id: `${id}-${n}`, role: 'option', 'aria-selected': String(n === chosen), onmousedown: (event) => { event.preventDefault(); take(member); },
     }, h('i', { style: `background: ${member.color}` }), member.name)));
     options.hidden = !found.length;
-    box.setAttribute('aria-expanded', String(Boolean(found.length)));
     if (found.length) box.setAttribute('aria-activedescendant', `${id}-${chosen}`);
   }
   function take(member) {

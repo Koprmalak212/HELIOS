@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { moment, plural } from '../format.js';
-import { confirmButton, empty, icon, toast } from '../ui.js';
+import { confirmButton, empty, emptyPage, icon, toast } from '../ui.js';
 
 const DAY = 86_400_000;
 
@@ -28,7 +28,7 @@ export async function wreckageView(space) {
   if (!space.mayEdit) {
     return {
       title: `Wreckage of ${space.galaxy.name}`,
-      content: h('div', { class: 'narrow' }, empty('Wreckage is for editors',
+      content: h('div', { class: 'narrow' }, emptyPage('Wreckage is for editors',
         'Only editors and owners can see deleted stars and sectors, and restore them.',
         h('a', { class: 'button', href: space.base }, 'Go to the Star Map'))),
     };

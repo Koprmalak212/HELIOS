@@ -20,7 +20,7 @@ export async function startApp(t, options = {}) {
     db.close();
     fs.rmSync(picturesDir, { recursive: true, force: true });
   });
-  return { db, tree, purgeWreckage, cleanPictures, picturesDir, base: `http://127.0.0.1:${server.address().port}` };
+  return { db, server, tree, purgeWreckage, cleanPictures, picturesDir, base: `http://127.0.0.1:${server.address().port}` };
 }
 
 /** A browser stand-in: remembers its cookie, sends and receives JSON. */
@@ -66,11 +66,11 @@ export async function join(owner, galaxyId, guest, role) {
 
 /** One galaxy with an owner, an editor and a viewer, and an outsider with a galaxy of their own. */
 export async function crewed(t, options) {
-  const { base, db, tree, purgeWreckage, cleanPictures, picturesDir } = await startApp(t, options);
+  const { base, db, server, tree, purgeWreckage, cleanPictures, picturesDir } = await startApp(t, options);
   const [owner, editor, viewer, outsider] = await Promise.all(['owner', 'editor', 'viewer', 'outsider'].map((name) => signUp(base, name)));
   const galaxy = (await owner.post('/api/galaxies', { name: 'Secret galaxy' })).body.galaxy.id;
   await join(owner, galaxy, editor, 'editor');
   await join(owner, galaxy, viewer, 'viewer');
   const elsewhere = (await outsider.post('/api/galaxies', { name: 'Elsewhere' })).body.galaxy.id;
-  return { base, db, tree, purgeWreckage, cleanPictures, picturesDir, owner, editor, viewer, outsider, galaxy, elsewhere, at: `/api/galaxies/${galaxy}` };
+  return { base, db, server, tree, purgeWreckage, cleanPictures, picturesDir, owner, editor, viewer, outsider, galaxy, elsewhere, at: `/api/galaxies/${galaxy}` };
 }
