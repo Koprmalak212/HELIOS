@@ -16,7 +16,21 @@ export function noteIndex(db) {
     JOIN stars s ON s.id = l.from_id WHERE s.galaxy_id = ?`);
   const point = db.prepare('UPDATE star_links SET to_id = ? WHERE from_id = ? AND target = ?');
 
-  const resolverFor = (galaxyId) => resolver(sectorsOf.all(galaxyId), starsOf.all(galaxyId));
+  let held = null; // { galaxyId, known }: the names of a galaxy, while only texts change
+  const resolverFor = (galaxyId) => (held?.galaxyId === galaxyId ? held.known : resolver(sectorsOf.all(galaxyId), starsOf.all(galaxyId)));
+  /**
+   * Runs `work` with the names of the galaxy read once. Only for work that changes texts and no names: rewriting the
+   * links of many stars would read them again for each star, which takes long in a large galaxy.
+   */
+  function sameNames(galaxyId, work) {
+    if (held) return work();
+    held = { galaxyId, known: resolverFor(galaxyId) };
+    try {
+      return work();
+    } finally {
+      held = null;
+    }
+  }
 
   /** Reads a star's text again. Returns whether its links or tags changed. */
   function read(starId, known) {
@@ -61,5 +75,5 @@ export function noteIndex(db) {
     return { result, rewrites };
   }
 
-  return { read, keepLinks, resolverFor };
+  return { read, keepLinks, resolverFor, sameNames };
 }

@@ -15,6 +15,7 @@ import { accountRoutes, resetRoutes } from './routes/account.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
 import { commentRoutes, inboxRoutes } from './routes/comments.js';
 import { exploreRoutes } from './routes/explore.js';
+import { clusterRoutes } from './routes/clusters.js';
 import { galaxyRoutes } from './routes/galaxies.js';
 import { pictureRoutes } from './routes/pictures.js';
 import { constellationRoutes, mapViewRoutes } from './routes/map-views.js';
@@ -60,11 +61,20 @@ function sameOriginWrites(req, res, next) {
   next();
 }
 
-/** The page shell, with a new nonce every time. */
+/**
+ * The page shell, with a new nonce every time. It is read again when the file changes, so that after a new build
+ * the page asks for the new files, not for the ones the build removed.
+ */
 function pageShell(dist) {
   const file = path.join(dist, 'index.html');
-  const html = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'The front end is not built yet. Run: npm run build';
+  let read = { at: null, html: '' };
+  const current = () => {
+    const at = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? null;
+    if (at !== read.at) read = { at, html: at === null ? 'The front end is not built yet. Run: npm run build' : fs.readFileSync(file, 'utf8') };
+    return read.html;
+  };
   return (req, res) => {
+    const html = current();
     const nonce = crypto.randomBytes(16).toString('base64');
     res.set('Content-Security-Policy', contentPolicy(nonce)).set('Cache-Control', 'no-cache').type('html').send(html.replaceAll('%NONCE%', nonce));
   };
@@ -159,6 +169,7 @@ export function createHelios({
   api.use(accountRoutes(context));
   api.use(tokenRoutes(context));
   api.use(inboxRoutes(context));
+  api.use(clusterRoutes(context));
   api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), propertyRoutes(context), mentionRoutes(context), webhookRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
@@ -188,7 +199,8 @@ export function createHelios({
       return res.status(error.status).json({ error: error.message, fields: error.fields });
     }
     if (error.type === 'entity.too.large') {
-      return res.status(413).json({ error: 'That is too large.' });
+      // The rest of the body is never read, so this connection cannot carry another request.
+      return res.status(413).set('Connection', 'close').json({ error: 'That is too large.' });
     }
     if (error.status >= 400 && error.status < 500) {
       return res.status(error.status).json({ error: 'That request could not be read.' });

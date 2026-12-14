@@ -9,8 +9,10 @@ import { HttpError } from './validate.js';
 
 // A galaxy as a folder of .md files, the way Obsidian keeps its vaults: sectors are folders, stars are files.
 
-const MAX_FILES = 5000;
-const MAX_TOTAL = 60 * 1024 * 1024;
+// A whole galaxy fits in one import. Links between notes that come in separate imports can find another star with
+// the same title while theirs is not there yet, and then keep pointing there.
+export const MAX_FILES = 20_000;
+const MAX_TOTAL = 100 * 1024 * 1024;
 const MAX_FOLDERS = 12;
 const MAX_PICTURES = 1000;
 const MAX_PICTURE_TOTAL = 200 * 1024 * 1024;

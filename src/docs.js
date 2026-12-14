@@ -5,7 +5,9 @@ import { retarget, targetKey } from '../shared/syntax.js';
 // The Yjs documents of the stars. The document is the only source of a star's text: every change goes
 // through here, whether it is typed, imported, restored or made by renaming another star.
 
-export const MAX_TEXT = 400_000;
+// About 2 MB of text: room for long reference notes, while the whole text still fits in the editor and in one
+// message of the live connection.
+export const MAX_TEXT = 2_000_000;
 const SAVE_AFTER = 400;
 const SNAPSHOT_EVERY = 5 * 60_000;
 const KEEP_SNAPSHOTS = 100;
@@ -168,13 +170,15 @@ export function starDocs({ db, index, now }) {
     edit,
     /** The columns for a new star with this text. */
     newDoc: (text) => ({ body: text, doc: Buffer.from(Y.encodeStateAsUpdate(docWith(text))) }),
-    /** Applies the result of noteIndex.keepLinks(). */
-    rewriteLinks(rewrites, userId) {
-      for (const [starId, targets] of rewrites) {
-        edit(starId, userId, (text) => retarget(text, (target) => targets.get(targetKey(target))));
-        // The text can be the same, as when a star with a shared title was moved. Its links are not.
-        index.read(starId);
-      }
+    /** Applies the result of noteIndex.keepLinks() in that galaxy. */
+    rewriteLinks(galaxyId, rewrites, userId) {
+      index.sameNames(galaxyId, () => {
+        for (const [starId, targets] of rewrites) {
+          edit(starId, userId, (text) => retarget(text, (target) => targets.get(targetKey(target))));
+          // The text can be the same, as when a star with a shared title was moved. Its links are not.
+          index.read(starId);
+        }
+      });
     },
     /** Saves the current text as a version. Returns false when the last version is the same. */
     keepVersion(starId, userId, reason) {

@@ -26,6 +26,10 @@ export const until = (iso) => new Date(iso).toLocaleString('en-GB', { weekday: '
 export const plural = (count, one, many = `${one}s`) => `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
 
 export const ROLE = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
+export const RANK = { owner: 'Owner', manager: 'Manager', member: 'Member' };
+/** Who in its cluster opens a galaxy, and what they may do there. */
+export const OPEN_TO = { member: 'Everybody in the cluster', manager: 'Managers and owners', owner: 'Only owners' };
+export const CLUSTER_ROLE = { editor: 'Read and write', viewer: 'Only read' };
 
 /** The address of a read-only link. Behind a proxy, this is the address people use to reach HELIOS. */
 export const publicAddress = (token) => `${location.origin}/p/${token}`;

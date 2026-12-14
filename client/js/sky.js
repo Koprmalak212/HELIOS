@@ -41,7 +41,7 @@ const altitude = (lat, dec, hourAngle) => Math.asin(sin(lat) * sin(dec) + cos(la
 const edge = (width, horizon, sag) => (x) => horizon + sag * (x / (width / 2) - 1) ** 2;
 
 /** The places of the headings, the navigation and other text on the sky, with a margin. */
-export const textBoxes = () => [...document.querySelectorAll('.bar > *, main h1, .wordmark, .welcome-intro, .portrait figcaption')].map((node) => {
+export const textBoxes = () => [...document.querySelectorAll('.bar > *, main h1, .wordmark, .welcome-intro, .portrait figcaption, .galaxies-of h2, .tabs')].map((node) => {
   const { left, right, top, bottom } = node.getBoundingClientRect();
   return { left: left - 10, right: right + 10, top: top - 6, bottom: bottom + 6 };
 });

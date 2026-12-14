@@ -1,11 +1,14 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
-import { moment, plural, ROLE } from '../format.js';
+import { moment, OPEN_TO, plural, ROLE } from '../format.js';
 import { galaxyPicture } from '../galaxy-picture.js';
 import { sunPortrait } from '../sun-portrait.js';
-import { empty, field, form } from '../ui.js';
+import { empty, field, form, icon } from '../ui.js';
 
-const row = (galaxy) => h('li', {}, h('a', { class: 'galaxy-row', href: `/g/${galaxy.id}` },
+/** For a galaxy in a cluster that not everybody in it can open: who can. */
+const reach = (cluster) => cluster && cluster.openTo !== 'member' && h('span', { class: 'reach' }, icon('lock', 15), OPEN_TO[cluster.openTo]);
+
+export const galaxyRow = (galaxy) => h('li', {}, h('a', { class: 'galaxy-row', href: `/g/${galaxy.id}` },
   galaxyPicture(galaxy),
   h('span', { class: 'galaxy-text' },
     h('strong', {}, galaxy.name),
@@ -14,10 +17,30 @@ const row = (galaxy) => h('li', {}, h('a', { class: 'galaxy-row', href: `/g/${ga
       galaxy.crew > 1 ? `crew of ${galaxy.crew}` : 'only you',
       ROLE[galaxy.role].toLowerCase(),
     ].join(', ')),
-    galaxy.updatedAt && h('span', {}, `Last change ${moment(galaxy.updatedAt)}`))));
+    galaxy.updatedAt && h('span', {}, `Last change ${moment(galaxy.updatedAt)}`),
+    reach(galaxy.cluster))));
+
+/** Your own galaxies first, then those of each cluster under its name. */
+function lists(galaxies) {
+  const own = galaxies.filter((galaxy) => !galaxy.cluster);
+  const byCluster = new Map();
+  for (const galaxy of galaxies.filter((one) => one.cluster)) {
+    if (!byCluster.has(galaxy.cluster.id)) byCluster.set(galaxy.cluster.id, { ...galaxy.cluster, galaxies: [] });
+    byCluster.get(galaxy.cluster.id).galaxies.push(galaxy);
+  }
+  const clusters = [...byCluster.values()].sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+  return [
+    own.length > 0 && h('ul', { class: 'galaxies' }, own.map(galaxyRow)),
+    ...clusters.map((cluster) => h('section', { class: 'galaxies-of', 'aria-labelledby': `in-cluster-${cluster.id}` },
+      h('h2', { id: `in-cluster-${cluster.id}` }, h('a', { href: `/clusters/${cluster.id}` }, icon('cluster', 18), cluster.name)),
+      h('ul', { class: 'galaxies' }, cluster.galaxies.map(galaxyRow)))),
+  ];
+}
 
 export async function galaxiesView(app) {
-  const [{ galaxies }, portrait] = await Promise.all([api.get('/galaxies'), sunPortrait()]);
+  const [{ galaxies }, { clusters }, portrait] = await Promise.all([api.get('/galaxies'), api.get('/clusters'), sunPortrait()]);
+  // Managers and owners of a cluster can make a galaxy in it.
+  const fillable = clusters.filter((cluster) => cluster.rank !== 'member');
   return {
     title: 'Your galaxies',
     content: h('div', { class: 'home' },
@@ -25,17 +48,22 @@ export async function galaxiesView(app) {
       h('div', { class: 'home-list' },
         h('div', { class: 'page-head' }, h('h1', {}, 'Your galaxies')),
         galaxies.length
-          ? h('ul', { class: 'galaxies' }, galaxies.map(row))
+          ? lists(galaxies)
           : h('section', { class: 'card' }, empty('No galaxies yet',
             'A galaxy holds the notes of one project. Create your first one below, or open an invite link from somebody else.')),
         h('section', { class: 'card', 'aria-labelledby': 'new-galaxy' },
           h('h2', { id: 'new-galaxy' }, 'New galaxy'),
           form({
-            class: 'in-line',
+            class: fillable.length ? 'new-galaxy' : 'in-line',
             action: 'Create galaxy',
             busy: 'Creating…',
             primary: !galaxies.length,
-            submit: async (values) => app.go(`/g/${(await api.post('/galaxies', values)).galaxy.id}`),
-          }, field('Name', h('input', { name: 'name', maxlength: 80, autocomplete: 'off', required: true })))))),
+            submit: async ({ cluster, ...values }) => app.go(`/g/${(await api.post('/galaxies', { ...values, cluster: cluster || null })).galaxy.id}`),
+          },
+          field('Name', h('input', { name: 'name', maxlength: 80, autocomplete: 'off', required: true })),
+          fillable.length > 0 && field('Belongs to', h('select', { name: 'cluster' },
+            h('option', { value: '' }, 'Only you'),
+            fillable.map((cluster) => h('option', { value: cluster.id }, cluster.name))),
+          { hint: 'In a cluster it opens for everybody in it. Its settings can keep it for managers or owners.' }))))),
   };
 }

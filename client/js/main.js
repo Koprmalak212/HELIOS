@@ -8,6 +8,7 @@ import { inboxLink, refreshInbox } from './inbox.js';
 import { keepShell } from './offline.js';
 import { empty, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
+import { clusterJoinView, clustersView, clusterView } from './views/clusters.js';
 import { galaxiesView } from './views/galaxies.js';
 import { inboxView } from './views/inbox.js';
 import { joinView } from './views/join.js';
@@ -20,6 +21,9 @@ const ROUTES = [
   // Also for somebody signed in to another account in this browser.
   [/^\/reset\/([\w-]+)$/, resetView, { open: true, signedInToo: true }],
   [/^\/$/, galaxiesView, { nav: '/', sky: dome }],
+  [/^\/clusters$/, clustersView, { nav: '/clusters' }],
+  [/^\/clusters\/(\d+)(\/members|\/settings)?$/, clusterView, { nav: '/clusters' }],
+  [/^\/join-cluster\/([\w-]+)$/, clusterJoinView, {}],
   [/^\/settings$/, settingsView, { nav: '/settings' }],
   [/^\/inbox$/, inboxView, {}],
   [/^\/join\/([\w-]+)$/, joinView, {}],
@@ -64,7 +68,7 @@ function drawFrame({ nav, sky = band, isGalaxy } = {}, rest = '/') {
   if (!app.user) return bar.replaceChildren(dome());
   bar.replaceChildren(sky(app.user), h('header', { class: 'bar' },
     brand(),
-    h('nav', { 'aria-label': 'Main' }, [['/', 'Galaxies', 'star'], ['/settings', 'Settings', 'settings']].map(([href, label, name]) => h('a', {
+    h('nav', { 'aria-label': 'Main' }, [['/', 'Galaxies', 'star'], ['/clusters', 'Clusters', 'cluster'], ['/settings', 'Settings', 'settings']].map(([href, label, name]) => h('a', {
       href, 'aria-current': href === nav && 'page',
     }, icon(name), h('span', {}, label)))),
     h('div', { class: 'account' },

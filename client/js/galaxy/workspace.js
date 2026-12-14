@@ -430,6 +430,7 @@ export async function openWorkspace(app, id) {
 const header = (space, brand, toggleDrawer) => h('header', { class: 'bar' },
   h('button', { type: 'button', class: 'button text square drawer-button', 'aria-label': 'Stars and sectors', 'aria-expanded': 'false', onclick: toggleDrawer }, icon('menu')),
   brand(),
+  space.galaxy.cluster && h('a', { class: 'galaxy-name galaxy-cluster', href: `/clusters/${space.galaxy.cluster.id}` }, space.galaxy.cluster.name),
   h('a', { class: 'galaxy-name', href: space.base }, space.galaxy.name),
   h('p', { class: 'offline-note', role: 'status' }),
   presenceBar(space),

@@ -81,3 +81,18 @@ test('the app can be installed: a manifest and a service worker, both from this 
   assert.ok(app.icons.some((one) => one.sizes === '192x192'));
   assert.ok(app.icons.some((one) => one.sizes === '512x512' && one.purpose === 'maskable'));
 });
+
+test('after a new build, the page asks for the new files without a restart', async (t) => {
+  const dist = builtFront(t);
+  const { base } = await startApp(t, { dist });
+  const visitor = client(base);
+  assert.match((await visitor.get('/g/1')).body, /index-abc\.js/);
+  const file = path.join(dist, 'index.html');
+  fs.writeFileSync(file, '<!doctype html><title>HELIOS</title><script type="module" src="/assets/index-def.js" nonce="%NONCE%"></script>');
+  // A build that is quicker than the clock of the file system still counts.
+  const later = new Date(Date.now() + 5000);
+  fs.utimesSync(file, later, later);
+  const page = (await visitor.get('/')).body;
+  assert.match(page, /index-def\.js/);
+  assert.doesNotMatch(page, /%NONCE%/);
+});

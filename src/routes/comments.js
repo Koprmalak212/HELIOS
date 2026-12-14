@@ -30,7 +30,8 @@ export function commentRoutes({ db, tree, live, now }) {
   const update = db.prepare('UPDATE comments SET body = ?, edited_at = ? WHERE id = ?');
   const remove = db.prepare('DELETE FROM comments WHERE id = ?');
   const resolve = db.prepare('UPDATE comments SET resolved_at = ?, resolved_by = ? WHERE id = ?');
-  const crewOf = db.prepare('SELECT u.id, u.display_name AS name FROM crew c JOIN users u ON u.id = c.user_id WHERE c.galaxy_id = ?');
+  // Everybody who can open the galaxy, also through its cluster.
+  const crewOf = db.prepare('SELECT DISTINCT u.id, u.display_name AS name FROM reach r JOIN users u ON u.id = r.user_id WHERE r.galaxy_id = ?');
   const notify = db.prepare(`INSERT INTO notifications (user_id, galaxy_id, kind, comment_id, actor_id, created_at)
     VALUES (?, ?, ?, ?, ?, ?)`);
   const prune = db.prepare(`DELETE FROM notifications WHERE user_id = ? AND id NOT IN
@@ -121,19 +122,20 @@ export function commentRoutes({ db, tree, live, now }) {
 }
 
 /** Everybody's own inbox: mentions and replies, from the galaxies they are in. No email, ever. */
+// Only about galaxies this person can still open.
+const CAN_OPEN = 'EXISTS (SELECT 1 FROM reach r WHERE r.galaxy_id = n.galaxy_id AND r.user_id = n.user_id)';
+
 export function inboxRoutes({ db }) {
   const router = Router();
   const list = db.prepare(`SELECT n.id, n.kind, n.read_at AS readAt, n.created_at AS createdAt, a.display_name AS actor,
       g.id AS galaxyId, g.name AS galaxyName, s.id AS starId, s.title AS starTitle, c.id AS commentId, c.body
     FROM notifications n
-    JOIN crew m ON m.galaxy_id = n.galaxy_id AND m.user_id = n.user_id
     JOIN galaxies g ON g.id = n.galaxy_id
     JOIN comments c ON c.id = n.comment_id
     LEFT JOIN stars s ON s.id = c.star_id AND s.galaxy_id = c.galaxy_id
     LEFT JOIN users a ON a.id = n.actor_id
-    WHERE n.user_id = ? ORDER BY n.id DESC LIMIT 100`);
-  const unread = db.prepare(`SELECT count(*) FROM notifications n JOIN crew m ON m.galaxy_id = n.galaxy_id AND m.user_id = n.user_id
-    WHERE n.user_id = ? AND n.read_at IS NULL`).pluck();
+    WHERE n.user_id = ? AND ${CAN_OPEN} ORDER BY n.id DESC LIMIT 100`);
+  const unread = db.prepare(`SELECT count(*) FROM notifications n WHERE n.user_id = ? AND n.read_at IS NULL AND ${CAN_OPEN}`).pluck();
   const readOne = db.prepare('UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL');
   const readAll = db.prepare('UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL');
 

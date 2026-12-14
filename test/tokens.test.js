@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import WebSocket from 'ws';
 import { makeResetLink } from '../src/accounts.js';
+import { MAX_TEXT } from '../src/docs.js';
 import { client, crewed } from './helpers.js';
 import { connect } from './live-client.js';
 
@@ -140,8 +141,8 @@ test('scripts replace or add to the text of a star, as one change that open edit
   // Long texts fit, up to the limit of a star.
   const long = 'x'.repeat(150_000);
   assert.equal((await writer.put(`${at}/stars/${id}/text`, long, { 'content-type': 'text/plain' })).status, 204);
-  assert.equal((await writer.put(`${at}/stars/${id}/text`, 'y'.repeat(400_001), { 'content-type': 'text/plain' })).status, 413);
-  assert.equal((await writer.post(`${at}/stars/${id}/text`, 'y'.repeat(250_001), { 'content-type': 'text/plain' })).status, 413);
+  assert.equal((await writer.put(`${at}/stars/${id}/text`, 'y'.repeat(MAX_TEXT + 1), { 'content-type': 'text/plain' })).status, 413);
+  assert.equal((await writer.post(`${at}/stars/${id}/text`, 'y'.repeat(MAX_TEXT - long.length + 1), { 'content-type': 'text/plain' })).status, 413);
   assert.equal((await writer.put(`${at}/stars/${id}/text`, { text: 'json' })).status, 415, 'the text is sent as text');
   assert.equal((await viewer.put(`${at}/stars/${id}/text`, 'nope', { 'content-type': 'text/plain' })).status, 403);
   assert.equal((await writer.put(`${at}/stars/999999/text`, 'nope', { 'content-type': 'text/plain' })).status, 404);

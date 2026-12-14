@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as Y from 'yjs';
 import { ANSWER, ASK, CHANGE, frame, NOT_IN_CREW, SIGNED_OUT } from '../shared/frames.js';
+import { MAX_TEXT } from '../src/docs.js';
 import { client, crewed } from './helpers.js';
 import { connect } from './live-client.js';
 
@@ -153,7 +154,7 @@ test('what was written without a connection arrives with the next one', async (t
 
 test('a star that is deleted or full says so', async (t) => {
   const { owner, at, star, tab, body, note } = await started(t);
-  note.text.insert(0, 'x'.repeat(400_000));
+  note.text.insert(0, 'x'.repeat(MAX_TEXT));
   assert.equal((await tab.until(() => tab.last('refused'))).reason, 'full');
   await settle();
   assert.equal(body(), 'Hello');

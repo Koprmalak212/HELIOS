@@ -31,6 +31,8 @@
 .galaxy-name { min-width: 0; overflow: hidden; color: var(--ink); font-weight: 500; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .galaxy-name::before { content: '/'; margin-right: 0.75rem; color: var(--line-strong); }
 .galaxy-name:hover { text-decoration: underline; }
+/* The cluster of the galaxy, before its name, as an organization before a repository. */
+.galaxy-cluster { flex: 0 1 auto; color: var(--ink-2); }
 .quiet-link { min-width: 0; max-width: 12rem; overflow: hidden; color: var(--ink-2); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .quiet-link:hover { color: var(--ink); text-decoration: underline; }
 .page { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
@@ -318,9 +320,17 @@ a.last-change:hover { color: var(--ink); text-decoration: underline; text-underl
 
 /* Star Map */
 
-.map { position: relative; height: 100%; min-height: 18rem; overflow: hidden; border-radius: inherit; background: var(--space); }
+.map { position: relative; height: 100%; min-height: 18rem; overflow: hidden; border-radius: inherit; background: var(--space); container-type: inline-size; }
 .map > canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; }
 .map-sun { position: absolute; pointer-events: none; }
+/* Next to the star you point at. It goes with the star, so its place is a transform. */
+.map-card { position: absolute; left: 0; top: 0; display: grid; gap: 0.2rem; width: max-content; max-width: 17rem; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--raised); box-shadow: 0 12px 32px rgb(3 5 12 / 0.6); color: var(--ink-2); font-size: 0.8125rem; line-height: 1.4; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 180ms var(--ease), visibility 0s 180ms; }
+.map-card.shown { opacity: 1; visibility: visible; transition-delay: 0s; }
+.map-card-title { color: var(--ink); font-family: var(--font-heading); font-size: 0.9375rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.map-card-place, .map-card-tags { display: flex; align-items: baseline; gap: 0.4rem; }
+.map-card i { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; }
+.map-card-facts { color: var(--ink-3); }
+.map-card-tags { color: var(--air); overflow-wrap: anywhere; }
 .map > canvas.dragging { cursor: grabbing; }
 .map > canvas:focus-visible { outline-offset: -3px; border-radius: inherit; }
 .map-top, .map-bottom { position: absolute; inset: 0.75rem 0.75rem auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; pointer-events: none; }
@@ -337,9 +347,23 @@ a.last-change:hover { color: var(--ink); text-decoration: underline; text-underl
 .map-options { display: none; }
 .map-about { min-width: 0; padding: 0.25rem 0.5rem; color: var(--ink-2); font-size: 0.875rem; text-shadow: 0 0 6px var(--space), 0 0 2px var(--space); }
 .map-count { color: var(--ink); }
-.legend { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; }
-.legend li { display: flex; align-items: center; gap: 0.45rem; min-width: 0; overflow-wrap: anywhere; }
+/* Three rows at most: a galaxy with many sectors or tags scrolls its colours, and keeps its map. */
+.legend { display: flex; flex-wrap: wrap; gap: 0 0.3rem; max-height: 4.8rem; margin-left: -0.4rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; pointer-events: auto; }
+.legend li { display: flex; min-width: 0; }
+/* Pointing at a colour lights up its stars, and choosing it flies to them. */
+.legend-item { display: flex; align-items: center; gap: 0.45rem; min-width: 0; min-height: 1.6rem; padding: 0 0.4rem; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; pointer-events: auto; transition: background-color 150ms, color 150ms; }
+.legend-item:hover { background: rgb(255 255 255 / 0.07); color: var(--ink); }
+@media (hover: none) { .legend { max-height: calc(3 * 2.75rem); } .legend-item { min-height: 2.75rem; } }
 .legend i { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; }
+/* On a narrow map the tools go over the count, and the colours are one row that scrolls, so that many
+   sectors do not cover half of it. */
+@container (max-width: 52rem) {
+  .map-bottom { flex-direction: column-reverse; gap: 0.25rem; }
+  .map-about { width: 100%; }
+  .legend { flex-wrap: nowrap; max-height: none; overflow-y: hidden; padding-bottom: 0.2rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); pointer-events: auto; touch-action: pan-x; }
+  .legend::-webkit-scrollbar { display: none; }
+  .legend li { flex: none; }
+}
 .map-tools { display: flex; flex: none; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
 /* The middle is for the sun. */
 .map-message { position: absolute; inset: auto 0 18%; display: grid; justify-items: center; gap: 0.75rem; padding: 0 1rem; text-align: center; pointer-events: none; }
@@ -428,7 +452,20 @@ button.star-link:hover { color: var(--ink); }
 .wreck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-left: auto; }
 
 
-.vault-status:not(:empty) { margin-top: 1rem; }
+/* How far an import is: the step and what is counted, over a bar that fills. While HELIOS adds the stars, light runs along it. */
+.vault-progress:has(.vault-status:not(:empty)), .vault-progress.busy { margin-top: 1rem; }
+.vault-progress-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
+.vault-status { margin: 0; }
+.vault-count { color: var(--ink-3); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.vault-bar { display: none; height: 0.375rem; margin-top: 0.625rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+.vault-progress.busy .vault-bar { display: block; }
+.vault-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--gold); transform-origin: left; transform: scaleX(0); transition: transform 200ms var(--ease); }
+.vault-bar.working .vault-fill { background: linear-gradient(90deg, var(--gold) 0 43%, var(--gold-light) 50%, var(--gold) 57% 100%) 0 0 / 300% 100%; animation: vault-light 1.6s linear infinite; }
+@keyframes vault-light { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .vault-fill { transition: none; }
+  .vault-bar.working .vault-fill { animation: none; }
+}
 
 /* Without a mouse there is no hovering. */
 @media (hover: none) {
@@ -453,6 +490,7 @@ button.star-link:hover { color: var(--ink); }
   .in-galaxy .bar { gap: 0.5rem; padding: 0 0.75rem 0 0.25rem; }
   .in-galaxy .brand { font-size: 0; gap: 0; }
   .galaxy-name::before { display: none; }
+  .galaxy-cluster { display: none; }
   .drawer-button { display: inline-flex; }
   .in-galaxy .account .button { display: none; }  /* Also in Settings. */
   .in-galaxy #side {
@@ -486,8 +524,6 @@ button.star-link:hover { color: var(--ink); }
   .map select { max-width: 11rem; }
   .map-top > select:nth-child(2) { flex: 1; min-width: 0; }
   .map-top > select:last-child { margin-left: 0; }
-  .map-bottom { flex-direction: column-reverse; gap: 0.25rem; }
-  .map-about { width: 100%; }
   .modes [data-mode="split"] { display: none; }
 }
 
@@ -529,7 +565,7 @@ button.star-link:hover { color: var(--ink); }
 .map-depth[hidden] { display: none; }
 .map-depth input { width: 5.5rem; accent-color: var(--gold); }
 .map-depth output { min-width: 0.8rem; color: var(--ink); font-weight: 600; }
-.map-time { position: absolute; left: 50%; bottom: 4.5rem; z-index: 2; display: flex; align-items: center; gap: 0.75rem; width: min(36rem, calc(100% - 1.5rem)); padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); transform: translateX(-50%); }
+.map-time { position: absolute; left: 50%; bottom: calc(var(--below, 3.75rem) + 1.25rem); z-index: 2; display: flex; align-items: center; gap: 0.75rem; width: min(36rem, calc(100% - 1.5rem)); padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); transform: translateX(-50%); }
 .map-time[hidden] { display: none; }
 .map-time input { flex: 1; min-width: 0; accent-color: var(--gold); }
 .map-time-date { min-width: 8.5rem; color: var(--ink); font-size: 0.875rem; font-variant-numeric: tabular-nums; }

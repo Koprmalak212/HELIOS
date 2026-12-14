@@ -11,8 +11,11 @@ test('the map has every link once, the tags in order, and only for the crew', as
     { path: ['Planets'], title: 'Jupiter', body: '[[Io]] is a moon. #planet' },
     { path: [], title: 'Alone', body: 'No links, no tags.' },
   ]);
-  const { body } = await viewer.get(`${at}/map`);
+  const { body: { changed, ...body } } = await viewer.get(`${at}/map`);
   assert.deepEqual(body, { stars: [{ id: id('Io'), tags: ['moon', 'hot'] }, { id: id('Jupiter'), tags: ['planet'] }], links: [[id('Io'), id('Jupiter')]] });
+  // Every star, with when it last changed.
+  const lastChange = db.prepare('SELECT updated_at FROM stars WHERE id = ?').pluck();
+  assert.deepEqual(changed, ['Io', 'Jupiter', 'Alone'].map(id).sort((a, b) => a - b).map((star) => [star, Date.parse(lastChange.get(star))]));
   assert.equal((await outsider.get(`${at}/map`)).status, 404);
   assert.equal((await owner.get(`${at}/map`)).status, 200);
 });
@@ -48,6 +51,39 @@ test('in the galaxy view everything circles the sun, and nothing touches on the 
       places.forEach(([ax, ay], a) => places.slice(a + 1).forEach(([bx, by], b) => assert.ok(Math.hypot(ax - bx, ay - by) > 5, `${a} and ${a + 1 + b} of ${count}`)));
     }
   }
+});
+
+/**
+ * A galaxy as large as a whole wiki: most stars without a sector, hundreds of small sectors, and a few stars that
+ * most links go to. The same every time.
+ */
+function wikiOf(count) {
+  let seed = 7;
+  const next = () => { seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648; return seed / 2_147_483_648; };
+  const nodes = Array.from({ length: count }, (_, id) => ({ id, group: id < count * 0.83 ? null : 1 + (id % Math.round(count / 22)), links: 0 }));
+  const links = [];
+  for (let i = 0; i < count * 6; i += 1) {
+    const [source, target] = [nodes[Math.floor(next() * count)], nodes[Math.floor(next() ** 2 * count)]];
+    if (source === target) continue;
+    links.push({ source, target });
+    source.links += 1;
+    target.links += 1;
+  }
+  return { nodes, links };
+}
+
+test('a galaxy as large as a whole wiki has every star in an orbit, and is laid out quickly', () => {
+  const { nodes, links } = wikiOf(14_400);
+  const bodies = new Map();
+  formSectors(nodes, links, bodies);
+  const start = performance.now();
+  const orbits = arrange(nodes, links, bodies);
+  const took = performance.now() - start;
+  assert.equal(orbits.flatMap((orbit) => orbit.bodies).flatMap((body) => body.nodes).length, nodes.length);
+  for (const [x, y] of nodes.map(placeOf)) assert.ok(Number.isFinite(x) && Number.isFinite(y) && Math.hypot(x, y) > SUN + 20);
+  // About a quarter of a second on an ordinary laptop. The map lays a galaxy out again after every change, so a
+  // layout that grows with the square of the stars would hold the page up for seconds.
+  assert.ok(took < 1500, `${Math.round(took)} ms`);
 });
 
 test('the galaxy view stays as it is, apart from what changed', () => {
@@ -125,11 +161,25 @@ test('the timelapse has when each star was made, for the crew only', async (t) =
   const { owner, viewer, outsider, at, tree, galaxy, db } = await crewed(t, { now: () => new Date(clock.at) });
   tree.addAll(galaxy, 1, [{ path: [], title: 'First', body: '' }]);
   clock.at += 86_400_000;
-  tree.addAll(galaxy, 1, [{ path: ['Later'], title: 'Second', body: '[[First]]' }]);
+  tree.addAll(galaxy, 1, [
+    { path: ['Later'], title: 'Second', body: '[[First]]' },
+    // Brought in from another app, which kept when the note was written.
+    { path: [], title: 'Old', body: '---\ncreated: 2025-06-01T08:00:00Z\n---\nWritten long ago.' },
+    { path: [], title: 'Dated', body: '---\nCreated: soon\ndate: 2025-12-24\n---\n' },
+    // Not a date, or a date after it came here: then it was made when it came.
+    { path: [], title: 'Vague', body: '---\ncreated: 12\n---\n' },
+    { path: [], title: 'Ahead', body: '---\ncreated: 2030-01-01\n---\n' },
+  ]);
   const id = (title) => db.prepare('SELECT id FROM stars WHERE title = ?').pluck().get(title);
   const { status, body } = await viewer.get(`${at}/map/timeline`);
   assert.equal(status, 200);
-  assert.deepEqual(body.stars, [[id('First'), Date.parse('2026-01-01T10:00:00Z')], [id('Second'), Date.parse('2026-01-02T10:00:00Z')]]);
+  const arrived = Date.parse('2026-01-02T10:00:00Z');
+  assert.deepEqual(body.stars, [
+    [id('Old'), Date.parse('2025-06-01T08:00:00Z')],
+    [id('Dated'), Date.parse('2025-12-24')],
+    [id('First'), Date.parse('2026-01-01T10:00:00Z')],
+    ...[[id('Second'), arrived], [id('Vague'), arrived], [id('Ahead'), arrived]].sort((a, b) => a[0] - b[0]),
+  ]);
   assert.equal((await outsider.get(`${at}/map/timeline`)).status, 404);
   assert.equal((await owner.get(`${at}/map/timeline`)).status, 200);
 });

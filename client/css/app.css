@@ -293,6 +293,64 @@ input::placeholder { color: var(--ink-3); opacity: 1; }
 .galaxy-text { display: grid; min-width: 0; font-size: 0.9375rem; }
 .galaxy-text strong { margin-bottom: 0.15rem; color: var(--ink); font-family: var(--font-heading); font-size: 1.25rem; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 
+/* Clusters: their galaxies in a list of their own, and the pages of one cluster. */
+.galaxies-of { margin-bottom: 1.25rem; }
+.galaxies-of h2 { margin: 2rem 0 0.75rem; font-size: 1rem; }
+.galaxies-of h2 a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; color: var(--ink-2); text-decoration: none; transition: color 150ms; }
+.galaxies-of h2 a:hover { color: var(--ink); }
+.galaxies-of h2 .icon { color: var(--gold); }
+.reach { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.3rem; color: var(--ink-2); font-size: 0.8125rem; }
+.reach .icon { flex: none; color: var(--gold); }
+.cluster-picture { flex: none; width: 5.5rem; height: 5.5rem; border-radius: 12px; background: var(--space); }
+.cluster-about { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--ink-2); overflow-wrap: anywhere; }
+
+.cluster .page-head h1 { overflow-wrap: anywhere; text-wrap: balance; }
+.cluster-head { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.5rem; padding: 1rem 1.5rem 1rem 1rem; }
+.cluster-head .cluster-picture { width: 8.25rem; height: 8.25rem; }
+.cluster-title { display: grid; gap: 0.5rem; min-width: 0; }
+.cluster-title .cluster-about { max-width: 56ch; -webkit-line-clamp: 4; color: var(--ink); }
+.cluster-title .quiet { font-size: 0.875rem; }
+.cluster .crew select { width: 8.75rem; }
+
+/* Galaxies, Members and Settings of a cluster: the current one is marked in gold, as everywhere. */
+.tabs { display: flex; gap: 0.25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+.tabs a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: -1px;
+  padding: 0 0.9rem;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-2);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 150ms, border-color 150ms;
+}
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current] { border-bottom-color: var(--gold); color: var(--ink); }
+.cluster .card textarea, .card textarea[name="about"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--ground);
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color 150ms;
+}
+.card textarea[name="about"]:hover { border-color: var(--ink-3); }
+.cluster-path { margin-top: 0.25rem; font-size: 0.875rem; }
+.reach-fields { display: grid; gap: 0.4rem; }
+.reach-fields .hint { font-size: 0.875rem; }
+.cluster-card > p + form { margin-top: 1.25rem; }
+.cluster-out { margin-top: 0.75rem; }
+.ranks { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 1rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.875rem; }
+.ranks dt { font-weight: 500; }
+.ranks dd { margin: 0; color: var(--ink-2); }
+.join-cluster { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1.25rem; }
+.join-cluster .icon { flex: none; margin-top: 0.1rem; color: var(--gold); }
+
 /* The sun, and the wave when signing in or out */
 
 /* A wave from the sun crosses the window, with the page that is left ahead of it and the next one behind it. */
@@ -449,7 +507,10 @@ dialog::backdrop { background: rgb(3 5 12 / 0.65); }
   .in-line { grid-template-columns: minmax(0, 1fr); }
   .in-line .form-error { grid-row: auto; }
   .galaxy-row { gap: 0.9rem; padding: 0.6rem 0.9rem 0.6rem 0.6rem; }
-  .galaxy-picture { width: 4.5rem; height: 4.5rem; }
+  .galaxy-picture, .cluster-picture { width: 4.5rem; height: 4.5rem; }
+  .cluster-head { gap: 1rem; padding: 0.75rem 1rem 0.75rem 0.75rem; }
+  .cluster-head .cluster-picture { width: 5.5rem; height: 5.5rem; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
   .galaxy-text strong { font-size: 1.0625rem; }
 }
 

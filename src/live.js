@@ -5,7 +5,8 @@ import { ANSWER, ASK, CHANGE, frame, NOT_IN_CREW, readFrame, SIGNED_OUT } from '
 import { mayEdit } from './access.js';
 import { MAX_TEXT, textOf } from './docs.js';
 
-const MAX_MESSAGE = 4 * 1024 * 1024;
+// A change can be a whole star pasted at once: up to 3 bytes for each character of the text.
+const MAX_MESSAGE = MAX_TEXT * 3 + 1024 * 1024;
 const MAX_STATE = 16 * 1024 * 1024;
 const MAX_TABS = 50;
 const MAX_OPEN = 20;
@@ -227,6 +228,13 @@ export function liveGalaxies({ db, server, sessions, access, docs, isSameOrigin 
     },
     endSession: (sid) => endWhere(SIGNED_OUT, (one) => one.sid === sid),
     removeMember: (galaxyId, userId) => endWhere(NOT_IN_CREW, (one) => one.galaxyId === galaxyId && one.user.id === userId),
+    /** Who may still be here, and as what, after the crew or the cluster of a galaxy changed. */
+    recheck(galaxyId) {
+      for (const connection of inGalaxy(galaxyId)) {
+        const role = roleOf(connection);
+        if (role) send(connection, { type: 'role', role });
+      }
+    },
     roleChanged(galaxyId, userId) {
       const role = access.galaxyFor(galaxyId, userId)?.role;
       inGalaxy(galaxyId).filter((one) => one.user.id === userId).forEach((one) => send(one, { type: 'role', role }));

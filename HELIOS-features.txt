@@ -1,0 +1,156 @@
+HELIOS - FEATURES
+=================
+
+Written on 14 December 2026, from the code as it is now (branch next-features, not yet committed).
+The full tour of every page, rule and limit is in HELIOS-overview.txt (11 December).
+
+
+WHAT HELIOS IS
+--------------
+
+HELIOS is a web app for writing markdown notes, alone or with other people at the same time, and
+linking them to each other. It works like Obsidian: [[double bracket]] links, #tags, a tree of
+folders, and .md files in and out. The difference is that several people can be in the same note at
+once and see each other type, that the notes of a team can be shared and shielded in clusters, and
+that the map of the notes is drawn as a living sky.
+
+The theme is space:
+
+  Galaxy        a project that holds notes
+  Sector        a folder in a galaxy (up to 12 deep)
+  Star          a note
+  Crew          the people of a galaxy: owners, editors (read and write) and viewers (read)
+  Cluster       a team with galaxies of its own: owners, managers and members
+  Star Map      the map of all stars and their links
+  Warp to...    the quick switcher (Ctrl+K)
+  Light         create a star
+
+It runs on your own computer with one command (npm start) and can be opened by others on the same
+network. Nothing is sent by email and no data leaves the server, except a daily photograph of the sun
+that HELIOS downloads from NASA.
+
+
+FEATURES
+--------
+
+Writing
+  - Markdown editor with the rendered page next to it or instead of it (Ctrl+E). Saved as you type.
+  - Formatting bar (bold, italic, headings, lists, tasks, quote, code, link) and a / menu for
+    tables, dividers, today's date and pictures.
+  - Tasks (- [ ]) that can be ticked on the page.
+  - Pictures: paste, drop or add from the menu. PNG, JPEG, GIF and WebP up to 5 MB. The server
+    redraws every picture, so location data from a camera is removed.
+  - Up to 2 million characters in one star, room for long reference notes.
+
+Writing together
+  - Live editing: others' changes appear as they type, with their cursor, name and colour.
+  - The bar shows who is in the galaxy and in which star; a star where someone writes pulses on
+    the map in their colour.
+  - Follow: click someone's chip and go where they go, until you move yourself.
+  - Comments on a star or on selected text, with @mentions and answers.
+  - Inbox behind the bell for mentions and answers.
+  - "Since your last visit": after a break of an hour, the stars others changed or made, with
+    who did it and what changed.
+
+Linking and finding
+  - [[Links]] to stars, to headings ([[Titan#Lakes]]) and with other text ([[Titan|the moon]]).
+    Links keep working when a star is renamed or moved.
+  - A link to a star that does not exist yet can light it.
+  - Backlinks: the stars that point to this one, next to it.
+  - Unlinked mentions: stars that name this one without a link, turned into links in one click.
+  - #tags and tags below tags (#moon/ice), with a page per tag.
+  - Warp to... (Ctrl+K): jump to any star or page, or light a new star.
+  - Full-text search over all titles and text.
+  - Properties: a table of all stars with the "key: value" properties at the top of their notes,
+    as columns you choose, to sort and filter.
+
+Daily stars
+  - Today's star opens or creates the note of today, from the galaxy's template.
+  - Open tasks of the last daily star come along automatically.
+  - A month calendar shows which days have a star and how many tasks are open.
+
+The Star Map
+  - The whole galaxy as a sky: the real sun of today in the middle with the galaxy's name, sectors
+    circling it as coloured clouds of gas, and the stars on their orbits.
+  - Bigger stars have more links; stars with many links get rays, and every star twinkles at its
+    own pace. Three layers of far stars and the Milky Way move as you pan.
+  - Opening animation: the sun flares and the sectors leave it as a wave.
+  - Point at a star: its links turn gold, light runs along them, and a card shows its name, place,
+    links, last change and tags.
+  - Click a star to warp to it: the map flies in with streaks of light and the page fades in.
+    Going back pulls out of the star to where you were.
+  - Names that never overlap, and that appear for more stars as you zoom in.
+  - Orbit view: one star as the sun, its links in rings around it, 1 to 3 steps out.
+  - Filter by tag or sector, hide orphan stars, colour by sector or by tag.
+  - Legend: point at a colour to light its stars, click it to fly to them.
+  - Timelapse: watch the galaxy grow star by star. Notes brought in from another app count from
+    the date in their properties (created / date). New stars flare with a ring of light.
+  - Saved views by name, and named constellations drawn through stars for the whole crew.
+  - Fast with large galaxies: tested with 14,400 stars and 178,000 links (a whole wiki).
+
+Clusters (teams)
+  - A cluster is a group of people with galaxies of their own, like an organization on GitHub.
+  - Ranks: owners run the cluster and own every galaxy in it; managers invite people and add
+    galaxies; members open the galaxies that are open to everybody in the cluster.
+  - Per galaxy: who in the cluster can open it (everybody, managers and owners, or only owners)
+    and whether they can write or only read. So a galaxy can be "for managers only".
+  - People do not see galaxies they cannot open, not even as a count.
+  - Tabs per cluster: Galaxies, Members and Settings (owners).
+  - Invite links per rank; rank changes, removing and leaving.
+  - Create a galaxy in a cluster, or move one of your own galaxies in; owners can take it out.
+  - Changes take effect at once: an open tab of someone who lost access closes, and their tokens
+    and webhooks for that galaxy stop.
+  - The galaxy list groups galaxies by cluster; the bar inside a galaxy shows "Cluster / Galaxy";
+    the crew list shows who is there through the cluster.
+  - Each cluster has a picture made of the pictures of its galaxies.
+
+Sharing and people
+  - Roles per galaxy: owner, editor, viewer.
+  - Invite links that work once, for 7 days. HELIOS makes the link; you send it.
+  - Read-only links to one star or a sector, for people without an account.
+  - Pinned stars and recently opened stars in the sidebar, per person.
+
+Safety nets
+  - History: a version every five minutes while someone writes, when they stop, and on request.
+    Compare with now, or restore.
+  - Wreckage: deleted stars and sectors wait 30 days with their text, history and links, and can
+    be restored.
+
+Import and export
+  - Import a zip, a folder, or single .md files, like an Obsidian vault. Folders become sectors.
+  - Up to 100 MB and 20,000 notes in one import; pictures used by the notes come along.
+  - A progress bar shows each step: packing, sending, adding the stars.
+  - Export a galaxy as a zip of .md files with its pictures.
+
+Scripts
+  - Tokens for scripts: read or write one galaxy from a script, never more than an editor can.
+  - Webhooks: owners get a signed POST when stars are created, changed, deleted or restored
+    (titles only, never the text).
+
+Your account
+  - Change name, colour, place, timezone, email and password; delete the account.
+  - See where you are signed in and sign out one browser or all others.
+  - A new password signs you out everywhere else.
+  - Password reset by a one-hour link that the server's administrator makes (no email).
+
+App and offline
+  - Installable as an app; opens without a connection. Notes are never stored on the device.
+  - The sign-in page and galaxy list show the real sky for your place and time, with the sun of
+    today.
+  - Pause animation for the sky, sun and map; with reduced motion nothing moves.
+  - Works on phones: the menu moves to the bottom, the sidebar becomes a drawer.
+  - Keyboard access throughout, including the tree and the map.
+
+
+FOR WHOEVER RUNS IT
+-------------------
+
+  npm install, npm start           run it on http://localhost:3000
+  HOST=0.0.0.0                     let others on the network open it
+  npm run seed                     a demo galaxy "Solar System" with two demo logins
+  npm run reset-link -- <email>    a link to choose a new password
+  npm test                         200 automated tests
+  npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
+
+Everything is stored in the data folder; to back up, stop the app and copy that folder. Before
+putting HELIOS on the internet, run it behind an HTTPS proxy and change the demo passwords.

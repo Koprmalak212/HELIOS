@@ -1,15 +1,21 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
-import { ROLE, until } from '../format.js';
+import { RANK, ROLE, until } from '../format.js';
 import { avatar, confirmButton, copy, field, form, toast } from '../ui.js';
 
 const linkFor = (token) => `${location.origin}/join/${token}`;
 
 function memberRow(space, member, reload) {
-  const role = space.isOwner
+  const cluster = space.galaxy.cluster;
+  // Somebody who is here only through the cluster: their rank there decides, so it is changed there.
+  const isThrough = member.crewRole === null;
+  const through = member.clusterRank && cluster && h('span', { class: 'quiet' },
+    isThrough ? `${RANK[member.clusterRank]} of ` : `Also ${RANK[member.clusterRank].toLowerCase()} of `,
+    h('a', { href: `/clusters/${cluster.id}` }, cluster.name));
+  const role = space.isOwner && !isThrough
     ? h('select', {
       'aria-label': `Role of ${member.name}`,
-      value: member.role,
+      value: member.crewRole ?? member.role,
       onchange: async (event) => {
         try {
           await api.put(`${space.path}/crew/${member.id}`, { role: event.target.value });
@@ -24,9 +30,9 @@ function memberRow(space, member, reload) {
     : h('span', { class: 'quiet' }, ROLE[member.role]);
   return h('li', {},
     avatar(member),
-    h('span', { class: 'crew-name' }, h('strong', {}, member.name, member.isYou && h('span', { class: 'quiet' }, ' (you)')), member.email && h('span', { class: 'quiet' }, member.email)),
+    h('span', { class: 'crew-name' }, h('strong', {}, member.name, member.isYou && h('span', { class: 'quiet' }, ' (you)')), member.email && h('span', { class: 'quiet' }, member.email), through),
     role,
-    space.isOwner && !member.isYou && confirmButton('Remove', `Remove ${member.name}?`, async () => {
+    space.isOwner && !member.isYou && !isThrough && confirmButton('Remove', `Remove ${member.name}?`, async () => {
       await api.del(`${space.path}/crew/${member.id}`);
       toast(`${member.name} is no longer in the crew.`);
       reload();

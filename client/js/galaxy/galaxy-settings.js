@@ -1,14 +1,17 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { confirmButton, copy, field, form, toast } from '../ui.js';
-import { publicAddress } from '../format.js';
+import { OPEN_TO, publicAddress } from '../format.js';
+import { reachFields } from '../views/clusters.js';
 import { vaultCard } from './vault-card.js';
 import { webhooksCard } from './webhooks-card.js';
 
 export async function galaxySettingsView(space) {
   const { crew } = await api.get(`${space.path}/crew`);
   const you = crew.find((member) => member.isYou);
-  const leave = confirmButton('Leave galaxy', 'Leave this galaxy? You need a new invite to come back.', async () => {
+  // Somebody who is here through the cluster leaves with the cluster.
+  const isThrough = you.crewRole === null;
+  const leave = !isThrough && confirmButton('Leave galaxy', 'Leave this galaxy? You need a new invite to come back.', async () => {
     await api.del(`${space.path}/crew/${you.id}`);
     space.app.go('/');
     toast(`You left ${space.galaxy.name}.`);
@@ -29,14 +32,18 @@ export async function galaxySettingsView(space) {
           },
         }, field('Name of the galaxy', h('input', { name: 'name', value: space.galaxy.name, maxlength: 80, autocomplete: 'off' })))),
       space.mayEdit && dailyCard(space),
+      space.isOwner && clusterCard(space),
       space.isOwner && publicLinksCard(space),
       space.isOwner && webhooksCard(space),
       vaultCard(space),
       h('section', { class: 'card', 'aria-labelledby': 'leave-title' },
         h('h2', { id: 'leave-title' }, space.isOwner ? 'Leave or delete' : 'Leave'),
-        h('p', {}, space.isOwner
-          ? 'You can only leave when the galaxy has another owner. Deleting it removes all its stars for everybody, and cannot be undone.'
-          : 'The stars you wrote stay in the galaxy.'),
+        h('p', {}, isThrough
+          ? ['You are here through ', h('a', { href: `/clusters/${space.galaxy.cluster.id}` }, space.galaxy.cluster.name), '. To leave the galaxy, leave the cluster, or ask an owner there.',
+            space.isOwner ? ' Deleting it removes all its stars for everybody, and cannot be undone.' : '']
+          : space.isOwner
+            ? `${space.galaxy.cluster ? `You can leave: the owners of ${space.galaxy.cluster.name} keep it.` : 'You can only leave when the galaxy has another owner.'} Deleting it removes all its stars for everybody, and cannot be undone.`
+            : 'The stars you wrote stay in the galaxy.'),
         h('div', { class: 'form-actions' }, leave,
           space.isOwner && confirmButton('Delete galaxy', `Delete ${space.galaxy.name} and everything in it?`, async () => {
             await api.del(space.path);
@@ -44,6 +51,64 @@ export async function galaxySettingsView(space) {
             toast(`${space.galaxy.name} is deleted.`);
           })))),
   };
+}
+
+/** Which cluster the galaxy is in, and who in it may open it. For owners. */
+function clusterCard(space) {
+  const card = h('section', { class: 'card cluster-card', 'aria-labelledby': 'cluster-title', hidden: true });
+  const save = async (input) => {
+    const moved = await api.put(`${space.path}/cluster`, input);
+    space.galaxy.cluster = moved.clusterId ? { id: moved.clusterId, name: moved.name } : null;
+    return moved;
+  };
+  async function load() {
+    const settings = await api.get(`${space.path}/cluster`);
+    if (settings.clusterId) {
+      const { cluster } = space.galaxy;
+      card.replaceChildren(...[
+        h('h2', { id: 'cluster-title' }, 'Cluster'),
+        h('p', {}, 'This galaxy is in ', h('a', { href: `/clusters/${cluster.id}` }, cluster.name),
+          '. Its owners own it too. Who else in the cluster opens it is up to you.'),
+        form({
+          class: 'cluster-reach',
+          action: 'Save',
+          submit: async (values) => {
+            const saved = await save({ ...values, cluster: settings.clusterId });
+            toast(`${OPEN_TO[saved.openTo]} can open it now.`);
+          },
+        }, reachFields(settings)),
+        settings.rank === 'owner' && h('div', { class: 'form-actions cluster-out' },
+          confirmButton('Take it out of the cluster', `Take ${space.galaxy.name} out of ${cluster.name}? Only its crew keeps it.`, async () => {
+            await save({ ...settings, cluster: null });
+            toast(`${space.galaxy.name} is no longer in ${cluster.name}. You own it.`);
+            space.app.reload();
+          })),
+      ].filter(Boolean));
+      card.hidden = false;
+      return;
+    }
+    // Into one of the clusters where you may add galaxies.
+    const fillable = (await api.get('/clusters')).clusters.filter((cluster) => cluster.rank !== 'member');
+    if (!fillable.length) return;
+    card.replaceChildren(
+      h('h2', { id: 'cluster-title' }, 'Move to a cluster'),
+      h('p', {}, 'Its crew stays. The owners of the cluster become its owners too, and only they can take it out again.'),
+      form({
+        action: 'Move it',
+        busy: 'Moving…',
+        primary: false,
+        submit: async (values) => {
+          const moved = await save(values);
+          toast(`${space.galaxy.name} is in ${moved.name} now.`);
+          space.app.reload();
+        },
+      },
+      field('Cluster', h('select', { name: 'cluster' }, fillable.map((cluster) => h('option', { value: cluster.id }, cluster.name)))),
+      reachFields()));
+    card.hidden = false;
+  }
+  load().catch((error) => toast(error.message));
+  return card;
 }
 
 /** How new daily stars start: a template, and whether open tasks come along. For editors and owners. */

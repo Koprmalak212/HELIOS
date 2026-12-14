@@ -1,8 +1,8 @@
 import { GROUP_COLORS, NO_GROUP_COLOR } from '../../../shared/colors.js';
 import { api } from '../api.js';
 import { h } from '../dom.js';
-import { plainDate, plural } from '../format.js';
-import { pauseButton, sunPhoto } from '../sun-show.js';
+import { moment, plainDate, plural } from '../format.js';
+import { isStill, pauseButton, sunPhoto } from '../sun-show.js';
 import { confirmButton, icon, menuButton, openDialog, openMenu, toast } from '../ui.js';
 import { mapCanvas } from './map-canvas.js';
 import { arrange, formSectors, formSectorsSoon, orbitLayout } from './map-layout.js';
@@ -18,9 +18,13 @@ const TIMELAPSE_STEP = 200;
 /** The clouds when colours stand for tags, because a cloud is always a sector. */
 const PLAIN_CLOUD = '#5f78c8';
 
+/** How much of the flight to a star is seen before its page takes over, in ms. */
+const FLIGHT_SEEN = 200;
+
 /** The Star Map. /g/1 shows the whole galaxy, and /g/1?orbit=12 the stars around star 12. */
 export async function mapView(space, { query }) {
   let data = await api.get(`${space.path}/map`);
+  let changed = new Map(data.changed); // star → when it last changed, in milliseconds
   let nodes = [];
   let links = [];
   let neighbours = new Map();
@@ -31,7 +35,7 @@ export async function mapView(space, { query }) {
   let depth = Math.min(3, Math.max(1, Number(localStorage.getItem(DEPTH)) || 2));
   let constellations = [];
   let isShowingConstellations = localStorage.getItem(SHOW_CONSTELLATIONS) !== 'off';
-  let timelapse = null; // { born: Map(id → ms), from, to, step, timer }
+  let timelapse = null; // { born: Map(id → ms), from, to, step, timer, until }
   let stopForming = () => {};
   let timer;
   let isLeft = false;
@@ -131,18 +135,34 @@ export async function mapView(space, { query }) {
     ['Saved views…', () => viewsDialog()],
     ['Constellations…', () => constellationsDialog()],
     center === null && [timelapse ? 'Stop the timelapse' : 'Timelapse', () => (timelapse ? stopTimelapse() : startTimelapse())],
+    ['Save as picture', () => savePicture()],
   ]);
   const timeBar = h('div', { class: 'map-time', hidden: true, role: 'group', 'aria-label': 'Timelapse' });
-  const bottom = h('div', { class: 'map-bottom' },
-    h('div', { class: 'map-about' }, count, legend),
-    h('div', { class: 'map-tools' }, more, pause,
-      tool('Zoom out', 'minus', () => map.zoomBy(1 / 1.4)), tool('Zoom in', 'plus', () => map.zoomBy(1.4)), tool('Show everything', 'fit', () => map.fit())));
+  const about = h('div', { class: 'map-about' }, count, legend);
+  const tools = h('div', { class: 'map-tools' }, more, pause,
+    tool('Zoom out', 'minus', () => map.zoomBy(1 / 1.4)), tool('Zoom in', 'plus', () => map.zoomBy(1.4)), tool('Show everything', 'fit', () => map.fit()));
+  const bottom = h('div', { class: 'map-bottom' }, about, tools);
+  // The timelapse goes just above the count and the colours, however many rows they take.
+  const bottomSize = new ResizeObserver(() => timeBar.style.setProperty('--below', `${bottom.offsetHeight}px`));
+  bottomSize.observe(bottom);
 
   const starPath = (node) => space.starPath(node.id);
   const map = mapCanvas({
     open(node, event) {
-      if (event.ctrlKey || event.metaKey) window.open(starPath(node), '_blank', 'noopener');
-      else space.app.go(starPath(node));
+      if (event.ctrlKey || event.metaKey) return window.open(starPath(node), '_blank', 'noopener');
+      // Coming back from this star, the map pulls out of it to where you were.
+      space.mapReturn = { id: node.id, view: map.isMoved() ? map.getView() : null };
+      const path = starPath(node);
+      const isWarp = !isStill();
+      // The page is made while the map flies, and takes over once the flight is well under way. A page that is
+      // ready at once would otherwise cut the flight off before anybody saw it.
+      const until = performance.now() + FLIGHT_SEEN;
+      const through = (swap) => new Promise((done) => { setTimeout(done, until - performance.now()); }).then(swap);
+      space.app.go(path, isWarp ? { through } : {}).then(() => {
+        // The page comes out of the warp. It is there before the browser draws, so this is its first picture.
+        const page = document.getElementById('main')?.firstElementChild;
+        if (isWarp && page && location.pathname === path) page.animate([{ opacity: 0.15, transform: 'scale(0.985)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)' });
+      });
     },
     menu: (node, at) => openMenu(at, [
       ['Open', () => space.app.go(starPath(node))],
@@ -150,7 +170,44 @@ export async function mapView(space, { query }) {
     ], { back: map.canvas }),
     // The orbits of sectors have room for their names already.
     insets: () => ({ top: top.offsetHeight + (center ? 72 : 28), bottom: bottom.offsetHeight + (center ? 44 : 20), side: Math.min(80, map.canvas.clientWidth * 0.1) }),
+    covered() {
+      const { left, top: above } = map.canvas.getBoundingClientRect();
+      return [...top.children, about, tools, timeBar, message].map((part) => part.getBoundingClientRect())
+        .filter(({ width, height }) => width && height)
+        .map((box) => [box.left - left - 4, box.top - above - 4, box.right - left + 4, box.bottom - above + 4]);
+    },
+    describe(node) {
+      const star = space.star(node.id);
+      if (!star) return null;
+      const place = space.names.pathOf(star.sectorId).join(' / ');
+      const at = changed.get(node.id);
+      // The colour goes with what it stands for: the sector, or the first tag.
+      const dot = h('i', {});
+      dot.style.backgroundColor = node.color;
+      const tags = node.tags.slice(0, 4).map((tag) => `#${tag}`).join(' ');
+      return [
+        h('strong', { class: 'map-card-title' }, star.title),
+        h('span', { class: 'map-card-place' }, colorBy === 'sector' && dot, place || 'No sector'),
+        h('span', { class: 'map-card-facts' }, [plural(node.links, 'link'), at && `last change ${moment(new Date(at).toISOString())}`].filter(Boolean).join(' · ')),
+        tags && h('span', { class: 'map-card-tags' }, colorBy === 'tag' && dot, tags),
+      ];
+    },
   });
+
+  /** Saves what the map shows as a picture, sharper than the window and without the controls. */
+  async function savePicture() {
+    const what = center === null ? space.galaxy.name : `${space.star(center)?.title ?? ''} · ${space.galaxy.name}`;
+    try {
+      const blob = await map.picture({ caption: `${what} · ${plainDate(new Date().toISOString().slice(0, 10))} · ${count.textContent}` });
+      const link = h('a', { href: URL.createObjectURL(blob), download: `${what.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Star Map'}.png` });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    } catch (error) {
+      toast(error.message);
+    }
+  }
 
   function drawControls() {
     const isOrbit = center !== null;
@@ -179,15 +236,26 @@ export async function mapView(space, { query }) {
     optionsButton.textContent = active ? `Options (${active})` : 'Options';
   }
 
+  /**
+   * The colours and what they stand for. Pointing at one lights up its stars, and choosing it flies to them.
+   * A colour belongs to one group only, so its stars are the stars of that colour.
+   */
   function drawLegend(shown) {
     const present = new Set(shown.map(groupOf));
     const rest = [...present].some((group) => group !== null && !colors.has(group)) ? 'Other' : colorBy === 'tag' ? 'No tag' : 'No sector';
     const entries = [...colors].filter(([group]) => present.has(group)).map(([group, color]) => [nameOf(group), color]);
     if (shown.some((node) => node.color === NO_GROUP_COLOR)) entries.push([rest, NO_GROUP_COLOR]);
+    map.light(null);
     legend.replaceChildren(...entries.map(([name, color]) => {
       const dot = h('i', {});
       dot.style.backgroundColor = color;
-      return h('li', {}, dot, name);
+      const isOfIt = (node) => node.color === color;
+      const on = () => map.light(isOfIt);
+      const off = () => map.light(null);
+      return h('li', {}, h('button', {
+        type: 'button', class: 'legend-item', 'aria-label': `${name}: show its stars`,
+        onpointerenter: on, onpointerleave: off, onfocus: on, onblur: off, onclick: () => map.frame(isOfIt),
+      }, dot, name));
     }));
   }
 
@@ -217,6 +285,10 @@ export async function mapView(space, { query }) {
       drawLegend(shown);
     } else {
       const until = timelapse && timelapse.from + ((timelapse.to - timelapse.from) * timelapse.step) / TIMELAPSE_STEPS;
+      // Only one step forward is a birth. A jump of the slider shows what is there.
+      const since = timelapse?.until;
+      const isStep = timelapse && since !== undefined && until > since && until - since <= (timelapse.to - timelapse.from) / TIMELAPSE_STEPS + 1;
+      if (timelapse) timelapse.until = until;
       const shown = nodes.filter((node) => (!timelapse || (timelapse.born.get(node.id) ?? Infinity) <= until)
         && (!filter.isLinked || node.links)
         && (!filter.tag || node.tags.some((tag) => tag === filter.tag || tag.startsWith(`${filter.tag}/`)))
@@ -234,6 +306,7 @@ export async function mapView(space, { query }) {
         orbits,
         clouds: sectors.map((body) => ({ body, name: space.sector(body.key).name, color: (colorBy === 'sector' && colors.get(body.key)) || PLAIN_CLOUD })),
         constellations: shownConstellations(isShown),
+        fresh: isStep ? shown.filter((node) => timelapse.born.get(node.id) > since) : [],
       }, { isNew });
       if (timelapse) drawTimeBar(until);
       count.textContent = `${shown.length < nodes.length ? `${shown.length} of ` : ''}${plural(nodes.length, 'star')}, ${plural(lines.length, 'link')}`;
@@ -495,6 +568,7 @@ export async function mapView(space, { query }) {
       const fresh = await api.get(`${space.path}/map`);
       if (isLeft) return;
       data = fresh;
+      changed = new Map(data.changed);
       build();
       draw();
     } catch {
@@ -508,6 +582,10 @@ export async function mapView(space, { query }) {
 
   build();
   draw({ isNew: true });
+  // Back from the page of the star that was opened here, the map pulls out of it.
+  const back = space.mapReturn;
+  space.mapReturn = null;
+  if (back && space.current === `/star/${back.id}`) map.returnFrom(back.id, back.view);
   loadConstellations();
   const offs = [
     space.live.on('links', reloadSoon), space.on('tree', reloadSoon), space.live.on('people', drawPeople), space.live.on('constellations', loadConstellations),
@@ -522,13 +600,14 @@ export async function mapView(space, { query }) {
 
   return {
     title: `Star Map · ${space.galaxy.name}`,
-    content: h('div', { class: 'map' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, map.marker, top, timeBar, bottom, message),
+    content: h('div', { class: 'map' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, map.marker, map.card, top, timeBar, bottom, message),
     shown: () => map.redraw(),
     leave() {
       isLeft = true;
       clearTimeout(timer);
       stopForming();
       pauseTimelapse();
+      bottomSize.disconnect();
       offs.forEach((off) => off());
       map.stop();
     },

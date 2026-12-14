@@ -131,8 +131,11 @@ export function formSectorsSoon(nodes, links, bodies, { time = 1500, done }) {
 
 /** One orbit with these bodies, as near to the sun as they fit next to each other. */
 function orbitOf(bodies, inner) {
-  const widest = Math.max(...bodies.map((body) => body.r));
-  const isRoom = (distance) => sum(bodies, (body) => Math.asin(body.r / distance)) <= Math.PI;
+  // Bodies of one size are counted together: thousands of stars without a sector are all as large.
+  const sizes = new Map();
+  for (const { r } of bodies) sizes.set(r, (sizes.get(r) ?? 0) + 1);
+  const widest = Math.max(...sizes.keys());
+  const isRoom = (distance) => sum([...sizes], ([r, count]) => count * Math.asin(r / distance)) <= Math.PI;
   let distance = inner + widest;
   if (!isRoom(distance)) {
     let [near, far] = [distance, distance + sum(bodies, (body) => body.r)];
@@ -150,8 +153,21 @@ function orbitOf(bodies, inner) {
 function orbitsFor(bodies, inner) {
   if (!bodies.length) return [];
   const together = orbitOf(bodies, inner);
+  // How many of the first bodies fit in an orbit as near to the sun as the widest of them allows. The angles they take
+  // add up one by one, and are only counted again when a wider body moves the orbit out: a galaxy can have thousands
+  // of stars without a sector, all of one size.
   let count = 1;
-  while (count < bodies.length && orbitOf(bodies.slice(0, count + 1), inner).distance <= inner + bodies[count].r) count += 1;
+  let widest = bodies[0].r;
+  let angles = Math.asin(widest / (inner + widest));
+  while (count < bodies.length) {
+    const next = bodies[count];
+    if (next.r > widest) {
+      widest = next.r;
+      angles = sum(bodies.slice(0, count + 1), (body) => Math.asin(body.r / (inner + widest)));
+    } else angles += Math.asin(next.r / (inner + widest));
+    if (angles > Math.PI) break;
+    count += 1;
+  }
   if (count === bodies.length) return [together];
   const near = orbitOf(bodies.slice(0, count), inner);
   const rest = orbitsFor(bodies.slice(count), near.edge);

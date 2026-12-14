@@ -1,9 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { MAX_TEXT } from '../src/docs.js';
+import { MAX_FILES } from '../src/vault.js';
 import { crewed } from './helpers.js';
 
 const pack = (files) => zipSync(Object.fromEntries(Object.entries(files).map(([path, body]) => [path, typeof body === 'string' ? strToU8(body) : body])));
+
+/** The zip, with each file saying that it unpacks to `size` bytes. */
+function claiming(zip, size) {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  for (let i = 0; i < zip.length - 4; i += 1) {
+    if (view.getUint32(i, true) === 0x04034b50) view.setUint32(i + 22, size, true);
+    if (view.getUint32(i, true) === 0x02014b50) view.setUint32(i + 24, size, true);
+  }
+  return zip;
+}
 
 /** Sends a zip, or asks for one, as this user. */
 const bring = async (base, user, at, zip, name = '') => {
@@ -83,18 +95,20 @@ test('only editors import, and only the crew exports', async (t) => {
 
 test('an import has limits, also for a zip that lies about its size', async (t) => {
   const { base, db, editor, at } = await crewed(t);
-  assert.equal((await bring(base, editor, at, new Uint8Array(101 * 1024 * 1024))).status, 413);
-  const many = pack(Object.fromEntries(Array.from({ length: 5001 }, (_, i) => [`${i}.md`, ''])));
+  const many = pack(Object.fromEntries(Array.from({ length: MAX_FILES + 1 }, (_, i) => [`${i}.md`, ''])));
   assert.equal((await bring(base, editor, at, many)).status, 400);
-  const large = await bring(base, editor, at, pack({ 'Long.md': 'x'.repeat(400_001), 'Huge.md': 'x'.repeat(5_000_000), 'Fine.md': 'ok' }));
-  assert.deepEqual([large.body.added, large.body.tooLarge.sort()], [1, ['Huge.md', 'Long.md']]);
+  // Long is too long once it is read. Huge says so before, and is not even unpacked.
+  const large = await bring(base, editor, at, pack({ 'Long.md': 'x'.repeat(MAX_TEXT + 1), 'Huge.md': 'x'.repeat(MAX_TEXT * 4 + 1), 'Fine.md': 'ok', 'Full.md': 'x'.repeat(MAX_TEXT) }));
+  assert.deepEqual([large.body.added, large.body.tooLarge.sort()], [2, ['Huge.md', 'Long.md']]);
+  // Up to 100 MB of notes in one zip.
+  const part = strToU8('x'.repeat(2 * 1024 * 1024));
+  const together = zipSync(Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`Part ${i}.md`, part])), { level: 1 });
+  assert.deepEqual(await bring(base, editor, at, together), { status: 400, body: { error: 'The notes in this zip are too large together. Split it into several zips.' } });
 
-  const bomb = pack({ 'Bomb.md': new Uint8Array(100 * 1024 * 1024).fill(65) });
-  const view = new DataView(bomb.buffer, bomb.byteOffset, bomb.byteLength);
-  for (let i = 0; i < bomb.length - 4; i += 1) {
-    if (view.getUint32(i, true) === 0x04034b50) view.setUint32(i + 22, 100, true);
-    if (view.getUint32(i, true) === 0x02014b50) view.setUint32(i + 24, 100, true);
-  }
-  await bring(base, editor, at, bomb);
-  assert.ok(db.prepare('SELECT max(length(body)) FROM stars').pluck().get() <= 100);
+  await bring(base, editor, at, claiming(pack({ 'Bomb.md': new Uint8Array(100 * 1024 * 1024).fill(65) }), 100));
+  assert.ok(db.prepare("SELECT coalesce(max(length(body)), 0) FROM stars WHERE title LIKE 'Bomb%'").pluck().get() <= 100);
+  // Last, because the server closes the connection while the rest of this zip is still coming in. The browser then
+  // has the answer, or only sees the connection close: both times the zip was refused.
+  const refused = await bring(base, editor, at, new Uint8Array(101 * 1024 * 1024)).then(({ status }) => status, (error) => error.cause?.code);
+  assert.ok([413, 'ECONNRESET', 'EPIPE'].includes(refused), String(refused));
 });

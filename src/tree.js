@@ -3,7 +3,8 @@ import { HttpError } from './validate.js';
 import { WRECK_GONE } from './wreckage.js';
 
 const MAX_DEPTH = 12;
-const MAX_STARS = 10_000;
+// Room for a large reference, such as a whole wiki.
+const MAX_STARS = 20_000;
 
 /** How many levels deep a list of sectors goes, parents first, as in a wreck. */
 function depthWithin(sectors) {
@@ -54,7 +55,7 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
     docs.settle(galaxyId);
     const result = db.transaction(() => {
       const kept = index.keepLinks(galaxyId, work);
-      docs.rewriteLinks(kept.rewrites, userId);
+      docs.rewriteLinks(galaxyId, kept.rewrites, userId);
       return kept.result;
     })();
     changed(galaxyId);
@@ -215,7 +216,7 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
         wreckage.putBack(galaxyId, wreckId, { placeId, name: { text, key: nameKey(text) } }, contents);
         // Links elsewhere that now lead to what came back, and texts that have to change to keep their star.
         const kept = index.keepLinks(galaxyId, () => null);
-        docs.rewriteLinks(kept.rewrites, userId);
+        docs.rewriteLinks(galaxyId, kept.rewrites, userId);
         const known = index.resolverFor(galaxyId);
         for (const star of contents.stars) index.read(star.id, known);
         return {

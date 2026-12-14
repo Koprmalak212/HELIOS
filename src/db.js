@@ -39,6 +39,36 @@ CREATE TABLE IF NOT EXISTS crew (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS crew_by_user ON crew(user_id);
 
+-- A cluster holds the galaxies of a group of people, as galaxies gather in clusters. Its owners own every
+-- galaxy in it; each galaxy says which ranks below that may open it, and whether they may write.
+CREATE TABLE IF NOT EXISTS clusters (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT NOT NULL,
+  about      TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cluster_members (
+  cluster_id INTEGER NOT NULL REFERENCES clusters(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rank       TEXT NOT NULL CHECK (rank IN ('owner', 'manager', 'member')),
+  joined_at  TEXT NOT NULL,
+  PRIMARY KEY (cluster_id, user_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS cluster_members_by_user ON cluster_members(user_id);
+
+CREATE TABLE IF NOT EXISTS cluster_invites (
+  id         INTEGER PRIMARY KEY,
+  token      TEXT NOT NULL UNIQUE,
+  cluster_id INTEGER NOT NULL REFERENCES clusters(id) ON DELETE CASCADE,
+  email      TEXT NOT NULL,
+  rank       TEXT NOT NULL CHECK (rank IN ('manager', 'member')),
+  invited_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cluster_invites_by_cluster ON cluster_invites(cluster_id);
+
 CREATE TABLE IF NOT EXISTS invites (
   id         INTEGER PRIMARY KEY,
   token      TEXT NOT NULL UNIQUE,
@@ -350,6 +380,21 @@ CREATE TRIGGER IF NOT EXISTS stars_changed AFTER UPDATE OF title, body ON stars 
 END;
 `;
 
+/**
+ * Everybody who can open a galaxy, with how far they may go: 3 owner, 2 editor, 1 viewer. A person can be in
+ * it twice, in its crew and through its cluster; the highest counts. Made again each start, so it follows the code.
+ */
+const REACH = `
+DROP VIEW IF EXISTS reach;
+CREATE VIEW reach AS
+  SELECT galaxy_id, user_id, CASE role WHEN 'owner' THEN 3 WHEN 'editor' THEN 2 ELSE 1 END AS rank, NULL AS cluster_rank FROM crew
+  UNION ALL
+  SELECT g.id, m.user_id, CASE WHEN m.rank = 'owner' THEN 3 WHEN g.cluster_role = 'editor' THEN 2 ELSE 1 END, m.rank
+  FROM galaxies g JOIN cluster_members m ON m.cluster_id = g.cluster_id
+  WHERE m.rank = 'owner' OR g.open_to = 'member' OR (g.open_to = 'manager' AND m.rank = 'manager');
+CREATE INDEX IF NOT EXISTS galaxies_by_cluster ON galaxies(cluster_id);
+`;
+
 export function openDb(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new Database(file);
@@ -357,6 +402,13 @@ export function openDb(file) {
   db.pragma('foreign_keys = ON');
   db.transaction(() => {
     db.exec(SCHEMA);
+    // Galaxies from before clusters belong to the people in their crew.
+    if (!db.pragma('table_info(galaxies)').some((column) => column.name === 'cluster_id')) {
+      db.exec(`ALTER TABLE galaxies ADD COLUMN cluster_id INTEGER REFERENCES clusters(id);
+        ALTER TABLE galaxies ADD COLUMN open_to TEXT NOT NULL DEFAULT 'member' CHECK (open_to IN ('member', 'manager', 'owner'));
+        ALTER TABLE galaxies ADD COLUMN cluster_role TEXT NOT NULL DEFAULT 'editor' CHECK (cluster_role IN ('viewer', 'editor'));`);
+    }
+    db.exec(REACH);
     // Accounts from the time of the journal have no colour yet.
     if (!db.pragma('table_info(users)').some((column) => column.name === 'color')) {
       db.exec('ALTER TABLE users ADD COLUMN color TEXT');
