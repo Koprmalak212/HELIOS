@@ -2,6 +2,7 @@
   "name": "helios",
   "version": "1.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "Markdown notes as stars, written together and linked into constellations.",
   "type": "module",
   "engines": {
