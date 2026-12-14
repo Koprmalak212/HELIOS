@@ -28,8 +28,12 @@ function colorPicker(current) {
 const secret = (name, autocomplete, props = {}) => h('input', { name, type: 'password', autocomplete, required: true, ...props });
 
 /** Where this account is signed in, with a way to end each other session. */
+/** Browsers shown before "Show all": somebody who signs in often would otherwise get a list as long as the page. */
+const SESSIONS_SHOWN = 5;
+
 function sessionsCard() {
   const list = h('ul', { class: 'sessions' });
+  let isAll = false;
   const endOthers = h('button', { type: 'button', class: 'button', hidden: true, onclick: async () => {
     endOthers.disabled = true;
     try {
@@ -48,7 +52,13 @@ function sessionsCard() {
   async function load() {
     try {
       const { sessions } = await api.get('/sessions');
-      list.replaceChildren(...sessions.map((one) => h('li', {},
+      const more = isAll || sessions.length <= SESSIONS_SHOWN + 1 ? 0 : sessions.length - SESSIONS_SHOWN;
+      const showAll = h('li', { class: 'sessions-more' }, h('button', { type: 'button', class: 'button text', onclick: () => {
+        isAll = true;
+        const at = list.children.length - 1;
+        load().then(() => list.children[at]?.querySelector('button')?.focus());
+      } }, `Show ${more} more`));
+      list.replaceChildren(...sessions.slice(0, sessions.length - more).map((one) => h('li', {},
         h('span', { class: 'session-text' },
           h('strong', {}, one.agent, one.isThis && h('span', { class: 'quiet' }, ' · this browser')),
           h('span', { class: 'quiet' }, [one.createdAt && `Signed in ${moment(one.createdAt)}`, `last used ${moment(one.lastUsedAt)}`].filter(Boolean).join(', '))),
@@ -62,7 +72,7 @@ function sessionsCard() {
           }
           await load();
           (list.querySelector('button') ?? endOthers.closest('section').querySelector('h2')).focus?.();
-        } }, 'Sign out'))));
+        } }, 'Sign out'))), ...(more > 0 ? [showAll] : []));
       endOthers.hidden = sessions.length < 2;
     } catch (error) {
       list.replaceChildren(h('li', { class: 'quiet' }, error.message));
@@ -167,7 +177,8 @@ export function settingsView(app) {
     title: 'Settings',
     content: h('div', { class: 'narrow' },
       h('div', { class: 'page-head' }, h('h1', {}, 'Settings')),
-      h('section', { class: 'card' }, form({
+      // Every card below has a heading; this one too, so that the page reads as a list of parts.
+      h('section', { class: 'card', 'aria-labelledby': 'profile-title' }, h('h2', { id: 'profile-title' }, 'Profile'), form({
         action: 'Save settings',
         guard: true,
         submit: async (values) => {

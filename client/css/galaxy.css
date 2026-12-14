@@ -37,6 +37,8 @@
 .quiet-link:hover { color: var(--ink); text-decoration: underline; }
 .page { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
 .in-galaxy .narrow { padding: 3rem 1.5rem; }
+/* A page that is only an empty state, as a galaxy without stars, has it in the upper middle, not against the top. */
+.in-galaxy .narrow:has(> .empty:only-child) { padding-top: clamp(3rem, 22vh, 12rem); }
 .in-galaxy h1 { font-size: 1.5rem; }
 .in-galaxy .page-head { margin-bottom: 1rem; }
 
@@ -375,7 +377,9 @@ a.last-change:hover { color: var(--ink); text-decoration: underline; text-underl
 .tags a { display: flex; justify-content: space-between; gap: 1rem; min-height: 2.5rem; padding: 0.45rem 0.6rem; border-radius: var(--radius-s); break-inside: avoid; text-decoration: none; }
 .tags a:hover { background: var(--card); }
 .tags .tag { min-width: 0; overflow-wrap: anywhere; }
-.tags .quiet { flex: none; font-size: 0.875rem; }
+.tags .quiet { flex: none; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+/* The tag a tag is below says less than its own name. */
+.tag-parent { color: var(--ink-3); }
 .below { margin-bottom: 1rem; color: var(--ink-2); }
 .results { margin: 0.5rem -0.75rem 0; }
 .result { display: flex; gap: 0.75rem; padding: 0.65rem 0.75rem; border-radius: var(--radius-s); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
@@ -629,7 +633,7 @@ table.month td > button:is(:hover, :focus-visible) .day-light { opacity: 1; }
 .properties-page .page-head { margin-bottom: 0.5rem; }
 .properties-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
 .properties-filters input[type="search"] { flex: 1 1 14rem; width: auto; }
-.properties-filters select { flex: 0 1 13rem; width: auto; }
+.properties-filters select { flex: 1 1 9rem; width: auto; max-width: 13rem; }
 .properties-count { margin: 0 0 0 auto; }
 .properties-page .table-box { padding: 0; }
 table.properties { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }

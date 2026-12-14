@@ -25,7 +25,8 @@ async function allTags(space) {
       h('div', { class: 'page-head' }, h('h1', {}, 'Tags')),
       tags.length
         ? h('ul', { class: 'tags' }, tags.map(({ tag, stars }) => h('li', {}, h('a', { href: space.base + tagPath(tag) },
-          h('span', { class: 'tag' }, `#${tag}`), h('span', { class: 'quiet' }, plural(stars, 'star'))))))
+          h('span', { class: 'tag' }, tag.includes('/') && h('span', { class: 'tag-parent' }, `#${tag.slice(0, tag.lastIndexOf('/') + 1)}`),
+            tag.includes('/') ? tag.slice(tag.lastIndexOf('/') + 1) : `#${tag}`), h('span', { class: 'quiet' }, plural(stars, 'star'))))))
         : empty('No tags yet', 'Write a # with a word in any star, like #idea, and it appears here.')),
   };
 }

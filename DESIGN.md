@@ -285,7 +285,8 @@ One primary button per form. Deleting a star or sector asks in a dialog that say
 restore it for 30 days." On cards the question takes the place of the button, as "Delete forever" does in Wreckage. Every field has a label, and errors say what to do.
 
 ### Empty states
-An unlit star, a short heading, one sentence that teaches, and the next step as a button.
+An unlit star, a short heading, one sentence that teaches, and the next step as a button. A page that is only an empty state,
+as a galaxy without stars, has it in the upper middle of the page rather than against the top.
 
 ### Sky and sun
 The stars behind the pages come from a catalogue of real ones (`sky.js`, `dome.js`), for the user's place and time. Only the far stars, the

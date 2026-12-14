@@ -81,7 +81,7 @@ export async function wreckageView(space) {
     const kept = (box.contains(active) || isLost) && held;
     box.replaceChildren(wrecks.length
       ? h('ul', { class: 'wrecks' }, wrecks.map(row))
-      : empty('Wreckage is empty', 'Deleted stars and sectors wait here for 30 days.'));
+      : empty('Wreckage is empty', 'Nothing deleted is waiting to be restored.'));
     if (!kept) return;
     const same = box.querySelector(`[data-wreck="${kept.id}"]`);
     const next = wrecks.find((wreck) => wreck.id < kept.id);

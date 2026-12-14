@@ -18,7 +18,7 @@ const look = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--ink)', fontSize: '1.125rem' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--font-note)', lineHeight: '1.65', overflow: 'auto' },
-  '.cm-content': { boxSizing: 'border-box', width: '100%', maxWidth: 'var(--measure)', padding: '0.5rem var(--side) 40vh', caretColor: 'var(--gold)' },
+  '.cm-content': { boxSizing: 'border-box', width: '100%', maxWidth: 'var(--measure)', padding: '1.25rem var(--side) 40vh', caretColor: 'var(--gold)' },
   '.cm-line': { padding: '0' },
   '.cm-cursor': { borderLeft: '2px solid var(--gold)', marginLeft: '-1px' },
   '.cm-dropCursor': { borderLeft: '2px solid var(--gold-light)' },

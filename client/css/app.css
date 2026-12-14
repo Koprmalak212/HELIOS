@@ -172,6 +172,9 @@ main[aria-busy] > :not(.welcome) { opacity: 0.6; transition: opacity 200ms 150ms
 .session-text { display: grid; flex: 1 1 14rem; min-width: 0; line-height: 1.4; }
 .session-text > .quiet { font-size: 0.875rem; }
 .sessions + .form-actions { margin-top: 1rem; }
+/* "Show 14 more" lines up with the browsers above it. */
+.sessions-more { padding-bottom: 0; }
+.sessions-more > .button { margin-left: -0.75rem; }
 .token-row { display: flex; gap: 0.5rem; }
 .webhook-url { overflow-wrap: anywhere; font-weight: 600; }
 .webhook-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; }
@@ -182,7 +185,7 @@ main[aria-busy] > :not(.welcome) { opacity: 0.6; transition: opacity 200ms 150ms
 .token-secret { flex: 1; min-width: 0; font-family: var(--font-code); font-size: 0.875rem; }
 .token-example { margin: 0.25rem 0 0; padding: 0.6rem 0.75rem; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; font-family: var(--font-code); font-size: 0.8rem; white-space: pre; }
 .sessions + .form-actions:has(> [hidden]:only-child) { display: none; }
-.card > p + .button, .card > p + .form-actions { margin-top: 1rem; }
+.card > p + .button, .card > p + .form-actions, .card > p + form { margin-top: 1rem; }
 /* Controls */
 
 .button {
@@ -295,6 +298,8 @@ input::placeholder { color: var(--ink-3); opacity: 1; }
 
 /* Clusters: their galaxies in a list of their own, and the pages of one cluster. */
 .galaxies-of { margin-bottom: 1.25rem; }
+/* Making a galaxy is not part of the last group above it. */
+:is(.galaxies, .galaxies-of) + .card { margin-top: 2.5rem; }
 .galaxies-of h2 { margin: 2rem 0 0.75rem; font-size: 1rem; }
 .galaxies-of h2 a, .galaxies-of h2 > span { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; color: var(--ink-2); text-decoration: none; transition: color 150ms; }
 .galaxies-of h2 a:hover { color: var(--ink); }
@@ -340,7 +345,7 @@ input::placeholder { color: var(--ink-3); opacity: 1; }
   transition: border-color 150ms;
 }
 .card textarea[name="about"]:hover { border-color: var(--ink-3); }
-.cluster-path { margin-top: 0.25rem; font-size: 0.875rem; }
+.cluster-path { margin-top: 1rem; font-size: 0.875rem; }
 .reach-fields { display: grid; gap: 0.4rem; }
 .reach-fields .hint { font-size: 0.875rem; }
 .cluster-card > p + form { margin-top: 1.25rem; }
