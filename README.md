@@ -12,10 +12,10 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 ![Express 5](https://img.shields.io/badge/Express-5-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![Yjs](https://img.shields.io/badge/live-Yjs%20over%20WebSockets-ffbe3d?style=flat-square&labelColor=0f1a3d)
-![Tests](https://img.shields.io/badge/tests-200%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
+![Tests](https://img.shields.io/badge/tests-211%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-cdd8f6?style=flat-square&labelColor=0f1a3d)
 
-[Setup](#setup) · [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [Running it](#settings-for-the-server) · [Development](#development) · [License](#license)
+[Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun of today](#the-sun-of-today) · [How it is built](#how-it-is-built) · [License](#license)
 
 </div>
 
@@ -35,38 +35,6 @@ Every note is a star, every project is a galaxy, and the links between notes dra
     </td>
   </tr>
 </table>
-
-## Setup
-
-You need [Node.js](https://nodejs.org) 22 or newer.
-
-```sh
-npm install
-npm run seed
-npm start
-```
-
-Open **http://localhost:3000**. The seed makes two demo users who share the galaxy "Solar System", with 38 linked stars:
-
-| Sign in with | Password | Role |
-| --- | --- | --- |
-| `admin` | `admin` | owner |
-| `sam` | `sam` | editor |
-
-To see writing together at work, sign in as `admin` in one browser and as `sam` in a private window, and open the
-same star.
-
-`npm run seed` does nothing when the demo galaxy exists. `npm run seed -- --reset` makes that galaxy new and leaves
-all others alone.
-
-> [!WARNING]
-> Do not seed a server that other people can reach, because anyone can guess these logins.
-
-Somebody who forgot their password gets a link from whoever runs the server: `npm run reset-link -- name@example.com`
-prints a link that works once, for an hour.
-
-> [!NOTE]
-> HELIOS sends no email. Invites, password resets and mentions are links and messages inside the app.
 
 ## Words
 
@@ -175,62 +143,21 @@ prints a link that works once, for an hour.
 
 The rest is ordinary markdown. HTML shows as text.
 
-## Settings for the server
-
-All are optional environment variables.
-
-| Name | Default | Meaning |
-| --- | --- | --- |
-| `PORT` | `3000` | port to listen on |
-| `HOST` | `localhost` | address to listen on; `0.0.0.0` lets others on the network open it |
-| `HELIOS_DB` | `data/helios.db` | database file; pictures, the sun and the session secret are kept next to it |
-| `SESSION_SECRET` | random, kept in `data/session-secret` | signs the session cookie |
-
-Everything is stored in the `data` folder. To back up, stop the app and copy that folder.
-
-> [!IMPORTANT]
-> HELIOS is a prototype for use on your own computer. Before putting it on the internet, run it behind a proxy with
-> HTTPS that passes on WebSockets, and set Express's `trust proxy` in `src/app.js`. Without that, the session cookie
-> is not marked `secure` and the sign-in limit counts all visitors as one.
-
-<details>
-<summary><b>Read-only links behind a proxy</b></summary>
-
-<br>
-
-Read-only links ("Share a read-only link" in the menu of a star or sector, for owners) give anybody with the link a
-plain page with that text, without an account. They only reach other people through such a proxy: share them from
-the proxy's `https://` address, since the link is made from the address in your browser, and over plain http the
-code in it can be read on the way. Without `trust proxy`, their limit of 300 requests per 15 minutes counts everybody
-behind the proxy together.
-
-</details>
-
-### What goes online
+## The sun of today
 
 <img src="docs/screenshots/signin.webp" alt="The sign-in page: the photograph of the sun of today next to the sign-in form, in front of a field of stars" width="100%">
 
-Once a day the server downloads a photograph of the sun from NASA's Solar Dynamics Observatory, for the sign-in page
-and the list of galaxies. It needs no key and sends nothing about you. Your browser loads the fonts from Google
-Fonts. Without internet the last photograph stays and you see your system's own fonts.
+Once a day HELIOS fetches a photograph of the sun from NASA's Solar Dynamics Observatory, for the sign-in page, the
+list of galaxies and the middle of every Star Map. It sends nothing about you. Without internet the last photograph
+stays.
 
-<details>
-<summary><b>From the journal</b></summary>
+HELIOS sends no email: invites, mentions and answers are links and messages inside the app.
 
-<br>
+## How it is built
 
-Until 10 December 2026 HELIOS was a mood journal. A database from that time keeps its accounts. The old entries and
-events stay in it too, but nothing shows them any more.
-
-</details>
-
-## Development
-
-```sh
-npm run dev         # rebuilds in the browser while you work
-npm test            # 200 automated tests, on temporary databases
-npm run map-speed   # checks that the Star Map stays fast with a 14,400-star galaxy
-```
+A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
+JavaScript. 211 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+14,400 stars.
 
 ```mermaid
 flowchart LR
@@ -254,7 +181,7 @@ flowchart LR
 | `client/` | the front end: pages, the editor and the Star Map |
 | `src/` | the server: routes, live editing, the database |
 | `shared/` | code both use: markdown, links, colours |
-| `scripts/` | `seed`, `reset-link` and `map-speed` |
+| `scripts/` | the demo galaxy, password links, the speed check of the map |
 | `test/` | the automated tests |
 | `docs/` | the plan and the screenshots |
 
