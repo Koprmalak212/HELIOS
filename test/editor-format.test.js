@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EditorSelection, EditorState } from '@codemirror/state';
-import { insertBlock, insertText, slashItems, slashMatch, toggleLines, toggleWrap } from '../client/js/galaxy/editor-format.js';
+import { insertBlock, insertText, nextHeading, slashItems, slashMatch, toggleLines, toggleWrap } from '../client/js/galaxy/editor-format.js';
 
 /** A text with | where the cursor is, or { and } around the selection. */
 function stateOf(marked) {
@@ -33,6 +33,13 @@ test('bold, italic, strikethrough and code go around the selection and come off 
   // Between words the marks come in pairs, with the cursor in between.
   assert.equal(run('a | b', (s) => toggleWrap(s, '~~')), 'a ~~|~~ b');
   assert.equal(run('{x = 1}', (s) => toggleWrap(s, '`')), '`{x = 1}`');
+});
+
+test('the heading button goes from 1 to 3, and takes away a heading of any deeper level', () => {
+  assert.equal(run('Ti|tle', nextHeading), '# Ti|tle');
+  assert.equal(run('# Ti|tle', nextHeading), '## Ti|tle');
+  assert.equal(run('## Ti|tle', nextHeading), '### Ti|tle');
+  for (const marks of ['###', '####', '#####', '######']) assert.equal(run(`${marks} Ti|tle`, nextHeading), 'Ti|tle');
 });
 
 test('headings, lists, tasks and quotes are put before lines, and taken away again', () => {

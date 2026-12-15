@@ -14,6 +14,30 @@ const dump = (...pages) => `# Minecraft Wiki (offline copy)\n\nSource: https://m
   pages.map(([title, text]) => `\n---\n\n# ${title}\n\n${text}\n`).join('')}`;
 const textOf = (title, text) => starText(wikiStars(dump([title, text]))[0]);
 
+test('templates inside a sentence leave their words, so that it has no holes', () => {
+  assert.equal(textOf('Creeper', 'One of the most iconic mobs of {{MC}}, also in {{MCD}} as the {{MCD|Jungle Awakens}} DLC and in {{LCE}}.'),
+    'One of the most iconic mobs of *Minecraft*, also in *Minecraft Dungeons* as the Jungle Awakens DLC and in Legacy Console Edition.');
+  assert.equal(textOf('Apple', 'Restores {{hunger|4}}, has {{health|10}} health and drops {{xp|5}}. {{ctrl|using}} it with {{mouse|left}} or {{xbtn|A}}.'),
+    'Restores 4 hunger, has 10 HP health and drops 5 experience. using it with **left** or **A**.');
+  assert.equal(textOf('Time', 'Set to {{convert|6000|game tick|minute}}, see {{DCL|equippable}} and {{Command|1=attribute a=b}}. The {{JP|Blaze|ブレイズ|Bureizu}}.'),
+    'Set to 6000 game tick, see `equippable` and `/attribute a=b`. The Blaze.');
+});
+
+test('a heading with nothing under it is left out, with the headings in it', () => {
+  assert.equal(textOf('Tower', '== Use ==\n=== Top ===\nText\n=== Side ===\n{{unknown}}\n== Gallery ==\n<gallery>\nA.png|One\n</gallery>\n=== Arena ===\n<gallery>\nB.png\n</gallery>\n[[Category:Towers]]'),
+    '## Use\n\n### Top\n\nText\n\n#towers');
+  assert.equal(textOf('Code', '== Use ==\n<pre>\n# one\n# two\n</pre>'), '## Use\n\n```\n# one\n# two\n```');
+});
+
+test('letters right after a link belong to its words, as in the wiki', () => {
+  assert.equal(textOf('Creeper', '[[Creeper]]s [[explode]]d near [[Block|block]]s, [[Stone]]-like and [[TNT]]X.'),
+    '[[Creeper|Creepers]] [[explode|exploded]] near [[Block|blocks]], [[Stone]]-like and [[TNT]]X.');
+});
+
+test('a list item of which nothing is left goes, and does not make a heading of the line above it', () => {
+  assert.equal(textOf('Loot', 'It drops:\n* {{drop|Item|Gunpowder}}\n* [[String]]\n** {{drop|Item|Disc}}\n\n<pre>\n-\n</pre>'), 'It drops:\n- [[String]]\n\n```\n-\n```');
+});
+
 test('a wiki page becomes markdown, with its categories as tags', () => {
   const text = textOf('Stone', [
     '{{about|the block|the item|Stone (item)}}',

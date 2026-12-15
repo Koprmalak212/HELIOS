@@ -46,6 +46,11 @@ const edition = (raw = '') => {
   const key = raw.trim().toLowerCase().replace(/\s+/g, ' ');
   return EDITIONS[key] ?? raw.trim().replace(/(^|\s)(\p{Ll})/gu, (all, space, letter) => space + letter.toUpperCase());
 };
+/** Templates for the name of a game, film or series. With words, as in {{MCD|Jungle Awakens}}, they show only those. */
+const WORKS = {
+  mc: 'Minecraft', mcd: 'Minecraft Dungeons', mcd2: 'Minecraft Dungeons II', mce: 'Minecraft Earth', mcl: 'Minecraft Legends',
+  mcsm: 'Minecraft: Story Mode', amcm: 'A Minecraft Movie',
+};
 const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '');
 
 /** Splits at a separator that is not inside a [[link]]. */
@@ -107,7 +112,12 @@ function convertPage({ title, text }) {
   text = text.replace(/\{\{|\}\}/g, '');
 
   text = withoutPictures(text).replace(/__[A-Z]+__/g, '');
-  text = text.replace(/\[\[([^[\]\n]*)\]\]/g, (all, inner) => link(inner, names, tags));
+  text = text.replace(/\[\[([^[\]\n]*)\]\]([a-z]*)/g, (all, inner, letters) => {
+    const made = link(inner, names, tags);
+    // [[stone]]s is a link with the word "stones".
+    if (!letters || !made.endsWith(']]')) return made + letters;
+    return made.includes('|') ? `${made.slice(0, -2)}${letters}]]` : `${made.slice(0, -2)}|${made.slice(2, -2)}${letters}]]`;
+  });
   text = text.replace(/\[((?:https?:|ftp:)?\/\/[^\s\]]+)(?:[ \t]+([^\]\n]*))?\]/gi, (all, url, label) => {
     const address = url.startsWith('//') ? `https:${url}` : url;
     return label?.trim() ? `[${label.trim()}](<${address}>)` : `<${address}>`;
@@ -123,6 +133,11 @@ function convertPage({ title, text }) {
 
   // A # in the text, as in a colour like #00ff00, is no tag. Only the categories of the page are.
   text = text.replace(/(^|[\s([{"'“‘,;>*~])#(?=[\p{L}\p{N}\p{M}_/-])/gmu, '$1\\#');
+
+  // List items with nothing left in them. A lone - would also make a heading of the line above it.
+  text = text.replace(/^[ \t]*(?:-|1\.)[ \t]*\n/gm, '').replace(/\n[ \t]*(?:-|1\.)[ \t]*$/, '');
+
+  text = withoutEmptySections(text);
 
   // Put back what was kept. A | in a table cell has to be written as \|.
   text = text.split('\n').map((line) => {
@@ -176,7 +191,9 @@ function template(inner, names, code) {
   const named = {};
   for (const part of rest) {
     const match = /^\s*([\w-]{1,40})\s*=([\s\S]*)$/.exec(part);
-    if (match) named[match[1].toLowerCase()] = match[2].trim();
+    // {{command|1=tick}} is {{command|tick}}, for a text with a = in it.
+    if (match && /^[1-9]$/.test(match[1])) args[match[1] - 1] = match[2].trim();
+    else if (match) named[match[1].toLowerCase()] = match[2].trim();
     else args.push(part.trim());
   }
   const [first = '', second = ''] = args;
@@ -193,24 +210,33 @@ function template(inner, names, code) {
     if (!target || target === 'none') return shown;
     return shown && shown !== target ? `[[${target}|${shown}]]` : `[[${target}]]`;
   }
+  if (Object.hasOwn(WORKS, key)) return args.filter(Boolean).at(-1) ?? `''${WORKS[key]}''`;
   switch (key) {
     case 'je': return 'Java Edition';
     case 'be': return 'Bedrock Edition';
+    case 'lce': return 'Legacy Console Edition';
+    case 'edu': return 'Education Edition';
     case 'el': case 'edition': return edition(first);
     case 'editions': return listed(args.map((one) => edition(one)));
     case 'in': return `${name === 'IN' ? 'In' : 'in'} ${edition(first)}`;
     case 'only': return `(${listed(args.map((one) => edition(one)))} only)`;
     case 'cd': case 'code': case 'va': case 'samp': case 'tt': case 'mono': return code(first);
-    case 'cmd': return code(first.startsWith('/') ? first : `/${first}`);
+    case 'dcl': case 'packet': case 'argument': return code(first);
+    case 'cmd': case 'command': return first && code(first.startsWith('/') ? first : `/${first}`);
     case 'file': return code(second || first);
     case 'nbt': return code(second || first);
     case 'type': case 'control': case 'nowrap': case 'nw': case 'tooltip': case 'abbr': case 'bug': return first;
     case 'tc': return second || first;
-    case 'key': case 'keys': return args.map((one) => `'''${one}'''`).join(' + ');
-    case 'hp': return `${first} HP`;
+    case 'ctrl': case 'jp': return first;
+    case 'key': case 'keys': case 'mouse': case 'xbtn': return args.map((one) => `'''${one}'''`).join(' + ');
+    case 'hp': case 'health': return `${first} HP`;
+    case 'hunger': return `${first} hunger`;
+    case 'armor': return `${first} armor`;
+    case 'xp': return `${first} experience`;
+    case 'convert': return `${first} ${second}`;
     case 'frac': return args.length > 2 ? `${first} ${second}/${args[2]}` : `${first}/${second}`;
     case 'w': case 'wikipedia': case 'wp': case 'lang': return second || first;
-    case 'color': case 'colour': return second;
+    case 'color': case 'colour': return second || first;
     case 'price': return named.coin ? `${named.coin} Minecoins` : first && `$${first}`;
     case 'main': return `\n''Main article: ${args.map((one) => `[[${one}]]`).join(', ')}''\n`;
     case 'see also': case 'seealso': case 'see': return `\n''See also: ${args.map((one) => `[[${one}]]`).join(', ')}''\n`;
@@ -388,6 +414,23 @@ function lines(text) {
     }
   }
   return out.join('\n');
+}
+
+/** Leaves out the headings with nothing under them, as of a gallery. What is in a section of its own counts for the one around it. */
+function withoutEmptySections(text) {
+  const out = [];
+  let below = 0; // the level of the last heading that was kept, or 7 for text
+  for (const line of text.split('\n').reverse()) {
+    const level = /^(#{1,6}) /.exec(line)?.[1].length;
+    if (!level) {
+      if (line.trim()) below = 7;
+      out.push(line);
+    } else if (below > level) {
+      out.push(line);
+      below = level;
+    }
+  }
+  return out.reverse().join('\n');
 }
 
 /** '''bold''' and ''italic''. */

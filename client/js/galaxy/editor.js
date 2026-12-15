@@ -12,6 +12,7 @@ import { sharedCursors } from './editor-cursors.js';
 import { slashMenu } from './editor-format.js';
 import { formatKeys, toolbar } from './editor-toolbar.js';
 import { redrawLinks, starExtensions, starSyntax } from './editor-links.js';
+import { quietMarks } from './editor-marks.js';
 import { picturesIn } from './pictures.js';
 
 const look = EditorView.theme({
@@ -20,9 +21,12 @@ const look = EditorView.theme({
   '.cm-scroller': { fontFamily: 'var(--font-note)', lineHeight: '1.65', overflow: 'auto' },
   '.cm-content': { boxSizing: 'border-box', width: '100%', maxWidth: 'var(--measure)', margin: '0 auto', padding: '0.75rem var(--side) 40vh', caretColor: 'var(--gold)' },
   '.cm-line': { padding: '0' },
+  '.cm-heading-line': { paddingTop: '0.5rem' },
   '.cm-cursor': { borderLeft: '2px solid var(--gold)', marginLeft: '-1px' },
   '.cm-dropCursor': { borderLeft: '2px solid var(--gold-light)' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: 'var(--selected)' },
+  // The editor draws the selection itself, behind the text, so the dark letters that go with gold would not be readable.
+  '.cm-line::selection, .cm-line ::selection': { color: 'currentcolor' },
   '.cm-placeholder': { color: 'var(--ink-3)' },
   '.cm-selectionMatch, .cm-searchMatch': { backgroundColor: 'var(--match)' },
   '.cm-searchMatch-selected': { backgroundColor: 'var(--gold)', color: 'var(--on-gold)' },
@@ -40,10 +44,7 @@ const look = EditorView.theme({
 
 const heading = { fontFamily: 'var(--font-heading)', fontWeight: '600', lineHeight: '1.35', letterSpacing: '-0.01em' };
 const colors = HighlightStyle.define([
-  { tag: tags.heading1, ...heading, fontSize: '1.5rem' },
-  { tag: tags.heading2, ...heading, fontSize: '1.25rem' },
-  { tag: tags.heading3, ...heading, fontSize: '1.0625rem' },
-  { tag: [tags.heading4, tags.heading5, tags.heading6], ...heading, fontSize: '1rem' },
+  ...[1, 2, 3, 4, 5, 6].map((level) => ({ tag: tags[`heading${level}`], ...heading, fontSize: `var(--note-h${level})`, ...(level === 6 && { color: 'var(--ink-2)' }) })),
   { tag: tags.strong, fontWeight: '600' },
   { tag: tags.emphasis, fontStyle: 'italic' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
@@ -114,6 +115,7 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
           // The page does not read these either. See shared/markdown.js.
           extensions: [starSyntax, { remove: ['IndentedCode', 'HTMLBlock', 'HTMLTag'] }],
         }),
+        quietMarks,
         yCollab(note.text, null, { undoManager }),
         // After the text itself, so that it already has the new letters when it looks up a cursor.
         sharedCursors(space.live, note, () => space.following?.id ?? null),

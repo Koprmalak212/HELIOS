@@ -7,6 +7,14 @@
   --font-note: 'Newsreader', Georgia, serif;
   --font-code: ui-monospace, 'Cascadia Code', Consolas, Menlo, monospace;
 
+  /* Headings in a note, where the text is 1.125rem and the title above it 1.75rem. Used in the editor and on the page. */
+  --note-h1: 1.6875rem;
+  --note-h2: 1.5rem;
+  --note-h3: 1.3125rem;
+  --note-h4: 1.125rem;
+  --note-h5: 1rem;
+  --note-h6: 1rem;
+
   /* From far away to close by. The canvas code in sky.js and map-canvas.js repeats space and planet. */
   --space: #03050c;
   --ground: #05070f;

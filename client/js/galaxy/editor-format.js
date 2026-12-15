@@ -48,9 +48,7 @@ export function toggleWrap(state, mark) {
 /* Marks before lines: headings, lists, tasks and quotes */
 
 const KINDS = {
-  h1: { prefix: '# ', is: /^# / },
-  h2: { prefix: '## ', is: /^## / },
-  h3: { prefix: '### ', is: /^### / },
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((level) => [`h${level}`, { prefix: `${'#'.repeat(level)} `, is: new RegExp(`^#{${level}} `) }])),
   bullet: { prefix: '- ', is: /^[-*+]\s+(?!\[[ xX]\]\s)/ },
   number: { prefix: (i) => `${i + 1}. `, is: /^\d+[.)]\s/ },
   task: { prefix: '- [ ] ', is: /^[-*+]\s+\[[ xX]\]\s/ },
@@ -89,7 +87,7 @@ export function toggleLines(state, kind) {
   return { changes, selection: EditorSelection.create(ranges, state.selection.mainIndex) };
 }
 
-/** H1, H2, H3, and then no heading again. */
+/** H1, H2, H3, and then no heading again, as from H4 to H6. */
 export function nextHeading(state) {
   const line = state.doc.lineAt(state.selection.main.head);
   const level = /^\s*(#{1,6})\s/.exec(line.text)?.[1].length ?? 0;

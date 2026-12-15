@@ -221,6 +221,13 @@ stars are not.
 A note is a column of 45rem with its margins, in the middle of the page. The formatting buttons, the title and the text start at the same
 place, in the editor and on the page. In split view all of it starts at the left.
 
+Headings in a note go from 1.6875rem to 1rem, with the text at 1.125rem and the title above at 1.75rem. The sizes are the variables
+`--note-h1` to `--note-h6`, so the editor and the page are always the same.
+
+**The Quiet Marks Rule.** While writing, the marks of markdown are out of sight: `#### Title` looks like a title and `[[Stone|stones]]` like
+its words. They come back where the cursor is: on its line for a heading, and when it touches them for words and links. Nothing moves
+while the mouse is down. Marks of lists, quotes, tables and blocks of code stay.
+
 ## Layout
 
 - **Outside a galaxy**: the list of galaxies is a column on the sky, with the sun on its right. The other pages are one column under the
