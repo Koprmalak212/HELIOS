@@ -21,6 +21,9 @@ by this notice:
   - The photographs of the sun, courtesy of NASA/SDO and the AIA, EVE, and HMI
     science teams (client/public/img/CREDITS.txt), also where they appear in
     the screenshots in docs/screenshots.
+  - The copy of the Minecraft Wiki in scripts/stress, and the stars made from
+    it, by the editors of https://minecraft.wiki, under CC BY-NC-SA 3.0
+    (scripts/stress/README.md).
 
 The fonts (Sora, Inter and Newsreader, SIL Open Font License 1.1) and the
 packages installed with npm are not part of this repository and keep their own

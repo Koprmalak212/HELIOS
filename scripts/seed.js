@@ -17,13 +17,18 @@ export const DEMO = [
 ];
 const GALAXY = 'Solar System';
 
+/** The ids of the demo users, in the order of DEMO. Those that are not there yet are made. */
+export function demoUsers(db, { bcryptRounds = 12, at = new Date().toISOString() } = {}) {
+  return DEMO.map(({ email, password, name, color }) => db.prepare('SELECT id FROM users WHERE email = ?').pluck().get(email)
+    ?? Number(db.prepare(`INSERT INTO users (email, password_hash, display_name, color, timezone, created_at) VALUES (?, ?, ?, ?, 'Europe/Amsterdam', ?)`)
+      .run(email, bcrypt.hashSync(password, bcryptRounds), name, color, at).lastInsertRowid));
+}
+
 /** Returns how many stars were added, or 0 when the galaxy was there already. */
 export function seed(db, { isReset = false, bcryptRounds = 12, now = () => new Date() } = {}) {
   const { tree, close } = createHelios({ db, secret: 'not used', now });
   const at = now().toISOString();
-  const userIds = DEMO.map(({ email, password, name, color }) => db.prepare('SELECT id FROM users WHERE email = ?').pluck().get(email)
-    ?? Number(db.prepare(`INSERT INTO users (email, password_hash, display_name, color, timezone, created_at) VALUES (?, ?, ?, ?, 'Europe/Amsterdam', ?)`)
-      .run(email, bcrypt.hashSync(password, bcryptRounds), name, color, at).lastInsertRowid));
+  const userIds = demoUsers(db, { bcryptRounds, at });
 
   const added = db.transaction(() => {
     // Only a galaxy with this name that the first demo user owns is the demo galaxy.

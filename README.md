@@ -12,7 +12,7 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 ![Express 5](https://img.shields.io/badge/Express-5-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![Yjs](https://img.shields.io/badge/live-Yjs%20over%20WebSockets-ffbe3d?style=flat-square&labelColor=0f1a3d)
-![Tests](https://img.shields.io/badge/tests-211%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
+![Tests](https://img.shields.io/badge/tests-217%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-cdd8f6?style=flat-square&labelColor=0f1a3d)
 
 [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun of today](#the-sun-of-today) · [How it is built](#how-it-is-built) · [License](#license)
@@ -156,8 +156,9 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 211 automated tests cover it, and the Star Map is checked for speed with a galaxy of
-14,400 stars.
+JavaScript. 217 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
+Minecraft Wiki as stars with about 190,000 links between them.
 
 ```mermaid
 flowchart LR
@@ -181,7 +182,7 @@ flowchart LR
 | `client/` | the front end: pages, the editor and the Star Map |
 | `src/` | the server: routes, live editing, the database |
 | `shared/` | code both use: markdown, links, colours |
-| `scripts/` | the demo galaxy, password links, the speed check of the map |
+| `scripts/` | the demo galaxy, the stress test galaxy, password links, the speed check of the map |
 | `test/` | the automated tests |
 | `docs/` | the plan and the screenshots |
 
@@ -193,6 +194,8 @@ the design in [DESIGN.md](DESIGN.md).
 - Sun photographs: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams (`client/public/img/CREDITS.txt`)
 - Stars and constellations: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn
   (`client/public/data/LICENSE.txt`)
+- The text of the stress test galaxy: the editors of the [Minecraft Wiki](https://minecraft.wiki),
+  [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) (`scripts/stress/README.md`)
 - Fonts: [Sora](https://fonts.google.com/specimen/Sora), [Inter](https://fonts.google.com/specimen/Inter) and
   [Newsreader](https://fonts.google.com/specimen/Newsreader), SIL Open Font License 1.1
 

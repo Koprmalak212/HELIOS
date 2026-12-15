@@ -87,6 +87,8 @@ client/              built by Vite into dist/
   js/views/          sign in, galaxies, settings, joining
   js/galaxy/         everything inside a galaxy: tree, editor, live connection, Star Map
 scripts/seed.js      two demo users who share a galaxy
+scripts/seed-stress.js  a galaxy of 14,401 stars from the Minecraft Wiki, for trying HELIOS under load
+scripts/wikitext.js  turns MediaWiki markup into markdown, for the galaxy above
 test/                node --test, each run on its own temporary database
 ```
 

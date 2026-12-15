@@ -13,6 +13,7 @@
     "dev": "node src/server.js --dev",
     "build": "vite build",
     "seed": "node scripts/seed.js",
+    "seed-stress": "node scripts/seed-stress.js",
     "reset-link": "node scripts/reset-link.js",
     "test": "node --test \"test/*.test.js\"",
     "map-speed": "node scripts/map-speed.js"
