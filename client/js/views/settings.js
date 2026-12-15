@@ -1,4 +1,5 @@
 import { CREW_COLOR_NAMES, CREW_COLORS } from '../../../shared/colors.js';
+import { accountMenu } from '../account.js';
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { moment } from '../format.js';
@@ -175,7 +176,7 @@ export function settingsView(app) {
 
   return {
     title: 'Settings',
-    content: h('div', { class: 'narrow' },
+    content: h('div', { class: 'sections' },
       h('div', { class: 'page-head' }, h('h1', {}, 'Settings')),
       // Every card below has a heading; this one too, so that the page reads as a list of parts.
       h('section', { class: 'card', 'aria-labelledby': 'profile-title' }, h('h2', { id: 'profile-title' }, 'Profile'), form({
@@ -187,7 +188,7 @@ export function settingsView(app) {
           app.user = (await api.put('/settings', { ...values, lat: decimal(values.lat), lon: decimal(values.lon) })).user;
           rememberTimezone(app.user.timezone);
           toast('Settings saved.');
-          document.querySelector('.account span').textContent = app.user.displayName;
+          document.querySelector('.account-button')?.replaceWith(accountMenu(app));
         },
       },
       field('Display name', h('input', { name: 'displayName', value: user.displayName, maxlength: 60, autocomplete: 'name' })),

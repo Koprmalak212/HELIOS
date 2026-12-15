@@ -1,4 +1,5 @@
 import { resolver } from '../../../shared/resolver.js';
+import { accountMenu } from '../account.js';
 import { api, ApiError } from '../api.js';
 import { h } from '../dom.js';
 import { dome } from '../dome.js';
@@ -447,15 +448,14 @@ const header = (space, brand, toggleDrawer) => h('header', { class: 'bar' },
   followNote(space),
   h('div', { class: 'account' },
     inboxLink(),
-    h('a', { class: 'quiet-link', href: '/settings' }, space.app.user.displayName),
-    h('button', { type: 'button', class: 'button text', onclick: space.app.signOut }, 'Sign out')));
+    accountMenu(space.app)));
 
-const navLink = (space, href, label, name) => h('a', { href: space.base + href }, icon(name, 20), label);
+const navLink = (space, href, label, name) => h('a', { href: space.base + href }, icon(name, 18), label);
 
 /** "Since you were last here", with how many stars others changed. Only there when there is something. */
 function newsLink(space) {
   const count = h('span', { class: 'nav-count' });
-  const link = h('a', { href: `${space.base}/since`, class: 'news-link' }, icon('news', 20), h('span', {}, 'Since your last visit'), count);
+  const link = h('a', { href: `${space.base}/since`, class: 'news-link' }, icon('news', 18), h('span', {}, 'Since your last visit'), count);
   const draw = () => {
     const news = space.news();
     // The page itself stays reachable while it is open.
@@ -470,11 +470,11 @@ function newsLink(space) {
 }
 
 const sidebar = (space) => h('div', { class: 'sidebar' },
-  h('button', { type: 'button', class: 'warp-button', onclick: () => warp(space) }, icon('search', 18), h('span', {}, 'Warp to…'), h('kbd', {}, navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K')),
+  h('button', { type: 'button', class: 'warp-button', onclick: () => warp(space) }, icon('search', 16), h('span', {}, 'Warp to…'), h('kbd', {}, navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K')),
   h('nav', { 'aria-label': 'Galaxy' },
     navLink(space, '', 'Star Map', 'map'),
     newsLink(space),
-    h('button', { type: 'button', onclick: space.openToday }, icon('today', 20), 'Today’s star'),
+    h('button', { type: 'button', onclick: space.openToday }, icon('today', 18), 'Today’s star'),
     navLink(space, '/daily', 'Daily stars', 'calendar'),
     navLink(space, '/tags', 'Tags', 'tag'),
     navLink(space, '/properties', 'Properties', 'table'),

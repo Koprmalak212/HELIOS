@@ -10,7 +10,7 @@ import * as Y from 'yjs';
 import { nameKey } from '../../../shared/syntax.js';
 import { sharedCursors } from './editor-cursors.js';
 import { slashMenu } from './editor-format.js';
-import { formatting } from './editor-toolbar.js';
+import { formatKeys, toolbar } from './editor-toolbar.js';
 import { redrawLinks, starExtensions, starSyntax } from './editor-links.js';
 import { picturesIn } from './pictures.js';
 
@@ -18,7 +18,7 @@ const look = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--ink)', fontSize: '1.125rem' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--font-note)', lineHeight: '1.65', overflow: 'auto' },
-  '.cm-content': { boxSizing: 'border-box', width: '100%', maxWidth: 'var(--measure)', padding: '1.25rem var(--side) 40vh', caretColor: 'var(--gold)' },
+  '.cm-content': { boxSizing: 'border-box', width: '100%', maxWidth: 'var(--measure)', margin: '0 auto', padding: '0.75rem var(--side) 40vh', caretColor: 'var(--gold)' },
   '.cm-line': { padding: '0' },
   '.cm-cursor': { borderLeft: '2px solid var(--gold)', marginLeft: '-1px' },
   '.cm-dropCursor': { borderLeft: '2px solid var(--gold-light)' },
@@ -28,15 +28,14 @@ const look = EditorView.theme({
   '.cm-searchMatch-selected': { backgroundColor: 'var(--gold)', color: 'var(--on-gold)' },
   '.cm-star-link': { textDecoration: 'none' },
   '.cm-star-link.missing': { textDecoration: 'underline dashed 1px var(--ink-3)', textUnderlineOffset: '0.2em' },
-  '.cm-tooltip': { overflow: 'hidden', border: '1px solid var(--line)', borderRadius: 'var(--radius-s)', backgroundColor: 'var(--raised)', boxShadow: '0 12px 32px rgb(3 5 12 / 0.6)', color: 'var(--ink)' },
-  '.cm-tooltip.cm-tooltip-autocomplete > ul': { maxHeight: '17rem', maxWidth: 'min(30rem, 92vw)', padding: '0.3rem', fontFamily: 'var(--font-ui)', fontSize: '0.9375rem' },
-  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { display: 'flex', alignItems: 'baseline', gap: '1rem', padding: '0.35rem 0.65rem', borderRadius: '6px', lineHeight: '1.4' },
-  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--line)', color: 'var(--ink)' },
+  '.cm-tooltip': { overflow: 'hidden', border: '1px solid var(--line)', borderRadius: 'var(--radius-s)', backgroundColor: 'var(--raised)', boxShadow: 'var(--shadow)', color: 'var(--ink)' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul': { maxHeight: '17rem', maxWidth: 'min(30rem, 92vw)', padding: '0.3rem', fontFamily: 'var(--font-ui)', fontSize: '0.875rem' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { display: 'flex', alignItems: 'baseline', gap: '1rem', padding: '0.35rem 0.65rem', borderRadius: 'var(--radius-xs)', lineHeight: '1.4' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--fill-strong)', color: 'var(--ink)' },
   '.cm-completionLabel': { overflow: 'hidden', textOverflow: 'ellipsis' },
   '.cm-completionDetail': { flex: 'none', marginLeft: 'auto', color: 'var(--ink-2)', fontSize: '0.8125rem', fontStyle: 'normal' },
-  '.cm-panels': { backgroundColor: 'var(--ground)', color: 'var(--ink)', fontFamily: 'var(--font-ui)' },
+  '.cm-panels': { backgroundColor: 'var(--card)', color: 'var(--ink)', fontFamily: 'var(--font-ui)' },
   '.cm-panels-bottom': { borderTop: '1px solid var(--line)' },
-  '.cm-panels-top': { borderBottom: '1px solid var(--line)', backgroundColor: 'var(--planet)' },
 }, { dark: true });
 
 const heading = { fontFamily: 'var(--font-heading)', fontWeight: '600', lineHeight: '1.35', letterSpacing: '-0.01em' };
@@ -91,7 +90,7 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
         indentUnit.of('    '),
         placeholder('Write in markdown…'),
         starExtensions({ space, star, open, more: [slashMenu(tools)] }),
-        formatting(),
+        formatKeys(),
         // Pasted and dropped pictures are sent, and go into the text where they were put.
         EditorView.domEventHandlers({
           paste(event, view) {
@@ -130,6 +129,8 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
   return {
     view,
     dom: view.dom,
+    /** The formatting buttons. */
+    bar: toolbar(view),
     /** After stars were added, renamed or deleted. */
     redrawLinks: () => redrawLinks(view),
     /** Scrolls to a heading. */

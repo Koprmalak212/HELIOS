@@ -58,6 +58,7 @@ export async function starView(space, { params: [param], query }) {
   const page = h('article', { class: 'note', 'aria-label': 'Note' });
   const reading = h('div', { class: 'reading', tabindex: 0 }, page);
   const work = h('div', { class: 'work' });
+  const format = h('div', { class: 'star-format' });
   let pageTimer = null;
 
   /** Ticks the task on that line of the text. */
@@ -106,6 +107,7 @@ export async function starView(space, { params: [param], query }) {
     if (work.dataset.mode !== shown) {
       work.dataset.mode = shown;
       work.replaceChildren(...[shown !== 'read' && editor.dom, shown !== 'edit' && reading].filter(Boolean));
+      format.replaceChildren(...(shown === 'read' ? [] : [editor.bar]));
       if (shown !== 'edit') drawPage();
       editor?.view.requestMeasure();
     }
@@ -265,7 +267,7 @@ export async function starView(space, { params: [param], query }) {
 
   const content = h('div', { class: 'star-page' },
     h('header', { class: 'star-head' },
-      h('h1', {}, title),
+      h('p', { class: 'star-facts' }, place, changed, state),
       h('div', { class: 'star-tools' },
         modes,
         h('div', { class: 'star-buttons' }, commentsButton, panelButton, h('a', { class: 'button text square', href: `${space.base}?orbit=${id}`, 'aria-label': 'See its orbit on the Star Map', title: 'See its orbit' }, icon('orbit')), menuButton({ class: 'button text square', 'aria-label': 'More for this star', title: 'More' }, icon('more'), () => [
@@ -279,9 +281,8 @@ export async function starView(space, { params: [param], query }) {
             ['Move…', () => moveDialog(space, star(), false)],
             ['Delete…', () => space.deleteStar(star()), { class: 'danger' }],
           ] : [],
-        ]))),
-      h('p', { class: 'star-facts' }, place, changed, state)),
-    h('div', { class: 'star-body' }, work, panel.dom, comments.dom, pictureInput));
+        ])))),
+    h('div', { class: 'star-body' }, h('div', { class: 'star-main' }, format, h('h1', {}, title), work), panel.dom, comments.dom, pictureInput));
 
   content.addEventListener('keydown', (event) => {
     if (event.key.toLowerCase() !== 'e' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || modes.hidden) return;

@@ -2,7 +2,7 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { clusterPicture } from '../cluster-picture.js';
 import { CLUSTER_ROLE, OPEN_TO, plural, RANK, until } from '../format.js';
-import { actionSelect, avatar, confirmButton, copy, empty, field, form, icon, toast } from '../ui.js';
+import { actionSelect, avatar, confirmButton, copy, empty, field, form, icon, onDemand, toast } from '../ui.js';
 import { galaxyRow } from './galaxies.js';
 
 /** What each rank may do, said once on the members page and in the invite. */
@@ -22,7 +22,7 @@ export const reachFields = ({ openTo = 'member', clusterRole = 'editor' } = {}) 
     field('What they can do in it', h('select', { name: 'clusterRole' }, options(CLUSTER_ROLE, clusterRole)))),
   h('p', { class: 'hint' }, 'Owners of the cluster can always open it, and own it.'));
 
-const clusterRow = (cluster) => h('li', {}, h('a', { class: 'galaxy-row', href: `/clusters/${cluster.id}` },
+const clusterRow = (cluster) => h('li', {}, h('a', { class: 'galaxy-row cluster-row', href: `/clusters/${cluster.id}` },
   clusterPicture(cluster),
   h('span', { class: 'galaxy-text' },
     h('strong', {}, cluster.name),
@@ -31,25 +31,24 @@ const clusterRow = (cluster) => h('li', {}, h('a', { class: 'galaxy-row', href: 
 
 export async function clustersView(app) {
   const { clusters } = await api.get('/clusters');
+  const made = onDemand({ label: 'New cluster', isPrimary: true, isOpen: !clusters.length }, (close) => h('section', { class: 'made-here', 'aria-labelledby': 'new-cluster' },
+    h('h2', { id: 'new-cluster' }, 'New cluster'),
+    form({
+      action: 'Create cluster',
+      busy: 'Creating…',
+      extra: close && h('button', { type: 'button', class: 'button text', onclick: close }, 'Cancel'),
+      submit: async (values) => app.go(`/clusters/${(await api.post('/clusters', values)).cluster.id}`),
+    },
+    field('Name', h('input', { name: 'name', maxlength: 80, autocomplete: 'off', required: true })),
+    field('What it is for', h('textarea', { name: 'about', rows: 2, maxlength: 300 }), { optional: true }))));
   return {
     title: 'Clusters',
-    content: h('div', { class: 'narrow' },
-      h('div', { class: 'page-head' }, h('h1', {}, 'Clusters')),
-      clusters.length
-        ? h('ul', { class: 'galaxies' }, clusters.map(clusterRow))
-        : h('section', { class: 'card' }, empty('No clusters yet',
-          'A cluster holds the galaxies of a team. Its owners decide who in it opens which galaxy, so some can be for managers only.')),
-      h('section', { class: 'card', 'aria-labelledby': 'new-cluster' },
-        h('h2', { id: 'new-cluster' }, 'New cluster'),
-        form({
-          class: 'stack',
-          action: 'Create cluster',
-          busy: 'Creating…',
-          primary: !clusters.length,
-          submit: async (values) => app.go(`/clusters/${(await api.post('/clusters', values)).cluster.id}`),
-        },
-        field('Name', h('input', { name: 'name', maxlength: 80, autocomplete: 'off', required: true })),
-        field('What it is for', h('textarea', { name: 'about', rows: 2, maxlength: 300 }), { optional: true })))),
+    content: h('div', { class: 'column' },
+      h('div', { class: 'page-head' }, h('h1', {}, 'Clusters'), made.button),
+      !clusters.length && h('section', { class: 'card' }, empty('No clusters yet',
+        'A cluster holds the galaxies of a team. Its owners decide who in it opens which galaxy, so some can be for managers only.')),
+      made.box,
+      clusters.length > 0 && h('ul', { class: 'galaxies' }, clusters.map(clusterRow))),
   };
 }
 
@@ -66,16 +65,14 @@ export async function clusterView(app, { params: [clusterId, asked = ''] }) {
   const tab = asked === '/settings' && !isOwner ? '' : asked;
   const space = { app, path, cluster, isOwner, mayFill, reload: () => app.reload() };
 
-  const head = [
-    h('div', { class: 'page-head' }, h('h1', {}, cluster.name)),
-    h('section', { class: 'card cluster-head', 'aria-label': `About ${cluster.name}` },
-      clusterPicture({ id: cluster.id, pictures: galaxies.slice().sort((a, b) => b.stars - a.stars) }, 132),
-      h('div', { class: 'cluster-title' },
-        cluster.about && h('p', { class: 'cluster-about' }, cluster.about),
-        h('p', { class: 'quiet' }, [
-          plural(galaxies.length, 'galaxy', 'galaxies'), plural(members, 'member'), `you are ${RANK[cluster.rank].toLowerCase()}`,
-        ].join(' · ')))),
-  ];
+  const head = h('header', { class: 'cluster-head' },
+    clusterPicture({ id: cluster.id, pictures: galaxies.slice().sort((a, b) => b.stars - a.stars) }, 104),
+    h('div', { class: 'cluster-title' },
+      h('h1', {}, cluster.name),
+      cluster.about && h('p', { class: 'cluster-about' }, cluster.about),
+      h('p', { class: 'quiet' }, [
+        plural(galaxies.length, 'galaxy', 'galaxies'), plural(members, 'member'), `you are ${RANK[cluster.rank].toLowerCase()}`,
+      ].join(' · '))));
   const tabs = h('nav', { class: 'tabs', 'aria-label': cluster.name },
     TABS.filter(([at]) => at !== '/settings' || isOwner).map(([at, label]) => h('a', {
       href: path + at, 'aria-current': at === tab && 'page',
@@ -86,7 +83,7 @@ export async function clusterView(app, { params: [clusterId, asked = ''] }) {
       : await galaxiesTab(space, galaxies);
   return {
     title: tab ? `${TABS.find(([at]) => at === tab)[1]} of ${cluster.name}` : cluster.name,
-    content: h('div', { class: 'narrow cluster' }, head, tabs, body),
+    content: h('div', { class: 'sections cluster' }, head, tabs, body),
   };
 }
 
@@ -97,39 +94,41 @@ async function galaxiesTab(space, galaxies) {
   const movable = mayFill
     ? (await api.get('/galaxies')).galaxies.filter((galaxy) => !galaxy.cluster && galaxy.role === 'owner')
     : [];
+  const cancel = (close) => h('button', { type: 'button', class: 'button text', onclick: close }, 'Cancel');
+  const made = mayFill && onDemand({ label: 'New galaxy', isPrimary: true }, (close) => h('section', { class: 'made-here', 'aria-labelledby': 'cluster-new-galaxy' },
+    h('h2', { id: 'cluster-new-galaxy' }, `New galaxy in ${cluster.name}`),
+    form({
+      action: 'Create galaxy',
+      busy: 'Creating…',
+      extra: cancel(close),
+      submit: async (values) => app.go(`/g/${(await api.post('/galaxies', { ...values, cluster: cluster.id })).galaxy.id}`),
+    },
+    field('Name', h('input', { name: 'name', maxlength: 80, autocomplete: 'off', required: true })),
+    reachFields())));
+  const moved = movable.length > 0 && onDemand({ label: 'Move a galaxy in' }, (close) => h('section', { class: 'made-here', 'aria-labelledby': 'cluster-move-in' },
+    h('h2', { id: 'cluster-move-in' }, 'Move a galaxy in'),
+    h('p', {}, 'Its crew stays. Owners of the cluster become its owners too, and only they can take it out again.'),
+    form({
+      action: 'Move it in',
+      busy: 'Moving…',
+      extra: cancel(close),
+      submit: async ({ galaxy, ...values }) => {
+        await api.put(`/galaxies/${galaxy}/cluster`, { ...values, cluster: cluster.id });
+        toast(`${movable.find((one) => String(one.id) === galaxy).name} is in ${cluster.name} now.`);
+        space.reload();
+      },
+    },
+    field('Galaxy', h('select', { name: 'galaxy' }, movable.map((galaxy) => h('option', { value: galaxy.id }, galaxy.name)))),
+    reachFields())));
   return [
+    mayFill && h('div', { class: 'tab-actions' }, made.button, moved && moved.button),
+    made && made.box,
+    moved && moved.box,
     galaxies.length
       ? h('ul', { class: 'galaxies' }, rows)
       : h('section', { class: 'card' }, empty('No galaxies here yet', mayFill
-        ? 'Create one below, or move one of your own galaxies in. You decide who in the cluster can open it.'
+        ? 'Create one, or move one of your own galaxies in. You decide who in the cluster can open it.'
         : 'A manager or an owner adds galaxies to the cluster. The ones you can open appear here.')),
-    mayFill && h('section', { class: 'card', 'aria-labelledby': 'cluster-new-galaxy' },
-      h('h2', { id: 'cluster-new-galaxy' }, `New galaxy in ${cluster.name}`),
-      form({
-        class: 'stack',
-        action: 'Create galaxy',
-        busy: 'Creating…',
-        primary: !galaxies.length,
-        submit: async (values) => app.go(`/g/${(await api.post('/galaxies', { ...values, cluster: cluster.id })).galaxy.id}`),
-      },
-      field('Name', h('input', { name: 'name', maxlength: 80, autocomplete: 'off', required: true })),
-      reachFields())),
-    movable.length > 0 && h('section', { class: 'card', 'aria-labelledby': 'cluster-move-in' },
-      h('h2', { id: 'cluster-move-in' }, 'Move a galaxy in'),
-      h('p', {}, 'Its crew stays. Owners of the cluster become its owners too, and only they can take it out again.'),
-      form({
-        class: 'stack',
-        action: 'Move it in',
-        busy: 'Moving…',
-        primary: false,
-        submit: async ({ galaxy, ...values }) => {
-          await api.put(`/galaxies/${galaxy}/cluster`, { ...values, cluster: cluster.id });
-          toast(`${movable.find((one) => String(one.id) === galaxy).name} is in ${cluster.name} now.`);
-          space.reload();
-        },
-      },
-      field('Galaxy', h('select', { name: 'galaxy' }, movable.map((galaxy) => h('option', { value: galaxy.id }, galaxy.name)))),
-      reachFields())),
     h('p', { class: 'quiet cluster-path' }, h('a', { href: `${path}/members` }, 'Who is in it')),
   ].filter(Boolean);
 }
@@ -223,7 +222,6 @@ function settingsTab(space) {
     h('section', { class: 'card', 'aria-labelledby': 'cluster-name' },
       h('h2', { id: 'cluster-name' }, 'Name'),
       form({
-        class: 'stack',
         action: 'Save',
         submit: async (values) => {
           await api.put(path, values);

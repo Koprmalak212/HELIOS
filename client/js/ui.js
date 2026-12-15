@@ -46,7 +46,7 @@ const ICONS = {
   lock: ['M8 11V8.5a4 4 0 0 1 8 0V11', 'M6.5 11h11a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V12a1 1 0 0 1 1-1z'],
 };
 
-export const icon = (name, size = 22) => s('svg', {
+export const icon = (name, size = 20) => s('svg', {
   class: 'icon', viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor',
   'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
 }, ICONS[name].map((d) => s('path', { d })));
@@ -168,7 +168,6 @@ export function form({ submit, action, busy = 'Saving…', extra, guard = false,
   return node;
 }
 
-/** Asks for a second click in place, instead of opening a dialog. */
 /**
  * The name of a cluster: a link for its members, and plain text for somebody who only has one of its galaxies, as
  * they have no cluster page to go to.
@@ -206,6 +205,28 @@ export function actionSelect(props, options, act) {
   return select;
 }
 
+/**
+ * A form that is only there once somebody asks for it. make(close) gives the part of the page with the form; what
+ * comes back is that part and the button that opens it. With `isOpen` it is there from the start, and stays.
+ */
+export function onDemand({ label, isPrimary = false, isOpen = false }, make) {
+  const close = () => {
+    box.hidden = true;
+    button.hidden = false;
+    button.focus();
+  };
+  const box = make(!isOpen && close);
+  const button = h('button', { type: 'button', class: isPrimary ? 'button primary' : 'button', hidden: isOpen, onclick: () => {
+    box.hidden = false;
+    button.hidden = true;
+    box.querySelector('input, select, textarea').focus();
+  } }, icon('plus', 18), label);
+  box.hidden = !isOpen;
+  if (!isOpen) box.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+  return { box, button };
+}
+
+/** Asks for a second click in place, instead of opening a dialog. */
 export function confirmButton(label, question, action) {
   const box = h('span', { class: 'confirm' });
   const ask = h('button', { type: 'button', class: 'button text', onclick: () => {

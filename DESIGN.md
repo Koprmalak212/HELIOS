@@ -3,22 +3,25 @@ name: HELIOS
 description: Markdown notes as stars, written together under a real sky.
 colors:
   space: "#03050c"
-  planet: "#070c1c"
-  card: "#0f1835"
-  raised: "#1c2955"
-  ground: "#0a1128"
-  line: "#27356a"
-  line-strong: "#6f82c4"
-  ink: "#f3f6ff"
-  ink-2: "#bcc8ea"
-  ink-3: "#98a7d4"
+  ground: "#05070f"
+  planet: "#090c16"
+  card: "#10141f"
+  raised: "#191e2c"
+  hover: "rgb(160 178 235 / 0.07)"
+  fill: "rgb(160 178 235 / 0.11)"
+  fill-strong: "rgb(160 178 235 / 0.19)"
+  line: "rgb(160 178 235 / 0.13)"
+  line-strong: "#626b88"
+  ink: "#eef0f8"
+  ink-2: "#b0b8ce"
+  ink-3: "#8a93ac"
   gold: "#ffbe3d"
   gold-light: "#ffd685"
   on-gold: "#1c1300"
   air: "#7cc2ff"
   danger: "#ffa596"
   code: "#b9dcff"
-  selected: "#2f4487"
+  selected: "#2a3a6e"
   match: "#4a3c1a"
   group-1: "#338ced"
   group-2: "#e76624"
@@ -57,19 +60,19 @@ colors:
 typography:
   display:
     fontFamily: "Sora, sans-serif"
-    fontSize: "3rem"
+    fontSize: "2.5rem"
     fontWeight: 600
     lineHeight: 1
     letterSpacing: "0.18em"
   headline:
     fontFamily: "Sora, sans-serif"
-    fontSize: "1.875rem"
+    fontSize: "1.625rem"
     fontWeight: 600
     lineHeight: 1.25
-    letterSpacing: "-0.02em"
+    letterSpacing: "-0.025em"
   title:
     fontFamily: "Sora, sans-serif"
-    fontSize: "1.25rem"
+    fontSize: "1rem"
     fontWeight: 600
     lineHeight: 1.25
     letterSpacing: "-0.01em"
@@ -80,80 +83,88 @@ typography:
     lineHeight: 1.65
   body:
     fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "1rem"
+    fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.5
   label:
     fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "1rem"
+    fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.5
   small:
     fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.5
 rounded:
-  chip: "6px"
-  radius-s: "10px"
-  radius: "18px"
-  pill: "999px"
+  radius-xs: "5px"
+  radius-s: "8px"
+  radius: "12px"
 spacing:
   label-gap: "0.4rem"
   control-gap: "0.5rem"
   block-gap: "1.25rem"
-  card-padding: "1.5rem"
-  card-padding-phone: "1.25rem"
+  section-padding: "2rem"
+  section-padding-phone: "1.5rem"
+  list-padding: "0.75rem"
 components:
   button:
+    backgroundColor: "{colors.fill}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "0 1.1rem"
-    height: "2.75rem"
+    rounded: "{rounded.radius-s}"
+    padding: "0 0.9rem"
+    height: "2.25rem"
   button-hover:
-    backgroundColor: "{colors.raised}"
+    backgroundColor: "{colors.fill-strong}"
   button-primary:
     backgroundColor: "{colors.gold}"
     textColor: "{colors.on-gold}"
-    rounded: "{rounded.pill}"
-    padding: "0 1.1rem"
-    height: "2.75rem"
+    rounded: "{rounded.radius-s}"
+    padding: "0 0.9rem"
+    height: "2.25rem"
   button-primary-hover:
     backgroundColor: "{colors.gold-light}"
   button-text:
     textColor: "{colors.ink-2}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.radius-s}"
     padding: "0 0.75rem"
-    height: "2.75rem"
+    height: "2.25rem"
+  button-text-hover:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.ink}"
   button-text-danger:
     textColor: "{colors.danger}"
-  card:
+  list:
     backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
     rounded: "{rounded.radius}"
-    padding: "{spacing.card-padding}"
   input:
     backgroundColor: "{colors.ground}"
     textColor: "{colors.ink}"
     rounded: "{rounded.radius-s}"
-    padding: "0.6rem 0.85rem"
-    height: "2.75rem"
+    padding: "0.4rem 0.75rem"
+    height: "2.25rem"
   nav-item:
     textColor: "{colors.ink-2}"
     rounded: "{rounded.radius-s}"
-    padding: "0 0.85rem"
-    height: "2.75rem"
+    padding: "0 0.7rem"
+    height: "2.25rem"
   nav-item-hover:
-    backgroundColor: "{colors.card}"
+    backgroundColor: "{colors.hover}"
     textColor: "{colors.ink}"
   nav-item-current:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.ink}"
+  menu:
     backgroundColor: "{colors.raised}"
     textColor: "{colors.ink}"
+    rounded: "{rounded.radius-s}"
+    padding: "0.3rem"
   toast:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.space}"
-    rounded: "{rounded.pill}"
-    padding: "0.75rem 1.25rem"
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.radius-s}"
+    padding: "0.65rem 1rem"
 ---
 
 # Design System: HELIOS
@@ -162,9 +173,10 @@ components:
 
 **Creative North Star: "A real sky, and a map you write yourself"**
 
-HELIOS is a dark app for long writing sessions. Outside a galaxy you see the real sky with the sun of today.
-Inside one, panels float in space: the tree on the left, the note or the map on the right. The sky is calmer there,
-because the text is what matters. The Star Map is where the theme is strongest, and it is made of the user's own notes.
+HELIOS is a dark app for long writing sessions. The list of galaxies has the real sky with the sun of today behind it, and
+elsewhere the header is the sky, with the edge of a planet right under it. Inside a galaxy one page is lit: the note or the map is the only
+surface, and the tree and the bar lie on space around it. The text is what matters there. The Star Map is where the theme is strongest,
+and it is made of the user's own notes.
 
 The colours up to `match` are custom properties in `client/css/app.css`, under the same names. The `group` colours are in
 `shared/colors.js`, with the colours of people. The canvas code in `sky.js` and `map-canvas.js` repeats some values.
@@ -174,9 +186,16 @@ The colours up to `match` are custom properties in `client/css/app.css`, under t
 - **Gold** (`gold`, `gold-light`): filled buttons, the current page, links between stars, the focus ring. Text on `gold` is `on-gold`.
 - **Air** (`air`): tags, everywhere.
 - **Danger** (`danger`): errors and deleting.
-- **Surfaces** (`space`, `planet`, `ground`, `card`, `raised`): `planet` is the page, `ground` the sidebar and inputs, `card` a group
-  of settings, `raised` what is selected.
-- **Text** (`ink`, `ink-2`, `ink-3`): content, supporting text, and the least important facts.
+- **Surfaces** (`space`, `ground`, `planet`, `card`, `raised`): `space` is the sky, the bar and the sidebar, `ground` the inside of a field,
+  `planet` the page, `card` a list or a form on it and the controls on the map, `raised` what lies over the page. They are nearly grey: the
+  blue is for the sky, and the colour for what people made.
+- **Light** (`hover`, `fill`, `fill-strong`): a thin light that goes over any surface. `hover` is under the pointer, `fill` a quiet button and the
+  current row, `fill-strong` either of those under the pointer, and the chosen one of a few.
+- **Lines** (`line`, `line-strong`): `line` parts one thing from the next, `line-strong` is the edge of a field.
+- **Text** (`ink`, `ink-2`, `ink-3`): content, supporting text, and the least important facts. On `raised` with `fill-strong` use `ink-2`
+  instead of `ink-3`.
+
+**The One Gold Rule.** Gold says: do this, you are here, or this is a link. Everything else that can be pressed is filled with light.
 - **Groups** (`group-1` to `group-24`): sectors or tags on the Star Map.
 
 **The Group Order Rule.** Groups take their colours in the fixed order. Neighbours among the first eight can be told apart with
@@ -199,27 +218,35 @@ app says is in Newsreader. A title is a heading, so it is in Sora.
 On the Star Map the name of the galaxy and the names of sectors are in Sora capitals, spaced out as on a star chart; the names of
 stars are not.
 
-A line of a note is at most 46rem wide. The text starts where the title starts, in the editor and on the page.
+A note is a column of 45rem with its margins, in the middle of the page. The formatting buttons, the title and the text start at the same
+place, in the editor and on the page. In split view all of it starts at the left.
 
 ## Layout
 
-- **Outside a galaxy** (galaxies, clusters, settings, sign in): a column of cards on the sky, with the sun on the right of the list of galaxies.
-- **In a galaxy**: a 3.5rem bar, a 17.5rem sidebar, and the page. The window itself does not scroll.
+- **Outside a galaxy**: the list of galaxies is a column on the sky, with the sun on its right. The other pages are one column under the
+  horizon, 56rem wide, or 36rem for a page with one question, as an invite. A list is one surface with a line between its rows.
+- **Settings**, of a person, a galaxy or a cluster: each part has its name on the left and its fields on the right, with a line above it and no box.
+- **In a galaxy**: a 3.5rem bar, a 16.5rem sidebar, and the page. The window itself does not scroll.
+- **A star**: a bar with its place and whether it is saved on the left and the tools on the right, then the note, with its links beside it.
+- **The header**: where you can go on the left; on the right the inbox and you, with a menu for your settings and signing out.
 
 | Max width | What changes |
 |---|---|
 | 75rem | The links of a star go over the text instead of next to it. People in the bar are initials only. |
+| 72rem | In a galaxy the name of a part of the settings is above its fields. Outside one this happens at 56rem. |
 | 52rem | The sidebar is a drawer. Split view goes. The map's filters are behind "Options". |
+| 45rem | Outside a galaxy the navigation is at the bottom of the screen. The header keeps the inbox and your initials. |
 | 35rem | Less padding, and forms in one column. |
 
 ## Elevation & Depth
 
-Depth comes from the surfaces and 1px lines. Only what lies over something else has a shadow: menus, dialogs and the links panel on
-a narrow screen. Glow belongs to the sun and to the Star Map, never to cards, buttons or text.
+Depth comes from the surfaces and 1px lines. A part of a page is not a box: a line above it is enough. Only what lies over something else has
+a shadow: menus, dialogs, the toast and the links panel on a narrow screen. Glow belongs to the sun and to the Star Map, never to cards, buttons or text.
 
 ## Shapes
 
-Panels and cards have 18px corners, rows and inputs 10px, and buttons are pills. Icons are in `client/js/ui.js`, on a 24px grid with a 1.75
+The page, lists and dialogs have 12px corners, everything you press or type in has 8px, and rows in a menu have 5px. Only people,
+counts and colours are round. Icons are in `client/js/ui.js`, on a 24px grid with a 1.75
 stroke. A star is a four-pointed shape with curved sides. It is filled gold when it is the one you are in, and an outline where nothing is yet.
 Wreckage is the same star, broken in two by a jagged line.
 
@@ -274,15 +301,16 @@ The name at somebody else's cursor goes after four seconds and comes back when t
 A cluster is a team with galaxies of its own, as an organization on GitHub: galaxies gather in clusters. Its people have a rank,
 owner, manager or member, never a role, because roles belong to the crew of a galaxy. Each galaxy in a cluster says which ranks open it
 (everybody, managers and owners, or only owners) and whether they write or only read; owners always own it, and so does whoever made it.
-Somebody who may not open a galaxy does not see it at all, not even as a count. A cluster's page has its name above a card with its
+Somebody who may not open a galaxy does not see it at all, not even as a count. A cluster's page has its name next to its
 picture, then tabs for Galaxies, Members and, for owners, Settings; the current tab is underlined in gold. The picture of a cluster is
 made of the pictures of its galaxies, the largest in the middle, in a cool haze for the gas between them. A galaxy that is not open to
 everybody shows a lock and who can open it. Inside a galaxy the bar shows the cluster before the galaxy's name, and the crew lists the
 people who are there through the cluster with their rank, changed in the cluster.
 
 ### Buttons, fields and questions
-One primary button per form. Deleting a star or sector asks in a dialog that says where it goes: "It moves to Wreckage, where editors can
-restore it for 30 days." On cards the question takes the place of the button, as "Delete forever" does in Wreckage. Every field has a label, and errors say what to do.
+One primary button per form. Controls are 2.25rem high, and 2.75rem under a finger. A form for something new stays away until its button in
+the heading is pressed, and opens above the list. Somebody without galaxies or clusters has it from the start. Deleting a star or sector asks in a dialog that says where it goes: "It moves to Wreckage, where editors can
+restore it for 30 days." On a page the question takes the place of the button, as "Delete forever" does in Wreckage. Every field has a label, and errors say what to do.
 
 ### Empty states
 An unlit star, a short heading, one sentence that teaches, and the next step as a button. A page that is only an empty state,
@@ -291,12 +319,12 @@ as a galaxy without stars, has it in the upper middle of the page rather than ag
 ### Sky and sun
 The stars behind the pages come from a catalogue of real ones (`sky.js`, `dome.js`), for the user's place and time. Only the far stars, the
 Milky Way and the gas behind the Star Map are made up (`map-sky.js`), because that sky is the user's own. They are seeded, so a galaxy looks the
-same every time. No stars are drawn behind text: new text on the sky goes in the list in `textBoxes`.
+same every time. No stars or lines are drawn behind text: new text on the sky goes in the list in `textBoxes`.
 The credit to NASA/SDO and the AIA, EVE, and HMI science teams stays next to the photograph and in the README.
 
 ## Motion
 
-Changes of state take 150 to 250ms. The warp to a star is the one longer move, 520ms; its page waits 200ms for it at most. The sky turns on the sign-in
+Changes of state take 150 to 250ms. Menus and dialogs fade in over a few pixels, and go at once. The warp to a star is the one longer move, 520ms; its page waits 200ms for it at most. The sky turns on the sign-in
 page and the list of galaxies, and stands still in a galaxy. On the Star Map the stars twinkle and the corona turns slowly; from close by,
 where the orbits hold still, they hold still too.
 
@@ -313,5 +341,6 @@ moves, and the map appears in its final form.
 - **Do** give everything that can be dragged a way with the keyboard as well.
 - **Do** build every node with `h()`, so that nothing a user typed becomes HTML.
 - **Don't** use group colours in the interface, or gold for a group.
-- **Don't** put cards in cards, or glow on controls.
+- **Don't** put a box around a part of a page, or a box in a box, or glow on controls.
+- **Don't** give a button an outline: gold when it is the one thing to do, filled when it is not, only text in a row.
 - **Don't** add words to the theme. The vocabulary is Galaxy, Sector, Star, Crew, Cluster, Star Map, "Warp to" and "Light".

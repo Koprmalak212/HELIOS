@@ -18,7 +18,7 @@ export async function galaxySettingsView(space) {
   });
   return {
     title: `Settings of ${space.galaxy.name}`,
-    content: h('div', { class: 'page' },
+    content: h('div', { class: 'page sections' },
       h('div', { class: 'page-head' }, h('h1', {}, 'Galaxy settings')),
       space.isOwner && h('section', { class: 'card', 'aria-labelledby': 'name-title' },
         h('h2', { id: 'name-title' }, 'Name'),
@@ -84,7 +84,7 @@ function clusterCard(space) {
             toast(`${OPEN_TO[saved.openTo]} can open it now.`);
           },
         }, reachFields(settings)),
-        settings.rank === 'owner' && h('div', { class: 'form-actions cluster-out' },
+        settings.rank === 'owner' && h('div', { class: 'form-actions' },
           confirmButton('Take it out of the cluster', `Take ${space.galaxy.name} out of ${cluster.name}? Only its crew keeps it.`, async () => {
             await save({ ...settings, cluster: null });
             toast(`${space.galaxy.name} is no longer in ${cluster.name}. You own it.`);

@@ -3,7 +3,7 @@ import { h } from '../dom.js';
 import { moment, OPEN_TO, plural, ROLE } from '../format.js';
 import { galaxyPicture } from '../galaxy-picture.js';
 import { sunPortrait } from '../sun-portrait.js';
-import { clusterName, empty, field, form, icon } from '../ui.js';
+import { clusterName, empty, field, form, icon, onDemand } from '../ui.js';
 
 /** For a galaxy in a cluster that not everybody in it can open: who can. */
 const reach = (cluster) => cluster && cluster.openTo !== 'member' && h('span', { class: 'reach' }, icon('lock', 15), OPEN_TO[cluster.openTo]);
@@ -17,8 +17,8 @@ export const galaxyRow = (galaxy) => h('li', {}, h('a', { class: 'galaxy-row', h
       galaxy.crew > 1 ? `crew of ${galaxy.crew}` : 'only you',
       ROLE[galaxy.role].toLowerCase(),
     ].join(', ')),
-    galaxy.updatedAt && h('span', {}, `Last change ${moment(galaxy.updatedAt)}`),
-    reach(galaxy.cluster))));
+    reach(galaxy.cluster)),
+  galaxy.updatedAt && h('span', { class: 'galaxy-when' }, `Last change ${moment(galaxy.updatedAt)}`)));
 
 /** Your own galaxies first, then those of each cluster under its name. */
 function lists(galaxies) {
@@ -41,29 +41,28 @@ export async function galaxiesView(app) {
   const [{ galaxies }, { clusters }, portrait] = await Promise.all([api.get('/galaxies'), api.get('/clusters'), sunPortrait()]);
   // Managers and owners of a cluster can make a galaxy in it.
   const fillable = clusters.filter((cluster) => cluster.rank !== 'member');
+  const made = onDemand({ label: 'New galaxy', isPrimary: true, isOpen: !galaxies.length }, (close) => h('section', { class: 'card', 'aria-labelledby': 'new-galaxy' },
+    h('h2', { id: 'new-galaxy' }, 'New galaxy'),
+    form({
+      action: 'Create galaxy',
+      busy: 'Creating…',
+      extra: close && h('button', { type: 'button', class: 'button text', onclick: close }, 'Cancel'),
+      submit: async ({ cluster, ...values }) => app.go(`/g/${(await api.post('/galaxies', { ...values, cluster: cluster || null })).galaxy.id}`),
+    },
+    field('Name', h('input', { name: 'name', maxlength: 80, autocomplete: 'off', required: true })),
+    fillable.length > 0 && field('Belongs to', h('select', { name: 'cluster' },
+      h('option', { value: '' }, 'Only you'),
+      fillable.map((cluster) => h('option', { value: cluster.id }, cluster.name))),
+    { hint: 'In a cluster it opens for everybody in it. Its settings can keep it for managers or owners.' }))));
   return {
     title: 'Your galaxies',
     content: h('div', { class: 'home' },
       portrait,
       h('div', { class: 'home-list' },
-        h('div', { class: 'page-head' }, h('h1', {}, 'Your galaxies')),
-        galaxies.length
-          ? lists(galaxies)
-          : h('section', { class: 'card' }, empty('No galaxies yet',
-            'A galaxy holds the notes of one project. Create your first one below, or open an invite link from somebody else.')),
-        h('section', { class: 'card', 'aria-labelledby': 'new-galaxy' },
-          h('h2', { id: 'new-galaxy' }, 'New galaxy'),
-          form({
-            class: fillable.length ? 'new-galaxy' : 'in-line',
-            action: 'Create galaxy',
-            busy: 'Creating…',
-            primary: !galaxies.length,
-            submit: async ({ cluster, ...values }) => app.go(`/g/${(await api.post('/galaxies', { ...values, cluster: cluster || null })).galaxy.id}`),
-          },
-          field('Name', h('input', { name: 'name', maxlength: 80, autocomplete: 'off', required: true })),
-          fillable.length > 0 && field('Belongs to', h('select', { name: 'cluster' },
-            h('option', { value: '' }, 'Only you'),
-            fillable.map((cluster) => h('option', { value: cluster.id }, cluster.name))),
-          { hint: 'In a cluster it opens for everybody in it. Its settings can keep it for managers or owners.' }))))),
+        h('div', { class: 'page-head' }, h('h1', {}, 'Your galaxies'), made.button),
+        !galaxies.length && h('section', { class: 'card' }, empty('No galaxies yet',
+          'A galaxy holds the notes of one project. Create your first one below, or open an invite link from somebody else.')),
+        made.box,
+        lists(galaxies))),
   };
 }

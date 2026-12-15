@@ -72,18 +72,26 @@ export function dome(user, { isStill = false } = {}) {
     };
 
     if (user) {
-      // Like the stars, lines fade on their way to a text.
+      // Like the stars, lines fade on their way to a text. Both ends of a line can be far from one that it crosses,
+      // so it is drawn in short pieces.
       const faded = [new Path2D(), new Path2D(), new Path2D()];
+      const piece = (from, to) => {
+        const path = faded[Math.ceil(Math.min(clear(...from), clear(...to)) * 3) - 1];
+        path?.moveTo(...from);
+        path?.lineTo(...to);
+      };
+      const connect = ([x1, y1], [x2, y2]) => {
+        if (Math.max(x1, x2) < 0 || Math.min(x1, x2) > width || Math.max(y1, y2) < 0 || Math.min(y1, y2) > height) return;
+        const pieces = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 20) || 1;
+        const at = (i) => [x1 + ((x2 - x1) * i) / pieces, y1 + ((y2 - y1) * i) / pieces];
+        for (let i = 0; i < pieces; i += 1) piece(at(i), at(i + 1));
+      };
       for (const line of catalogue.lines) {
         let from = null;
         for (let i = 0; i < line.length; i += 2) {
           const dec = line[i + 1] * RAD;
           const to = spot(line[i], Math.sin(dec), Math.cos(dec), now);
-          if (from && to) {
-            const path = faded[Math.ceil(Math.min(clear(from[0], from[1]), clear(to[0], to[1])) * 3) - 1];
-            path?.moveTo(from[0], from[1]);
-            path?.lineTo(to[0], to[1]);
-          }
+          if (from && to) connect(from, to);
           from = to;
         }
       }
@@ -111,10 +119,17 @@ export function dome(user, { isStill = false } = {}) {
     c.globalAlpha = 1;
   }
 
-  new ResizeObserver(() => {
+  // A form that opens on the list of galaxies moves its headings, and a sky that stands still has to clear them again.
+  let list = null;
+  const sizes = new ResizeObserver(() => {
     ({ clientWidth: width, clientHeight: height } = box);
+    if (!list) {
+      list = document.querySelector('.home-list');
+      if (list) sizes.observe(list);
+    }
     if (width) draw();
-  }).observe(box);
+  });
+  sizes.observe(box);
   if (isStill) loaded.then(draw);
   else keepTurning(box, sky, draw);
   return box;

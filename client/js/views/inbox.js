@@ -47,7 +47,7 @@ export async function inboxView() {
 
   return {
     title: 'Inbox',
-    content: h('div', { class: 'narrow inbox-page' },
+    content: h('div', { class: 'column inbox-page' },
       h('div', { class: 'page-head' }, h('h1', { tabindex: -1 }, 'Inbox'), allRead),
       notifications.length
         ? list

@@ -1,5 +1,5 @@
 import { Prec } from '@codemirror/state';
-import { keymap, showPanel } from '@codemirror/view';
+import { keymap } from '@codemirror/view';
 import { h } from '../dom.js';
 import { icon } from '../ui.js';
 import { commands } from './editor-format.js';
@@ -17,8 +17,8 @@ const BUTTONS = [
   ['link', 'Link to a star', 'link'],
 ];
 
-/** A row of buttons above the text. Arrow keys move between them; Tab leaves the row. Type / in the text for more. */
-function toolbar(view) {
+/** A row of buttons for the text, for the page to put above the title. Arrow keys move between them; Tab leaves the row. Type / in the text for more. */
+export function toolbar(view) {
   const buttons = BUTTONS.map(([name, label, picture, key], i) => h('button', {
     type: 'button',
     class: 'format-button',
@@ -33,7 +33,7 @@ function toolbar(view) {
     buttons.forEach((button, i) => button.setAttribute('tabindex', i === to ? '0' : '-1'));
     buttons[to].focus();
   };
-  const dom = h('div', {
+  return h('div', {
     class: 'format-bar',
     role: 'toolbar',
     'aria-label': 'Formatting',
@@ -46,11 +46,7 @@ function toolbar(view) {
       move((to + buttons.length) % buttons.length);
     },
   }, buttons, h('span', { class: 'format-hint', 'aria-hidden': 'true' }, 'Type / for more'));
-  return { dom, top: true };
 }
 
-/** The toolbar and the keys for bold and italic. */
-export const formatting = () => [
-  showPanel.of(toolbar),
-  Prec.high(keymap.of([{ key: 'Mod-b', run: commands.bold }, { key: 'Mod-i', run: commands.italic }])),
-];
+/** The keys for bold and italic. */
+export const formatKeys = () => Prec.high(keymap.of([{ key: 'Mod-b', run: commands.bold }, { key: 'Mod-i', run: commands.italic }]));

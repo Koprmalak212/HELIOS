@@ -141,14 +141,14 @@ function drawGround(c, width, height, limb, light) {
   along(0);
   c.lineTo(width + 8, height);
   c.lineTo(0, height);
-  c.fillStyle = '#070c1c';
+  c.fillStyle = '#090c16';
   c.fill();
   const tint = c.createLinearGradient(0, 0, width, 0);
   for (const [at, color] of light) tint.addColorStop(at, color);
   c.strokeStyle = tint;
   // Twice the step between the lines, so every pixel is covered equally often and no stripes show.
   c.lineWidth = 2;
-  const glow = width < 560 ? 9 : 15;
+  const glow = width < 560 ? 5 : 7;
   for (let up = glow * 5; up > 0; up -= 1) {
     c.globalAlpha = 0.4 * Math.exp(-up / glow);
     along(-up);
@@ -171,10 +171,11 @@ export function band(user) {
   const sun = sunAmongStars(new Date().toISOString().slice(0, 10));
   const isDay = altitude(lat, sun.dec, sidereal - sun.ra) > -0.83;
   return drawn('band', (width) => {
-    const height = 190;
+    const height = 130;
     const small = width < 560;
     const scale = Math.max(5, width / 285);
-    const limb = edge(width, small ? 128 : 134, small ? 10 : 22);
+    // Just under the header, so that the header is the sky and the page is the planet.
+    const limb = edge(width, small ? 57 : 58, small ? 6 : 12);
     const canvas = h('canvas', { 'aria-hidden': 'true' });
     const c = prepare(canvas, width, height);
     const draw = () => {

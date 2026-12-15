@@ -1,3 +1,4 @@
+import { accountMenu } from './account.js';
 import { api } from './api.js';
 import { h } from './dom.js';
 import { dome } from './dome.js';
@@ -33,7 +34,7 @@ const ROUTES = [
 const main = document.getElementById('main');
 const bar = document.getElementById('nav');
 const side = document.getElementById('side');
-const app = { user: null, go, reload: () => show({ keepScroll: true }), signedIn, signOut, sessionEnded, isStillSignedIn, leaveGalaxy };
+const app = { user: null, go, visit: (path) => { if (mayLeave(path)) go(path); }, reload: () => show({ keepScroll: true }), signedIn, signOut, sessionEnded, isStillSignedIn, leaveGalaxy };
 let visit = 0;
 let shownPath;
 // The galaxy that is open. It keeps its tree and its live connection while you go from star to star.
@@ -83,8 +84,7 @@ function drawFrame({ nav, sky = band, isGalaxy } = {}, rest = '/') {
     }, icon(name), h('span', {}, label)))),
     h('div', { class: 'account' },
       inboxLink(),
-      h('span', {}, app.user.displayName),
-      h('button', { type: 'button', class: 'button text', onclick: signOut }, 'Sign out'))));
+      accountMenu(app))));
 }
 
 /** Draws the page for the current address. `through` can put a transition around the change. */
