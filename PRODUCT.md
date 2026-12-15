@@ -52,7 +52,7 @@ Obsidian's way of linking notes, with others in the same note at the same time, 
 
 ## Evidence on Hand
 
-None. The demo galaxy has invented users. Its notes are about the real Solar System.
+None. The demo galaxies have invented users. Their notes are about the real Solar System and about mathematics.
 
 ## Product Principles
 

@@ -35,12 +35,13 @@ const tableHtml = ({ head, rows }) => `<details><summary>Numbers</summary><table
 const legendHtml = (items) => (items.length ? `<p class="legend">${items.map(({ name, mark }) => `<span>${toHtml(mark)} ${escape(name)}</span>`).join(' ')}</p>` : '');
 const titleHtml = (title) => (title ? `<p class="drawn-title">${escape(title)}</p>` : '');
 
-function graphHtml(source) {
-  const graph = readGraph(source);
+function graphHtml({ source, first, given }) {
+  const graph = readGraph(source, { first, given });
   const view = { x: graph.x, y: heightFor(graph, graph.x) };
   const key = (i) => el('svg', { viewBox: '0 0 14 14', width: 14, height: 14, 'aria-hidden': 'true' }, el('path', { d: 'M1 7h12', stroke: SERIES[i], 'stroke-width': 2, 'stroke-linecap': 'round' }));
+  const numbers = graph.sliders.map(({ name, value }) => `${name} = ${numberText(value)}`).join(', ');
   return titleHtml(graph.title) + legendHtml(graph.functions.map(({ name }, i) => ({ name, mark: key(i) }))) + bothWidths((width) => graphSvg(graph, view, width, 320))
-    + tableHtml({ head: ['x', ...graph.functions.map((one) => one.name)], rows: pointsOf(graph, view.x).map((row) => row.map(numberText)) });
+    + (numbers && `<p class="quiet">With ${escape(numbers)}.</p>`) + tableHtml({ head: ['x', ...graph.functions.map((one) => one.name)], rows: pointsOf(graph, view.x).map((row) => row.map(numberText)) });
 }
 function chartHtml(source, tables) {
   const chart = readChart(source);
@@ -50,12 +51,13 @@ function chartHtml(source, tables) {
   return titleHtml(data.title) + legendHtml(drawChart(data, WIDTHS.wide).legend) + bothWidths((width) => drawChart(data, width).svg) + tableHtml(tableOf(data));
 }
 /** A block that is drawn from its source. A diagram stays its source: Mermaid needs a page with scripts. */
-function drawnHtml(tag, { source, tables }, budget) {
+function drawnHtml(tag, attrs, budget) {
+  const { source, tables } = attrs;
   budget.drawings -= 1;
   const code = `<pre><code>${escape(source)}</code></pre>`;
   if (tag === 'mermaid' || budget.drawings < 0) return code;
   try {
-    return `<div class="drawn">${tag === 'graph' ? graphHtml(source) : chartHtml(source, tables)}</div>`;
+    return `<div class="drawn">${tag === 'graph' ? graphHtml(attrs) : chartHtml(source, tables)}</div>`;
   } catch (error) {
     if (!(error instanceof SourceError)) throw error;
     return `<p class="quiet">This ${tag} cannot be shown. ${escape(error.message)}</p>${code}`;
@@ -112,6 +114,7 @@ function nodesHtml(nodes, from, { chain = [`${from.id}#`], budget = { embeds: MO
     if (attrs.source !== undefined) return drawnHtml(tag, attrs, budget);
     const inner = part(node.children ?? []);
     if (isTight) return inner;
+    if (tag === 'answer') return inner && ` <span class="answer${attrs.isExtra ? ' extra' : ''}">${attrs.isExtra ? '= ' : ''}${inner}</span>`;
     if (tag === 'task-box') return `<input type="checkbox" disabled aria-label="Done"${attrs.checked ? ' checked' : ''}>`;
     if (tag === 'tag-link') return `<span class="tag">${inner}</span>`;
     if (tag === 'star-link') return starLink(attrs.target, inner);
@@ -171,6 +174,9 @@ menclose[notation*="strike"] { background: linear-gradient(to top left, transpar
 @media (max-width: 40rem) { .drawn > .wide { display: none; } .drawn > .narrow { display: block; } }
 .drawn details { margin-top: 0.5rem; color: var(--ink-2); font: 0.8125rem/1.5 system-ui, sans-serif; }
 .drawn details table { margin-top: 0.5rem; }
+.drawn > .quiet { margin: 0.5rem 0 0; font-size: 0.9375rem; }
+.answer { color: var(--gold); font-weight: 600; }
+.answer.extra { color: var(--ink-2); font-weight: 400; }
 .quiet { color: var(--ink-2); font-style: italic; }
 th, td { padding: 0.35rem 0.75rem; border: 1px solid var(--line); text-align: left; }
 .tag { color: #8fb4ff; }

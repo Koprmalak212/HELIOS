@@ -9,9 +9,9 @@ const withoutKatexFonts = {
 
 /**
  * What only some notes need goes into a folder of its own. The service worker keeps everything in `assets` from the
- * start, and these the first time they are used.
+ * start, and these the first time they are used. Every note is read for sums and graphs, so what reads them is no extra.
  */
-const isExtra = (name) => /^(block-|katex|KaTeX_|plot|formula|chart|graph)/.test(name);
+const isExtra = (name) => /^(block-|katex|KaTeX_|chart)/.test(name);
 
 export default defineConfig({
   root: 'client',

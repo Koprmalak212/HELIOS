@@ -81,6 +81,9 @@ shared/              used by the server and the browser
   frames.js          the binary messages of the live connection
   colors.js          colours of people and of groups on the map
   markdown.js        markdown to a tree of allowed elements
+  formula.js         reads formulas into functions, without running anything that was typed
+  calc.js, sums.js   the calculator in a note: names, functions and answers, from its first line to its last
+  graph.js, chart.js what a graph and a chart are made of
 client/              built by Vite into dist/
   index.html, css/
   public/            star catalogue, timezone places, sun photograph
@@ -88,7 +91,7 @@ client/              built by Vite into dist/
   js/views/          sign in, galaxies, settings, joining
   js/galaxy/         everything inside a galaxy: tree, editor, live connection, Star Map
   js/device/         galaxies that are kept on a device, for working offline; only loaded when somebody asked for that
-scripts/seed.js      two demo users who share a galaxy
+scripts/seed.js      two demo users who share the galaxies Solar System (seed-notes.js) and Math Display (math-display/)
 scripts/seed-stress.js  a galaxy of 14,401 stars from the Minecraft Wiki, for trying HELIOS under load
 scripts/wikitext.js  turns MediaWiki markup into markdown, for the galaxy above
 test/                node --test, each run on its own temporary database
@@ -96,6 +99,10 @@ test/                node --test, each run on its own temporary database
 
 ## Decisions
 
+- **An answer is never in the text.** A note is read from top to bottom for lines such as `a = 2` and `a + 3 =`, on the page, in
+  the editor and on the server, and the answers are drawn after them. So everybody sees the same, two people cannot write two
+  answers at once, and an export has only what was typed. A slider does change the text: it replaces the number after `a =`.
+  A line counts only when all of it is a formula with names that have a meaning, so ordinary text stays text.
 - **The server's Yjs document is the only source of a note's text.** Importing, renaming a link and restoring
   a version are edits to that document, so they reach everybody who has it open. The browser never
   fills an empty document, because two browsers doing that would double the text.

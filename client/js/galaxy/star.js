@@ -1,3 +1,4 @@
+import { changeNumber, numberFor } from '../../../shared/calc.js';
 import { nameKey } from '../../../shared/syntax.js';
 import { api } from '../api.js';
 import { isLocal } from '../device/mark.js';
@@ -80,6 +81,25 @@ export async function starView(space, { params: [param], query }) {
       note.text.insert(at, mark[2] === ' ' ? 'x' : ' ');
     });
   }
+  /**
+   * Writes the number of a slider in the text: in "a = 2" on that line, or on a line of its own above it for a letter
+   * that had no number yet. Tells whether it did.
+   */
+  function setNumber({ line, name, value, isNew }) {
+    const lines = note.text.toString().split('\n');
+    if (lines[line] === undefined) return false;
+    const start = lines.slice(0, line).join('\n').length + (line ? 1 : 0);
+    const [quote] = /^[\s>]*/.exec(lines[line]);
+    // A line above an item of a list would not be in it.
+    if (isNew && /^(?:[-*+]|\d+[.)])\s/.test(lines[line].slice(quote.length))) return false;
+    const change = isNew ? { from: 0, to: 0, insert: `${quote}${name} = ${numberFor(value)}\n` } : changeNumber(lines[line], name, value);
+    if (!change) return false;
+    note.doc.transact(() => {
+      note.text.delete(start + change.from, change.to - change.from);
+      note.text.insert(start + change.from, change.insert);
+    });
+    return true;
+  }
   function drawPage() {
     clearTimeout(pageTimer);
     pageTimer = null;
@@ -87,7 +107,7 @@ export async function starView(space, { params: [param], query }) {
     const controls = 'input, summary, button, [tabindex]';
     const hadFocus = page.contains(document.activeElement) && [...page.querySelectorAll(controls)].indexOf(document.activeElement);
     memory.begin();
-    page.replaceChildren(...showMarkdown(space, star(), text(), { toggle: space.mayEdit && note.isSynced && toggle, memory, own: { id, text: text() } }));
+    page.replaceChildren(...showMarkdown(space, star(), text(), { toggle: space.mayEdit && note.isSynced && toggle, setNumber: space.mayEdit && note.isSynced && setNumber, memory, own: { id, text: text() } }));
     if (!page.childNodes.length) page.append(h('p', { class: 'quiet' }, space.mayEdit ? 'There is no text in this star yet.' : 'Nobody has written in this star yet.'));
     if (typeof hadFocus === 'number' && hadFocus >= 0) page.querySelectorAll(controls)[hadFocus]?.focus({ preventScroll: true });
   }
@@ -113,13 +133,14 @@ export async function starView(space, { params: [param], query }) {
   }
   function drawMode() {
     const shown = shownMode();
-    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open, addPictures, choosePictures: () => pictureInput.click(), isAlone: () => shownMode() === 'edit' });
+    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open, addPictures, choosePictures: () => pictureInput.click(), isAlone: () => shownMode() === 'edit', setNumber });
     if (work.dataset.mode !== shown) {
       work.dataset.mode = shown;
       work.replaceChildren(...[shown !== 'read' && editor.dom, shown !== 'edit' && reading].filter(Boolean));
       format.replaceChildren(...(shown === 'read' ? [] : [editor.bar]));
       if (shown !== 'edit') drawPage();
       editor?.view.requestMeasure();
+      editor?.redrawBlocks();
     }
     modes.hidden = !space.mayEdit || !note.isSynced;
     for (const button of modes.children) button.setAttribute('aria-pressed', String(button.dataset.mode === shown));

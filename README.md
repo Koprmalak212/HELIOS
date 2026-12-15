@@ -57,8 +57,11 @@ Every note is a star, every project is a galaxy, and the links between notes dra
   you type.
 - **Formatting**: a small bar above the text (bold, italic, headings, lists, tasks, quote, code, link) and a `/` menu
   for blocks such as tables, dividers, today's date and pictures.
-- **Blocks**: equations, diagrams, graphs, charts, callouts and other stars inside a star. While you write one, a small
-  card next to it shows what it becomes, or says what is wrong with it. See [What you can type](#what-you-can-type).
+- **Blocks**: equations, diagrams, graphs, charts, callouts and other stars inside a star. They draw themselves in the
+  text while you write, and the source comes back where the cursor is. See [What you can type](#what-you-can-type).
+- **A calculator in every note**: `2 + 3 * 4 =` gets its answer, `a = 2` is known to the lines below it, and
+  `y = a x^2` draws a graph with a slider for `a`. Drag the slider and the number in the text changes, for everybody who
+  has the star open.
 - **Pictures**: paste one into a star, drop it on the text, or use "Add a picture…" in the star's menu. PNG, JPEG, GIF
   and WebP up to 5 MB. The server makes each picture again, so nothing a camera wrote in the file (such as where it
   was taken) stays in it. A picture from another site shows as a link, so loading it does not tell that site who
@@ -156,7 +159,10 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 | `> [!note] Title` | a callout; also `[!tip]`, `[!warning]` and more, and `[!note]-` starts closed |
 | `$E = mc^2$`, or `$$` on lines of their own | an equation in LaTeX, with chemistry as `\ce{H2O}` |
 | ```` ```mermaid ```` | a diagram: flowchart, sequence, class, state, ER, Gantt, mind map, timeline |
-| `graph: y = sin(x), x from -10 to 10` | a graph you can zoom and drag |
+| `2 + 3 * 4 =`, `Rent: 800 + 21% =` | the answer after it |
+| `a = 2`, `area(r) = pi r^2` | a number or a function with a name, for the lines below it |
+| `y = a sin(x)` | a graph you can zoom and drag, with a slider for `a` |
+| `x from 0 to 2pi` under it | the part of the x-axis to show |
 | ```` ```chart ```` | a bar, line, scatter or pie chart, see below |
 
 A chart takes its numbers from CSV or JSON in the block itself, from a table in the same star (`data: table`), or from
@@ -171,7 +177,7 @@ by: status
 ```
 ````
 
-On a read-only page, equations, graphs and charts are drawn by the server, and a diagram shows its source.
+On a read-only page, answers, equations, graphs and charts are made by the server, and a diagram shows its source.
 
 The rest is ordinary markdown. HTML shows as text.
 
@@ -188,7 +194,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 272 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 287 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 

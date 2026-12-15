@@ -9,6 +9,7 @@ import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { nameKey } from '../../../shared/syntax.js';
 import { sharedCursors } from './editor-cursors.js';
+import { drawnBlocks } from './editor-drawn.js';
 import { slashMenu } from './editor-format.js';
 import { formatKeys, toolbar } from './editor-toolbar.js';
 import { redrawLinks, starExtensions, starSyntax } from './editor-links.js';
@@ -74,12 +75,13 @@ const tabInLists = (command) => (view) => {
 };
 
 /**
- * The markdown editor for a note that other people can have open as well. open(link) follows a [[link]], and isAlone()
- * says that the page is not next to it.
+ * The markdown editor for a note that other people can have open as well. open(link) follows a [[link]], isAlone() says
+ * that the page is not next to it, and setNumber() writes the number of a slider in the text.
  */
-export function createEditor({ space, star, note, label, open, addPictures, choosePictures, isAlone }) {
+export function createEditor({ space, star, note, label, open, addPictures, choosePictures, isAlone, setNumber }) {
   const undoManager = new Y.UndoManager(note.text);
   const tools = { canAddPictures: Boolean(choosePictures), choosePictures, today: () => today(space.app.user?.timezone) };
+  const drawn = drawnBlocks({ space, star, isWanted: isAlone, setNumber });
   const view = new EditorView({
     state: EditorState.create({
       doc: note.text.toString(),
@@ -119,6 +121,7 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
           // The page does not read these either. See shared/markdown.js.
           extensions: [starSyntax, { remove: ['IndentedCode', 'HTMLBlock', 'HTMLTag'] }],
         }),
+        drawn.extension,
         quietMarks,
         blockPreview({ space, star, isWanted: isAlone }),
         yCollab(note.text, null, { undoManager }),
@@ -138,6 +141,8 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
     dom: view.dom,
     /** The formatting buttons. */
     bar: toolbar(view),
+    /** After the page came next to the text, or went. */
+    redrawBlocks: () => drawn.refresh(view),
     /** After stars were added, renamed or deleted. */
     redrawLinks: () => redrawLinks(view),
     /** Scrolls to a heading. */

@@ -17,6 +17,9 @@ function starLink(space, star, { target, heading }, children) {
   }, children);
 }
 
+/** The answer of a sum, after the line it is of. Nothing for a line that has no answer, such as "a = 2". */
+export const answerNode = ({ attrs: { isExtra }, children }) => (children.length ? [' ', h('span', { class: `answer${isExtra ? ' extra' : ''}` }, isExtra && '= ', children)] : []);
+
 const calloutIcon = (tone) => s('svg', {
   class: 'icon', viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor',
   'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
@@ -53,7 +56,7 @@ export function pageMemory() {
 }
 
 /** Turns the nodes of a note into elements. See showMarkdown(). */
-function builder(space, star, { toggle, memory = pageMemory(), own = null, inside = null } = {}) {
+function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = null, inside = null } = {}) {
   // The stars around this text, from the page inwards.
   const chain = inside?.chain ?? [`${star.id}#`];
   const budget = inside?.budget ?? { left: MOST_EMBEDS };
@@ -104,7 +107,8 @@ function builder(space, star, { toggle, memory = pageMemory(), own = null, insid
     if (typeof node === 'string') return node;
     const { tag, attrs = {}, isTight } = node;
     if (tag === 'callout') return callout(node);
-    if (['math', 'mermaid', 'graph', 'chart'].includes(tag)) return drawnBlock(tag, attrs, { space, star, memory });
+    if (['math', 'mermaid', 'graph', 'chart'].includes(tag)) return drawnBlock(tag, attrs, { space, star, memory, setNumber: inside ? null : setNumber });
+    if (tag === 'answer') return answerNode(node);
     const children = (node.children ?? []).map(build);
     if (isTight) return children;
     if (tag === 'embed') return embed(attrs, children);
@@ -126,9 +130,9 @@ function builder(space, star, { toggle, memory = pageMemory(), own = null, insid
 }
 
 /**
- * Builds the page for a note's text. `star` is the note it is in. Options: toggle(line) ticks a task, `memory` is the
- * pageMemory() of a page that is drawn more than once, and `own` is { id, text } of the star that is open, so that a
- * part of itself shows what was typed just now.
+ * Builds the page for a note's text. `star` is the note it is in. Options: toggle(line) ticks a task, setNumber() writes
+ * the number of a slider in the text (see star.js), `memory` is the pageMemory() of a page that is drawn more than once,
+ * and `own` is { id, text } of the star that is open, so that a part of itself shows what was typed just now.
  */
 export const showMarkdown = (space, star, text, options) => showNodes(space, star, render(text), options);
 

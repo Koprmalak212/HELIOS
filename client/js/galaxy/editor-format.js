@@ -104,6 +104,7 @@ const BLOCKS = {
   math: { text: '$$\n\n$$', caret: 3 },
   diagram: { text: '```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```', select: [28, 33] },
   graph: { text: 'graph: y = sin(x), x from -10 to 10', select: [11, 17] },
+  sum: { text: '2 + 3 * 4 =', select: [0, 9] },
   chart: { text: '```chart\ntype: bar\ntitle: Title\nJan, 12\nFeb, 30\nMar, 22\n```', select: [26, 31] },
 };
 
@@ -164,7 +165,7 @@ export const commands = {
   codeBlock: change((state) => insertBlock(state, 'code')),
   divider: change((state) => insertBlock(state, 'divider')),
   table: change((state) => insertBlock(state, 'table')),
-  ...Object.fromEntries(['callout', 'math', 'diagram', 'graph', 'chart'].map((kind) => [kind, change((state) => insertBlock(state, kind))])),
+  ...Object.fromEntries(['callout', 'math', 'diagram', 'graph', 'sum', 'chart'].map((kind) => [kind, change((state) => insertBlock(state, kind))])),
   link(view) {
     const isEmpty = view.state.selection.main.empty;
     change(wrapLink)(view);
@@ -196,6 +197,7 @@ const ITEMS = [
   { label: 'Math', hint: '$$', keys: ['equation', 'latex', 'tex', 'katex', 'chemistry'], run: commands.math },
   { label: 'Diagram', hint: 'mermaid', keys: ['mermaid', 'flowchart', 'sequence', 'mindmap', 'gantt', 'timeline'], run: commands.diagram },
   { label: 'Graph', hint: 'y = f(x)', keys: ['function', 'plot', 'formula'], run: commands.graph },
+  { label: 'Calculation', hint: '2 + 3 =', keys: ['sum', 'calculator', 'answer'], run: commands.sum },
   { label: 'Chart', hint: 'bar, line, pie', keys: ['bar', 'line', 'pie', 'scatter', 'data', 'csv'], run: commands.chart },
   { label: 'Link to a star', hint: '[[ ]]', keys: ['wiki', 'star'], run: commands.link },
   { label: 'Embed a star', hint: '![[ ]]', keys: ['star', 'transclude', 'include', 'show'], run: commands.embed },

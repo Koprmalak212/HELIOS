@@ -1,42 +1,102 @@
 // Graphs of functions: "y = sin(x), x from -10 to 10", with more functions and a range for y on more lines.
-import { constant, formula, SourceError } from './formula.js';
+import { calculator, readMeaning } from './calc.js';
+import { compile, SourceError } from './formula.js';
 import { AXIS, el, FONT, GRID, INK_3, label, numberText, px, SERIES, svg, ticksFor, tickText, widthOf } from './plot.js';
 
 const MOST_FUNCTIONS = 6;
 const FAR = 1e9;
 const fail = (message) => { throw new SourceError(message); };
 
-/** Splits at commas, semicolons and new lines, but not at the comma in max(x, 1). */
-function partsOf(source) {
-  const parts = [''];
+/** What comes after a title on the same line: a function, a number with a name, or a range. */
+const AFTER_TITLE = /\s*(?:\p{L}[\p{L}\p{N}_]*\s*(?:\(\s*\p{L}[\p{L}\p{N}_]*\s*\))?\s*=|[xy]\s*(?:from\b|in\b|:))/iuy;
+/**
+ * The parts between commas, semicolons and new lines, as [{ text, row }] with the line each is on. The comma in max(x, 1),
+ * in 2,5 and in a title are no end of a part.
+ */
+export function partsOf(source) {
+  const text = source.replace(/^\s*graph:\s*/i, '');
+  const parts = [{ text: '', row: 0 }];
   let depth = 0;
-  for (const letter of source.replace(/^\s*graph:\s*/i, '')) {
+  let row = 0;
+  for (let at = 0; at < text.length; at += 1) {
+    const letter = text[at];
+    const isInside = () => {
+      if (depth || (letter === ',' && /^\d,\d$/.test(text.slice(at - 1, at + 2)))) return true;
+      AFTER_TITLE.lastIndex = at + 1;
+      return /^\s*title\s*:/i.test(parts.at(-1).text) && !AFTER_TITLE.test(text);
+    };
     if (letter === '(') depth += 1;
     if (letter === ')') depth -= 1;
-    if (letter === '\n') depth = 0;
-    if (letter === '\n' || (!depth && (letter === ',' || letter === ';'))) parts.push('');
-    else parts[parts.length - 1] += letter;
+    if (letter === '\n') [depth, row] = [0, row + 1];
+    if (letter === '\n' || ((letter === ',' || letter === ';') && !isInside())) parts.push({ text: '', row });
+    else parts.at(-1).text += letter;
   }
-  return parts.map((part) => part.trim()).filter((part) => part && !part.startsWith('//'));
+  return parts.map((part) => ({ ...part, text: part.text.trim() })).filter(({ text: one }) => one && !one.startsWith('//'));
 }
 
-/** { functions: [{ name, at }], x: [from, to], y: [from, to] or null, title }. Throws a SourceError that says what is wrong. */
-export function readGraph(source) {
-  const graph = { functions: [], x: [-10, 10], y: null, title: '' };
-  for (const part of partsOf(source)) {
-    const title = /^title\s*:\s*(.+)$/i.exec(part);
-    const range = /^([xy])\s*(?:from|:|in)\s*(.+?)\s*(?:\bto\b|\.\.+|…)\s*(.+)$/i.exec(part);
-    const named = /^(?:y|[a-z]\s*\(\s*x\s*\))\s*=\s*(.*)$/i.exec(part);
+export const RANGE = /^([xy])\s*(?:from|:|in)\s*(.+?)\s*(?:\bto\b|\.\.+|…)\s*(.+)$/i;
+
+/**
+ * { functions: [{ name, at }], x: [from, to], y: [from, to] or null, title, sliders: [{ id, name, value, line }] }.
+ * A slider is for a number with a name that the graph uses. Its `line` is null for a letter that has no number yet.
+ *
+ * Options: `first`, the line of the note where the source starts; `given`, what the graph uses from the lines above it,
+ * as behind() gives it; `values`, other numbers for the sliders, by id; and `above`, the calculator of the note itself in
+ * place of `given`. `graph.names` is what the note knows after the graph, and `graph.uses` what the graph has from above.
+ * Throws a SourceError that says what is wrong.
+ */
+export function readGraph(source, { first = 0, given = [], values = {}, above = null } = {}) {
+  const before = above ?? calculator();
+  const names = before.copy();
+  const sliders = [];
+  const uses = new Set();
+  const learn = (text, line, into = names) => {
+    const meaning = readMeaning(text);
+    const id = `${line} ${meaning.name}`;
+    const learned = into.learn(meaning, { line, value: values[id] ?? null, isLoose: !above });
+    if (learned.isNumber) sliders.push({ id, name: learned.name, value: learned.value, line });
+    return learned;
+  };
+  for (const one of given) learn(one.source, one.line, before);
+  const guess = (letter) => {
+    const value = values[letter] ?? 1;
+    names.names.set(letter, { name: letter, params: null, value, from: [], isGuess: true });
+    sliders.push({ id: letter, name: letter, value, line: null });
+  };
+
+  const graph = { functions: [], x: [-10, 10], y: null, title: '', sliders, names, uses };
+  const use = (meanings) => { for (const one of meanings) if (one === before.names.get(one.name)) uses.add(one); };
+  const constant = (text) => {
+    const { at, uses: own } = compile(text, { names: names.names });
+    use([...own].map((one) => names.names.get(one)));
+    if (!Number.isFinite(at())) fail(`“${text.trim()}” is not a number.`);
+    return at();
+  };
+  const add = (name, text) => {
+    const { at, uses: own } = compile(text, { params: ['x'], names: names.names, guess });
+    use([...own].filter((one) => one !== 'x').map((one) => names.names.get(one)));
+    graph.functions.push({ name, at: (x) => at([x]), hasX: own.has('x') });
+  };
+  for (const { text, row } of partsOf(source)) {
+    const title = /^title\s*:\s*(.+)$/i.exec(text);
+    const range = RANGE.exec(text);
+    const named = /^(?:y|\p{L}[\p{L}\p{N}_]*\s*\(\s*x\s*\))\s*=\s*(.*)$/iu.exec(text);
+    const meaning = readMeaning(text);
     if (title) [, graph.title] = title;
     else if (range) {
       const ends = [constant(range[2]), constant(range[3])];
-      if (!(ends[0] < ends[1])) fail(`“${part}” should go from a smaller number to a larger one.`);
-      if (Math.max(...ends.map(Math.abs)) > FAR || ends[1] - ends[0] < 1e-9) fail(`“${part}” is a range HELIOS cannot draw.`);
+      if (!(ends[0] < ends[1])) fail(`“${text}” should go from a smaller number to a larger one.`);
+      if (Math.max(...ends.map(Math.abs)) > FAR || ends[1] - ends[0] < 1e-9) fail(`“${text}” is a range HELIOS cannot draw.`);
       graph[range[1].toLowerCase()] = ends;
-    } else if (named) graph.functions.push({ name: part, at: formula(named[1]) });
-    else if (/=/.test(part)) fail(`“${part}” should start with y = or f(x) =.`);
+    } else if (named) {
+      add(text, named[1]);
+      // f(x) can be used below it, and y is only this line.
+      if (meaning?.params) learn(text, first + row);
+    } else if (meaning && !meaning.params && meaning.name !== 'x') {
+      use(learn(text, first + row).from);
+    } else if (/=/.test(text)) fail(`“${text}” should start with y = or f(x) =.`);
     // "graph: sin(x)" without y = is clear enough.
-    else graph.functions.push({ name: `y = ${part}`, at: formula(part) });
+    else add(`y = ${text}`, text);
   }
   if (!graph.functions.length) fail('Write a formula, such as y = sin(x), x from -10 to 10.');
   if (graph.functions.length > MOST_FUNCTIONS) fail(`A graph can have ${MOST_FUNCTIONS} functions at most.`);

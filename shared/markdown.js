@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import { calloutHead, calloutName } from './callouts.js';
+import { sumReader } from './sums.js';
 import { beforeTag, cleanTag, frontmatter, MATH_HERE, nameKey, readWiki, TAG_HERE, WIKI_HERE } from './syntax.js';
 
 // Markdown becomes a tree of plain objects, { tag, attrs, children }, with only the elements and
@@ -70,7 +71,7 @@ md.block.ruler.before('fence', 'math_block', (state, startLine, endLine, silent)
 /** Blocks of code that are drawn. Everything else between ``` stays code. */
 const DRAWN = new Map([['mermaid', 'mermaid'], ['graph', 'graph'], ['plot', 'graph'], ['chart', 'chart']]);
 /** A formula can also stand on a line of its own: "graph: y = sin(x), x from -10 to 10". */
-const GRAPH_LINE = /^graph:\s*(?=(?:y|[a-z]\s*\(\s*x\s*\))\s*=)/i;
+const GRAPH_LINE = /^graph:\s*(?=(?:y|\p{L}[\p{L}\p{N}_]*\s*\(\s*x\s*\))\s*=)/iu;
 
 /** A picture of the galaxy itself, as HELIOS names them. See src/pictures.js. */
 const PICTURE = /^pictures\/([0-9a-f]{16}\.(?:png|jpg|gif|webp))$/;
@@ -141,12 +142,35 @@ function asTask(item, line) {
   paragraph.children.unshift({ tag: 'task-box', attrs: { checked: mark[1] !== ' ', line } });
 }
 
-/** A paragraph with stars in it is the text before, the star, and the text after. */
-function aroundEmbeds({ children, ...paragraph }) {
-  if (!children.some((node) => node.tag === 'embed')) return [{ ...paragraph, children }];
+/**
+ * A paragraph with the lines that calculate: what was typed, with its answer after it, or a graph in its place. `found`
+ * is what paragraph() of sums.js gives.
+ */
+function withSums(children, found, line) {
+  const rows = [[]];
+  for (const node of children) {
+    if (node.tag === 'br') rows.push([]);
+    else rows.at(-1).push(node);
+  }
+  // With marks around several lines it is not clear what belongs to which line.
+  if (rows.length !== found.length && found.includes(null)) return children;
+  return found.flatMap((one, i) => {
+    const before = i ? [{ tag: 'br' }] : [];
+    if (!one) return [...before, ...rows[i]];
+    if (one.source !== undefined) return found[i - 1] === one ? [] : [...before, { tag: 'graph', attrs: graphAttrs(one.source, one.given, one.line, one.line, one.end) }];
+    return [...before, one.text, { tag: 'answer', attrs: { line: line + i, isExtra: one.isExtra }, children: one.answer === null ? [] : [one.answer] }];
+  });
+}
+/** `line` and `end` are the first and the last line of the block, and `first` is the one where its source starts. */
+const graphAttrs = (source, given, line, first, end) => ({ source, ...(given?.length && { given }), line, first, end });
+
+/** The blocks that stand in a paragraph: it is the text before, the block, and the text after. */
+const IN_TEXT = new Set(['embed', 'graph']);
+function aroundBlocks({ children, ...paragraph }) {
+  if (!children.some((node) => IN_TEXT.has(node.tag))) return [{ ...paragraph, children }];
   const parts = [[]];
   for (const node of children) {
-    if (node.tag === 'embed') parts.push(node, []);
+    if (IN_TEXT.has(node.tag)) parts.push(node, []);
     else parts.at(-1).push(node);
   }
   return parts.flatMap((part) => {
@@ -251,15 +275,25 @@ export function render(text) {
   const add = (node) => open.at(-1).children.push(node);
   const { length } = frontmatter(text);
   const firstLine = text.slice(0, length).split('\n').length - 1;
+  const sums = sumReader();
   for (const token of md.parse(text.slice(length), {})) {
     const line = token.map ? firstLine + token.map[0] : null;
+    const end = token.map ? firstLine + token.map[1] - 1 : null;
     if (token.type === 'inline') {
       const isParagraph = open.at(-1).token?.tag === 'p';
-      if (isParagraph && GRAPH_LINE.test(token.content)) add({ tag: 'graph', attrs: { source: token.content.replace(GRAPH_LINE, ''), line } });
-      else open.at(-1).children.push(...inline(token.children, { mayEmbed: isParagraph }));
-    } else if (token.type === 'math') add({ tag: 'math', attrs: { ...token.meta, line } });
+      if (isParagraph && GRAPH_LINE.test(token.content)) {
+        const source = token.content.replace(GRAPH_LINE, '');
+        add({ tag: 'graph', attrs: graphAttrs(source, sums.graph(source, line)?.given, line, line, end) });
+      } else {
+        const children = inline(token.children, { mayEmbed: isParagraph });
+        const found = isParagraph && sums.paragraph(token.content, line);
+        (found ? withSums(children, found, line) : children).forEach(add);
+      }
+    } else if (token.type === 'math') add({ tag: 'math', attrs: { ...token.meta, line, end } });
     else if (token.type === 'fence' && DRAWN.has(token.info.trim().split(/\s+/)[0].toLowerCase())) {
-      add({ tag: DRAWN.get(token.info.trim().split(/\s+/)[0].toLowerCase()), attrs: { source: token.content.replace(/\n$/, ''), line } });
+      const tag = DRAWN.get(token.info.trim().split(/\s+/)[0].toLowerCase());
+      const source = token.content.replace(/\n$/, '');
+      add({ tag, attrs: tag === 'graph' ? graphAttrs(source, sums.graph(source, line + 1)?.given, line, line + 1, end) : { source, line, end } });
     } else if (token.type === 'fence') add({ tag: 'pre', children: [{ tag: 'code', children: [token.content.replace(/\n$/, '')] }] });
     else if (token.type === 'hr') add({ tag: 'hr' });
     else if (token.nesting === 1) open.push({ token, children: [] });
@@ -274,8 +308,7 @@ export function render(text) {
       if (opener.tag === 'ol' && Number(opener.attrGet('start')) > 1) node.attrs = { start: Number(opener.attrGet('start')) };
       if (opener.hidden) node.isTight = true;
       if (opener.tag === 'li') asTask(node, firstLine + opener.map[0]);
-      if (opener.tag === 'p' && children[0]?.tag === 'graph') add(children[0]);
-      else if (opener.tag === 'p') aroundEmbeds(node).forEach(add);
+      if (opener.tag === 'p') aroundBlocks(node).forEach(add);
       else if (opener.tag === 'blockquote') add(asCallout(node));
       else add(node);
     }

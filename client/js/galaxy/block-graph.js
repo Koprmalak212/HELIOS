@@ -10,16 +10,88 @@ const LEAST = 1e-6;
 const MOST = 1e9;
 const STEP = 1.5;
 
-/** A graph you can move and zoom: by dragging, with two fingers, with Ctrl and the wheel, with the buttons and the keys. */
-export function draw(node, { source }) {
+/** A slider goes as far as 1, 10, 100 and so on, in a hundred steps to each side or in finer ones for a number with decimals. */
+function rangeFor(value) {
+  const size = Math.abs(value);
+  const most = size > 0 && size < 1 ? 1 : Math.max(10, 10 ** Math.ceil(Math.log10(size || 1)));
+  const decimals = /\.(\d+)$/.exec(String(value))?.[1].length ?? 0;
+  return { most, step: Math.min(most / 100, 10 ** -decimals) };
+}
+
+/**
+ * A slider for each number with a name that the graph uses. The graph follows while one moves, and when it is let go the
+ * number is written in the note, so everything else that uses it follows too.
+ */
+function slidersOf(onMove, onSet) {
+  const list = h('div', { class: 'drawn-sliders' });
+  const rows = new Map(); // id → its input and the number next to it
+  const textOf = (value) => numberText(value).replace('-', '−');
+  // One that comes back to where it was tells nothing else about it.
+  for (const name of ['pointerup', 'pointercancel', 'focusout']) list.addEventListener(name, () => { self.isHeld = false; });
+  const self = {
+    list,
+    /** Whether somebody is moving one now. */
+    isHeld: false,
+    show(sliders) {
+      const keys = sliders.map(({ name }, i) => `${name} ${sliders.slice(0, i).filter((one) => one.name === name).length}`);
+      for (const [key, { row }] of rows) {
+        if (keys.includes(key)) continue;
+        row.remove();
+        rows.delete(key);
+      }
+      sliders.forEach((slider, i) => {
+        if (!rows.has(keys[i])) {
+          const { most, step } = rangeFor(slider.value);
+          const number = h('output', {}, textOf(slider.value));
+          const one = { slider, number };
+          one.input = h('input', {
+            type: 'range', min: -most, max: most, step, 'aria-label': slider.name,
+            oninput: () => {
+              self.isHeld = true;
+              number.textContent = textOf(one.input.valueAsNumber);
+              onMove(one.slider, one.input.valueAsNumber);
+            },
+            onchange: () => {
+              self.isHeld = false;
+              onSet(one.slider, one.input.valueAsNumber);
+            },
+          });
+          one.row = h('label', {}, h('span', {}, slider.name), one.input, number);
+          rows.set(keys[i], one);
+          list.append(one.row);
+        }
+        const one = rows.get(keys[i]);
+        one.slider = slider;
+        if (self.isHeld) return;
+        const { most, step } = rangeFor(slider.value);
+        // A number that was typed may be further away, or finer, than the slider could go.
+        if (most > Number(one.input.max)) Object.assign(one.input, { min: -most, max: most });
+        if (step < Number(one.input.step)) one.input.step = step;
+        one.input.value = slider.value;
+        one.number.textContent = textOf(slider.value);
+      });
+      list.hidden = !sliders.length;
+    },
+  };
+  return self;
+}
+
+/**
+ * A graph you can move and zoom: by dragging, with two fingers, with Ctrl and the wheel, with the buttons and the keys.
+ * Gives a function that draws it again with other numbers, and tells whether it could.
+ */
+export function draw(node, attrs, { setNumber }) {
+  let { source, line, first, given } = attrs;
+  let set = setNumber;
+  let values = {};
   let graph;
   try {
-    graph = readGraph(source);
+    graph = readGraph(source, { first, given });
   } catch (error) {
     node.replaceChildren(problem('graph', source, error.message));
-    return;
+    return undefined;
   }
-  const home = { x: graph.x, y: heightFor(graph, graph.x) };
+  let home = { x: graph.x, y: heightFor(graph, graph.x) };
   let view = home;
   let width = 0;
   let frame = null;
@@ -32,6 +104,40 @@ export function draw(node, { source }) {
   }, picture, tip.nodes);
   const numbersBelow = numbers(() => ({ head: ['x', ...graph.functions.map((one) => one.name)], rows: pointsOf(graph, view.x).map((row) => row.map(numberText)) }));
   const reset = h('button', { type: 'button', class: 'button text', hidden: true, onclick: () => show(home) }, 'Reset');
+
+  const sliders = slidersOf((slider, value) => {
+    values = { ...values, [slider.id]: value };
+    again();
+  }, (slider, value) => {
+    values = { ...values, [slider.id]: value };
+    // In a note that you can only read, the number changes here alone.
+    if (!set?.({ line: slider.line ?? line, name: slider.name, value, isNew: slider.line === null })) again();
+  });
+  /** Other numbers, in the same view as long as the graph can be seen in it. */
+  function again() {
+    try {
+      graph = readGraph(source, { first, given, values });
+    } catch {
+      return false; // A range that is none with these numbers.
+    }
+    sliders.show(graph.sliders);
+    if (!sliders.isHeld) {
+      const fitting = heightFor(graph, graph.x);
+      const size = ([from, to]) => to - from;
+      const isSeen = fitting[0] < home.y[1] && fitting[1] > home.y[0] && size(fitting) < 4 * size(home.y) && size(home.y) < 4 * size(fitting);
+      const isSame = graph.x.every((one, i) => one === home.x[i]);
+      if (!isSeen || !isSame) {
+        const isHome = view === home;
+        home = { x: graph.x, y: fitting };
+        if (isHome) view = home;
+        reset.hidden = view === home;
+      }
+    }
+    if (numbersBelow.open) numbersBelow.open = false;
+    tip.hide();
+    timer ??= requestAnimationFrame(redraw);
+    return true;
+  }
 
   function redraw() {
     timer = null;
@@ -131,12 +237,24 @@ export function draw(node, { source }) {
     graph.title && h('p', { class: 'drawn-title' }, graph.title),
     legend(graph.functions.map(({ name }, i) => ({ name, mark: el('svg', { viewBox: '0 0 14 14', width: 14, height: 14, 'aria-hidden': 'true' }, el('path', { d: 'M1 7h12', stroke: SERIES[i], 'stroke-width': 2, 'stroke-linecap': 'round' })) }))),
     box,
+    sliders.list,
     h('div', { class: 'drawn-tools' }, numbersBelow, reset,
       h('button', { type: 'button', class: 'button text square', 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoom(1 / STEP) }, icon('minus', 18)),
       h('button', { type: 'button', class: 'button text square', 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoom(STEP) }, icon('plus', 18))),
   ].filter(Boolean));
+  sliders.show(graph.sliders);
   onWidth(box, (next) => {
     width = next;
     redraw();
   });
+
+  return (next, options) => {
+    set = options.setNumber;
+    const isSame = JSON.stringify([next.source, next.first, next.given]) === JSON.stringify([source, first, given]);
+    ({ source, line, first, given } = next);
+    // While somebody moves a slider, the graph shows what that gives.
+    if (isSame || sliders.isHeld) return true;
+    values = Object.fromEntries(Object.entries(values).filter(([id]) => graph.sliders.some((slider) => slider.id === id && slider.line === null)));
+    return again();
+  };
 }

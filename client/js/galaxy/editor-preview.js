@@ -1,5 +1,6 @@
-// Shows what the block at the cursor becomes, in a card next to it: an equation, a diagram, a graph, a chart or another
-// star. The card lies over the text and goes when the cursor leaves the block, so the text itself never moves.
+// Shows what the thing at the cursor becomes, in a card next to it: an equation in a line, or another star. The card lies
+// over the text and goes when the cursor leaves it, so the text itself never moves. See editor-drawn.js for the blocks
+// that are drawn in the text.
 import { syntaxTree } from '@codemirror/language';
 import { Prec, StateEffect, StateField } from '@codemirror/state';
 import { keymap, showTooltip, tooltips, ViewPlugin } from '@codemirror/view';
@@ -12,24 +13,13 @@ const PAUSE = 250;
 const PATIENCE = 1200;
 /** Less room than this above and below a block is too little for the card. */
 const ROOM = 160;
-const DRAWN = new Set(['math', 'mermaid', 'graph', 'chart']);
-
-/** The block of the page that starts on this line, wherever it is in quotes and lists. */
-function onLine(nodes, line) {
-  for (const node of nodes) {
-    if (DRAWN.has(node.tag) && node.attrs.line === line) return node;
-    const found = node.children && onLine(node.children, line);
-    if (found) return found;
-  }
-  return null;
-}
 
 /**
  * What can be shown for the place of the cursor: { from, to, nodes, isInline }, or null. The nodes come from the same
  * reader as the page, so the card shows what the page will show.
  */
 export function blockAt(state) {
-  const { doc, selection: { main } } = state;
+  const { selection: { main } } = state;
   for (const side of [-1, 1]) {
     for (let node = syntaxTree(state).resolveInner(main.head, side); node; node = node.parent) {
       const { name, from, to } = node;
@@ -39,10 +29,6 @@ export function blockAt(state) {
       if (name === 'StarLink' && source().startsWith('!')) {
         const nodes = render(source());
         return nodes[0]?.tag === 'embed' ? { from, to, nodes } : null;
-      }
-      if (name === 'MathBlock' || (name === 'FencedCode' && /^[`~]+\s*(?:mermaid|graph|plot|chart)\b/i.test(source())) || (name === 'Paragraph' && /^graph:/i.test(source()))) {
-        const found = onLine(render(doc.toString()), doc.lineAt(from).number - 1);
-        return found && { from, to, nodes: [found] };
       }
     }
   }

@@ -306,9 +306,17 @@ bar holds still and a soft light runs along it, as nobody can say how long that 
 Markdown with quiet syntax colours: brackets and marks in `ink-3`, links in gold, tags in `air`. Links to stars that do not exist are dashed.
 The name at somebody else's cursor goes after four seconds and comes back when they move.
 
-**Preview card.** When the cursor is in an equation, a diagram, a graph, a chart or an embedded star, a card below it shows what the page
-will show, 250ms after the last key. It lies over the text, so the text never moves, and goes when the cursor leaves the block or with
-Escape. The last drawing stays until the next one is ready. In Split there is no card: the page is next to the text already.
+**Drawn in the text.** In Edit, equations, diagrams, graphs and charts are drawn where they are. A block between ``` or $$ shows only its
+drawing until the cursor is in it; then its source is there with the drawing below. A button with "Edit" appears with the pointer, and is always
+there under a finger. A formula on a line of its own stays, with its graph below it. While a formula is half typed the last drawing stays, at half
+strength, with one sentence in `danger` about what is missing. Nothing opens or closes while the mouse button is down. In Split the text has
+no drawings: the page is next to it.
+
+**Answers.** The answer of a sum comes after what was typed, in `gold-light` and semibold. The value of a name that was calculated is quieter,
+in `ink-3`. Answers are never part of the text, so they cannot be selected or be wrong in an export.
+
+**Preview card.** When the cursor is in an equation in a line or an embedded star, a card below it shows what the page will show, 250ms after
+the last key. It lies over the text, so the text never moves, and goes when the cursor leaves or with Escape. In Split there is no card.
 
 ### Blocks in a note
 - **Callout**: a tinted box with an icon and a title in its tone. Five tones: note, tip, warning, danger and quote. The fold has a chevron. No
@@ -320,6 +328,8 @@ Escape. The last drawing stays until the next one is ready. In Split there is no
 - **Graph and chart**: eight series colours in a fixed order, checked for every kind of colour vision on `planet`. Names and numbers are in the text
   colours, never in the colour of a series. Thin marks, a quiet grid, one axis for values. Pointing at it or the arrow keys tell the numbers, and
   "Numbers" opens them as a table. A pie has its legend next to it with the shares.
+- **Slider**: one under a graph for each number with a name that it uses, with the name before it and the number after it. The graph follows
+  while it moves, and the text changes when it is let go.
 - **A block that is wrong** says so in one sentence in `danger`, with what to do about it and its source below. Never an empty space.
 
 **The Quiet Page Rule.** The buttons of a block (copy, source, full size, zoom) stand below it, in `ink-3`, smaller than the text.

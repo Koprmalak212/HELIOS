@@ -138,6 +138,7 @@ export function createHelios({
   };
   // Pictures that nobody uses any more go too, after Wreckage: a picture in a wreck is still in use.
   const cleanPictures = () => pictures.clean().catch((error) => {
+    if (!db.open) return 0; // A script, such as the seed, that is done already.
     console.warn(`Unused pictures were not removed: ${error.message}. It is tried again in an hour.`);
     return 0;
   });

@@ -53,7 +53,7 @@ test('callouts have a kind, a title and can fold; other quotes stay quotes', () 
 
 test('equations: $x$ in a line and $$x$$ as a block, but money and code are no equations', () => {
   assert.deepEqual(only('a $x^2$ b').children[1], { tag: 'math', attrs: { tex: 'x^2', isBlock: false } });
-  assert.deepEqual(only('$$\na\nb\n$$').attrs, { tex: 'a\nb', isBlock: true, line: 0 });
+  assert.deepEqual(only('$$\na\nb\n$$').attrs, { tex: 'a\nb', isBlock: true, line: 0, end: 3 });
   for (const text of ['It costs $5 and $10.', '`$x$`', '\\$x$', 'a $ b $ c']) assert.equal(JSON.stringify(render(text)).includes('"math"'), false, text);
   // A link or a tag in an equation is none.
   assert.deepEqual(findLinks('$[[a]]$\n\n$$\n[[b]]\n$$\n\n[[c]]').map((link) => link.target), ['c']);
@@ -90,6 +90,10 @@ test('graphs: functions, ranges, and gaps where a function jumps', () => {
   const graph = readGraph('y = sin(x), y = max(x, 2), x from -2pi to 2pi\ntitle: Two');
   assert.deepEqual(graph.functions.map((one) => one.name), ['y = sin(x)', 'y = max(x, 2)']);
   assert.equal(graph.title, 'Two');
+  // A title may have commas in it, and what comes after it on the same line still counts.
+  assert.equal(readGraph('title: Slow, normal; and fast\ny = x').title, 'Slow, normal; and fast');
+  const inline = readGraph('graph: title: One, two, y = x, f(x) = 2x, x from 0 to 5');
+  assert.deepEqual([inline.title, inline.functions.length, inline.x], ['One, two', 2, [0, 5]]);
   const pieces = (source) => {
     const one = readGraph(source);
     return toHtml(graphSvg(one, { x: one.x, y: heightFor(one, one.x) }, 600, 300)).match(/ d="([^"]*)"/)[1].match(/M/g).length;
@@ -97,7 +101,7 @@ test('graphs: functions, ranges, and gaps where a function jumps', () => {
   assert.equal(pieces('y = 1/x'), 2);
   assert.equal(pieces('y = x^9, x from -2 to 2'), 1);
   for (const wrong of ['', 'x from 3 to 1', 'z = 3', 'y = x, x from 1 to 1e300']) assert.throws(() => readGraph(wrong), SourceError, wrong);
-  assert.deepEqual(only('graph: y = x^2, x from 0 to 3').attrs, { source: 'y = x^2, x from 0 to 3', line: 0 });
+  assert.deepEqual(only('graph: y = x^2, x from 0 to 3').attrs, { source: 'y = x^2, x from 0 to 3', line: 0, first: 0, end: 0 });
 });
 
 test('charts read CSV, JSON, and numbers as people write them', () => {

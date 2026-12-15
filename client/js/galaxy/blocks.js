@@ -1,3 +1,4 @@
+import { withoutNumbers } from '../../../shared/calc.js';
 import { h } from '../dom.js';
 import { copy, icon } from '../ui.js';
 
@@ -35,20 +36,35 @@ export const problem = (kind, source, message) => h('div', { class: 'drawn-probl
 /** A button that copies the source. Its label says what that is. */
 export const copyButton = (label, source, done) => h('button', { type: 'button', class: 'button text square drawn-copy', 'aria-label': label, title: label, onclick: () => copy(source, done) }, icon('copy', 18));
 
+/** What a drawing is made of, apart from where it is in the note and the numbers that its sliders change. */
+export function drawingKey(kind, { line, first, end, given = [], ...what }) {
+  if (kind === 'graph') what.source = withoutNumbers(what.source);
+  return `${kind} ${line === undefined} ${JSON.stringify([what, given.filter((one) => !one.isNumber).map((one) => one.source)])}`;
+}
+
 /**
  * The element for a drawn block of a note. It is kept as long as its source stays the same, so typing elsewhere in the
- * note does not draw it again. `attrs` is what shared/markdown.js made of it. `ready` of the element is a promise for
- * when there is something to see.
+ * note does not draw it again: its update(attrs) gets what is new. `attrs` is what shared/markdown.js made of it, and
+ * setNumber() writes another number in the note. `ready` of the element is a promise for when there is something to see.
  */
-export function drawnBlock(kind, attrs, { space, star, memory }) {
-  const { line, ...what } = attrs;
-  const isInline = kind === 'math' && line === undefined;
-  return memory.keep(`${kind} ${isInline} ${JSON.stringify(what)}`, () => {
+export function drawnBlock(kind, attrs, { space, star, memory, setNumber }) {
+  const isInline = kind === 'math' && attrs.line === undefined;
+  const block = memory.keep(drawingKey(kind, attrs), () => {
     const node = h(isInline ? 'span' : 'div', { class: `drawn ${kind}${isInline ? ' inline' : ''}` });
     const source = attrs.source ?? attrs.tex;
+    let latest = { attrs, setNumber };
+    let redraw = null; // what a graph gives, which has numbers that can change. False when it could not be drawn.
     const draw = (module) => {
       node.classList.remove('waiting');
-      return module.draw(node, attrs, { space, star, isInline });
+      const made = module.draw(node, latest.attrs, { space, star, isInline, setNumber: latest.setNumber });
+      if (kind !== 'graph') return made;
+      redraw = made ?? false;
+      return undefined;
+    };
+    node.update = (next, options) => {
+      const isSame = JSON.stringify(next) === JSON.stringify(latest.attrs);
+      latest = { attrs: next, setNumber: options.setNumber };
+      if (redraw ? !redraw(next, latest) : redraw === false && !isSame) draw(here.get(kind));
     };
     if (here.has(kind)) node.ready = draw(here.get(kind));
     else {
@@ -62,4 +78,6 @@ export function drawnBlock(kind, attrs, { space, star, memory }) {
     }
     return node;
   });
+  block.update(attrs, { setNumber });
+  return block;
 }

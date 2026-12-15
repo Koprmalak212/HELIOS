@@ -43,10 +43,14 @@ Writing
     (\ce{H2O}) and a button that copies the LaTeX.
   - Diagrams from text with Mermaid: flowcharts, sequence, class, state, ER, Gantt, mind maps and
     timelines.
-  - Graphs of functions (graph: y = sin(x), x from -10 to 10) to zoom and drag.
+  - Graphs of functions to zoom and drag: y = sin(x) on a line of its own is enough.
+  - A calculator in every star: 2 + 3 * 4 = shows its answer, price = 100 gives a number a name for
+    the lines below it, and area(r) = pi r^2 makes a function. Numbers that a graph uses have a
+    slider under it, and dragging it changes the number in the text for everybody.
   - Bar, line, scatter and pie charts from CSV or JSON, from a table in the same star, or from the
     galaxy itself, such as the count of stars per status or per tag.
-  - While you write such a block, a card next to it shows what it becomes, or what is wrong with it.
+  - Equations, diagrams, graphs and charts draw themselves in the text while you write. Put the
+    cursor in one and its source is there, with what is wrong with it if it cannot be drawn.
   - Tasks (- [ ]) that can be ticked on the page.
   - Pictures: paste, drop or add from the menu. PNG, JPEG, GIF and WebP up to 5 MB. The server
     redraws every picture, so location data from a camera is removed.
@@ -179,10 +183,11 @@ FOR WHOEVER RUNS IT
 
   npm install, npm start           run it on http://localhost:3000
   HOST=0.0.0.0                     let others on the network open it
-  npm run seed                     a demo galaxy "Solar System" with two demo logins
+  npm run seed                     the demo galaxies "Solar System" and "Math Display" (graphs, equations,
+                                   charts and diagrams), with two demo logins
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
-  npm test                         272 automated tests
+  npm test                         287 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

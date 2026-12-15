@@ -17,12 +17,35 @@ async function addFonts() {
 }
 addFonts().catch(() => {}); // Then the equations have the letters of the note.
 
+/**
+ * KaTeX puts the width of some drawings, such as the arrow of \vec, in a style attribute. The content policy refuses
+ * those, and then the arrow is not there. A style that is set on the element itself is fine.
+ */
+function elementOf(tree) {
+  const styles = [];
+  const look = (node) => {
+    if (node.attributes?.style) {
+      const { style, ...others } = node.attributes;
+      styles.push(style);
+      node.attributes = { ...others, 'data-style': '' };
+    }
+    node.children?.forEach(look);
+  };
+  look(tree);
+  const element = tree.toNode();
+  element.querySelectorAll('[data-style]').forEach((one, i) => {
+    one.removeAttribute('data-style');
+    one.style.cssText = styles[i];
+  });
+  return element;
+}
+
 /** An equation as text that can be selected, with its MathML for screen readers and a button for its LaTeX. */
 export function draw(node, { tex, isBlock }, { isInline }) {
   node.classList.toggle('wide', isBlock);
   let equation;
   try {
-    equation = mathTree(tex, isBlock, 'htmlAndMathml').toNode();
+    equation = elementOf(mathTree(tex, isBlock, 'htmlAndMathml'));
   } catch (error) {
     const message = mathProblem(error);
     if (isInline) node.replaceChildren(h('code', { class: 'drawn-wrong', title: message }, tex), h('span', { class: 'drawn-why' }, ` ${message}`));
