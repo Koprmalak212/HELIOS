@@ -45,6 +45,7 @@ export function warp(space) {
   const places = () => [
     { label: 'Star Map', name: 'map', run: go('') },
     { label: 'Today’s star', name: 'today', run: space.openToday },
+    { label: 'Tasks', name: 'task', run: go('/tasks') },
     { label: 'Tags', name: 'tag', run: go('/tags') },
     { label: 'Crew', name: 'crew', run: go('/crew') },
     ...space.mayEdit ? [{ label: 'Wreckage', name: 'wreckage', run: go('/wreckage') }] : [],

@@ -294,6 +294,8 @@ Wreckage is the same star, broken in two by a jagged line.
 - **Orbit view**: the chosen star is the sun of today. Its links are on the first ring and theirs on the second. A turn takes four
   minutes, and the rings stand still while you point at a star.
 - **People**: a ring in their colour. Where somebody writes, it pulses.
+- **Path and suggested links**: in one panel at the side of the map, at the bottom on a phone. A path lights up in gold and the rest of the sky
+  dims. A suggestion is a dotted line, and the panel says what the two stars share.
 
 ### Importing
 The card on the galaxy page imports a zip, a folder or single .md files, up to 100 MB at a time. While it works, a gold bar shows the step
@@ -303,6 +305,37 @@ bar holds still and a soft light runs along it, as nobody can say how long that 
 ### Editor
 Markdown with quiet syntax colours: brackets and marks in `ink-3`, links in gold, tags in `air`. Links to stars that do not exist are dashed.
 The name at somebody else's cursor goes after four seconds and comes back when they move.
+
+**Preview card.** When the cursor is in an equation, a diagram, a graph, a chart or an embedded star, a card below it shows what the page
+will show, 250ms after the last key. It lies over the text, so the text never moves, and goes when the cursor leaves the block or with
+Escape. The last drawing stays until the next one is ready. In Split there is no card: the page is next to the text already.
+
+### Blocks in a note
+- **Callout**: a tinted box with an icon and a title in its tone. Five tones: note, tip, warning, danger and quote. The fold has a chevron. No
+  bar down its side, and a callout in a callout has no box of its own.
+- **Embedded star**: a thin line around it and the star's name as a quiet link above it. A star in a star in a star stops after two, and a star that
+  is around the text already is named instead of shown.
+- **Equation**: in the colour of the text. The button that copies its LaTeX appears with the pointer or the focus. Under a finger it is always there, next to an equation on its own lines.
+- **Diagram**: nodes in `card` with a thin cool line. It is drawn in a frame that can reach nothing, and arrives on the page as a picture.
+- **Graph and chart**: eight series colours in a fixed order, checked for every kind of colour vision on `planet`. Names and numbers are in the text
+  colours, never in the colour of a series. Thin marks, a quiet grid, one axis for values. Pointing at it or the arrow keys tell the numbers, and
+  "Numbers" opens them as a table. A pie has its legend next to it with the shares.
+- **A block that is wrong** says so in one sentence in `danger`, with what to do about it and its source below. Never an empty space.
+
+**The Quiet Page Rule.** The buttons of a block (copy, source, full size, zoom) stand below it, in `ink-3`, smaller than the text.
+
+### Tasks
+One list, grouped by day (Overdue, Today, Tomorrow, In the next 7 days, Later, No day) or by star. A task that was ticked stays in place until you
+leave the page, so that a slip can be undone.
+
+### On this device
+- **The part in the settings of a galaxy** says what keeping it means, who can read it then, and how much it is, before the button. While it
+  fetches, the progress bar of an import runs under the button.
+- **Offline** is a fact and no alarm: it is said in `gold-light`, next to the name of the galaxy and where a star says "Saved". Never a layer
+  over the page, and never a page that stops working because of it.
+- **Only on this device**: a card above your galaxies, and only when there is something in it. Text that could not be sent has its title, the
+  reason in one sentence, "Download" and "Remove".
+- A page that needs the server says so in the place of its content, with "Try again".
 
 ### Clusters
 A cluster is a team with galaxies of its own, as an organization on GitHub: galaxies gather in clusters. Its people have a rank,

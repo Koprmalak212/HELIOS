@@ -224,6 +224,8 @@ main[aria-busy] > :not(.welcome) { opacity: 0.6; transition: opacity 200ms 150ms
   .sections > .card > h2 { grid-area: 1 / 1 / span 12; margin: 0; }
 }
 .card > p { max-width: 64ch; color: var(--ink-2); }
+.device-card > p + p { margin-top: 0.75rem; }
+.device-card > .quiet { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 
 .sessions > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
 .sessions > li:first-child { border-top: 0; padding-top: 0; }
@@ -361,6 +363,7 @@ form.in-line > .form-actions { margin-top: 1.7125rem; }
 
 .home { min-height: calc(100dvh - 10.75rem); }
 .home-list { position: relative; z-index: 1; max-width: 38rem; }
+.home-note { max-width: 60ch; margin: 0 0 1.5rem; color: var(--ink-2); }
 .galaxies, .inbox { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .galaxies > li + li, .inbox > li + li { border-top: 1px solid var(--line); }
 .galaxy-row {

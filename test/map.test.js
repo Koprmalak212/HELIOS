@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { arrange, formSectors, formSectorsSoon, orbitLayout, ringsAround, SUN } from '../client/js/galaxy/map-layout.js';
+import { pathBetween, starsByTag, suggestionsFor } from '../client/js/galaxy/map-links.js';
 import { crewed } from './helpers.js';
 
 test('the map has every link once, the tags in order, and only for the crew', async (t) => {
@@ -267,4 +268,82 @@ test('a large galaxy takes form a little at a time, with every star in a place f
   stop();
   await new Promise((resolve) => { setTimeout(resolve, 50); });
   assert.ok([...later.values()].some((body) => body.isSector && !body.signature));
+});
+
+/** Stars from 'a: b c #tag' lines: a links to b and c, and has that tag. */
+function skyOf(text) {
+  const nodes = new Map();
+  const node = (title) => nodes.get(title) ?? nodes.set(title, { id: nodes.size + 1, title, tags: [] }).get(title);
+  const neighbours = new Map();
+  const around = (one) => neighbours.get(one) ?? neighbours.set(one, new Set()).get(one);
+  for (const line of text.trim().split('\n')) {
+    const [title, rest] = line.trim().split(/: ?/);
+    around(node(title));
+    for (const word of rest.split(' ').filter(Boolean)) {
+      if (word.startsWith('#')) node(title).tags.push(word.slice(1));
+      else {
+        around(node(title)).add(node(word));
+        around(node(word)).add(node(title));
+      }
+    }
+  }
+  return { node, neighbours, byTag: starsByTag([...nodes.values()]) };
+}
+
+test('a suggested link is to a star with the same links or tags, with the reason', () => {
+  const { node, neighbours, byTag } = skyOf(`Io: Jupiter Hub #moon
+    Europa: Jupiter Hub #moon
+    Mars: Hub
+    2026-01-01: Jupiter
+    Titan: #moon
+    Rock: Hub
+    Jupiter: Hub
+    Far:`);
+  const found = suggestionsFor(node('Io'), neighbours, byTag);
+  assert.deepEqual(found.map((one) => one.node.title).sort(), ['Europa', 'Mars', 'Rock', 'Titan']);
+  assert.equal(found[0].node.title, 'Europa', 'two shared stars and a tag');
+  assert.deepEqual(found[0].through.map((one) => one.title), ['Jupiter', 'Hub'], 'the star with fewer links first');
+  assert.deepEqual(found[0].tags, ['moon']);
+  assert.ok(!found.some((one) => ['Io', 'Jupiter', 'Hub', '2026-01-01', 'Far'].includes(one.node.title)), 'not itself, not what is linked, no day');
+  assert.equal(suggestionsFor(node('Io'), neighbours, byTag, { most: 1 }).length, 1);
+  assert.deepEqual(suggestionsFor(node('Far'), neighbours, byTag), []);
+});
+
+test('a path is the shortest, and of two as short the one through quieter stars', () => {
+  const { node, neighbours } = skyOf(`A: Hub Quiet
+    B: Hub Quiet
+    Hub: C D E
+    E: F
+    Alone:`);
+  const path = (from, to) => pathBetween(node(from), node(to), neighbours)?.map((one) => one.title) ?? null;
+  assert.deepEqual(path('A', 'B'), ['A', 'Quiet', 'B']);
+  assert.deepEqual(path('A', 'F'), ['A', 'Hub', 'E', 'F']);
+  assert.deepEqual(path('F', 'A'), ['F', 'E', 'Hub', 'A']);
+  assert.deepEqual(path('A', 'Hub'), ['A', 'Hub']);
+  assert.deepEqual(path('A', 'A'), ['A']);
+  assert.equal(path('A', 'Alone'), null);
+});
+
+test('a suggested link goes at the end of the star, once, and only by editors', async (t) => {
+  const { owner, editor, viewer, at } = await crewed(t);
+  const make = async (title, text, sectorId) => (await editor.post(`${at}/stars`, { title, text, sectorId })).body.id;
+  const sector = (await editor.post(`${at}/sectors`, { name: 'Moons' })).body.id;
+  const io = await make('Io', 'A moon.\n');
+  const [europa, mars, deep] = [await make('Europa', ''), await make('Mars', ''), await make('Mars', '', sector)];
+  const textOf = async (id) => (await owner.get(`${at}/stars/${id}`)).body.star.body;
+  const link = (who, from, to) => who.post(`${at}/stars/${from}/links`, { to });
+  assert.equal((await link(viewer, io, europa)).status, 403);
+  assert.equal((await link(editor, io, europa)).status, 204);
+  assert.equal(await textOf(io), 'A moon.\n\n[[Europa]]');
+  assert.equal((await link(editor, io, europa)).status, 204);
+  assert.equal((await link(editor, io, mars)).status, 204);
+  assert.equal((await link(editor, io, deep)).status, 204);
+  assert.equal(await textOf(io), 'A moon.\n\n[[Europa]], [[Mars]], [[Moons/Mars]]');
+  assert.equal((await link(editor, europa, io)).status, 204);
+  assert.equal(await textOf(europa), '[[Io]]');
+  assert.equal((await link(editor, io, io)).status, 400);
+  assert.equal((await link(editor, io, 999_999)).status, 404);
+  const code = await make('Code', '```\nnot closed');
+  assert.equal((await link(editor, code, io)).status, 409);
+  assert.equal(await textOf(code), '```\nnot closed');
 });

@@ -295,6 +295,7 @@ a.last-change:hover { color: var(--ink); text-decoration: underline; text-underl
 
 .star-panel { flex: none; width: 17.5rem; padding: 1.1rem 1.1rem 2rem; overflow: auto; border-left: 1px solid var(--line); background: var(--planet); color: var(--ink-2); font-size: 0.8125rem; overflow-wrap: anywhere; }
 .star-panel section + section { margin-top: 1.5rem; }
+.star-panel button.star-link.missing { display: flex; align-items: center; min-height: 1.5rem; }
 .star-panel h2 { margin-bottom: 0.4rem; color: var(--ink-3); font-family: var(--font-ui); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; }
 
 /* Comments */
@@ -734,3 +735,170 @@ table.properties tbody tr:hover { background: var(--hover); }
 .work .cm-editor .cm-panel.cm-search label { display: inline-flex; align-items: center; gap: 0.4rem; margin-left: 0.5rem; color: var(--ink-2); font-weight: 400; }
 .work .cm-editor .cm-panel.cm-search [name="close"] { top: 0.6rem; right: 0.6rem; width: 2rem; height: 2rem; border-radius: var(--radius-s); color: var(--ink-2); font-size: 1.25rem; cursor: pointer; }
 .work .cm-editor .cm-panel.cm-search [name="close"]:hover { background: var(--fill); color: var(--ink); }
+
+/* Tasks: every task of the galaxy in one list. */
+.tasks-page .page-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.task-add { display: flex; gap: 0.5rem; }
+.task-add input { flex: 1; }
+.tasks-page .properties-filters { margin-bottom: 0.75rem; }
+.tasks-page .check { padding: 0 0.25rem; font-size: 0.875rem; }
+.tasks-count { margin: 0 0 1.25rem; font-size: 0.875rem; }
+.tasks-list { display: grid; gap: 1.75rem; justify-items: start; }
+.tasks-list > section { width: 100%; }
+.tasks-list h2 { display: flex; align-items: baseline; gap: 0.6rem; margin: 0; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
+.tasks-list h2 a { color: inherit; text-decoration: none; }
+.tasks-list h2 a:hover { color: var(--gold); text-decoration: underline; }
+.tasks-list h2 .quiet { font: 400 0.8125rem var(--font-ui); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.tasks-list .late h2 { color: var(--danger); }
+.tasks-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 0 0.75rem; padding: 0.55rem 0; }
+.tasks-list li + li { border-top: 1px solid var(--line); }
+.tasks-list li > input { position: relative; top: 0.15rem; width: 1.05rem; height: 1.05rem; }
+/* The words are from a note, so they look as they do there. */
+.task-words > span { font: 400 1.0625rem/1.5 var(--font-note); overflow-wrap: anywhere; }
+.task-words code { padding: 0.1em 0.35em; border-radius: var(--radius-xs); background: var(--fill); color: var(--code); font-family: var(--font-code); font-size: 0.875em; }
+.task-place { display: block; color: var(--ink-3); font-size: 0.8125rem; text-decoration: none; }
+.task-place:hover { color: var(--gold); text-decoration: underline; }
+.task-due { color: var(--ink-2); font-size: 0.8125rem; white-space: nowrap; }
+.task-due.late { color: var(--danger); }
+.tasks-list .done .task-words > span { color: var(--ink-3); text-decoration: line-through; }
+@media (max-width: 35rem) {
+  .tasks-page .page-head { flex-wrap: wrap; }
+  .tasks-list li { grid-template-columns: auto minmax(0, 1fr); }
+  .task-due { grid-column: 2; }
+}
+
+/* Star Map: the panel next to it, with a path or with suggested links */
+.map .map-suggest { min-height: calc(var(--control) + 2px); border: 1px solid var(--line); background-color: var(--card); font-size: 0.8125rem; }
+.map .map-suggest:hover { border-color: var(--line-strong); background-color: var(--raised); }
+.map .map-suggest[aria-expanded="true"] { background-color: var(--raised); color: var(--ink); }
+.map-panel { position: absolute; right: 0.75rem; top: 4.25rem; z-index: 2; display: grid; align-content: start; gap: 0.75rem; width: 19rem; max-height: calc(100% - 4.25rem - 4.25rem); padding: 0.75rem 1rem 1rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); font-size: 0.875rem; }
+.map-panel-head { display: flex; align-items: center; justify-content: space-between; margin-right: -0.5rem; }
+.map-panel h2 { font-size: 1rem; }
+.map-panel h2:focus { outline: none; }
+.map-panel p { margin: 0; }
+.map-panel form { gap: 0.75rem; }
+.map-panel .button { justify-self: start; }
+.map-found { display: grid; gap: 0.6rem; }
+.map-panel a { color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.map-panel a .quiet { font-size: 0.8125rem; }
+.map-panel a:hover { color: var(--gold); text-decoration: underline; }
+/* The stars of a path, with the line that runs through them on the map. */
+.map-way { display: grid; margin: 0; padding: 0; list-style: none; }
+.map-way li { position: relative; padding: 0.3rem 0 0.3rem 1.5rem; }
+.map-way li::before { content: ''; position: absolute; left: 0.25rem; top: 0.72rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--gold); }
+.map-way li + li::after { content: ''; position: absolute; left: calc(0.5rem - 1px); bottom: calc(100% - 0.72rem); height: calc(100% - 0.5rem); width: 2px; background: var(--gold); }
+.map-suggestions { display: grid; margin: 0; padding: 0; list-style: none; }
+.map-suggestions li { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.map-suggestions li:last-child { padding-bottom: 0; }
+.map-suggestions li > div { display: grid; flex: 1; gap: 0.1rem; min-width: 0; }
+.map-suggestions .quiet { font-size: 0.8125rem; line-height: 1.4; overflow-wrap: anywhere; }
+@container (max-width: 52rem) {
+  .map-panel { inset: auto 0.75rem 0.75rem; width: auto; max-height: 52%; }
+  /* Side by side, so that the path itself is in sight. */
+  .map-panel form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* In a note: other stars, callouts, equations, diagrams, graphs and charts. The block that is shown next to the source
+   in the editor has the same looks, so these do not hang on .note. */
+
+/* A star inside another one. One in that one has only lines, not a box in a box. */
+.embed { padding: 0.85rem 1.25rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-s); }
+.embed .embed { padding: 0.75rem 0; border-width: 1px 0; border-radius: 0; }
+.embed-title { margin: 0; font: 500 0.8125rem/1.5 var(--font-ui); }
+.embed-title a { color: var(--ink-2); text-decoration: none; }
+.embed-title a:hover { color: var(--gold); text-decoration: underline; }
+.embed-text { margin-top: 0.35rem; }
+.embed-text > * { margin-bottom: 0; }
+.embed-text > * + * { margin-top: 0.75em; }
+.embed-text > :first-child { margin-top: 0; }
+/* A heading in it is below the ones of the page it is shown in. */
+.in-galaxy .note .embed :is(h1, h2) { font-size: var(--note-h3); }
+.in-galaxy .note .embed h3 { font-size: var(--note-h4); }
+
+.callout { --tone: #8fb4ff; padding: 0.8rem 1.25rem; border-radius: var(--radius-s); background: color-mix(in oklab, var(--tone) 9%, var(--ground)); }
+.callout[data-tone="tip"] { --tone: #7fdcb0; }
+.callout[data-tone="warning"] { --tone: #ffa273; }
+.callout[data-tone="danger"] { --tone: #ff9a9a; }
+.callout[data-tone="quote"] { --tone: var(--ink-2); }
+.callout .callout { padding: 0.35rem 0 0; background: none; }
+.callout-title { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0; color: var(--tone); font: 600 0.9375rem/1.4 var(--font-ui); }
+.callout-title .icon { flex: none; }
+.callout-title > span { min-width: 0; overflow-wrap: anywhere; }
+.callout-title a { color: inherit; }
+summary.callout-title { cursor: pointer; list-style: none; border-radius: var(--radius-xs); }
+summary.callout-title::-webkit-details-marker { display: none; }
+summary.callout-title::after { content: ''; flex: none; width: 0.45rem; height: 0.45rem; margin: 0.3rem 0.2rem 0 auto; border: solid currentcolor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform 150ms var(--ease); }
+[open] > summary.callout-title::after { margin-top: 0.5rem; transform: rotate(-135deg); }
+.callout-text { margin-top: 0.4rem; }
+.callout-text > * { margin-bottom: 0; }
+.callout-text > * + * { margin-top: 0.6em; }
+.callout-text > :first-child { margin-top: 0; }
+
+.drawn { position: relative; }
+.drawn.waiting > code { display: block; white-space: pre-wrap; color: var(--ink-3); }
+.drawn.inline.waiting > code { display: inline; }
+.drawn p { margin: 0; }
+.drawn-title { font: 600 0.9375rem/1.4 var(--font-ui); }
+.drawn-legend { display: flex; flex-wrap: wrap; gap: 0.15rem 1.1rem; margin: 0.25rem 0 0.4rem; color: var(--ink-2); font: 400 0.8125rem/1.5 var(--font-ui); }
+.note .drawn-legend { padding: 0; list-style: none; }
+.drawn-legend li, .note .drawn-legend li { display: flex; align-items: center; gap: 0.45rem; margin: 0; overflow-wrap: anywhere; }
+.drawn-legend svg { flex: none; }
+.drawn-tools { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 0.25rem; margin-top: 0.25rem; font: 400 0.8125rem/1.5 var(--font-ui); }
+.drawn-tools details { flex: 1 1 8rem; min-width: 0; }
+.drawn-tools details[open] { flex-basis: 100%; }
+.drawn-tools summary { width: fit-content; padding: 0.35rem 0.25rem; border-radius: var(--radius-xs); color: var(--ink-3); cursor: pointer; }
+.drawn-tools summary:hover { color: var(--ink); }
+.drawn-tools pre { margin: 0.35rem 0; }
+.drawn-tools .table-box { max-height: 20rem; overflow: auto; }
+.drawn-tools .table-box table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.drawn-tools .table-box :is(th, td) { padding: 0.3rem 1rem 0.3rem 0; border-bottom: 1px solid var(--line); text-align: left; }
+.drawn-tools .button { min-height: 2rem; font-size: 0.8125rem; }
+.drawn-tools .button.square { width: 2rem; padding: 0; }
+@media (pointer: coarse) { .drawn-tools .button { min-height: var(--control); } .drawn-tools .button.square { width: var(--control); } }
+.drawn-problem { padding: 0.8rem 1.25rem; border-radius: var(--radius-s); background: color-mix(in oklab, var(--danger) 7%, var(--ground)); color: var(--ink-2); font: 400 0.875rem/1.5 var(--font-ui); overflow-wrap: anywhere; }
+.drawn-problem strong { color: var(--danger); font-weight: 600; }
+.drawn-problem pre, .note .drawn-problem pre { max-height: 14rem; margin: 0.5rem 0 0; padding: 0; border: 0; background: none; font-size: 0.8125rem; white-space: pre-wrap; }
+
+/* Equations. The letters are text: they can be selected and copied. */
+.drawn.math .katex { font-size: 1.1em; }
+.drawn.math.inline { position: relative; }
+.drawn.math .math-box { display: block; overflow: auto hidden; padding: 0.35rem 2.5rem 0.35rem 0; }
+.drawn.math .katex-display { margin: 0; }
+.drawn.math.waiting { color: var(--ink-3); }
+.drawn-copy { position: absolute; z-index: 1; opacity: 0; transition: opacity 150ms; }
+.drawn.math > .drawn-copy { top: 0; right: 0; width: 2rem; min-height: 2rem; padding: 0; }
+.drawn.math.inline:not(.wide) > .drawn-copy { top: 50%; right: auto; left: 100%; width: 1.75rem; min-height: 1.75rem; translate: 0 -50%; background: var(--raised); color: var(--ink); }
+.drawn:hover > .drawn-copy, .drawn-copy:focus-visible { opacity: 1; }
+.drawn-tools > .drawn-copy { position: static; opacity: 1; }
+.drawn.math.inline.wide { display: block; }
+@media (hover: none) { .drawn.math:not(.inline) > .drawn-copy { opacity: 1; } .drawn.math.inline:not(.wide) > .drawn-copy:not(:focus-visible) { display: none; } }
+.drawn-wrong, .note .drawn-wrong { color: var(--danger); }
+.drawn-why { color: var(--ink-2); font: 400 0.8125rem var(--font-ui); }
+
+/* Diagrams are pictures. A wide one is made smaller until "Full size" is pressed. */
+.diagram-frame { position: fixed; top: 0; left: -200vw; width: 760px; height: 600px; border: 0; visibility: hidden; }
+.drawn-box { overflow: auto; border-radius: var(--radius-s); }
+.drawn-box img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.full > .drawn-box img { max-width: none; }
+
+.drawn-plot { position: relative; border-radius: var(--radius-xs); touch-action: pan-y; }
+.drawn-picture > svg { display: block; overflow: visible; font-family: var(--font-ui); font-variant-numeric: tabular-nums; user-select: none; }
+.graph-plot { cursor: grab; }
+.graph-plot:active { cursor: grabbing; }
+.drawn-picture .is-at { filter: brightness(1.25); }
+.drawn-cross { pointer-events: none; }
+.drawn-cross line { stroke: var(--ink-3); stroke-width: 1; }
+.drawn-cross circle { stroke: var(--planet); stroke-width: 2; }
+.drawn-tip { position: absolute; z-index: 1; display: grid; gap: 0.1rem; width: max-content; max-width: 16rem; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--raised); box-shadow: var(--shadow); color: var(--ink-2); font: 400 0.8125rem/1.5 var(--font-ui); pointer-events: none; }
+.drawn-tip[hidden] { display: none; }
+.drawn-tip p { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+.drawn-tip p > * { flex: none; }
+.drawn-tip p > span { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drawn-tip strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* The card next to a block in the editor, with what the block becomes. */
+.work .cm-editor .cm-preview { z-index: 5; max-width: min(calc(100vw - 1.5rem), 40rem); max-height: min(26rem, 50vh); margin: 0; padding: 0.85rem 1.1rem; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--planet); box-shadow: var(--shadow); font-size: 1rem; line-height: 1.6; cursor: default; }
+.work .cm-editor .cm-preview.inline { padding: 0.5rem 0.9rem; overflow: auto hidden; }
+.cm-preview > .embed, .cm-preview > .drawn > .drawn-problem { padding: 0; border: 0; background: none; }
+/* The source is right above it. */
+.cm-preview > .drawn > .drawn-problem pre, .cm-preview .drawn-tools details, .cm-preview .drawn-copy { display: none; }

@@ -6,7 +6,12 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, path, body, type = 'application/json') {
+const unreachable = () => new ApiError(0, 'HELIOS cannot be reached. Check your connection and try again.');
+/** What a proxy in front of HELIOS says when HELIOS itself is not there. */
+const FROM_A_PROXY = [502, 503, 504];
+
+/** Asks the server, and nobody else. */
+export async function request(method, path, body, type = 'application/json') {
   let response;
   try {
     response = await fetch(`/api${path}`, {
@@ -15,10 +20,11 @@ async function request(method, path, body, type = 'application/json') {
       body: body === undefined || type !== 'application/json' ? body : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'HELIOS cannot be reached. Check your connection and try again.');
+    throw unreachable();
   }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
+  if (data === null && FROM_A_PROXY.includes(response.status)) throw unreachable();
   if (!response.ok || data === null) {
     throw new ApiError(response.status, data?.error ?? 'Something went wrong. Try again in a moment.', data?.fields);
   }
@@ -37,7 +43,7 @@ function upload(path, body, type, onSent) {
     sending.responseType = 'json';
     sending.upload.onprogress = (event) => onSent(event.loaded, event.lengthComputable ? event.total : body.size);
     sending.upload.onload = () => onSent(body.size, body.size);
-    sending.onerror = () => failed(new ApiError(0, 'HELIOS cannot be reached. Check your connection and try again.'));
+    sending.onerror = () => failed(unreachable());
     sending.onload = () => {
       const data = sending.response;
       if (sending.status === 204) return done(null);
@@ -50,10 +56,20 @@ function upload(path, body, type, onSent) {
   });
 }
 
+let through = null;
+/**
+ * Lets a device that keeps a galaxy answer when the server cannot: handler({ method, path, body }, send) gives the
+ * answer, and send(path, body) asks the server. See device/device.js.
+ */
+export const answerThrough = (handler) => { through = handler; };
+const ask = (method, path, body, type) => (through
+  ? through({ method, path, body }, (at = path, what = body) => request(method, at, what, type))
+  : request(method, path, body, type));
+
 export const api = {
-  get: (path) => request('GET', path),
-  post: (path, body, type) => request('POST', path, body, type),
+  get: (path) => ask('GET', path),
+  post: (path, body, type) => ask('POST', path, body, type),
   upload,
-  put: (path, body) => request('PUT', path, body),
-  del: (path) => request('DELETE', path),
+  put: (path, body) => ask('PUT', path, body),
+  del: (path) => ask('DELETE', path),
 };

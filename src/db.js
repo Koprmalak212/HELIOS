@@ -112,6 +112,16 @@ CREATE TABLE IF NOT EXISTS stars (
 CREATE UNIQUE INDEX IF NOT EXISTS stars_by_title ON stars(galaxy_id, coalesce(sector_id, 0), title_key);
 CREATE INDEX IF NOT EXISTS stars_by_sector ON stars(galaxy_id, sector_id);
 
+-- Stars that were lit without a connection, by what the device called them: sent twice, they are still made once.
+CREATE TABLE IF NOT EXISTS device_stars (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  key     TEXT NOT NULL,
+  star_id INTEGER NOT NULL REFERENCES stars(id) ON DELETE CASCADE,
+  made_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, key)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS device_stars_by_star ON device_stars(star_id);
+
 CREATE TABLE IF NOT EXISTS star_links (
   from_id INTEGER NOT NULL REFERENCES stars(id) ON DELETE CASCADE,
   target  TEXT NOT NULL,  -- folded, as in [[target]]

@@ -12,7 +12,8 @@ web
 ## Stack
 
 Given in the brief: Node.js, Express and SQLite (better-sqlite3), Vite with vanilla JS, CodeMirror 6, Yjs over
-WebSockets, and canvas with d3-force for the Star Map. No heavy framework.
+WebSockets, and canvas with d3-force for the Star Map. No heavy framework. Since 2026-12-15 also KaTeX for equations and
+Mermaid for diagrams, loaded only by a star that has one.
 
 ## Users
 
@@ -39,7 +40,8 @@ Obsidian's way of linking notes, with others in the same note at the same time, 
 - The Star Map stays smooth with 500 and more stars
 - The server downloads a photograph of the sun from NASA every day, and the browser loads the fonts from Google
   Fonts. Both were asked for by the owner on 2026-12-10
-- Not built yet: a mobile PWA
+- Notes are kept on a device only when its user asks for that, per galaxy. Then the galaxy opens and can be written in
+  without a connection. Signing out removes the copies
 
 ## Brand Commitments
 

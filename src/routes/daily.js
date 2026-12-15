@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { tasksOf } from '../../shared/tasks.js';
 import { mayEdit, needs } from '../access.js';
 import { localDate } from '../time.js';
 import { check, HttpError } from '../validate.js';
@@ -9,10 +10,6 @@ const MONTH = /^(\d{4})-(\d{2})$/;
 const FIRST_YEAR = 1900;
 const LAST_YEAR = 2200;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-// "- [ ] something", also with * or +, at any depth. A ticked one has x or X.
-const OPEN_TASK = /^[ \t]*[-*+] \[ \][ \t]+(\S.*)$/gm;
-const DONE_TASK = /^[ \t]*[-*+] \[[xX]\](?:[ \t]|$)/gm;
-
 const toDate = (ms) => new Date(ms).toISOString().slice(0, 10);
 const dayAfter = (date, days) => toDate(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000);
 
@@ -38,22 +35,8 @@ function templateRule(value) {
 }
 const flag = (value) => (typeof value === 'boolean' ? value : (() => { throw new HttpError(400, 'Choose whether tasks are carried over.'); })());
 
-/** The note without its code blocks, which can show tasks as examples. Lines stay where they are. */
-function withoutFences(body) {
-  let fence = null;
-  return body.split('\n').map((line) => {
-    const mark = /^[ \t]*(`{3,}|~{3,})/.exec(line);
-    if (fence) {
-      if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length) fence = null;
-      return '';
-    }
-    if (mark) [, fence] = mark;
-    return fence ? '' : line;
-  }).join('\n');
-}
-
 /** The tasks of a note that are not ticked yet, each once, as "- [ ] ..." without its indent. */
-export const openTasks = (body) => [...new Set([...withoutFences(body).matchAll(OPEN_TASK)].map((match) => `- [ ] ${match[1].trimEnd()}`))];
+export const openTasks = (body) => [...new Set(tasksOf(body).filter((task) => !task.isDone).map((task) => `- [ ] ${task.text}`))];
 
 /** The text of a new daily star: the template with its {{words}} filled in, and the carried tasks. */
 export function dailyText(template, { date, tasks = [], from = null }) {
@@ -120,7 +103,7 @@ export function dailyRoutes({ db, docs, index, tree, now }) {
     const { month } = check(req.query, { month: monthRule });
     docs.settle(req.galaxy.id);
     const days = inMonth.all(req.galaxy.id, `${month}-[0-9][0-9]`).filter((star) => dateOf(star.title))
-      .map(({ id, title, body }) => ({ date: title, id, open: openTasks(body).length, done: body.match(DONE_TASK)?.length ?? 0 }));
+      .map(({ id, title, body }) => ({ date: title, id, open: openTasks(body).length, done: tasksOf(body).filter((task) => task.isDone).length }));
     // One star per day: the first, as for a [[link]].
     const seen = new Set();
     res.json({ month, today: localDate(now(), req.user.timezone), days: days.filter((day) => !seen.has(day.date) && seen.add(day.date)) });

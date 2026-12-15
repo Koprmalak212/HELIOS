@@ -1,5 +1,13 @@
 import crypto from 'node:crypto';
-import { render } from '../shared/markdown.js';
+import { CALLOUT_ICONS, toneOf } from '../shared/callouts.js';
+import { readChart, seriesOf, tableFor, tableOf } from '../shared/chart.js';
+import { drawChart } from '../shared/chart-draw.js';
+import { SourceError } from '../shared/formula.js';
+import { graphSvg, heightFor, pointsOf, readGraph } from '../shared/graph.js';
+import { embedState, render, sectionOf } from '../shared/markdown.js';
+import { el, numberText, SERIES, toHtml } from '../shared/plot.js';
+import { nameKey } from '../shared/syntax.js';
+import { mathHtml } from './math-html.js';
 
 // The page somebody without an account sees through a read-only link. It is made on the server as plain HTML:
 // no script, no live connection, nothing about the crew. Every piece of text is escaped.
@@ -12,29 +20,112 @@ const attributes = (attrs = {}) => Object.entries(attrs)
   .filter(([name, value]) => KEPT.has(name) && value !== undefined && value !== null && value !== false)
   .map(([name, value]) => ` ${name}="${escape(value)}"`).join('');
 
+/** On one page at most. The stars after that are links, and the equations are LaTeX. */
+const MOST_EMBEDS = 50;
+const MOST_EQUATIONS = 1000;
+const MOST_DRAWINGS = 60;
+
+/* Graphs and charts. Without scripts they cannot be as wide as the page is, so each is there twice, and the styles show
+   the one that fits. */
+
+const WIDTHS = { wide: 640, narrow: 320 };
+const bothWidths = (draw) => Object.entries(WIDTHS).map(([name, width]) => `<div class="${name}">${toHtml(draw(width))}</div>`).join('');
+const tableHtml = ({ head, rows }) => `<details><summary>Numbers</summary><table><thead><tr>${head.map((cell) => `<th scope="col">${escape(cell)}</th>`).join('')}</tr></thead><tbody>${rows
+  .map((row) => `<tr>${row.map((cell) => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
+const legendHtml = (items) => (items.length ? `<p class="legend">${items.map(({ name, mark }) => `<span>${toHtml(mark)} ${escape(name)}</span>`).join(' ')}</p>` : '');
+const titleHtml = (title) => (title ? `<p class="drawn-title">${escape(title)}</p>` : '');
+
+function graphHtml(source) {
+  const graph = readGraph(source);
+  const view = { x: graph.x, y: heightFor(graph, graph.x) };
+  const key = (i) => el('svg', { viewBox: '0 0 14 14', width: 14, height: 14, 'aria-hidden': 'true' }, el('path', { d: 'M1 7h12', stroke: SERIES[i], 'stroke-width': 2, 'stroke-linecap': 'round' }));
+  return titleHtml(graph.title) + legendHtml(graph.functions.map(({ name }, i) => ({ name, mark: key(i) }))) + bothWidths((width) => graphSvg(graph, view, width, 320))
+    + tableHtml({ head: ['x', ...graph.functions.map((one) => one.name)], rows: pointsOf(graph, view.x).map((row) => row.map(numberText)) });
+}
+function chartHtml(source, tables) {
+  const chart = readChart(source);
+  // What the galaxy has is for its crew.
+  if (chart.from === 'stars') return `${titleHtml(chart.title)}<p class="quiet">This chart counts the stars of the galaxy, so only its crew can see it.</p>`;
+  const data = seriesOf(chart, chart.rows ?? tableFor(chart, tables));
+  return titleHtml(data.title) + legendHtml(drawChart(data, WIDTHS.wide).legend) + bothWidths((width) => drawChart(data, width).svg) + tableHtml(tableOf(data));
+}
+/** A block that is drawn from its source. A diagram stays its source: Mermaid needs a page with scripts. */
+function drawnHtml(tag, { source, tables }, budget) {
+  budget.drawings -= 1;
+  const code = `<pre><code>${escape(source)}</code></pre>`;
+  if (tag === 'mermaid' || budget.drawings < 0) return code;
+  try {
+    return `<div class="drawn">${tag === 'graph' ? graphHtml(source) : chartHtml(source, tables)}</div>`;
+  } catch (error) {
+    if (!(error instanceof SourceError)) throw error;
+    return `<p class="quiet">This ${tag} cannot be shown. ${escape(error.message)}</p>${code}`;
+  }
+}
+
+const calloutIcon = (tone) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CALLOUT_ICONS[tone].map((d) => `<path d="${d}"/>`).join('')}</svg>`;
+
 /**
- * HTML for a note. starHref(target) gives the address of a shared star, or null; pictureSrc(name) the address
- * of one of its pictures.
+ * HTML for a note. `from` is the star it is in: its id; starHref(target, heading) with the address of a shared star, or
+ * null; pictureSrc(name) with the address of one of its pictures; and embed(target), which gives a shared star as
+ * { title, text, from }, or null. A star that is not shared is never shown: neither its text nor that it is there.
  */
-export function noteHtml(text, { starHref, pictureSrc }) {
-  const build = (node) => {
+function nodesHtml(nodes, from, { chain = [`${from.id}#`], budget = { embeds: MOST_EMBEDS, equations: MOST_EQUATIONS, drawings: MOST_DRAWINGS } } = {}) {
+  const { starHref, pictureSrc } = from;
+  const part = (nodes) => nodes.map(build).join('');
+
+  function embed({ target, heading }, inner) {
+    const found = from.embed?.(target);
+    const link = `<p>${starLink(target, inner)}</p>`;
+    if (!found) return link;
+    const key = `${found.from.id}#${nameKey(heading)}`;
+    if (budget.embeds < 1 || embedState(chain, key) !== 'shown') return link;
+    budget.embeds -= 1;
+    const nodes = heading ? sectionOf(render(found.text), heading) : render(found.text);
+    const name = [found.title, heading.replace(/^\^.*/, '')].filter(Boolean).join(' › ');
+    return `<section class="embed"><p class="embed-title">${starLink(target, escape(name))}</p>${nodes ? nodesHtml(nodes, found.from, { chain: [...chain, key], budget }) : ''}</section>`;
+  }
+
+  function callout({ attrs: { kind, fold }, title, children }) {
+    const tone = toneOf(kind);
+    const head = `${calloutIcon(tone)}<span>${part(title)}</span>`;
+    if (!fold) return `<div class="callout ${tone}"><p class="callout-title">${head}</p>${part(children)}</div>`;
+    return `<details class="callout ${tone}"${fold === 'open' ? ' open' : ''}><summary class="callout-title">${head}</summary>${part(children)}</details>`;
+  }
+
+  function math({ tex, isBlock, line }) {
+    budget.equations -= 1;
+    const equation = budget.equations < 0 ? `<code>${escape(tex)}</code>` : mathHtml(tex, isBlock, escape);
+    if (line === undefined) return `<span class="math">${equation}</span>`;
+    return `<div class="math">${equation}<details><summary>LaTeX</summary><pre><code>${escape(tex)}</code></pre></details></div>`;
+  }
+
+  const starLink = (target, inner) => {
+    const href = starHref(target);
+    return href ? `<a href="${escape(href)}">${inner}</a>` : `<span class="star-link">${inner}</span>`;
+  };
+
+  function build(node) {
     if (typeof node === 'string') return escape(node);
     const { tag, attrs = {}, isTight } = node;
-    const inner = (node.children ?? []).map(build).join('');
+    if (tag === 'callout') return callout(node);
+    if (tag === 'math') return math(attrs);
+    if (attrs.source !== undefined) return drawnHtml(tag, attrs, budget);
+    const inner = part(node.children ?? []);
     if (isTight) return inner;
     if (tag === 'task-box') return `<input type="checkbox" disabled aria-label="Done"${attrs.checked ? ' checked' : ''}>`;
     if (tag === 'tag-link') return `<span class="tag">${inner}</span>`;
-    if (tag === 'star-link') {
-      const href = starHref(attrs.target);
-      return href ? `<a href="${escape(href)}">${inner}</a>` : `<span class="star-link">${inner}</span>`;
-    }
+    if (tag === 'star-link') return starLink(attrs.target, inner);
+    if (tag === 'embed') return embed(attrs, inner);
     if (tag === 'picture') return `<img src="${escape(pictureSrc(attrs.name))}" alt="${escape(attrs.alt ?? '')}" loading="lazy">`;
     if (tag === 'table') return `<div class="table-box"><table>${inner}</table></div>`;
     if (VOID.has(tag)) return `<${tag}>`;
     return `<${tag}${attributes(attrs)}>${inner}</${tag}>`;
-  };
-  return render(text).map(build).join('');
+  }
+  return part(nodes);
 }
+
+/** HTML for the text of a note. See nodesHtml(). */
+export const noteHtml = (text, from) => nodesHtml(render(text), from);
 
 const STYLE = `
 :root { color-scheme: dark; --ink: #e8ecf8; --ink-2: #aab3cc; --line: #26304d; --gold: #f5c04a; }
@@ -52,6 +143,35 @@ pre { overflow: auto; padding: 0.75rem 1rem; border-radius: 6px; background: #0e
 blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--ink-2); }
 .table-box { overflow-x: auto; }
 table { border-collapse: collapse; }
+.embed { margin: 1.25rem 0; padding: 0.25rem 1.25rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; }
+.embed .embed { padding-inline: 0; border-width: 1px 0; border-radius: 0; }
+.embed-title { font: 600 0.9375rem/1.4 system-ui, sans-serif; }
+.callout { --tone: #8fb4ff; margin: 1.25rem 0; padding: 0.75rem 1.25rem; border-radius: 8px; background: #0e1428; }
+.callout.tip { --tone: #7fdcb0; }
+.callout.warning { --tone: #ffa273; }
+.callout.danger { --tone: #ff9a9a; }
+.callout.quote { --tone: var(--ink-2); }
+.callout > :last-child { margin-bottom: 0; }
+.callout-title { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0 0 0.5rem; color: var(--tone); font: 600 1rem/1.4 system-ui, sans-serif; }
+.callout-title svg { flex: none; margin-top: 0.05rem; }
+summary { cursor: pointer; }
+summary.callout-title::after { content: '+'; margin-left: auto; }
+[open] > summary.callout-title::after { content: '–'; }
+math { font-size: 1.1em; }
+div.math { margin: 1.25rem 0; overflow-x: auto; }
+div.math details { margin-top: 0.5rem; color: var(--ink-2); font: 0.8125rem system-ui, sans-serif; }
+menclose[notation*="box"] { padding: 0.2em 0.3em; border: 1px solid; }
+menclose[notation*="strike"] { background: linear-gradient(to top left, transparent calc(50% - 0.6px), currentColor calc(50% - 0.6px), currentColor calc(50% + 0.6px), transparent calc(50% + 0.6px)); }
+.drawn { margin: 1.25rem 0; }
+.drawn-title { margin: 0; font: 600 1rem/1.4 system-ui, sans-serif; }
+.legend { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin: 0.25rem 0 0.5rem; color: var(--ink-2); font: 0.8125rem/1.5 system-ui, sans-serif; }
+.legend svg { vertical-align: -0.15rem; }
+.drawn > div > svg { display: block; max-width: 100%; height: auto; font-family: system-ui, sans-serif; }
+.drawn > .narrow { display: none; }
+@media (max-width: 40rem) { .drawn > .wide { display: none; } .drawn > .narrow { display: block; } }
+.drawn details { margin-top: 0.5rem; color: var(--ink-2); font: 0.8125rem/1.5 system-ui, sans-serif; }
+.drawn details table { margin-top: 0.5rem; }
+.quiet { color: var(--ink-2); font-style: italic; }
 th, td { padding: 0.35rem 0.75rem; border: 1px solid var(--line); text-align: left; }
 .tag { color: #8fb4ff; }
 .task { list-style: none; }

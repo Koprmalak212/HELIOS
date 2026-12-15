@@ -35,12 +35,17 @@
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
     "fflate": "^0.8.4",
+    "katex": "^0.19.1",
     "lib0": "^0.2.120",
     "markdown-it": "^15.0.3",
+    "mermaid": "^12.4.1",
     "sharp": "^0.35.6",
     "vite": "^8.4.2",
     "ws": "^8.23.2",
     "y-codemirror.next": "^0.3.6",
     "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9"
   }
 }

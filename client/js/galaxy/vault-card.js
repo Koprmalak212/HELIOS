@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { plural } from '../format.js';
+import { progressBar } from '../progress.js';
 
 const MAX_ZIP = 100 * 1024 * 1024;
 const isHidden = (path) => path.split('/').some((part) => part.startsWith('.'));
@@ -59,53 +60,6 @@ function summary({ added, same, renamed, others, tooLarge, pictures }) {
     others && `${plural(others, 'other file was', 'other files were')} left out: only .md files become stars, and pictures that a note uses.`,
     tooLarge.length && `Too large: ${tooLarge.join(', ')}.`,
   ].filter(Boolean).join(' ');
-}
-
-/**
- * How far an import is, in one bar: packing the notes (for a folder or single files), sending them, and HELIOS
- * adding the stars. That last part has no measure, so light runs along the bar while it lasts.
- */
-function progressBar(status) {
-  const count = h('span', { class: 'vault-count', 'aria-hidden': 'true' });
-  const fill = h('span', { class: 'vault-fill' });
-  const bar = h('div', { class: 'vault-bar', role: 'progressbar', 'aria-labelledby': status.id, 'aria-valuemin': '0', 'aria-valuemax': '100' }, fill);
-  const element = h('div', { class: 'vault-progress' }, h('div', { class: 'vault-progress-head' }, status, count), bar);
-  let shown = null;
-  let frame = 0;
-  // At most once a frame, however often a step reports.
-  const paint = () => {
-    frame = 0;
-    const { share, counted, isWorking } = shown;
-    fill.style.transform = `scaleX(${share})`;
-    count.textContent = counted;
-    bar.classList.toggle('working', isWorking);
-    if (isWorking) {
-      bar.removeAttribute('aria-valuenow');
-      bar.setAttribute('aria-valuetext', status.textContent);
-    } else {
-      bar.setAttribute('aria-valuenow', String(Math.round(share * 100)));
-      bar.setAttribute('aria-valuetext', counted || `${Math.round(share * 100)}%`);
-    }
-  };
-  return {
-    element,
-    /** Shows a step: its name, how far the whole import is (0 to 1), and what has been counted so far. */
-    show(step, share, counted = '', isWorking = false) {
-      // The name changes only between steps, so that a screen reader hears each step once.
-      if (status.textContent !== step) status.textContent = step;
-      shown = { share, counted, isWorking };
-      element.classList.add('busy');
-      frame ||= requestAnimationFrame(paint);
-    },
-    hide() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      element.classList.remove('busy');
-      bar.classList.remove('working');
-      fill.style.transform = 'scaleX(0)';
-      count.textContent = '';
-    },
-  };
 }
 
 /** On the settings page: the galaxy as a zip, and bringing in a zip, a folder or single files. */

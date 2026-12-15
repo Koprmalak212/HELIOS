@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it';
-import { beforeTag, cleanTag, frontmatter, nameKey, readWiki, TAG_HERE, WIKI_HERE } from './syntax.js';
+import { calloutHead, calloutName } from './callouts.js';
+import { beforeTag, cleanTag, frontmatter, MATH_HERE, nameKey, readWiki, TAG_HERE, WIKI_HERE } from './syntax.js';
 
 // Markdown becomes a tree of plain objects, { tag, attrs, children }, with only the elements and
 // attributes below. There is no HTML string at any point, so nothing in a note can turn into markup.
@@ -32,13 +33,52 @@ md.inline.ruler.before('wiki', 'tag', (state, silent) => {
   return true;
 });
 
+// Equations go before everything else, so that \\ and _ in them mean what they mean in LaTeX.
+md.inline.ruler.before('escape', 'math', (state, silent) => {
+  if (state.src[state.pos] !== '$') return false;
+  MATH_HERE.lastIndex = state.pos;
+  const match = MATH_HERE.exec(state.src);
+  if (!match) return false;
+  if (!silent) state.push('math', '', 0).meta = { tex: (match[1] ?? match[2]).trim(), isBlock: match[1] !== undefined };
+  state.pos += match[0].length;
+  return true;
+});
+// $$ at the start of a line, and $$ at the end of this line or of a later one. See MATH_BLOCK in syntax.js.
+md.block.ruler.before('fence', 'math_block', (state, startLine, endLine, silent) => {
+  const lineAt = (line) => state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
+  if (!lineAt(startLine).startsWith('$$')) return false;
+  const lines = [];
+  let line = startLine;
+  for (let rest = lineAt(line).slice(2); ; rest = lineAt(line)) {
+    const end = rest.indexOf('$$');
+    lines.push(end < 0 ? rest : rest.slice(0, end));
+    if (end >= 0 && rest.slice(end + 2).trim()) return false;
+    if (end >= 0) break;
+    line += 1;
+    if (line >= endLine || (lineAt(line) && state.sCount[line] < state.blkIndent)) return false;
+  }
+  const tex = lines.join('\n').trim();
+  if (!tex) return false;
+  if (silent) return true;
+  const token = state.push('math', '', 0);
+  token.meta = { tex, isBlock: true };
+  token.map = [startLine, line + 1];
+  state.line = line + 1;
+  return true;
+}, { alt: ['paragraph', 'reference', 'blockquote', 'list'] });
+
+/** Blocks of code that are drawn. Everything else between ``` stays code. */
+const DRAWN = new Map([['mermaid', 'mermaid'], ['graph', 'graph'], ['plot', 'graph'], ['chart', 'chart']]);
+/** A formula can also stand on a line of its own: "graph: y = sin(x), x from -10 to 10". */
+const GRAPH_LINE = /^graph:\s*(?=(?:y|[a-z]\s*\(\s*x\s*\))\s*=)/i;
+
 /** A picture of the galaxy itself, as HELIOS names them. See src/pictures.js. */
 const PICTURE = /^pictures\/([0-9a-f]{16}\.(?:png|jpg|gif|webp))$/;
 
 const TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'em', 'strong', 's',
   'table', 'thead', 'tbody', 'tr', 'th', 'td']);
 
-const textOf = (nodes) => nodes.map((node) => (typeof node === 'string' ? node : textOf(node.children ?? []))).join('');
+const textOf = (nodes) => nodes.map((node) => (typeof node === 'string' ? node : node.tag === 'math' ? node.attrs.tex : textOf(node.children ?? []))).join('');
 
 function decode(text) {
   try {
@@ -56,7 +96,11 @@ function anchor(href, children) {
   return { tag: 'span', children };
 }
 
-function inline(tokens) {
+/**
+ * The nodes of one run of text. ![[Star]] is a node of its own only where a block can stand: between the words of a
+ * paragraph, but not in a heading, a table or **bold** text. There it is a link.
+ */
+function inline(tokens, { mayEmbed = false } = {}) {
   const root = [];
   const open = [{ children: root }];
   const add = (node) => open.at(-1).children.push(node);
@@ -66,8 +110,10 @@ function inline(tokens) {
     else if (token.type === 'code_inline') add({ tag: 'code', children: [token.content] });
     else if (token.type === 'tag') add({ tag: 'tag-link', attrs: { tag: token.meta.tag }, children: [token.content] });
     else if (token.type === 'wiki') {
-      const { target, heading, alias } = token.meta;
-      add({ tag: 'star-link', attrs: { target, heading }, children: [alias || [target, heading].filter(Boolean).join(' › ')] });
+      const { target, heading, alias, isEmbed } = token.meta;
+      add({ tag: isEmbed && mayEmbed && open.length === 1 ? 'embed' : 'star-link', attrs: { target, heading }, children: [alias || [target, heading].filter(Boolean).join(' › ')] });
+    } else if (token.type === 'math') {
+      add({ tag: 'math', attrs: token.meta });
     } else if (token.type === 'image' && PICTURE.test(token.attrGet('src'))) {
       add({ tag: 'picture', attrs: { name: PICTURE.exec(token.attrGet('src'))[1], alt: textOf(inline(token.children)) } });
     } else if (token.type === 'image') {
@@ -95,6 +141,109 @@ function asTask(item, line) {
   paragraph.children.unshift({ tag: 'task-box', attrs: { checked: mark[1] !== ' ', line } });
 }
 
+/** A paragraph with stars in it is the text before, the star, and the text after. */
+function aroundEmbeds({ children, ...paragraph }) {
+  if (!children.some((node) => node.tag === 'embed')) return [{ ...paragraph, children }];
+  const parts = [[]];
+  for (const node of children) {
+    if (node.tag === 'embed') parts.push(node, []);
+    else parts.at(-1).push(node);
+  }
+  return parts.flatMap((part) => {
+    if (!Array.isArray(part)) return [part];
+    const isSpace = (node) => node?.tag === 'br' || (typeof node === 'string' && !node.trim());
+    while (isSpace(part[0])) part.shift();
+    while (isSpace(part.at(-1))) part.pop();
+    return part.length ? [{ ...paragraph, children: part }] : [];
+  });
+}
+
+/** "> [!note] Title" makes a quote a callout: { tag: 'callout', attrs: { kind, fold }, title, children }. */
+function asCallout(quote) {
+  const first = quote.children[0];
+  const head = first?.tag === 'p' && typeof first.children[0] === 'string' && calloutHead(first.children[0]);
+  if (!head) return quote;
+  const words = [first.children[0].slice(head.length), ...first.children.slice(1)].filter((node) => node !== '');
+  const end = words.findIndex((node) => node.tag === 'br');
+  const title = end < 0 ? words : words.slice(0, end);
+  const rest = end < 0 ? [] : words.slice(end + 1);
+  return {
+    tag: 'callout',
+    attrs: { kind: head.kind, fold: head.fold },
+    title: title.length ? title : [calloutName(head.kind)],
+    children: [...(rest.length ? [{ ...first, children: rest }] : []), ...quote.children.slice(1)],
+  };
+}
+
+/** How many stars deep a page shows other stars: the ones it names, and the ones those name. */
+const EMBED_DEPTH = 2;
+
+/**
+ * Whether a star shows inside the ones around it. `chain` has a key for the page and for each star that is shown around
+ * this place: its id, "#" and the key of the heading. 'around' when it would show itself, 'deep' when it is too far in.
+ */
+export function embedState(chain, key) {
+  if (chain.includes(key)) return 'around';
+  return chain.length > EMBED_DEPTH ? 'deep' : 'shown';
+}
+
+/** The part of a note that [[Star#Heading]] points at: up to the next heading of that level. Null when it is not there. */
+export function sectionOf(nodes, heading) {
+  const key = nameKey(heading.split('#').at(-1));
+  // [[Star#^id]] is the paragraph or the item that ends with ^id.
+  if (key.startsWith('^')) {
+    const find = (list) => {
+      for (const [i, node] of list.entries()) {
+        if (typeof node === 'string') continue;
+        const text = textOf([node]).trimEnd();
+        if (text === key) return list[i - 1] ?? node;
+        const inner = find(node.children ?? []);
+        if (inner) return inner.isTight ? node : inner;
+        if (text.endsWith(` ${key}`)) return node;
+      }
+      return null;
+    };
+    const found = find(nodes);
+    return found && [found.tag === 'li' ? { tag: 'ul', children: [found] } : found];
+  }
+  const from = nodes.findIndex((node) => node.attrs?.['data-heading'] === key);
+  if (from < 0) return null;
+  const level = Number(nodes[from].tag[1]);
+  const end = nodes.findIndex((node, i) => i > from && /^h\d$/.test(node.tag) && Number(node.tag[1]) <= level);
+  return nodes.slice(from, end < 0 ? undefined : end);
+}
+
+/** The tree for a few words on one line, such as a task. */
+export const renderWords = (text) => inline(md.parseInline(text, {})[0]?.children);
+/** Those words without their marks. */
+export const plainWords = (text) => textOf(renderWords(text));
+
+/** The tables of a note as text, with the heading above each: what "data: table" in a chart can mean. */
+function tablesIn(nodes, found = [], above = { heading: null }) {
+  for (const node of nodes) {
+    if (typeof node === 'string') continue;
+    if (/^h\d$/.test(node.tag)) above.heading = textOf(node.children);
+    else if (node.tag === 'table') {
+      found.push({ heading: above.heading, rows: node.children.flatMap((part) => part.children).map((row) => row.children.map((cell) => textOf(cell.children).trim())) });
+    } else tablesIn(node.children ?? [], found, above);
+  }
+  return found;
+}
+/** Hands the tables to the charts that ask for one. */
+function giveTables(root) {
+  const charts = [];
+  const look = (nodes) => {
+    for (const node of nodes) {
+      if (node.tag === 'chart' && /^\s*data\s*:\s*table/im.test(node.attrs.source)) charts.push(node);
+      else if (node.children) look(node.children);
+    }
+  };
+  look(root);
+  if (!charts.length) return;
+  const tables = tablesIn(root);
+  for (const chart of charts) chart.attrs.tables = tables;
+}
+
 /** The tree for a note. */
 export function render(text) {
   const root = [];
@@ -103,8 +252,15 @@ export function render(text) {
   const { length } = frontmatter(text);
   const firstLine = text.slice(0, length).split('\n').length - 1;
   for (const token of md.parse(text.slice(length), {})) {
-    if (token.type === 'inline') open.at(-1).children.push(...inline(token.children));
-    else if (token.type === 'fence') add({ tag: 'pre', children: [{ tag: 'code', children: [token.content.replace(/\n$/, '')] }] });
+    const line = token.map ? firstLine + token.map[0] : null;
+    if (token.type === 'inline') {
+      const isParagraph = open.at(-1).token?.tag === 'p';
+      if (isParagraph && GRAPH_LINE.test(token.content)) add({ tag: 'graph', attrs: { source: token.content.replace(GRAPH_LINE, ''), line } });
+      else open.at(-1).children.push(...inline(token.children, { mayEmbed: isParagraph }));
+    } else if (token.type === 'math') add({ tag: 'math', attrs: { ...token.meta, line } });
+    else if (token.type === 'fence' && DRAWN.has(token.info.trim().split(/\s+/)[0].toLowerCase())) {
+      add({ tag: DRAWN.get(token.info.trim().split(/\s+/)[0].toLowerCase()), attrs: { source: token.content.replace(/\n$/, ''), line } });
+    } else if (token.type === 'fence') add({ tag: 'pre', children: [{ tag: 'code', children: [token.content.replace(/\n$/, '')] }] });
     else if (token.type === 'hr') add({ tag: 'hr' });
     else if (token.nesting === 1) open.push({ token, children: [] });
     else if (token.nesting === -1 && open.length > 1) {
@@ -118,8 +274,12 @@ export function render(text) {
       if (opener.tag === 'ol' && Number(opener.attrGet('start')) > 1) node.attrs = { start: Number(opener.attrGet('start')) };
       if (opener.hidden) node.isTight = true;
       if (opener.tag === 'li') asTask(node, firstLine + opener.map[0]);
-      add(node);
+      if (opener.tag === 'p' && children[0]?.tag === 'graph') add(children[0]);
+      else if (opener.tag === 'p') aroundEmbeds(node).forEach(add);
+      else if (opener.tag === 'blockquote') add(asCallout(node));
+      else add(node);
     }
   }
+  giveTables(root);
   return root;
 }

@@ -5,6 +5,7 @@ import { moment, plainDate, plural } from '../format.js';
 import { isStill, pauseButton, sunPhoto } from '../sun-show.js';
 import { confirmButton, icon, menuButton, openDialog, openMenu, toast } from '../ui.js';
 import { mapCanvas } from './map-canvas.js';
+import { pathBetween, starsByTag, suggestionsFor } from './map-links.js';
 import { arrange, formSectors, formSectorsSoon, orbitLayout } from './map-layout.js';
 
 const COLOR_BY = 'helios.map-color';
@@ -21,18 +22,25 @@ const PLAIN_CLOUD = '#5f78c8';
 /** How much of the flight to a star is seen before its page takes over, in ms. */
 const FLIGHT_SEEN = 200;
 
-/** The Star Map. /g/1 shows the whole galaxy, and /g/1?orbit=12 the stars around star 12. */
+/**
+ * The Star Map. /g/1 shows the whole galaxy, /g/1?orbit=12 the stars around star 12, and /g/1?from=12&to=34 the way
+ * between two stars.
+ */
 export async function mapView(space, { query }) {
   let data = await api.get(`${space.path}/map`);
   let changed = new Map(data.changed); // star → when it last changed, in milliseconds
   let nodes = [];
   let links = [];
   let neighbours = new Map();
+  let byTag = new Map();
+  let titles = new Map(); // how many stars have each title
   let colors = new Map();
   let colorBy = localStorage.getItem(COLOR_BY) === 'tag' ? 'tag' : 'sector';
   const filter = { tag: '', sector: '', isLinked: false };
   let center = space.star(Number(query.get('orbit')))?.id ?? null;
   let depth = Math.min(3, Math.max(1, Number(localStorage.getItem(DEPTH)) || 2));
+  // What is open next to the map: the way between two stars (ids, and the stars once it is found) or suggested links.
+  let aside = query.has('from') || query.has('to') ? { kind: 'path', from: Number(query.get('from')), to: Number(query.get('to')), stars: null } : null;
   let constellations = [];
   let isShowingConstellations = localStorage.getItem(SHOW_CONSTELLATIONS) !== 'off';
   let timelapse = null; // { born: Map(id → ms), from, to, step, timer, until }
@@ -64,6 +72,9 @@ export async function mapView(space, { query }) {
       neighbours.get(target).add(source);
     }
     for (const node of nodes) node.links = neighbours.get(node).size;
+    byTag = starsByTag(nodes);
+    titles = new Map();
+    for (const { title } of nodes) titles.set(title, (titles.get(title) ?? 0) + 1);
 
     // Kept, so that everything is where you left it when you come back to the map.
     space.mapBodies ??= new Map();
@@ -130,7 +141,9 @@ export async function mapView(space, { query }) {
   const pause = pauseButton();
   const tool = (label, name, action) => h('button', { type: 'button', class: 'button text square', 'aria-label': label, title: label, onclick: action }, icon(name));
 
-  const top = h('div', { class: 'map-top' }, modes, centerSelect, depthBox, optionsButton, filters, colorSelect);
+  const suggestButton = h('button', { type: 'button', class: 'button map-suggest', 'aria-expanded': 'false', onclick: () => (aside?.kind === 'links' ? closeAside() : openAside({ kind: 'links' })) }, 'Suggested links');
+  const panel = h('section', { class: 'map-panel', hidden: true });
+  const top = h('div', { class: 'map-top' }, modes, centerSelect, depthBox, suggestButton, optionsButton, filters, colorSelect);
   const more = menuButton({ class: 'button text square', 'aria-label': 'More for the map', title: 'More' }, icon('more'), () => [
     ['Saved views…', () => viewsDialog()],
     ['Constellations…', () => constellationsDialog()],
@@ -139,7 +152,7 @@ export async function mapView(space, { query }) {
   ]);
   const timeBar = h('div', { class: 'map-time', hidden: true, role: 'group', 'aria-label': 'Timelapse' });
   const about = h('div', { class: 'map-about' }, count, legend);
-  const tools = h('div', { class: 'map-tools' }, more, pause,
+  const tools = h('div', { class: 'map-tools' }, more, tool('Find a path', 'path', () => (aside?.kind === 'path' ? closeAside() : openAside({ kind: 'path', from: center, to: null, stars: null }))), pause,
     tool('Zoom out', 'minus', () => map.zoomBy(1 / 1.4)), tool('Zoom in', 'plus', () => map.zoomBy(1.4)), tool('Show everything', 'fit', () => map.fit()));
   const bottom = h('div', { class: 'map-bottom' }, about, tools);
   // The timelapse goes just above the count and the colours, however many rows they take.
@@ -167,12 +180,24 @@ export async function mapView(space, { query }) {
     menu: (node, at) => openMenu(at, [
       ['Open', () => space.app.go(starPath(node))],
       node.id !== center && [center ? 'Put in the centre' : 'See its orbit', () => showOrbit(node.id)],
+      // With one end chosen, the next star is the other one.
+      aside?.kind === 'path' && aside.from && aside.from !== node.id
+        ? ['Find the path to here', () => openAside({ ...aside, to: node.id, stars: null })]
+        : ['Find a path from here…', () => openAside({ kind: 'path', from: node.id, to: null, stars: null })],
     ], { back: map.canvas }),
     // The orbits of sectors have room for their names already.
-    insets: () => ({ top: top.offsetHeight + (center ? 72 : 28), bottom: bottom.offsetHeight + (center ? 44 : 20), side: Math.min(80, map.canvas.clientWidth * 0.1) }),
+    insets() {
+      const isBeside = !panel.hidden && panel.offsetWidth < map.canvas.clientWidth * 0.6;
+      return {
+        top: top.offsetHeight + (center ? 72 : 28),
+        bottom: Math.max(bottom.offsetHeight, panel.hidden || isBeside ? 0 : panel.offsetHeight) + (center ? 44 : 20),
+        side: Math.min(80, map.canvas.clientWidth * 0.1),
+        right: isBeside ? panel.offsetWidth : 0,
+      };
+    },
     covered() {
       const { left, top: above } = map.canvas.getBoundingClientRect();
-      return [...top.children, about, tools, timeBar, message].map((part) => part.getBoundingClientRect())
+      return [...top.children, about, tools, timeBar, message, panel].map((part) => part.getBoundingClientRect())
         .filter(({ width, height }) => width && height)
         .map((box) => [box.left - left - 4, box.top - above - 4, box.right - left + 4, box.bottom - above + 4]);
     },
@@ -215,6 +240,8 @@ export async function mapView(space, { query }) {
     filters.hidden = isOrbit;
     centerSelect.hidden = !isOrbit;
     depthBox.hidden = !isOrbit;
+    suggestButton.hidden = !isOrbit;
+    suggestButton.setAttribute('aria-expanded', String(aside?.kind === 'links'));
     depthInput.value = depth;
     depthOutput.textContent = String(depth);
     depthInput.setAttribute('aria-valuetext', plural(depth, 'step'));
@@ -247,13 +274,13 @@ export async function mapView(space, { query }) {
     if (shown.some((node) => node.color === NO_GROUP_COLOR)) entries.push([rest, NO_GROUP_COLOR]);
     // The map is drawn again often, as five times a second in the timelapse. The colour the keyboard is on stays so.
     const focused = legend.contains(document.activeElement) ? document.activeElement.dataset.color : null;
-    map.light(null);
+    dim();
     legend.replaceChildren(...entries.map(([name, color]) => {
       const dot = h('i', {});
       dot.style.backgroundColor = color;
       const isOfIt = (node) => node.color === color;
       const on = () => map.light(isOfIt);
-      const off = () => map.light(null);
+      const off = dim;
       return h('li', {}, h('button', {
         type: 'button', class: 'legend-item', 'aria-label': `${name}: show its stars`, 'data-color': color,
         onpointerenter: on, onpointerleave: off, onfocus: on, onblur: off, onclick: () => map.frame(isOfIt),
@@ -261,6 +288,9 @@ export async function mapView(space, { query }) {
     }));
     if (focused) [...legend.querySelectorAll('button')].find((button) => button.dataset.color === focused)?.focus({ preventScroll: true });
   }
+
+  /** With a path on the map, the stars that are not on it are dim. */
+  const dim = () => map.light(aside?.stars ? (node) => aside.stars.includes(node) : null);
 
   function say(...content) {
     message.hidden = !content.length;
@@ -272,6 +302,8 @@ export async function mapView(space, { query }) {
   function draw({ isNew = false } = {}) {
     // The list of stars is of the galaxy now; the map is loaded again a moment after a star comes or goes.
     if (center !== null && (!space.star(center) || !nodes.some((node) => node.id === center))) center = null;
+    if (center === null && aside?.kind === 'links') aside = null;
+    const { path = null, hints = [] } = drawAside();
     drawControls();
     if (center !== null) {
       const middle = nodes.find((node) => node.id === center);
@@ -280,6 +312,8 @@ export async function mapView(space, { query }) {
       map.show({
         mode: 'orbit', nodes: shown, links: links.filter(({ source, target }) => near.has(source) && near.has(target)), neighbours, center: middle, rings,
         constellations: shownConstellations(near),
+        path,
+        hints,
       }, { isNew });
       const first = middle.links;
       count.textContent = `${plural(first, 'linked star')}${shown.length > first + 1 ? `, ${shown.length - first - 1} further out` : ''}`;
@@ -294,9 +328,9 @@ export async function mapView(space, { query }) {
       const isStep = timelapse && since !== undefined && until > since && until - since <= (timelapse.to - timelapse.from) / TIMELAPSE_STEPS + 1;
       if (timelapse) timelapse.until = until;
       const shown = nodes.filter((node) => (!timelapse || (timelapse.born.get(node.id) ?? Infinity) <= until)
-        && (!filter.isLinked || node.links)
-        && (!filter.tag || node.tags.some((tag) => tag === filter.tag || tag.startsWith(`${filter.tag}/`)))
-        && (!filter.sector || node.sectors.includes(Number(filter.sector))));
+        && (path?.includes(node) || ((!filter.isLinked || node.links)
+          && (!filter.tag || node.tags.some((tag) => tag === filter.tag || tag.startsWith(`${filter.tag}/`)))
+          && (!filter.sector || node.sectors.includes(Number(filter.sector))))));
       const isShown = new Set(shown);
       const lines = links.filter(({ source, target }) => isShown.has(source) && isShown.has(target));
       const orbits = arrange(shown, lines, space.mapBodies);
@@ -311,6 +345,7 @@ export async function mapView(space, { query }) {
         // A sector someone just removed is still here until the map is loaded again.
         clouds: sectors.map((body) => ({ body, name: space.sector(body.key)?.name ?? '', color: (colorBy === 'sector' && colors.get(body.key)) || PLAIN_CLOUD })),
         constellations: shownConstellations(isShown),
+        path,
         fresh: isStep ? shown.filter((node) => timelapse.born.get(node.id) > since) : [],
       }, { isNew });
       if (timelapse) drawTimeBar(until);
@@ -359,6 +394,7 @@ export async function mapView(space, { query }) {
   /* The timelapse: the galaxy as it grew, star by star. A link shows once both its stars are there. */
 
   async function startTimelapse() {
+    if (aside) closeAside();
     let stars;
     try {
       ({ stars } = await api.get(`${space.path}/map/timeline`));
@@ -413,6 +449,169 @@ export async function mapView(space, { query }) {
     more.focus();
   }
 
+  /* Next to the map: the way between two stars, and links that could be made. */
+
+  function openAside(next) {
+    if (timelapse) stopTimelapse();
+    const isOther = aside?.kind !== next.kind;
+    aside = next;
+    // A path goes through the whole galaxy, so that is what shows.
+    if (next.kind === 'path' && next.from && next.to) center = null;
+    if (isOther) panel.replaceChildren();
+    keepAddress();
+    draw({ isNew: !map.isMoved() });
+    if (aside?.stars) map.frame((node) => aside.stars.includes(node));
+    if (isOther || !next.to) (panel.querySelector('input:placeholder-shown') ?? panel.querySelector('h2'))?.focus({ preventScroll: true });
+  }
+  function closeAside() {
+    const { kind } = aside;
+    aside = null;
+    keepAddress();
+    draw({ isNew: !map.isMoved() });
+    if (kind === 'links') suggestButton.focus();
+    else tools.querySelector('[aria-label="Find a path"]').focus();
+  }
+  const keepAddress = () => {
+    const ends = aside?.kind === 'path' ? Object.entries({ from: aside.from, to: aside.to }).filter(([, id]) => id) : [];
+    const address = new URLSearchParams(ends.length ? ends : center === null ? [] : [['orbit', center]]);
+    history.replaceState(null, '', address.size ? `${space.base}?${address}` : space.base);
+  };
+  const panelHead = (title) => h('div', { class: 'map-panel-head' }, h('h2', { tabindex: -1 }, title),
+    h('button', { type: 'button', class: 'button text square', 'aria-label': 'Close', title: 'Close', onclick: closeAside }, icon('close')));
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    closeAside();
+  });
+
+  /** Fills the panel, and gives what of it is on the map: { path } or { hints }. */
+  function drawAside() {
+    panel.hidden = !aside;
+    if (!aside) {
+      panel.replaceChildren();
+      return {};
+    }
+    panel.setAttribute('aria-label', aside.kind === 'path' ? 'Find a path' : 'Suggested links');
+    return aside.kind === 'path' ? drawPath() : drawSuggestions();
+  }
+
+  /** The link to a star in the panel, with its sector when another star has the same name. */
+  const starLink = (node) => h('a', { href: starPath(node) }, node.title,
+    (titles.get(node.title) ?? 0) > 1 && h('span', { class: 'quiet' }, ` ${space.names.pathOf(space.star(node.id)?.sectorId ?? null).join(' / ') || 'No sector'}`));
+
+  /** A field to choose a star by its name. `star()` gives the one that is in it. */
+  const labelOf = (star) => [star.title, space.names.pathOf(star.sectorId).join(' / ')].filter(Boolean).join(' · ');
+  function starField(props) {
+    const list = h('datalist', { id: `${props.id}-options` });
+    let from = null;
+    let byLabel;
+    const read = () => {
+      if (from === space.stars) return;
+      from = space.stars;
+      byLabel = new Map(from.map((star) => [labelOf(star).toLowerCase(), star]));
+      list.replaceChildren(...from.map((star) => h('option', { value: labelOf(star) })));
+    };
+    const input = h('input', { list: list.id, autocomplete: 'off', placeholder: 'Name of a star', ...props });
+    const star = () => {
+      read();
+      const typed = input.value.trim().toLowerCase();
+      return byLabel.get(typed) ?? from.find((one) => one.title.toLowerCase() === typed) ?? null;
+    };
+    read();
+    return { input, list, star };
+  }
+
+  let ends = null;
+  let found = null;
+  function drawPath() {
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    if (!panel.querySelector('form')) {
+      const find = () => {
+        const [from, to] = [ends.from.star(), ends.to.star()];
+        openAside({ kind: 'path', from: from?.id ?? null, to: to?.id ?? null, stars: null });
+      };
+      ends = { from: starField({ id: 'path-from', onchange: find }), to: starField({ id: 'path-to', onchange: find }) };
+      found = h('div', { class: 'map-found', role: 'status' });
+      panel.replaceChildren(panelHead('Find a path'),
+        h('form', { onsubmit: (event) => { event.preventDefault(); find(); } },
+          h('div', { class: 'field' }, h('label', { for: 'path-from' }, 'From'), ends.from.input, ends.from.list),
+          h('div', { class: 'field' }, h('label', { for: 'path-to' }, 'To'), ends.to.input, ends.to.list),
+          h('button', { class: 'button primary' }, 'Find path')),
+        found);
+    }
+    for (const end of ['from', 'to']) {
+      const star = space.star(aside[end]);
+      if (star && ends[end].star() !== star) ends[end].input.value = labelOf(star);
+    }
+    const [from, to] = [byId.get(aside.from), byId.get(aside.to)];
+    aside.stars = null;
+    if (!from || !to) {
+      const typed = ['from', 'to'].find((end) => ends[end].input.value.trim() && !ends[end].star());
+      found.replaceChildren(h('p', { class: 'quiet' }, typed ? `No star is called “${ends[typed].input.value.trim()}”. Choose one from the list.` : 'Choose two stars to see how links lead from one to the other.'));
+      return {};
+    }
+    if (from === to) {
+      found.replaceChildren(h('p', { class: 'quiet' }, 'Choose two different stars.'));
+      return {};
+    }
+    const path = pathBetween(from, to, neighbours);
+    if (!path) {
+      found.replaceChildren(h('p', {}, `No links lead from “${from.title}” to “${to.title}”.`),
+        h('p', { class: 'quiet' }, 'See the orbit of one of them, and its suggested links.'),
+        h('button', { type: 'button', class: 'button', onclick: () => { aside = { kind: 'links' }; panel.replaceChildren(); showOrbit(from.id); } }, 'See suggested links'));
+      return {};
+    }
+    aside.stars = path;
+    found.replaceChildren(
+      h('p', {}, path.length === 2 ? 'These two are linked.' : `${plural(path.length - 1, 'link')}, through ${plural(path.length - 2, 'star')}`),
+      h('ol', { class: 'map-way' }, path.map((node) => h('li', {}, starLink(node)))));
+    return { path };
+  }
+
+  function drawSuggestions() {
+    const middle = nodes.find((node) => node.id === center);
+    const suggestions = suggestionsFor(middle, neighbours, byTag);
+    const focused = panel.contains(document.activeElement) ? document.activeElement.dataset.star ?? 'head' : isLinking ? 'head' : null;
+    const why = ({ through, tags }) => [
+      through.length && `Both linked to ${through.slice(0, 2).map((node) => node.title).join(through.length === 2 ? ' and ' : ', ')}${through.length > 2 ? ` and ${through.length - 2} more` : ''}`,
+      tags.length && `${through.length ? 'both' : 'Both'} have ${tags.slice(0, 2).map((tag) => `#${tag}`).join(' and ')}`,
+    ].filter(Boolean).join(', ');
+    panel.replaceChildren(...[
+      panelHead('Suggested links'),
+      suggestions.length
+        ? h('p', { class: 'quiet' }, `Not linked to “${middle.title}” yet, but close to it.`)
+        : h('p', { class: 'quiet' }, middle.links || middle.tags.length ? `No other star shares links or tags with “${middle.title}”.` : `Give “${middle.title}” a link or a tag first. Suggestions come from what stars have in common.`),
+      suggestions.length > 0 && h('ul', { class: 'map-suggestions' }, suggestions.map((one) => {
+        // Pointing at one shows what connects the two.
+        const group = new Set([one.node, middle, ...one.through]);
+        const on = () => map.light((node) => group.has(node));
+        return h('li', { onpointerenter: on, onpointerleave: dim, onfocusin: on, onfocusout: dim },
+          h('div', {}, starLink(one.node), h('span', { class: 'quiet' }, why(one))),
+          space.mayEdit && h('button', { type: 'button', class: 'button', 'data-star': one.node.id, 'aria-label': `Link to ${one.node.title}`, onclick: (event) => link(middle, one.node, event.currentTarget) }, 'Link'));
+      })),
+    ].filter(Boolean));
+    if (focused) ([...panel.querySelectorAll('[data-star]')].find((button) => button.dataset.star === focused) ?? panel.querySelector('h2')).focus({ preventScroll: true });
+    return { hints: suggestions.map((one) => one.node) };
+  }
+
+  /** Writes the link at the end of the star. The map hears of it as of any other link. */
+  let isLinking = false;
+  async function link(from, to, button) {
+    // A button that is off loses the focus. It goes to the top of the list once the link is there.
+    isLinking = true;
+    button.disabled = true;
+    try {
+      await api.post(`${space.path}/stars/${from.id}/links`, { to: to.id });
+      toast(`A link to “${to.title}” is at the end of “${from.title}”.`);
+      await reload();
+    } catch (error) {
+      toast(error.message);
+      button.disabled = false;
+      button.focus();
+    }
+    isLinking = false;
+  }
+
   /* Saved views: yours only. */
 
   const stateNow = () => ({
@@ -429,6 +628,7 @@ export async function mapView(space, { query }) {
     // The dialog can outlive the map, as when another page was opened meanwhile.
     if (isLeft) return;
     if (timelapse) stopTimelapse();
+    aside = null;
     center = state.mode === 'orbit' && space.star(state.center) ? state.center : null;
     depth = state.depth;
     Object.assign(filter, { tag: state.tag ?? '', sector: state.sector && space.sector(state.sector) ? String(state.sector) : '', isLinked: state.isLinked });
@@ -489,17 +689,11 @@ export async function mapView(space, { query }) {
   /* Constellations: for the whole crew; editors make them. */
 
   async function constellationsDialog() {
-    const label = (star) => {
-      const path = space.names.pathOf(star.sectorId).join(' / ');
-      return path ? `${star.title} · ${path}` : star.title;
-    };
     const list = h('ul', { class: 'map-views' });
     const chosen = [];
     const picked = h('ol', { class: 'constellation-stars' });
     const name = h('input', { id: 'constellation-name', maxlength: 60, autocomplete: 'off', required: true });
-    const options = h('datalist', { id: 'constellation-options' }, space.stars.map((star) => h('option', { value: label(star) })));
-    const byLabel = new Map(space.stars.map((star) => [label(star), star]));
-    const starInput = h('input', { id: 'constellation-star', list: 'constellation-options', autocomplete: 'off' });
+    const { input: starInput, list: options, star: typedStar } = starField({ id: 'constellation-star', placeholder: '' });
     function drawPicked() {
       picked.replaceChildren(...chosen.map((star, i) => h('li', {}, star.title, h('button', {
         type: 'button', class: 'button text square', 'aria-label': `Take out “${star.title}”`, title: 'Take out',
@@ -507,7 +701,7 @@ export async function mapView(space, { query }) {
       }, icon('close', 16)))));
     }
     function addStar() {
-      const star = byLabel.get(starInput.value.trim()) ?? space.stars.find((one) => one.title.toLowerCase() === starInput.value.trim().toLowerCase());
+      const star = typedStar();
       if (!star) return toast('Choose a star from the list.');
       if (chosen.includes(star)) return toast(`“${star.title}” is in it already.`);
       chosen.push(star);
@@ -572,7 +766,9 @@ export async function mapView(space, { query }) {
       timeBar.hidden = true;
     }
     center = id;
-    history.replaceState(null, '', id === null ? space.base : `${space.base}?orbit=${id}`);
+    // An orbit and a path do not go together.
+    if (aside?.kind === 'path') aside = null;
+    keepAddress();
     draw({ isNew: true });
   }
 
@@ -595,6 +791,7 @@ export async function mapView(space, { query }) {
 
   build();
   draw({ isNew: true });
+  if (aside?.stars) map.frame((node) => aside.stars.includes(node));
   // Back from the page of the star that was opened here, the map pulls out of it.
   const back = space.mapReturn;
   space.mapReturn = null;
@@ -613,7 +810,7 @@ export async function mapView(space, { query }) {
 
   return {
     title: `Star Map · ${space.galaxy.name}`,
-    content: h('div', { class: 'map' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, map.marker, map.card, top, timeBar, bottom, message),
+    content: h('div', { class: 'map' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, map.marker, map.card, top, timeBar, bottom, message, panel),
     shown: () => map.redraw(),
     leave() {
       isLeft = true;

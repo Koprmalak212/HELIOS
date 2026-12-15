@@ -13,6 +13,7 @@ import { slashMenu } from './editor-format.js';
 import { formatKeys, toolbar } from './editor-toolbar.js';
 import { redrawLinks, starExtensions, starSyntax } from './editor-links.js';
 import { quietMarks } from './editor-marks.js';
+import { blockPreview } from './editor-preview.js';
 import { picturesIn } from './pictures.js';
 
 const look = EditorView.theme({
@@ -72,8 +73,11 @@ const tabInLists = (command) => (view) => {
   return (isMany || LIST_ITEM.test(doc.lineAt(main.head).text)) && command(view);
 };
 
-/** The markdown editor for a note that other people can have open as well. open(link) follows a [[link]]. */
-export function createEditor({ space, star, note, label, open, addPictures, choosePictures }) {
+/**
+ * The markdown editor for a note that other people can have open as well. open(link) follows a [[link]], and isAlone()
+ * says that the page is not next to it.
+ */
+export function createEditor({ space, star, note, label, open, addPictures, choosePictures, isAlone }) {
   const undoManager = new Y.UndoManager(note.text);
   const tools = { canAddPictures: Boolean(choosePictures), choosePictures, today: () => today(space.app.user?.timezone) };
   const view = new EditorView({
@@ -116,6 +120,7 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
           extensions: [starSyntax, { remove: ['IndentedCode', 'HTMLBlock', 'HTMLTag'] }],
         }),
         quietMarks,
+        blockPreview({ space, star, isWanted: isAlone }),
         yCollab(note.text, null, { undoManager }),
         // After the text itself, so that it already has the new letters when it looks up a cursor.
         sharedCursors(space.live, note, () => space.following?.id ?? null),
@@ -145,6 +150,13 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
         view.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'start', yMargin: 16 }) });
         return;
       }
+    },
+    /** Puts the cursor at the end of a line, counted from 0, in the middle of the screen. */
+    goToLine(at) {
+      if (at >= view.state.doc.lines) return;
+      const { to } = view.state.doc.line(at + 1);
+      view.dispatch({ selection: { anchor: to }, effects: EditorView.scrollIntoView(to, { y: 'center' }) });
+      view.focus();
     },
     destroy() {
       view.destroy();

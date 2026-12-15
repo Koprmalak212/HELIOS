@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EditorSelection, EditorState } from '@codemirror/state';
+import { readChart, seriesOf } from '../shared/chart.js';
+import { readGraph } from '../shared/graph.js';
+import { render } from '../shared/markdown.js';
 import { insertBlock, insertText, nextHeading, slashItems, slashMatch, toggleLines, toggleWrap } from '../client/js/galaxy/editor-format.js';
 
 /** A text with | where the cursor is, or { and } around the selection. */
@@ -79,4 +82,28 @@ test('the slash menu opens after a space or at the start of a line, and finds by
   assert.ok(!names('', { canAddPictures: false }).includes('Picture'));
   assert.deepEqual(names('check', {}), ['Task']);
   assert.deepEqual(names('nothing like this', {}), []);
+});
+
+test('the blocks of the / menu are blocks that the page can draw', () => {
+  const made = (kind) => {
+    const change = insertBlock(stateOf('Text\n|'), kind);
+    const state = stateOf('Text\n|').update(change).state;
+    const { from, to } = state.selection.main;
+    return { node: render(state.doc.toString()).at(-1), selected: state.sliceDoc(from, to) };
+  };
+  assert.equal(made('callout').node.tag, 'callout');
+  assert.equal(made('callout').selected, 'Title');
+  assert.equal(made('diagram').node.tag, 'mermaid');
+  assert.equal(made('diagram').selected, 'Start');
+  assert.equal(made('graph').node.tag, 'graph');
+  assert.equal(readGraph(made('graph').node.attrs.source).functions.length, 1);
+  assert.equal(made('graph').selected, 'sin(x)');
+  const chart = readChart(made('chart').node.attrs.source);
+  assert.equal(seriesOf(chart, chart.rows).names.length, 3);
+  assert.equal(made('chart').selected, 'Title');
+  // An equation is typed between the two lines of $$.
+  const math = stateOf('|').update(insertBlock(stateOf('|'), 'math')).state;
+  assert.equal(math.doc.lineAt(math.selection.main.head).number, 2);
+  assert.deepEqual(slashItems('math').map((item) => item.label), ['Math']);
+  for (const word of ['callout', 'diagram', 'graph', 'chart', 'embed']) assert.equal(slashItems(word).length, 1, word);
 });

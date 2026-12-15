@@ -53,3 +53,12 @@ test('what is not a mark stays', () => {
   for (const text of ['####', '#### ', '#tag', '2 * 3 * 4', '[](https://a.nl)', '![picture](pictures/0123456789abcdef.png)', '[a][b]', 'Title\n---', '- item\n1. one\n> quote',
     '```\n#### code **x** [[y]]\n```', '---\ntitle: "**x**"\n---']) assert.equal(seen(text), text);
 });
+
+test('the * and _ of an equation are no marks, and money is no equation', () => {
+  for (const text of ['$a*b*c$ d', '$$\na*b*c\n+ x\n\n_y_\n$$', '> $$\n> a*b*c\n> $$', '- $$x*y*z$$']) assert.equal(seen(text), text);
+  assert.equal(seen('It is $5 *more* than $10'), 'It is $5 more than $10');
+  assert.equal(seen('US$5*a*b$'), 'US$5ab$');
+  // Without an end it is text, and so is everything after it.
+  assert.equal(seen('$$ *a*\n\n**b**'), '$$ a\n\nb');
+  assert.equal(seen('$$\nx\n$$\n\n**b**'), '$$\nx\n$$\n\nb');
+});

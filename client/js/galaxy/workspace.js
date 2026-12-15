@@ -21,6 +21,8 @@ import { warp } from './warp.js';
 import { sinceView } from './since.js';
 import { dailyView } from './daily.js';
 import { propertiesView } from './properties.js';
+import { tasksView } from './tasks.js';
+import { starTexts } from './texts.js';
 import { wreckageView } from './wreckage.js';
 
 const VIEWS = [
@@ -34,6 +36,7 @@ const VIEWS = [
   [/^\/wreckage$/, wreckageView],
   [/^\/since$/, sinceView],
   [/^\/daily$/, dailyView],
+  [/^\/tasks$/, tasksView],
   [/^\/properties$/, propertiesView],
 ];
 
@@ -52,6 +55,9 @@ const emptyGalaxy = (space) => (space.mayEdit
     h('button', { type: 'button', class: 'button primary', onclick: () => space.lightStar(null) }, 'Light the first star'),
     h('a', { class: 'button text', href: `${space.base}/settings` }, 'Import notes'))
   : emptyPage('This galaxy is empty', 'Nobody has lit a star here yet.'));
+
+/** After the tree changed, a device that keeps the galaxy gets what is new in it, this much later. */
+const SYNC_AFTER = 10_000;
 
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
@@ -98,7 +104,8 @@ export async function openWorkspace(app, id) {
     space.stars = stars.sort((a, b) => byName.compare(a.title, b.title));
     space.names = resolver(sectors, stars);
   }
-  take(await api.get(path));
+  const first = await api.get(path);
+  take(first);
 
   let loading = null;
   let isStale = false;
@@ -257,7 +264,9 @@ export async function openWorkspace(app, id) {
   /* What was opened lately, and the tags. Both help when typing. */
 
   const recentKey = `helios.recent.${id}`;
-  const recentIds = () => JSON.parse(localStorage.getItem(recentKey) ?? '[]');
+  // Stars that were lit here without a connection, and the number the server gave them since.
+  const moved = new Map();
+  const recentIds = () => JSON.parse(localStorage.getItem(recentKey) ?? '[]').map((star) => moved.get(star) ?? star);
   let tags = null;
   Object.assign(space, {
     /** Without the star on screen: you are there already. */
@@ -270,10 +279,47 @@ export async function openWorkspace(app, id) {
 
   /* The live connection */
 
-  const live = connect(id);
+  // When this device keeps the galaxy, its notes open from here too.
+  const device = app.device?.keeps(id) ? app.device : null;
+  const live = connect(id, device?.copiesOf(id, (star) => space.star(star)?.title));
   space.live = live;
+  space.texts = starTexts(space);
   let drawn = null;
-  let wasOffline = false;
+  // What this device answered can be old.
+  let wasOffline = Boolean(first.isHere);
+  const offs = [];
+  if (device) {
+    const sync = () => device.sync(id).catch((error) => { if (!(error instanceof ApiError)) console.warn(error); });
+    let syncTimer = null;
+    live.on('state', () => device.connected(live.isOnline));
+    live.on('welcome', sync);
+    live.on('text', ({ star }) => device.changed(id, star));
+    live.on('tree', () => {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(sync, SYNC_AFTER);
+    });
+    offs.push(
+      () => {
+        clearTimeout(syncTimer);
+        device.connected(false);
+      },
+      device.on('moved', ({ galaxy, from, to }) => {
+        if (galaxy !== id) return;
+        moved.set(from, to);
+        live.rename(from, to);
+        space.refresh().catch(() => {});
+      }),
+      device.on('aside', ({ galaxy, star, title }) => {
+        if (galaxy !== id) return;
+        live.forget(star);
+        toast(`HELIOS could not take what you wrote in “${title}”. It is kept on this device: you find it under Your galaxies.`);
+        if (space.currentStar()?.id === star) app.reload();
+      }),
+    );
+  }
+  /** The number of a star now, when it was lit on this device and has got another one since. Or null. */
+  space.movedTo = async (star) => moved.get(star) ?? await app.device?.movedTo(id, star) ?? null;
+  space.hasMovedTo = (star) => moved.get(star) ?? null;
   live.on('tree', () => space.refresh().catch(() => {}));
   live.on('links', () => { tags = null; });
   live.on('crew', () => emit('crew'));
@@ -423,10 +469,13 @@ export async function openWorkspace(app, id) {
     },
     /** Resolves once everything typed has reached the server, or after a moment. */
     settled: () => live.settled(1500),
+    kept: live.kept,
     hasUnsent: live.hasUnsent,
+    /** Resolves when the server knows that you left. Nobody has to wait for that, except to sign out. */
     close() {
+      offs.forEach((off) => off());
       follow.stop();
-      leave();
+      const left = leave();
       document.removeEventListener('visibilitychange', onVisible);
       removeEventListener('pagehide', leave);
       live.stop();
@@ -434,6 +483,7 @@ export async function openWorkspace(app, id) {
       document.removeEventListener('pointerdown', onPress);
       document.removeEventListener('focusout', onFieldLeft);
       setDrawer(false);
+      return left;
     },
   });
 }
@@ -476,6 +526,7 @@ const sidebar = (space) => h('div', { class: 'sidebar' },
     newsLink(space),
     h('button', { type: 'button', onclick: space.openToday }, icon('today', 18), 'Today’s star'),
     navLink(space, '/daily', 'Daily stars', 'calendar'),
+    navLink(space, '/tasks', 'Tasks', 'task'),
     navLink(space, '/tags', 'Tags', 'tag'),
     navLink(space, '/properties', 'Properties', 'table'),
     navLink(space, '/search', 'Search', 'search')),

@@ -115,13 +115,27 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
     const star = link.stars.has(starId) && starOf.get(starId, link.galaxyId);
     if (!star) return notFound(res);
     const { resolve } = index.resolverFor(link.galaxyId);
-    const body = noteHtml(star.body, {
-      starHref(target) {
-        const to = target ? resolve(target, star.sectorId) : star.id;
-        return to && link.stars.has(to) ? `${link.base}/star/${to}` : null;
-      },
-      pictureSrc: (name) => `${link.base}/star/${star.id}/pictures/${name}`,
-    });
+    /** What the page may know of a star it shows. A link out of what is shared leads nowhere, and is not told apart from a typo. */
+    const from = ({ id, sectorId }) => {
+      const sharedStar = (target) => {
+        const to = target ? resolve(target, sectorId) : id;
+        return to && link.stars.has(to) ? to : null;
+      };
+      return {
+        id,
+        starHref(target) {
+          const to = sharedStar(target);
+          return to && `${link.base}/star/${to}`;
+        },
+        pictureSrc: (name) => `${link.base}/star/${id}/pictures/${name}`,
+        embed(target) {
+          const to = sharedStar(target);
+          const found = to && starOf.get(to, link.galaxyId);
+          return found ? { title: found.title, text: found.body, from: from(found) } : null;
+        },
+      };
+    };
+    const body = noteHtml(star.body, from(star));
     const back = link.sector ? `<p><a href="${escape(link.base)}">All stars in ${escape(link.sector.name)}</a></p>` : '';
     res.type('html').send(page({ title: star.title, eyebrow: link.sector?.name, body: `${back}<article>${body}</article>` }));
   }

@@ -1,9 +1,10 @@
 import { nameKey } from '../../../shared/syntax.js';
 import { api } from '../api.js';
+import { isLocal } from '../device/mark.js';
 import { h } from '../dom.js';
 import { moment } from '../format.js';
 import { icon, menuButton, toast } from '../ui.js';
-import { showMarkdown } from './markdown-view.js';
+import { pageMemory, showMarkdown } from './markdown-view.js';
 import { commentsPanel } from './comments.js';
 import { starPanel } from './panel.js';
 import { pictureAdder, PICTURE_TYPES } from './pictures.js';
@@ -17,6 +18,12 @@ const wide = matchMedia('(min-width: 75rem)');
 export async function starView(space, { params: [param], query }) {
   const id = Number(param);
   const { live } = space;
+  // Lit here without a connection, and known to the server by another number since.
+  const now = isLocal(id) && await space.movedTo(id);
+  if (now) {
+    space.app.go(space.starPath(now) + location.search + location.hash, { replace: true });
+    return { title: '', content: null };
+  }
   const note = live.open(id);
   let loaded;
   let createEditor;
@@ -60,6 +67,7 @@ export async function starView(space, { params: [param], query }) {
   const work = h('div', { class: 'work' });
   const format = h('div', { class: 'star-format' });
   let pageTimer = null;
+  const memory = pageMemory();
 
   /** Ticks the task on that line of the text. */
   function toggle(line) {
@@ -76,10 +84,12 @@ export async function starView(space, { params: [param], query }) {
     clearTimeout(pageTimer);
     pageTimer = null;
     if (!star()) return;
-    const hadFocus = page.contains(document.activeElement) && [...page.querySelectorAll('input')].indexOf(document.activeElement);
-    page.replaceChildren(...showMarkdown(space, star(), text(), { toggle: space.mayEdit && note.isSynced && toggle }).flat());
+    const controls = 'input, summary, button, [tabindex]';
+    const hadFocus = page.contains(document.activeElement) && [...page.querySelectorAll(controls)].indexOf(document.activeElement);
+    memory.begin();
+    page.replaceChildren(...showMarkdown(space, star(), text(), { toggle: space.mayEdit && note.isSynced && toggle, memory, own: { id, text: text() } }));
     if (!page.childNodes.length) page.append(h('p', { class: 'quiet' }, space.mayEdit ? 'There is no text in this star yet.' : 'Nobody has written in this star yet.'));
-    if (typeof hadFocus === 'number' && hadFocus >= 0) page.querySelectorAll('input')[hadFocus]?.focus();
+    if (typeof hadFocus === 'number' && hadFocus >= 0) page.querySelectorAll(controls)[hadFocus]?.focus({ preventScroll: true });
   }
   const drawPageSoon = () => { if (shownMode() !== 'edit') pageTimer ??= setTimeout(drawPage, 100); };
 
@@ -103,7 +113,7 @@ export async function starView(space, { params: [param], query }) {
   }
   function drawMode() {
     const shown = shownMode();
-    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open, addPictures, choosePictures: () => pictureInput.click() });
+    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open, addPictures, choosePictures: () => pictureInput.click(), isAlone: () => shownMode() === 'edit' });
     if (work.dataset.mode !== shown) {
       work.dataset.mode = shown;
       work.replaceChildren(...[shown !== 'read' && editor.dom, shown !== 'edit' && reading].filter(Boolean));
@@ -259,7 +269,10 @@ export async function starView(space, { params: [param], query }) {
     const at = note.savedAt ?? loaded.star.updatedAt;
     const by = note.savedBy ?? loaded.star.updatedBy;
     changed.textContent = `Last change ${moment(at)}${by ? ` by ${by === space.app.user.displayName ? 'you' : by}` : ''}`;
-    if (!live.isOnline) state.textContent = live.hasUnsent() ? 'Offline. Keep this tab open, your changes are saved when you are back.' : 'Offline';
+    if (!live.isOnline) {
+      state.textContent = live.hasUnsent() ? 'Offline. Keep this tab open, your changes are saved when you are back.'
+        : note.isAhead ? 'Offline. Kept on this device.' : 'Offline';
+    }
     else if (!space.mayEdit) state.textContent = 'Read only';
     else state.textContent = live.isSaved(note) ? 'Saved' : 'Saving…';
     state.classList.toggle('warning', !live.isOnline);
@@ -272,6 +285,7 @@ export async function starView(space, { params: [param], query }) {
         modes,
         h('div', { class: 'star-buttons' }, commentsButton, panelButton, h('a', { class: 'button text square', href: `${space.base}?orbit=${id}`, 'aria-label': 'See its orbit on the Star Map', title: 'See its orbit' }, icon('orbit')), menuButton({ class: 'button text square', 'aria-label': 'More for this star', title: 'More' }, icon('more'), () => [
           ['History', () => space.app.go(`${space.starPath(id)}/history`)],
+          ['Find a path from here…', () => space.app.go(`${space.base}?from=${id}`)],
           space.isPinned(id) ? ['Unpin from the sidebar', () => space.unpin(id)] : ['Pin to the sidebar', () => space.pin(id)],
           space.isOwner && ['Share a read-only link', () => space.share({ star: id }, star().title)],
           ...space.mayEdit ? [
@@ -303,13 +317,35 @@ export async function starView(space, { params: [param], query }) {
     if (shownMode() !== 'edit') page.querySelector(`[data-heading="${CSS.escape(nameKey(name))}"]`)?.scrollIntoView();
   }
 
+  /** For a task that was opened from the list of tasks. */
+  function goToLine(line) {
+    if (shownMode() !== 'read') editor.goToLine(line);
+    if (shownMode() === 'edit') return;
+    const box = page.querySelector(`[data-line="${line}"]`);
+    box?.scrollIntoView({ block: 'center' });
+    box?.focus({ preventScroll: true });
+  }
+
+  /** The server gave this star its number. The page goes on at its new address, where you were. */
+  function carryOn(to) {
+    const { main } = editor?.view.state.selection ?? {};
+    space.carried = { star: to, title: document.activeElement === title ? title.value : null, selection: editor?.view.hasFocus ? { anchor: main.anchor, head: main.head } : null };
+    space.app.go(space.starPath(to), { replace: true });
+  }
+
   function drawAll() {
     drawPlace();
     drawState();
     drawMode();
     drawPage();
   }
-  const onText = () => { drawPageSoon(); };
+  // Without a connection nobody tells when the links and tags are read again, but this device can do it.
+  let linksTimer = null;
+  const onText = () => {
+    drawPageSoon();
+    clearTimeout(linksTimer);
+    if (!live.isOnline && note.isKept) linksTimer = setTimeout(panel.refresh, 1500);
+  };
   note.text.observe(onText);
   note.ready.then(() => { if (!isLeft) drawAll(); });
   narrow.addEventListener('change', drawMode);
@@ -319,17 +355,23 @@ export async function starView(space, { params: [param], query }) {
   offs.push(
     live.on('state', (about) => { if (!about || about === note) drawState(); }),
     live.on('links', panel.refresh),
+    space.texts.on('change', drawPageSoon),
     live.on('comments', ({ star: about }) => { if (about === id) comments.refresh(); }),
     space.on('crew', comments.crewChanged),
     live.on('refused', ({ star: refused, reason }) => {
       if (refused !== id) return;
-      toast(reason === 'full' ? 'This star is full, so your last change was not kept. Split it into several stars.' : 'You can only read this galaxy, so your last change was not kept.');
+      if (!note.isKept) toast(reason === 'full' ? 'This star is full, so your last change was not kept. Split it into several stars.' : 'You can only read this galaxy, so your last change was not kept.');
       space.app.reload();
     }),
+    // It is another star than the one this device had under this number.
+    live.on('gone', ({ star: gone }) => { if (gone === id && note.rev && star()) space.refresh().then(() => { if (star()) space.app.reload(); }, () => {}); }),
     space.on('tree', () => {
       if (!star()) {
+        const to = space.hasMovedTo(id);
+        if (to) return carryOn(to);
         // What was typed without a connection never reached the server, so it is not in Wreckage either.
-        toast(note.isAhead
+        if (note.isAhead && note.isKept) toast(`“${loaded.star.title}” was moved to Wreckage while you were offline. What you typed since then is kept on this device: you find it under Your galaxies.`);
+        else toast(note.isAhead
           ? `“${loaded.star.title}” was moved to Wreckage while you were offline. What you typed since then could not be kept.`
           : `“${loaded.star.title}” was moved to Wreckage.`);
         return space.app.go(space.base, { replace: true });
@@ -351,10 +393,21 @@ export async function starView(space, { params: [param], query }) {
     content,
     shown() {
       if (isNew) history.replaceState(null, '', location.pathname);
-      if (query.has('new')) {
+      const { carried } = space;
+      space.carried = null;
+      if (carried?.star === id) {
+        if (carried.title !== null) {
+          title.value = carried.title;
+          title.focus();
+        } else if (carried.selection && shownMode() !== 'read') {
+          editor.view.dispatch({ selection: carried.selection, scrollIntoView: true });
+          editor.view.focus();
+        }
+      } else if (query.has('new')) {
         title.focus();
         title.select();
       } else if (isNew) editor?.view.focus();
+      else if (/^\d{1,7}$/.test(query.get('line') ?? '')) goToLine(Number(query.get('line')));
       else goToHeading();
       // Opened from the inbox.
       if (Number(query.get('comment')) > 0) {
@@ -367,6 +420,7 @@ export async function starView(space, { params: [param], query }) {
       // Saves a title that is still being typed.
       if (document.activeElement === title) title.blur();
       clearTimeout(pageTimer);
+      clearTimeout(linksTimer);
       clearInterval(clock);
       note.text.unobserve(onText);
       narrow.removeEventListener('change', drawMode);

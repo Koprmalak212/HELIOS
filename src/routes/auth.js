@@ -13,6 +13,8 @@ const displayName = text({ max: 60, required: 'Enter the name you want to see he
 
 export function publicUser(user) {
   return {
+    // For a device that keeps galaxies: whose they are.
+    id: user.id,
     email: user.email,
     displayName: user.display_name,
     color: user.color,

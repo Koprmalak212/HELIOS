@@ -1,5 +1,6 @@
 // Installing HELIOS and opening it without a connection. The service worker keeps the page shell and its files,
-// never a note: everything from /api goes to the server, so nothing anybody wrote stays on the device.
+// never a note: everything from /api goes to the server. Notes only stay on a device when somebody asks for that, and
+// then the page itself keeps them: see client/js/device.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,16 +12,21 @@ import path from 'node:path';
  */
 export function routeFor({ pathname, method, isNavigation, isSameOrigin }) {
   if (method !== 'GET' || !isSameOrigin) return null;
-  if (/^\/(api|p)(\/|$)/.test(pathname) || pathname === '/sw.js') return null;
+  if (/^\/(api|p|diagram)(\/|$)/.test(pathname) || pathname === '/sw.js') return null;
   if (isNavigation) return 'shell';
   if (pathname.startsWith('/img/')) return 'fresh';
-  if (/^\/(assets|data|icons)\//.test(pathname) || pathname === '/favicon.svg' || pathname === '/manifest.webmanifest') return 'asset';
+  if (/^\/(assets|extra|data|icons)\//.test(pathname) || pathname === '/favicon.svg' || pathname === '/manifest.webmanifest') return 'asset';
   return null;
 }
 
 const FOLDERS = ['assets', 'data', 'icons'];
+/** How long the server may take to send the page before the kept one opens, in milliseconds. */
+const SHELL_PATIENCE = 5000;
 
-/** The files the shell needs, and a version that changes when any of them does. */
+/**
+ * The files the shell needs, and a version that changes when any of them does. `extras` are the parts that only some
+ * notes need. They are kept when they are used, or all at once on a device that keeps a galaxy.
+ */
 export function shellFiles(dist) {
   const found = [];
   const hash = crypto.createHash('sha256');
@@ -40,7 +46,9 @@ export function shellFiles(dist) {
   if (fs.existsSync(path.join(dist, 'favicon.svg'))) add('/favicon.svg', path.join(dist, 'favicon.svg'));
   const page = path.join(dist, 'index.html');
   if (fs.existsSync(page)) hash.update(fs.readFileSync(page));
-  return { files: ['/', ...found.sort(), '/manifest.webmanifest'], version: hash.digest('hex').slice(0, 12) };
+  const extra = path.join(dist, 'extra');
+  const extras = fs.existsSync(extra) ? fs.readdirSync(extra).filter((name) => !name.endsWith('.txt')).sort().map((name) => `/extra/${name}`) : [];
+  return { files: ['/', ...found.sort(), '/manifest.webmanifest'], extras, version: hash.digest('hex').slice(0, 12) };
 }
 
 const WORKER = `
@@ -55,8 +63,21 @@ self.addEventListener('activate', (event) => {
 });
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'skip-waiting') self.skipWaiting();
+  if (event.data && event.data.type === 'keep-extras') event.waitUntil(caches.open(CACHE).then(async (cache) => {
+    const had = new Set((await cache.keys()).map((request) => new URL(request.url).pathname));
+    await cache.addAll(EXTRAS.filter((file) => !had.has(file)));
+  }).catch(() => {}));
 });
 const kept = (request) => caches.open(CACHE).then((cache) => cache.match(request)).then((hit) => hit || Response.error());
+const page = () => caches.open(CACHE).then((cache) => cache.match('/'));
+// Without an answer, or with one from a proxy that cannot reach HELIOS, the kept page opens. It says itself that it is offline.
+const shell = (request) => {
+  const asked = fetch(request).then(
+    async (response) => ([502, 503, 504].includes(response.status) && await page()) || response,
+    async () => await page() || Response.error());
+  const late = new Promise((done) => { setTimeout(() => page().then((hit) => hit && done(hit)), SHELL_PATIENCE); });
+  return Promise.race([asked, late]);
+};
 const keep = (request, response) => {
   if (response.ok && response.type === 'basic') {
     const copy = response.clone();
@@ -68,17 +89,19 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   const route = routeFor({ pathname: url.pathname, method: request.method, isNavigation: request.mode === 'navigate', isSameOrigin: url.origin === self.location.origin });
-  if (route === 'shell') event.respondWith(fetch(request).catch(() => kept('/')));
+  if (route === 'shell') event.respondWith(shell(request));
   else if (route === 'asset') event.respondWith(caches.open(CACHE).then((cache) => cache.match(request)).then((hit) => hit || fetch(request).then((response) => keep(request, response))));
   else if (route === 'fresh') event.respondWith(fetch(request).then((response) => keep(request, response)).catch(() => kept(request)));
 });
 `;
 
 /** The service worker for these files. */
-export const workerSource = ({ version, files }) => `// HELIOS ${version}: the page shell, kept for when there is no connection. Notes are never kept here.
+export const workerSource = ({ version, files, extras = [] }) => `// HELIOS ${version}: the page shell, kept for when there is no connection. Notes are never kept here.
 'use strict';
 const CACHE = ${JSON.stringify(`helios-${version}`)};
 const FILES = ${JSON.stringify(files)};
+const EXTRAS = ${JSON.stringify(extras)};
+const SHELL_PATIENCE = ${SHELL_PATIENCE};
 const routeFor = ${routeFor.toString()};
 ${WORKER}`;
 

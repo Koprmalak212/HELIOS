@@ -35,7 +35,7 @@ export async function historyView(space, { params: [param], query }) {
   }
 
   function textPage() {
-    const nodes = showMarkdown(space, now, shown.body).flat();
+    const nodes = showMarkdown(space, now, shown.body);
     return h('article', { class: 'note', 'aria-label': 'Text of this version' }, nodes.length ? nodes : h('p', { class: 'quiet' }, 'The star was empty.'));
   }
 

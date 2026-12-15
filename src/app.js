@@ -7,6 +7,7 @@ import session from 'express-session';
 import { galaxyAccess } from './access.js';
 import { DIST, PICTURES_DIR } from './config.js';
 import { manifest, shellFiles, workerSource } from './offline.js';
+import { diagramFrame } from './diagrams.js';
 import { starDocs } from './docs.js';
 import { liveGalaxies } from './live.js';
 import { noteIndex } from './note-index.js';
@@ -22,9 +23,11 @@ import { constellationRoutes, mapViewRoutes } from './routes/map-views.js';
 import { dailyRoutes } from './routes/daily.js';
 import { propertyRoutes } from './routes/properties.js';
 import { mentionRoutes } from './routes/mentions.js';
+import { copyRoutes } from './routes/copies.js';
 import { pinRoutes } from './routes/pins.js';
 import { publicLinkRoutes, publicPages } from './routes/public-links.js';
 import { starRoutes } from './routes/stars.js';
+import { taskRoutes } from './routes/tasks.js';
 import { tokenGate, tokenRoutes } from './routes/tokens.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { galaxyWebhooks } from './webhooks.js';
@@ -170,12 +173,14 @@ export function createHelios({
   api.use(tokenRoutes(context));
   api.use(inboxRoutes(context));
   api.use(clusterRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), propertyRoutes(context), mentionRoutes(context), webhookRoutes(context)]));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), copyRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), taskRoutes(context), propertyRoutes(context), mentionRoutes(context), webhookRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
   // Read-only links: plain pages for people without an account.
   app.use('/p', publicPages({ ...context, publicLimit }));
+  // The frame that draws diagrams, with a content policy of its own.
+  app.use('/diagram', diagramFrame());
   // Today's photograph of the sun goes before the one that came with HELIOS.
   if (sunDir) app.use('/img', express.static(sunDir));
   app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').set('Cache-Control', 'no-cache').send(JSON.stringify(manifest)));
@@ -185,7 +190,7 @@ export function createHelios({
     // Read again each time, so that a new build is a new version.
     app.get('/sw.js', (req, res) => res.type('text/javascript').set('Cache-Control', 'no-cache').send(workerSource(shellFiles(dist))));
     // Vite puts a hash of the content in these names.
-    app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
+    for (const folder of ['assets', 'extra']) app.use(`/${folder}`, express.static(path.join(dist, folder), { immutable: true, maxAge: '1y', fallthrough: false }));
     app.get('/', shell);
     app.use(express.static(dist, { index: false }));
     // Views have their own addresses, so a reload or a bookmark has to load the page shell.

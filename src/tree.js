@@ -88,6 +88,7 @@ export function starTree({ db, index, docs, wreckage, now, maxStars = MAX_STARS,
 
   return {
     getStar,
+    hasSector: (galaxyId, id) => Boolean(sector.get(id, galaxyId)),
     starByKey: (galaxyId, sectorId, title) => starByKey.get(galaxyId, sectorId, nameKey(title)) ?? null,
     list: (galaxyId) => ({ sectors: sectors.all(galaxyId), stars: stars.all(galaxyId) }),
 

@@ -8,11 +8,16 @@ import { retarget, targetKey } from '../shared/syntax.js';
 // About 2 MB of text: room for long reference notes, while the whole text still fits in the editor and in one
 // message of the live connection.
 export const MAX_TEXT = 2_000_000;
+/** The most bytes of a document, with everything that was ever typed and removed in it. */
+export const MAX_STATE = 16 * 1024 * 1024;
 const SAVE_AFTER = 400;
 const SNAPSHOT_EVERY = 5 * 60_000;
 const KEEP_SNAPSHOTS = 100;
 
 export const textOf = (doc) => doc.getText('body');
+
+/** How many characters an update adds. Deleting is always possible, also in a star that is full. */
+const addedBy = (update) => Y.decodeUpdate(update).structs.reduce((sum, { content }) => sum + (content?.str?.length ?? 0), 0);
 
 function docWith(text) {
   const doc = new Y.Doc();
@@ -142,6 +147,23 @@ export function starDocs({ db, index, now }) {
     room.editors.add(userId);
   }
 
+  /** Whether a change still fits in a star. */
+  const hasRoomFor = (room, update) => textOf(room.doc).length + addedBy(update) <= MAX_TEXT && room.bytes + update.length <= MAX_STATE;
+
+  /** Takes in a whole document, as somebody has it who wrote without a connection. False when it does not fit. */
+  function receive(starId, userId, state) {
+    const room = open(starId);
+    try {
+      const news = Y.diffUpdate(state, Y.encodeStateVector(room.doc));
+      if (!hasRoomFor(room, news)) return false;
+      credit(room, userId, () => Y.applyUpdate(room.doc, news));
+      return true;
+    } finally {
+      if (room.members.size) save(room);
+      else close(room);
+    }
+  }
+
   /** Changes a star's text. edits(text) returns replacements that do not overlap, in order. */
   function edit(starId, userId, edits) {
     const room = open(starId);
@@ -168,6 +190,8 @@ export function starDocs({ db, index, now }) {
     close,
     credit,
     edit,
+    hasRoomFor,
+    receive,
     /** The columns for a new star with this text. */
     newDoc: (text) => ({ body: text, doc: Buffer.from(Y.encodeStateAsUpdate(docWith(text))) }),
     /** Applies the result of noteIndex.keepLinks() in that galaxy. */

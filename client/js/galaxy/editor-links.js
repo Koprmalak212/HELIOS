@@ -3,7 +3,7 @@ import { syntaxTree } from '@codemirror/language';
 import { StateEffect } from '@codemirror/state';
 import { Decoration, EditorView, keymap, ViewPlugin } from '@codemirror/view';
 import { styleTags, tags } from '@lezer/highlight';
-import { beforeTag, cleanTag, nameProblem, readWiki, TAG_HERE, WIKI_HERE } from '../../../shared/syntax.js';
+import { beforeTag, cleanTag, MATH_HERE, nameProblem, readWiki, TAG_HERE, WIKI_HERE } from '../../../shared/syntax.js';
 import { search } from './match.js';
 
 const OPEN_KEY = navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl';
@@ -12,10 +12,51 @@ const at = (pattern, cx, pos) => {
   return pattern.exec(cx.slice(pos, cx.end));
 };
 
-/** [[Links]] and #tags for the markdown parser of the editor, so that they are not seen inside code. */
+/** Further than this, the end of an equation is not looked for. */
+const MATH_AHEAD = 20_000;
+/** Where an equation between lines of $$ ends that starts on this line, or -1. One that has no end is just text. */
+function mathEnd(cx, line) {
+  if (!line.text.startsWith('$$', line.pos)) return -1;
+  const start = cx.lineStart + line.pos + 2;
+  const ahead = cx.input.read(start, Math.min(cx.input.length, start + MATH_AHEAD));
+  const end = ahead.indexOf('$$');
+  return end > 0 && ahead.slice(0, end).trim() && /^\$\$[ \t]*(?:\n|$)/.test(ahead.slice(end)) ? start + end + 2 : -1;
+}
+
+/**
+ * [[Links]], #tags and equations for the markdown parser of the editor, so that they are not seen inside code, and so
+ * that the _ and * of an equation are no marks.
+ */
 export const starSyntax = {
-  defineNodes: ['StarLink', 'StarLinkMark', 'HashTag'],
+  defineNodes: ['StarLink', 'StarLinkMark', 'HashTag', { name: 'MathBlock', block: true }, 'InlineMath', 'MathMark'],
+  parseBlock: [{
+    name: 'MathBlock',
+    before: 'FencedCode',
+    parse(cx, line) {
+      const end = mathEnd(cx, line);
+      if (end < 0) return false;
+      const from = cx.lineStart + line.pos;
+      while (cx.lineStart + line.text.length < end && cx.nextLine());
+      cx.nextLine();
+      cx.addElement(cx.elt('MathBlock', from, end, [cx.elt('MathMark', from, from + 2), cx.elt('MathMark', end - 2, end)]));
+      return true;
+    },
+    endLeaf: (cx, line) => mathEnd(cx, line) >= 0,
+  }],
   parseInline: [{
+    name: 'InlineMath',
+    before: 'Escape',
+    parse(cx, next, pos) {
+      if (next !== 36) return -1; // "$"
+      // With the letter before it, because "US$5" is no equation.
+      const start = Math.max(cx.offset, pos - 1);
+      MATH_HERE.lastIndex = pos - start;
+      const match = MATH_HERE.exec(cx.slice(start, cx.end));
+      if (!match) return -1;
+      const [end, size] = [pos + match[0].length, match[1] === undefined ? 1 : 2];
+      return cx.addElement(cx.elt('InlineMath', pos, end, [cx.elt('MathMark', pos, pos + size), cx.elt('MathMark', end - size, end)]));
+    },
+  }, {
     name: 'StarLink',
     before: 'Link',
     parse(cx, next, pos) {
@@ -34,8 +75,13 @@ export const starSyntax = {
       return match && cleanTag(match[1]) ? cx.addElement(cx.elt('HashTag', pos, pos + match[0].length)) : -1;
     },
   }],
-  props: [styleTags({ 'StarLink/...': tags.link, StarLinkMark: tags.processingInstruction, HashTag: tags.labelName })],
+  props: [styleTags({
+    'StarLink/...': tags.link, StarLinkMark: tags.processingInstruction, HashTag: tags.labelName, 'InlineMath MathBlock': tags.monospace, MathMark: tags.processingInstruction,
+  })],
 };
+
+/** In code and in equations, [[, # and / are only what they are. */
+export const isPlain = (state, pos) => /Code|Comment|Math/.test(syntaxTree(state).resolveInner(pos, -1).name);
 
 const treeChanged = StateEffect.define();
 
@@ -91,7 +137,7 @@ function suggestions(space, star, more) {
 
   function links(context) {
     const typed = context.matchBefore(/\[\[[^[\]|#\n]*$/);
-    if (!typed || syntaxTree(context.state).resolveInner(context.pos, -1).name.includes('Code')) return null;
+    if (!typed || isPlain(context.state, context.pos)) return null;
     const words = typed.text.slice(2).trim();
     const options = search(space.stars, words, (one) => [one.title, space.star(one.id).path.join('/')]).slice(0, 30).map((one) => ({
       label: one.title,
@@ -114,7 +160,7 @@ function suggestions(space, star, more) {
   async function hashTags(context) {
     const typed = context.matchBefore(/#[\p{L}\p{N}\p{M}_/-]*$/u);
     if (!typed || (typed.text === '#' && !context.explicit) || !beforeTag(context.state.sliceDoc(typed.from - 1, typed.from) || undefined)) return null;
-    if (syntaxTree(context.state).resolveInner(context.pos, -1).name.includes('Code')) return null;
+    if (isPlain(context.state, context.pos)) return null;
     const known = await space.tags();
     const words = typed.text.slice(1).toLowerCase();
     const options = known.filter(({ tag }) => tag.includes(words) && tag !== words)

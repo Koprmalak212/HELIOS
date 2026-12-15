@@ -54,6 +54,7 @@ constellations  galaxy, name, stars
 daily_settings  galaxy, template, carry over
 api_tokens   hash of a token for scripts, user, galaxy, access (read | write), last used, expires
 webhooks     galaxy, url, secret, on, failures, last status, added by
+device_stars  user, key (what a device calls a star that was lit offline), star, so that it is made once
 ```
 
 `body`, `star_links`, `star_tags` and `star_search` are derived from `doc`. A star's sector must be in the
@@ -86,6 +87,7 @@ client/              built by Vite into dist/
   js/                router, API client, sky and sun
   js/views/          sign in, galaxies, settings, joining
   js/galaxy/         everything inside a galaxy: tree, editor, live connection, Star Map
+  js/device/         galaxies that are kept on a device, for working offline; only loaded when somebody asked for that
 scripts/seed.js      two demo users who share a galaxy
 scripts/seed-stress.js  a galaxy of 14,401 stars from the Minecraft Wiki, for trying HELIOS under load
 scripts/wikitext.js  turns MediaWiki markup into markdown, for the galaxy above
@@ -129,4 +131,10 @@ test/                node --test, each run on its own temporary database
 - **Scripts get a token for one galaxy, never more than an editor.** Only its hash is kept, it is made with the password,
   and a new password revokes it. Webhooks send which stars changed and their titles, never their text, signed, and only
   to addresses on the internet unless whoever runs the server allows local ones.
+- **Offline is a choice per galaxy and per browser.** Without it nothing of a note is on the device. With it the page keeps
+  the Yjs documents in IndexedDB; the service worker only ever keeps the app itself. What was written offline is sent
+  as a whole document, so sending it twice changes nothing, and the server checks role, size and whether it is still the
+  same star. A device only forgets that something was not sent after the server said that it has it. What the server
+  refuses is put apart to be downloaded, never thrown away. Signing out removes the copies. A session that ended
+  elsewhere removes them too, except for text that was never sent: that waits for the same person.
 - **The sky is calculated, not decorated**, and the wave belongs to signing in and out. See DESIGN.md.

@@ -1,5 +1,8 @@
 import { h } from './dom.js';
 
+/** With a galaxy on this device, the parts that only some notes need have to be here too: equations, graphs and charts. */
+export const keepExtras = () => navigator.serviceWorker?.ready.then(({ active }) => active.postMessage({ type: 'keep-extras' })).catch(() => {});
+
 /**
  * Lets the browser keep the page shell, so HELIOS opens without a connection and can be installed. A new version
  * waits until it is asked for: a note at the bottom offers to reload, because a reload is never done for you.

@@ -17,6 +17,8 @@ function builtFront(t) {
     ['favicon.svg', '<svg/>'],
     ['data/zones.json', '{}'],
     ['icons/icon-192.png', 'png'],
+    ['extra/math-abc.js', 'console.log(2)'],
+    ['extra/LICENSE.txt', 'free'],
   ]) {
     fs.mkdirSync(path.dirname(path.join(dist, name)), { recursive: true });
     fs.writeFileSync(path.join(dist, name), text);
@@ -48,6 +50,8 @@ test('the files of the shell, with a version that changes with them', (t) => {
   const dist = builtFront(t);
   const first = shellFiles(dist);
   assert.deepEqual(first.files, ['/', '/assets/index-abc.css', '/assets/index-abc.js', '/data/zones.json', '/favicon.svg', '/icons/icon-192.png', '/manifest.webmanifest']);
+  // Parts that only some notes need are not kept before they are used.
+  assert.deepEqual(first.extras, ['/extra/math-abc.js']);
   assert.match(first.version, /^[0-9a-f]{12}$/);
   assert.equal(shellFiles(dist).version, first.version);
   fs.renameSync(path.join(dist, 'assets/index-abc.js'), path.join(dist, 'assets/index-def.js'));
@@ -80,6 +84,50 @@ test('the app can be installed: a manifest and a service worker, both from this 
   assert.equal(app.display, 'standalone');
   assert.ok(app.icons.some((one) => one.sizes === '192x192'));
   assert.ok(app.icons.some((one) => one.sizes === '512x512' && one.purpose === 'maskable'));
+});
+
+/** The service worker as a browser runs it, with a cache and a network of its own. */
+function runWorker(source, network) {
+  const listeners = {};
+  const held = new Map();
+  const address = (request) => (typeof request === 'string' ? request : new URL(request.url).pathname);
+  const cache = {
+    match: async (request) => held.get(address(request)),
+    put: async (request, response) => held.set(address(request), response),
+    addAll: async (files) => files.forEach((file) => held.set(file, `kept ${file}`)),
+    keys: async () => [...held.keys()].map((file) => ({ url: `https://helios.test${file}` })),
+  };
+  const self = { addEventListener: (type, listener) => { listeners[type] = listener; }, location: { origin: 'https://helios.test' }, skipWaiting() {}, clients: { claim() {} } };
+  new Function('self', 'caches', 'fetch', 'setTimeout', source)(self, { open: async () => cache, keys: async () => [] }, network, (work) => setTimeout(work, 20));
+  return {
+    held,
+    tell: (type, more) => new Promise((done) => { listeners[type]({ ...more, waitUntil: (work) => work.then(done) }); }),
+    load: (pathname) => new Promise((done) => { listeners.fetch({ request: { url: `https://helios.test${pathname}`, method: 'GET', mode: 'navigate' }, respondWith: (answer) => answer.then(done) }); }),
+  };
+}
+
+test('a page opens from what is kept when the server is gone, hangs, or only its proxy answers', async (t) => {
+  const { base } = await startApp(t, { dist: builtFront(t) });
+  const source = (await client(base).get('/sw.js')).body;
+  let network = async () => ({ status: 200, from: 'server' });
+  const worker = runWorker(source, (request) => network(request));
+  // Before anything is kept, the browser gets what there is.
+  network = async () => ({ status: 502 });
+  assert.equal((await worker.load('/g/1')).status, 502);
+  await worker.tell('install');
+  assert.ok(!worker.held.has('/extra/math-abc.js'));
+  await worker.tell('message', { data: { type: 'keep-extras' } });
+  assert.ok(worker.held.has('/extra/math-abc.js'));
+
+  network = async () => ({ status: 200, from: 'server' });
+  assert.equal((await worker.load('/g/1')).from, 'server');
+  for (const broken of [async () => { throw new TypeError('Failed to fetch'); }, async () => ({ status: 503 }), () => new Promise(() => {})]) {
+    network = broken;
+    assert.equal(await worker.load('/g/1/star/2'), 'kept /');
+  }
+  // A page that says no is still the answer of HELIOS.
+  network = async () => ({ status: 404 });
+  assert.equal((await worker.load('/nowhere')).status, 404);
 });
 
 test('after a new build, the page asks for the new files without a restart', async (t) => {

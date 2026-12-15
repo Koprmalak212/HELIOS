@@ -1,4 +1,4 @@
-import { api } from '../api.js';
+import { api, ApiError } from '../api.js';
 import { h } from '../dom.js';
 import { clusterPicture } from '../cluster-picture.js';
 import { CLUSTER_ROLE, OPEN_TO, plural, RANK, until } from '../format.js';
@@ -30,7 +30,8 @@ const clusterRow = (cluster) => h('li', {}, h('a', { class: 'galaxy-row cluster-
     cluster.about && h('span', { class: 'cluster-about' }, cluster.about))));
 
 export async function clustersView(app) {
-  const { clusters } = await api.get('/clusters');
+  const { clusters, isHere } = await api.get('/clusters');
+  if (isHere) throw new ApiError(0, 'Clusters need a connection. The galaxies that are kept on this device are under Galaxies.');
   const made = onDemand({ label: 'New cluster', isPrimary: true, isOpen: !clusters.length }, (close) => h('section', { class: 'made-here', 'aria-labelledby': 'new-cluster' },
     h('h2', { id: 'new-cluster' }, 'New cluster'),
     form({

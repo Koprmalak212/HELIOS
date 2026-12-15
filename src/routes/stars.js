@@ -105,6 +105,13 @@ export function starRoutes({ db, docs, index, tree }) {
     if (typeof req.body !== 'string') throw new HttpError(415, 'Send the text as text/plain.');
     return cleanText(req.body);
   }
+  // Only the text: for a star that is shown inside another one.
+  router.get('/stars/:id/text', (req, res) => {
+    const starId = only(req);
+    tree.getStar(req.galaxy.id, starId);
+    docs.settle(req.galaxy.id);
+    res.json({ body: details.get(starId, req.galaxy.id).body });
+  });
   // For scripts: the whole text at once, or a part at the end. Through the live document, so open editors see it.
   router.put('/stars/:id/text', needs('editor'), plainText, (req, res) => {
     const starId = only(req);

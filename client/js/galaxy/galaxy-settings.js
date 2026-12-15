@@ -2,12 +2,25 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { clusterName, confirmButton, copy, field, form, toast } from '../ui.js';
 import { OPEN_TO, publicAddress } from '../format.js';
+import { deviceCard } from '../device/cards.js';
 import { reachFields } from '../views/clusters.js';
 import { vaultCard } from './vault-card.js';
 import { webhooksCard } from './webhooks-card.js';
 
 export async function galaxySettingsView(space) {
-  const { crew } = await api.get(`${space.path}/crew`);
+  const { crew } = await api.get(`${space.path}/crew`).catch((error) => {
+    if (error.status !== 0 || !space.app.device?.keeps(space.id)) throw error;
+    return { crew: null };
+  });
+  if (!crew) {
+    return {
+      title: `Settings of ${space.galaxy.name}`,
+      content: h('div', { class: 'page sections' },
+        h('div', { class: 'page-head' }, h('h1', {}, 'Galaxy settings')),
+        h('p', { class: 'page-intro' }, 'You are offline. The other settings need a connection.'),
+        deviceCard(space)),
+    };
+  }
   const you = crew.find((member) => member.isYou);
   // Somebody who is here through the cluster leaves with the cluster.
   const isThrough = you.crewRole === null;
@@ -36,6 +49,7 @@ export async function galaxySettingsView(space) {
       space.isOwner && publicLinksCard(space),
       space.isOwner && webhooksCard(space),
       vaultCard(space),
+      deviceCard(space),
       h('section', { class: 'card', 'aria-labelledby': 'leave-title' },
         h('h2', { id: 'leave-title' }, space.isOwner ? 'Leave or delete' : 'Leave'),
         h('p', {}, isThrough

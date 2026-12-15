@@ -1,0 +1,125 @@
+import { h } from '../dom.js';
+import { copyButton, problem } from './blocks.js';
+
+/** Longer than any sensible diagram takes. One that goes on for ever is stopped with its frame. */
+const PATIENCE = 20_000;
+const KEPT = 60;
+
+const KINDS = [
+  [/^(graph|flowchart)/, 'Flowchart'], [/^sequenceDiagram/, 'Sequence diagram'], [/^classDiagram/, 'Class diagram'], [/^stateDiagram/, 'State diagram'],
+  [/^erDiagram/, 'Entity relationship diagram'], [/^gantt/, 'Gantt chart'], [/^mindmap/, 'Mind map'], [/^timeline/, 'Timeline'], [/^pie/, 'Pie chart'],
+  [/^journey/, 'User journey'], [/^gitGraph/, 'Git graph'],
+];
+
+/** What kind of diagram it is, with its title when it has one. */
+export function nameOf(source) {
+  const lines = source.replace(/^---\n[\s\S]*?\n---\n/, '').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('%%'));
+  const kind = KINDS.find(([test]) => test.test(lines[0] ?? ''))?.[1] ?? 'Diagram';
+  const title = /^\s*(?:accTitle\s*:|title\s*:?)\s+(.+)$/m.exec(source)?.[1];
+  return title ? `${kind}: ${title.trim()}` : kind;
+}
+
+/* The frame that draws. There is one for the whole app, made when the first diagram needs it. */
+
+let frame = null;
+function start() {
+  const node = h('iframe', { src: '/diagram/', class: 'diagram-frame', sandbox: 'allow-scripts', title: 'Draws diagrams', 'aria-hidden': 'true', tabindex: -1 });
+  const waiting = new Map();
+  const made = { node, waiting, isReady: false };
+  made.onMessage = ({ source, data }) => {
+    if (source !== node.contentWindow) return;
+    if (data.isReady) {
+      made.isReady = true;
+      for (const [id, one] of waiting) node.contentWindow.postMessage({ id, source: one.source }, '*');
+      return;
+    }
+    waiting.get(data.id)?.done(data);
+  };
+  addEventListener('message', made.onMessage);
+  document.body.append(node);
+  return made;
+}
+function stop() {
+  if (!frame) return;
+  removeEventListener('message', frame.onMessage);
+  frame.node.remove();
+  frame = null;
+}
+
+const UNREACHABLE = 'The part of HELIOS that draws it could not be loaded. Check your connection and open the star again.';
+const fail = (message, isPassing) => Object.assign(new Error(message), { isPassing });
+
+let count = 0;
+async function ask(source) {
+  // Without a connection the frame would stay empty, and nobody would know until the time is up.
+  if (!frame && !await fetch('/diagram/', { method: 'HEAD' }).then(({ ok }) => ok, () => false)) throw fail(UNREACHABLE, true);
+  frame ??= start();
+  const { node, waiting, isReady } = frame;
+  const id = count += 1;
+  return new Promise((done, failed) => {
+    const timer = setTimeout(() => {
+      // The others that wait are asked again in a new frame, by whoever asked first.
+      const others = [...waiting.values()].filter((one) => one.source !== source);
+      const wasReady = frame?.isReady;
+      stop();
+      failed(fail(wasReady ? 'It takes too long to draw. Try a smaller diagram.' : UNREACHABLE, !wasReady));
+      for (const other of others) other.again();
+    }, PATIENCE);
+    waiting.set(id, {
+      source,
+      done(answer) {
+        clearTimeout(timer);
+        waiting.delete(id);
+        if (answer.error) failed(new Error(answer.error));
+        else done(answer);
+      },
+      again() {
+        clearTimeout(timer);
+        ask(source).then(done, failed);
+      },
+    });
+    if (isReady) node.contentWindow.postMessage({ id, source }, '*');
+  });
+}
+
+const drawn = new Map(); // source → the picture, or a promise of it
+function pictureOf(source) {
+  if (!drawn.has(source)) {
+    const asked = ask(source).then(({ svg, width, height }) => {
+      const picture = { address: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, width, height };
+      drawn.set(source, picture);
+      return picture;
+    });
+    asked.catch((error) => { if (error.isPassing) drawn.delete(source); });
+    drawn.set(source, asked);
+    if (drawn.size > KEPT) drawn.delete(drawn.keys().next().value);
+  }
+  return drawn.get(source);
+}
+
+function show(node, source, { address, width, height }) {
+  const image = h('img', { src: address, width, height, alt: nameOf(source) });
+  const box = h('div', { class: 'drawn-box', tabindex: 0, role: 'group', 'aria-label': nameOf(source) }, image);
+  const size = h('button', { type: 'button', class: 'button text', 'aria-pressed': 'false', onclick: () => {
+    size.setAttribute('aria-pressed', String(node.classList.toggle('full')));
+  } }, 'Full size');
+  node.replaceChildren(box, h('div', { class: 'drawn-tools' },
+    h('details', {}, h('summary', {}, 'Source'), h('pre', {}, h('code', {}, source))), size, copyButton('Copy the source', source, 'Diagram copied.')));
+  // Only when the page is too narrow for it.
+  const seen = new ResizeObserver(() => {
+    if (!node.isConnected) return seen.disconnect();
+    size.hidden = !node.classList.contains('full') && box.clientWidth >= width;
+  });
+  seen.observe(box);
+}
+
+/** Gives a promise for when the picture is there. */
+export function draw(node, { source }) {
+  const found = pictureOf(source);
+  if (!(found instanceof Promise)) {
+    show(node, source, found);
+    return null;
+  }
+  node.replaceChildren(h('p', { class: 'quiet' }, 'Drawing the diagram…'));
+  return found.then((picture) => show(node, source, picture), (error) => node.replaceChildren(problem('mermaid', source, error.message)));
+}

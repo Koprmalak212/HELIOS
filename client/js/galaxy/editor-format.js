@@ -100,6 +100,11 @@ const BLOCKS = {
   divider: { text: '---' },
   code: { text: '```\n\n```', caret: 4 },
   table: { text: '| Column | Column |\n| --- | --- |\n|  |  |', select: [2, 8] },
+  callout: { text: '> [!note] Title\n> Text', select: [10, 15] },
+  math: { text: '$$\n\n$$', caret: 3 },
+  diagram: { text: '```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```', select: [28, 33] },
+  graph: { text: 'graph: y = sin(x), x from -10 to 10', select: [11, 17] },
+  chart: { text: '```chart\ntype: bar\ntitle: Title\nJan, 12\nFeb, 30\nMar, 22\n```', select: [26, 31] },
 };
 
 /** A block below the line with the cursor, or in its place when it is empty, with an empty line around it. */
@@ -159,10 +164,17 @@ export const commands = {
   codeBlock: change((state) => insertBlock(state, 'code')),
   divider: change((state) => insertBlock(state, 'divider')),
   table: change((state) => insertBlock(state, 'table')),
+  ...Object.fromEntries(['callout', 'math', 'diagram', 'graph', 'chart'].map((kind) => [kind, change((state) => insertBlock(state, kind))])),
   link(view) {
     const isEmpty = view.state.selection.main.empty;
     change(wrapLink)(view);
     if (isEmpty) startCompletion(view);
+    return true;
+  },
+  embed(view) {
+    const { head } = view.state.selection.main;
+    change(() => ({ changes: { from: head, insert: '![[]]' }, selection: EditorSelection.cursor(head + 3) }))(view);
+    startCompletion(view);
     return true;
   },
 };
@@ -180,7 +192,13 @@ const ITEMS = [
   { label: 'Code block', hint: '```', keys: ['fence', 'snippet'], run: commands.codeBlock },
   { label: 'Divider', hint: '---', keys: ['line', 'rule', 'hr', 'separator'], run: commands.divider },
   { label: 'Table', hint: '| |', keys: ['grid', 'columns'], run: commands.table },
+  { label: 'Callout', hint: '> [!note]', keys: ['note', 'tip', 'warning', 'info', 'admonition'], run: commands.callout },
+  { label: 'Math', hint: '$$', keys: ['equation', 'latex', 'tex', 'katex', 'chemistry'], run: commands.math },
+  { label: 'Diagram', hint: 'mermaid', keys: ['mermaid', 'flowchart', 'sequence', 'mindmap', 'gantt', 'timeline'], run: commands.diagram },
+  { label: 'Graph', hint: 'y = f(x)', keys: ['function', 'plot', 'formula'], run: commands.graph },
+  { label: 'Chart', hint: 'bar, line, pie', keys: ['bar', 'line', 'pie', 'scatter', 'data', 'csv'], run: commands.chart },
   { label: 'Link to a star', hint: '[[ ]]', keys: ['wiki', 'star'], run: commands.link },
+  { label: 'Embed a star', hint: '![[ ]]', keys: ['star', 'transclude', 'include', 'show'], run: commands.embed },
   { label: 'Today’s date', hint: 'YYYY-MM-DD', keys: ['date', 'day'], run: (view, tools) => change((state) => insertText(state, tools.today()))(view) },
   { label: 'Picture', hint: 'from your files', keys: ['image', 'photo', 'upload'], run: (view, tools) => tools.choosePictures(), needsPictures: true },
 ];
@@ -202,7 +220,7 @@ export function slashMenu(tools) {
   return (context) => {
     const line = context.state.doc.lineAt(context.pos);
     const found = slashMatch(context.state.sliceDoc(line.from, context.pos));
-    if (!found || /Code|Comment/.test(syntaxTree(context.state).resolveInner(context.pos, -1).name)) return null;
+    if (!found || /Code|Comment|Math/.test(syntaxTree(context.state).resolveInner(context.pos, -1).name)) return null;
     const items = slashItems(found.words, tools);
     if (!items.length) return null;
     const from = line.from + found.from;

@@ -36,7 +36,17 @@ FEATURES
 Writing
   - Markdown editor with the rendered page next to it or instead of it (Ctrl+E). Saved as you type.
   - Formatting bar (bold, italic, headings, lists, tasks, quote, code, link) and a / menu for
-    tables, dividers, today's date and pictures.
+    tables, dividers, today's date, pictures and the blocks below.
+  - Callouts (> [!note]) in five tones, which can fold open and closed.
+  - Other stars inside a star: ![[Star]] or one part of it, ![[Star#Heading]], always up to date.
+  - Equations in LaTeX, in a line ($...$) or on their own ($$...$$), with chemistry and units
+    (\ce{H2O}) and a button that copies the LaTeX.
+  - Diagrams from text with Mermaid: flowcharts, sequence, class, state, ER, Gantt, mind maps and
+    timelines.
+  - Graphs of functions (graph: y = sin(x), x from -10 to 10) to zoom and drag.
+  - Bar, line, scatter and pie charts from CSV or JSON, from a table in the same star, or from the
+    galaxy itself, such as the count of stars per status or per tag.
+  - While you write such a block, a card next to it shows what it becomes, or what is wrong with it.
   - Tasks (- [ ]) that can be ticked on the page.
   - Pictures: paste, drop or add from the menu. PNG, JPEG, GIF and WebP up to 5 MB. The server
     redraws every picture, so location data from a camera is removed.
@@ -64,6 +74,13 @@ Linking and finding
   - Properties: a table of all stars with the "key: value" properties at the top of their notes,
     as columns you choose, to sort and filter.
 
+Tasks
+  - One page with every open task of the galaxy, by day or by star, to tick off without opening
+    its star. Filter by words or sector.
+  - "due 2026-12-24" in a task is the day it is due, also as Obsidian's Tasks and Dataview write it.
+    A task in a daily star belongs to that day.
+  - A new task goes into today's star.
+
 Daily stars
   - Today's star opens or creates the note of today, from the galaxy's template.
   - Open tasks of the last daily star come along automatically.
@@ -81,6 +98,9 @@ The Star Map
     Going back pulls out of the star to where you were.
   - Names that never overlap, and that appear for more stars as you zoom in.
   - Orbit view: one star as the sun, its links in rings around it, 1 to 3 steps out.
+  - Suggested links: stars that share links or tags without being linked, with the reason, to link
+    with one click.
+  - Find a path: the shortest way from one star to another over links, lit up on the map.
   - Filter by tag or sector, hide orphan stars, colour by sector or by tag.
   - Legend: point at a colour to light its stars, click it to fly to them.
   - Timelapse: watch the galaxy grow star by star. Notes brought in from another app count from
@@ -134,7 +154,19 @@ Your account
   - Password reset by a one-hour link that the server's administrator makes (no email).
 
 App and offline
-  - Installable as an app; opens without a connection. Notes are never stored on the device.
+  - Installable as an app; the app itself opens without a connection.
+  - Notes are not stored on a device, unless you ask for it: "Keep it on this device" in the
+    settings of a galaxy, per galaxy and per browser.
+  - A galaxy that is kept opens offline: stars, Star Map, tags, tasks, properties, search. You can
+    write in its stars and light new ones.
+  - What you wrote offline is sent when HELIOS can be reached again, and merges with what others
+    wrote meanwhile. The page says when text is still only on this device.
+  - Text that HELIOS cannot take any more (the star was deleted, you may only read by now) is kept
+    apart on the page Your galaxies, to download or remove.
+  - Needs a connection: pictures, diagrams, comments, history, and moving, renaming or deleting
+    stars that were there already.
+  - Signing out removes the copies, and asks first when something was not sent yet.
+  - Browsers only allow this on https addresses and on localhost, not on http://192.168.x.x.
   - The sign-in page and galaxy list show the real sky for your place and time, with the sun of
     today.
   - Pause animation for the sky, sun and map; with reduced motion nothing moves.
@@ -150,7 +182,7 @@ FOR WHOEVER RUNS IT
   npm run seed                     a demo galaxy "Solar System" with two demo logins
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
-  npm test                         217 automated tests
+  npm test                         272 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

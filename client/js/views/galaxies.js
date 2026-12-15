@@ -38,7 +38,18 @@ function lists(galaxies) {
 }
 
 export async function galaxiesView(app) {
-  const [{ galaxies }, { clusters }, portrait] = await Promise.all([api.get('/galaxies'), api.get('/clusters'), sunPortrait()]);
+  const [{ galaxies, isHere }, { clusters }, portrait] = await Promise.all([api.get('/galaxies'), api.get('/clusters'), sunPortrait()]);
+  const unsent = app.device && await (await import('../device/cards.js')).unsentCard(app);
+  if (isHere) {
+    return {
+      title: 'Your galaxies',
+      content: h('div', { class: 'home' }, portrait, h('div', { class: 'home-list' },
+        h('div', { class: 'page-head' }, h('h1', {}, 'Your galaxies')),
+        h('p', { class: 'home-note', role: 'status' }, 'You are offline. These galaxies are kept on this device. The others come back with the connection.'),
+        unsent,
+        lists(galaxies))),
+    };
+  }
   // Managers and owners of a cluster can make a galaxy in it.
   const fillable = clusters.filter((cluster) => cluster.rank !== 'member');
   const made = onDemand({ label: 'New galaxy', isPrimary: true, isOpen: !galaxies.length }, (close) => h('section', { class: 'card', 'aria-labelledby': 'new-galaxy' },
@@ -63,6 +74,7 @@ export async function galaxiesView(app) {
         !galaxies.length && h('section', { class: 'card' }, empty('No galaxies yet',
           'A galaxy holds the notes of one project. Create your first one below, or open an invite link from somebody else.')),
         made.box,
+        unsent,
         lists(galaxies))),
   };
 }

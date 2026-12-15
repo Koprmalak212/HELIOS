@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { findMentions, nameKey, propertiesOf } from '../../shared/syntax.js';
+import { findLinks, findMentions, nameKey, propertiesOf } from '../../shared/syntax.js';
 import { needs } from '../access.js';
 import { MAX_TEXT } from '../docs.js';
 import { PROPERTIES_READ } from './properties.js';
@@ -51,6 +51,14 @@ function linkFor(way, written) {
   if (written === way) return `[[${way}]]`;
   if (!way.includes('/') && nameKey(written) === nameKey(way)) return `[[${written}]]`;
   return `[[${way}|${written}]]`;
+}
+
+/** Where a link goes at the end of a note: behind the links on its last line, or as a paragraph of its own. */
+function endingWith(text, link) {
+  const kept = text.trimEnd();
+  if (!kept) return { from: 0, to: text.length, insert: link };
+  const isLinks = /^\[\[[^\]\n]+\]\](?:, \[\[[^\]\n]+\]\])*$/.test(kept.slice(kept.lastIndexOf('\n') + 1));
+  return { from: kept.length, to: text.length, insert: isLinks ? `, ${link}` : `\n\n${link}` };
 }
 
 /** Unlinked mentions: where other stars name this one without linking to it, and turning those into links. */
@@ -128,6 +136,30 @@ export function mentionRoutes({ db, docs, index, tree }) {
       throw new HttpError(409, input.at === null ? 'That star has no unlinked mentions any more.' : 'The text has changed there. Look at the mentions again.');
     }
     res.json({ linked });
+  });
+
+  // A link that the Star Map suggested: at the end of the star.
+  router.post('/stars/:id/links', needs('editor'), (req, res) => {
+    const { id: starId } = check(req.params, { id });
+    const { to } = check(req.body, { to: id });
+    const { sector_id: sectorId } = tree.getStar(req.galaxy.id, starId);
+    tree.getStar(req.galaxy.id, to);
+    if (to === starId) throw new HttpError(400, 'A star does not need a link to itself.');
+    const names = index.resolverFor(req.galaxy.id);
+    const link = `[[${names.targetFor(to, sectorId)}]]`;
+    const leadsThere = (text) => findLinks(text).some(({ target }) => target && names.resolve(target, sectorId) === to);
+    let problem = null;
+    docs.edit(starId, req.user.id, (text) => {
+      if (leadsThere(text)) return [];
+      const edit = endingWith(text, link);
+      const after = text.slice(0, edit.from) + edit.insert;
+      if (after.length > MAX_TEXT) problem = [413, 'That star is full. Make room in it first.'];
+      // A block of code that was not closed goes on to the end, and a link in it is no link.
+      else if (!leadsThere(after)) problem = [409, 'This star ends in a block of code. Open the star and add the link yourself.'];
+      return problem ? [] : [edit];
+    });
+    if (problem) throw new HttpError(...problem);
+    res.status(204).end();
   });
 
   return router;

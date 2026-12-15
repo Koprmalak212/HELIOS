@@ -1,13 +1,14 @@
 import { accountMenu } from './account.js';
 import { api } from './api.js';
 import { h } from './dom.js';
+import { isMarked } from './device/mark.js';
 import { dome } from './dome.js';
 import { placesReady, rememberTimezone } from './places.js';
 import { band } from './sky.js';
 import { burst, gather, prepareSun } from './sun-show.js';
 import { inboxLink, refreshInbox } from './inbox.js';
-import { keepShell } from './offline.js';
-import { emptyPage, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
+import { keepExtras, keepShell } from './offline.js';
+import { ask, emptyPage, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
 import { clusterJoinView, clustersView, clusterView } from './views/clusters.js';
 import { galaxiesView } from './views/galaxies.js';
@@ -34,7 +35,14 @@ const ROUTES = [
 const main = document.getElementById('main');
 const bar = document.getElementById('nav');
 const side = document.getElementById('side');
-const app = { user: null, go, visit: (path) => { if (mayLeave(path)) go(path); }, reload: () => show({ keepScroll: true }), signedIn, signOut, sessionEnded, isStillSignedIn, leaveGalaxy };
+const app = {
+  user: null, go, visit: (path) => { if (mayLeave(path)) go(path); }, reload: () => show({ keepScroll: true }), signedIn, signOut, sessionEnded, isStillSignedIn, leaveGalaxy,
+  /** What this device keeps, for somebody who asked for that. Null for everybody else: see device/mark.js. */
+  device: null,
+  openDevice,
+};
+// A sign-out that did not reach the server, because there was no connection. It is done at the next start.
+const SIGN_OUT = 'helios.sign-out';
 let visit = 0;
 let shownPath;
 // The galaxy that is open. It keeps its tree and its live connection while you go from star to star.
@@ -43,9 +51,28 @@ let workspace = null;
 let leave;
 
 function leaveGalaxy() {
-  workspace?.close();
+  const left = workspace?.close();
   workspace = null;
+  return left;
 }
+
+async function openDevice() {
+  if (app.device) return app.device;
+  const { openDevice: open } = await import('./device/device.js');
+  if (app.device) return app.device;
+  app.device = open();
+  // The server is there again. A galaxy that is open has noticed that by itself.
+  app.device.on('back', (user) => {
+    if (!user) return app.user && sessionEnded();
+    app.user = user;
+    deliver();
+    if (!workspace) show({ keepScroll: true });
+  });
+  if (import.meta.env.PROD) keepExtras();
+  return app.device;
+}
+/** Sends what was written here without a connection, also in galaxies that are not open. */
+const deliver = () => app.device?.deliver().catch((error) => { if (error.status === undefined) console.warn(error); });
 
 async function galaxyView(_, { params: [id, rest], query }) {
   const thisVisit = visit;
@@ -173,6 +200,15 @@ function go(path, { replace = false, through } = {}) {
 
 async function signedIn(user, through) {
   app.user = user;
+  localStorage.removeItem(SIGN_OUT);
+  if (isMarked()) {
+    try {
+      await (await openDevice()).arrived(user);
+      deliver();
+    } catch (error) {
+      console.warn(error);
+    }
+  }
   const next = new URLSearchParams(location.search).get('next');
   // Only paths inside the app: "//example.com" would be another site.
   await go(next && /^\/(?![/\\])/.test(next) ? next : '/', { replace: true, through });
@@ -193,23 +229,44 @@ async function isStillSignedIn() {
 /** The session ended somewhere else, as when signing out in another tab. */
 function sessionEnded() {
   app.user = null;
+  // What this device kept goes too, except for text that nobody else has.
+  app.device?.arrived(null).catch((error) => console.warn(error));
   leaveGalaxy();
   show();
 }
 
 let isLeaving = false;
 
+/** Signing out removes what this device kept. Asks first when something in it never reached HELIOS. */
+async function mayForget() {
+  if (!app.device) return true;
+  await workspace?.settled();
+  await workspace?.kept();
+  await Promise.race([deliver(), new Promise((done) => { setTimeout(done, 3000); })]);
+  const { waiting, stuck } = await app.device.unsent();
+  const count = waiting.length + stuck.length;
+  return !count || ask('Sign out and lose your changes?',
+    `${count === 1 ? 'One star has' : `${count} stars have`} text that is only on this device, because HELIOS ${waiting.length ? 'cannot be reached' : 'could not take it'}. Signing out removes it.`, 'Sign out and lose it');
+}
+
 async function signOut() {
   if (isLeaving || !mayLeave()) return;
   isLeaving = true;
+  if (!await mayForget().catch(() => true)) {
+    isLeaving = false;
+    return;
+  }
   gather(true);
   // What was typed in the last moment has to arrive before the session ends.
   await workspace?.settled();
+  // From here on nothing is kept on this device any more.
+  if (app.device) await leaveGalaxy();
   // Right after opening the app the wave may not be ready yet. Nobody has to wait long for it.
   await Promise.all([
-    api.post('/logout').catch(() => {}),
+    api.post('/logout').catch(({ status }) => { if (status === 0) localStorage.setItem(SIGN_OUT, '1'); }),
     Promise.race([prepareSun(), new Promise((done) => { setTimeout(done, 600); })]),
   ]);
+  await app.device?.signOut().catch((error) => console.warn(error));
   app.user = null;
   isLeaving = false;
   await go('/login', { through: burst });
@@ -232,7 +289,10 @@ document.addEventListener('click', (event) => {
 });
 
 try {
+  if (localStorage.getItem(SIGN_OUT)) await api.post('/logout').then(() => localStorage.removeItem(SIGN_OUT), () => {});
+  if (isMarked()) await openDevice().catch((error) => console.warn(error));
   [{ user: app.user }] = await Promise.all([api.get('/me'), placesReady]);
+  deliver();
   await show();
   // For the wave when signing out, which is possible on every page. Later, because it takes a moment
   // and would hold up the page itself.
@@ -240,7 +300,7 @@ try {
 } catch (error) {
   const isOffline = error.status === 0;
   main.replaceChildren(isOffline
-    ? emptyPage('You are offline', 'Your galaxies are kept on the server, so HELIOS needs a connection to show them. They open as soon as the server can be reached again.',
+    ? emptyPage('You are offline', 'Your galaxies are kept on the server, so HELIOS needs a connection to show them. They open as soon as the server can be reached again. In the settings of a galaxy you can choose to keep it on this device.',
       h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again'))
     : emptyPage('HELIOS could not start', error.message, h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again')));
   if (isOffline) {

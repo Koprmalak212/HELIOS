@@ -20,8 +20,9 @@ const galaxyRoutes = (server) => routesOf(server.listeners('request')[0].router.
 
 // Writes that are a person's own business, not the galaxy's: their pins, saved views and visits, and the daily
 // star, which a viewer may open when it is there. Each refuses on its own when a viewer would change the galaxy.
+// POST /copies only reads: it asks for the stars by a list that is too long for an address.
 const OWN = new Set(['POST /map-views', 'DELETE /map-views/:view', 'PUT /pins/:star', 'DELETE /pins/:star',
-  'POST /visit', 'POST /visit/left', 'POST /visit/done', 'POST /today', 'POST /daily', 'DELETE /crew/:user', 'DELETE /comments/:comment']);
+  'POST /visit', 'POST /visit/left', 'POST /visit/done', 'POST /today', 'POST /daily', 'DELETE /crew/:user', 'DELETE /comments/:comment', 'POST /copies']);
 
 const send = (person, method, path) => {
   if (method === 'GET') return person.get(path);

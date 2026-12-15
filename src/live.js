@@ -3,18 +3,14 @@ import { WebSocketServer } from 'ws';
 import * as Y from 'yjs';
 import { ANSWER, ASK, CHANGE, frame, NOT_IN_CREW, readFrame, SIGNED_OUT } from '../shared/frames.js';
 import { mayEdit } from './access.js';
-import { MAX_TEXT, textOf } from './docs.js';
+import { MAX_TEXT } from './docs.js';
 
 // A change can be a whole star pasted at once: up to 3 bytes for each character of the text.
 const MAX_MESSAGE = MAX_TEXT * 3 + 1024 * 1024;
-const MAX_STATE = 16 * 1024 * 1024;
 const MAX_TABS = 50;
 const MAX_OPEN = 20;
 const HEARTBEAT = 30_000;
 const EDITING_FOR = 12_000;
-
-/** How many characters an update adds. Deleting is always possible, also in a star that is full. */
-const addedBy = (update) => Y.decodeUpdate(update).structs.reduce((sum, { content }) => sum + (content?.str?.length ?? 0), 0);
 
 const isPosition = (value) => typeof value === 'string' && /^[\w+/=-]{1,200}$/.test(value);
 
@@ -27,6 +23,7 @@ export function liveGalaxies({ db, server, sessions, access, docs, isSameOrigin 
   const userById = db.prepare('SELECT id, display_name AS name, color FROM users WHERE id = ?');
   const sessionLives = db.prepare('SELECT 1 FROM sessions WHERE sid = ? AND expires > ?').pluck();
   const starsOf = db.prepare('SELECT id FROM stars WHERE galaxy_id = ?').pluck();
+  const madeAt = db.prepare('SELECT created_at FROM stars WHERE id = ?').pluck();
 
   const inGalaxy = (galaxyId) => [...connections].filter((one) => one.galaxyId === galaxyId);
   const send = (connection, message) => {
@@ -100,9 +97,11 @@ export function liveGalaxies({ db, server, sessions, access, docs, isSameOrigin 
     }
   }
 
-  function onText(connection, { type, star, cursor }) {
+  function onText(connection, { type, star, cursor, made }) {
     // Every message about a star has to be about one in this galaxy.
     if (star !== null && !(Number.isSafeInteger(star) && access.isStarIn(star, connection.galaxyId))) return send(connection, { type: 'gone', star });
+    // A device has a copy of the star that had this number before the database was put back from a backup.
+    if (type === 'open' && made && madeAt.get(star) !== made) return send(connection, { type: 'gone', star });
     if (type === 'open' && star !== null && !connection.rooms.has(star) && connection.rooms.size < MAX_OPEN) open(connection, star);
     else if (type === 'close') leave(connection, star);
     else if (type === 'look') {
@@ -137,7 +136,7 @@ export function liveGalaxies({ db, server, sessions, access, docs, isSameOrigin 
     // Nothing is missing here. Viewers answer this too.
     if (type === ANSWER && bytes.length <= 2) return;
     if (!mayEdit(role)) return refuse(connection, starId, 'role');
-    if (textOf(room.doc).length + addedBy(bytes) > MAX_TEXT || room.bytes + bytes.length > MAX_STATE) return refuse(connection, starId, 'full');
+    if (!docs.hasRoomFor(room, bytes)) return refuse(connection, starId, 'full');
     connection.received.set(starId, (connection.received.get(starId) ?? 0) + 1);
     const before = room.changes;
     docs.credit(room, connection.user.id, () => Y.applyUpdate(room.doc, bytes, connection));
@@ -150,10 +149,12 @@ export function liveGalaxies({ db, server, sessions, access, docs, isSameOrigin 
     const message = frame(room.starId, CHANGE, update);
     for (const member of room.members) if (member !== origin) send(member, message);
   });
-  docs.events.on('saved', ({ starId, galaxyId, room, isIndexed }) => {
+  docs.events.on('saved', ({ starId, galaxyId, room, isIndexed, isChanged }) => {
     const by = userById.get(room.lastEditor)?.name;
     for (const member of room.members) send(member, { type: 'saved', star: starId, received: member.received.get(starId) ?? 0, by });
     if (isIndexed) tell(galaxyId, { type: 'links', star: starId });
+    // For pages that show the text of other stars: the tasks, a star inside a star.
+    if (isChanged) tell(galaxyId, { type: 'text', star: starId });
   });
   docs.events.on('versions', (starId, galaxyId) => tell(galaxyId, { type: 'versions', star: starId }));
 

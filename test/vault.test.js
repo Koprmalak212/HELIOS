@@ -39,6 +39,19 @@ const VAULT = {
   'Planets/Jupiter.md': '# Big\n\n- [ ] look up',
 };
 
+test('what Obsidian writes for equations, diagrams, callouts and embeds goes out as it came in', async (t) => {
+  const { base, editor, at } = await crewed(t);
+  const body = [
+    '---', 'status: done', '---', '', '$$', '\\ce{2H2 + O2 -> 2H2O} \\\\', '\\frac{a}{b}', '$$', '', 'Inline $E = mc^2$ and $5.', '',
+    '```mermaid', 'flowchart LR', '  A[[Io]] --> B{"#tag?"}', '```', '', '> [!warning]- Closed *title*', '> > [!quote]', '> > ![[Io#Lava]]', '',
+    '![[Io]] ![[Io#Lava|alias]]  ', '![[Io#^block]]', '', '```chart', 'type: pie', 'a;\t3', '```', '', 'graph: y = sin(x), x from -10 to 10', '', 'text ^block', '',
+  ].join('\n');
+  const files = { 'Io.md': '# Io\n\n## Lava\n\nHot. ^block\n', 'Blocks.md': body };
+  assert.equal((await bring(base, editor, at, pack(files))).body.added, 2);
+  const out = await take(base, editor, at);
+  for (const [name, text] of Object.entries(files)) assert.equal(out[Object.keys(out).find((path) => path.endsWith(name))], text, name);
+});
+
 test('a vault comes in with its folders and links, and goes out the same', async (t) => {
   const { base, db, editor, viewer, owner, outsider, at, galaxy, elsewhere } = await crewed(t);
   const result = await bring(base, editor, at, pack({ ...VAULT, 'pictures/io.png': 'not a note', '.obsidian/app.json': '{}', '.trash/Old.md': 'gone' }));

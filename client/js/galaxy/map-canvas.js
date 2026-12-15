@@ -72,7 +72,8 @@ const SPRITES = { star: (color) => starSprite(color, false), bright: (color) => 
  * `scene` is what to show: { mode, nodes, links, neighbours } and
  * - for the galaxy: { name, orbits, clouds }, with the orbits from arrange() and a cloud { body, name, color } for each sector
  * - for the orbit of one star: { center, rings }
- * and in both, constellations: [{ name, nodes }], lines through stars in order.
+ * and in both, constellations: [{ name, nodes }], lines through stars in order; path: the stars of a way through the
+ * galaxy, in order; and hints: stars that could be linked to the one in the centre.
  * open(node, event) and menu(node, {x, y}) are called for the star under the pointer, insets() tells
  * how much of the edges is covered, and covered() where the controls over the map are, as boxes
  * [left, top, right, bottom] on the canvas. describe(node) gives what the card next to the star you
@@ -159,8 +160,8 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
   }
   /** The part of the canvas that no control covers. */
   function room() {
-    const { top, bottom, side } = insets();
-    return { width: Math.max(80, size.width - 2 * side), height: Math.max(80, size.height - top - bottom), lower: (top - bottom) / 2 };
+    const { top, bottom, side, right = 0 } = insets();
+    return { width: Math.max(80, size.width - 2 * side - right), height: Math.max(80, size.height - top - bottom), lower: (top - bottom) / 2, aside: right / 2 };
   }
   /** In a wide window the orbits are wide. They only get further apart, so nothing can touch. */
   function shape() {
@@ -202,7 +203,8 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
   function fit(options) {
     if (!scene || !size.width) return;
     measure();
-    moveTo({ x: 0, y: -room().lower / fitZoom, zoom: fitZoom }, options);
+    const { lower, aside } = room();
+    moveTo({ x: aside / fitZoom, y: -lower / fitZoom, zoom: fitZoom }, options);
   }
   function zoomBy(factor, px = size.width / 2, py = size.height / 2) {
     hasMoved = true;
@@ -628,7 +630,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
       const radius = drawnRadius(node);
       if (x < -60 || y < -60 || x > size.width + 60 || y > size.height + 60) continue;
       const isSmall = (radius < 2.2 && node.links < scene.raysFrom) || !scene.glowing.has(node);
-      if (dots && isSmall && !pulses.has(node) && !flares.has(node) && node !== scene.center && node !== hovered) {
+      if (dots && isSmall && !pulses.has(node) && !flares.has(node) && node !== scene.center && node !== hovered && !scene.onWay.has(node)) {
         const key = !hovered || near?.has(node) ? node.color : `${node.color}dim`;
         if (!dots.has(key)) dots.set(key, []);
         dots.get(key).push(x, y, Math.max(0.8, radius * 0.9));
@@ -695,6 +697,48 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
       c.beginPath();
       points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
       c.stroke();
+    }
+    c.restore();
+  }
+
+  /** The way from one star to another: a solid gold line over its links. And dotted lines to stars that could be linked. */
+  function drawWay(spots) {
+    const way = (scene.path ?? []).filter((node) => spots.has(node));
+    const hints = scene.center ? (scene.hints ?? []).filter((node) => spots.has(node)) : [];
+    if (way.length < 2 && !hints.length) return;
+    c.save();
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    if (hints.length) {
+      const from = spots.get(scene.center);
+      c.strokeStyle = withAlpha(INK_2, 0.75);
+      c.lineWidth = 1.75;
+      c.setLineDash([0.1, 6]);
+      c.beginPath();
+      for (const node of hints) {
+        c.moveTo(...from);
+        c.lineTo(...spots.get(node));
+      }
+      c.stroke();
+      c.setLineDash([]);
+    }
+    if (way.length > 1) {
+      const bow = scene.drawn.length <= CURVED_MOST ? BOW : 0;
+      const line = new Path2D();
+      way.forEach((node, i) => {
+        if (!i) return;
+        // Along the link that is there already, so the two are one line.
+        const link = (scene.linksOf.get(node) ?? []).find((one) => one.source === way[i - 1] || one.target === way[i - 1]) ?? { source: way[i - 1], target: node };
+        const [ax, ay, cx, cy, bx, by] = curveOf(link, spots, bow);
+        line.moveTo(ax, ay);
+        line.quadraticCurveTo(cx, cy, bx, by);
+      });
+      c.strokeStyle = withAlpha(GOLD, 0.22);
+      c.lineWidth = 8;
+      c.stroke(line);
+      c.strokeStyle = GOLD;
+      c.lineWidth = 2.25;
+      c.stroke(line);
     }
     c.restore();
   }
@@ -819,13 +863,14 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
       return false;
     };
     let tried = 0;
-    for (const node of new Set([hovered, scene.center, ...scene.byLinks].filter(Boolean))) {
+    for (const node of new Set([hovered, scene.center, ...scene.onWay, ...scene.byLinks].filter(Boolean))) {
       const isChosen = node === hovered;
-      if (!isChosen && hovered && !near.has(node) && node !== scene.center) continue;
-      if (!isChosen && !hovered && node.links < least) break;
-      if (!isChosen && node !== scene.center && (tried += 1) > NAMES_TRIED) break;
+      const isFirst = isChosen || node === scene.center || scene.onWay.has(node);
+      if (!isFirst && hovered && !near.has(node)) continue;
+      if (!isFirst && !hovered && node.links < least) break;
+      if (!isFirst && (tried += 1) > NAMES_TRIED) break;
       // In the orbit view the first ring has names. Further out, a star has one when you point at a star it links to.
-      if (scene.mode === 'orbit' && !hovered && node.orbit?.ring > 1) continue;
+      if (scene.mode === 'orbit' && !hovered && node.orbit?.ring > 1 && !scene.onWay.has(node)) continue;
       const [x, y] = spots.get(node);
       if (x < -80 || y < -20 || x > size.width + 80 || y > size.height + 20) continue;
       const radius = drawnRadius(node);
@@ -946,6 +991,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     scene.spots = spots;
     drawLinks(spots);
     drawConstellations(spots);
+    drawWay(spots);
     const middle = toScreen({ x: 0, y: 0 });
     if (scene.mode === 'galaxy') drawSun(middle, sunRadius());
     drawStars(spots, now);
@@ -1139,7 +1185,9 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
         byLinks,
         ...linksAround(next.links),
         raysFrom: Math.max(8, (byLinks[RAYS_MOST]?.links ?? 0) + 1),
-        glowing: new Set(byLinks.slice(0, GLOW_MOST)),
+        glowing: new Set([...byLinks.slice(0, GLOW_MOST), ...(next.path ?? [])]),
+        // These always have their name.
+        onWay: new Set([...(next.path ?? []), ...(next.hints ?? [])].filter((node) => next.nodes.includes(node))),
       };
       isGliding = false;
       if (scene.mode === 'galaxy') {
@@ -1177,11 +1225,11 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
       const places = chosen.map(place);
       const [left, right] = [Math.min(...places.map((p) => p.x)), Math.max(...places.map((p) => p.x))];
       const [high, low] = [Math.min(...places.map((p) => p.y)), Math.max(...places.map((p) => p.y))];
-      const { width, height, lower } = room();
+      const { width, height, lower, aside } = room();
       const zoom = clamp(Math.min(width / (right - left + 160), height / (low - high + 160)), fitZoom, 3);
       hasMoved = true;
       drift = null;
-      moveTo({ x: (left + right) / 2, y: (high + low) / 2 - lower / zoom, zoom });
+      moveTo({ x: (left + right) / 2 + aside / zoom, y: (high + low) / 2 - lower / zoom, zoom });
     },
     /** Coming back from the page of a star: the map starts inside it and pulls back out, to `to` or to all of it. */
     returnFrom(id, to) {

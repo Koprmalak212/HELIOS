@@ -5,7 +5,14 @@ const WIKI = /(!?)\[\[([^[\]\n|#]*)(#[^[\]\n|]*)?(?:\|([^[\]\n]*))?\]\]/;
 const MD_LINK = /\[([^[\]\n]*)\]\(([^()\s<>]+?\.md)(#[^()\s<>]*)?\)/;
 const TAG = /#([\p{L}\p{N}\p{M}_/-]{1,60})/u;
 
+/* Equations, as Obsidian and Pandoc write them: $x$ in a line and $$x$$ as a block. "$5 and $10" is no equation: there is
+   no space just inside the marks, and no digit after the last one. An equation in a line stays on that line. */
+const MATH = /(?<!\\)(?:\$\$(?!\$)((?:\\[^\n]|[^\\$\n])+)\$\$|\$(?![\s$])(?!(?<=[\p{L}\p{N}]\$)\d)((?:\\[^\n]|[^\\$\n])+)(?<!\s)\$(?!\d))/gu;
+// The marks are looked for first and the start of the line after that, so a long line costs no more than its length.
+const MATH_BLOCK = /\$\$(?<=^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)*\$\$)(?:(?!\$\$)[\s\S])+\$\$(?=[ \t]*$)/gm;
+
 /** For the markdown parser: these only match at lastIndex. */
+export const MATH_HERE = new RegExp(MATH.source, 'yu');
 export const WIKI_HERE = new RegExp(WIKI.source, 'y');
 export const TAG_HERE = new RegExp(TAG.source, 'yu');
 /** What may stand directly before a tag. "page#part" and "/#part" are no tags. */
@@ -92,11 +99,11 @@ export function propertiesOf(text) {
 
 const blank = (text) => text.replace(/[^\n]/g, ' ');
 
-/** The text with code, addresses and properties replaced by spaces, so all positions stay the same. */
-function withoutCode(text) {
+/** The text with its properties and blocks of code replaced by spaces, so all positions stay the same. */
+export function withoutBlocks(text) {
   const { length } = frontmatter(text);
   let fence = null;
-  const lines = (blank(text.slice(0, length)) + text.slice(length)).split('\n').map((line) => {
+  return (blank(text.slice(0, length)) + text.slice(length)).split('\n').map((line) => {
     const mark = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence) {
       if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) fence = null;
@@ -105,11 +112,15 @@ function withoutCode(text) {
     if (!mark || (mark[1][0] === '`' && mark[2].includes('`'))) return line;
     [, fence] = mark;
     return blank(line);
-  });
-  return lines.join('\n')
-    .replace(/(?<![`\\])(`+)(?!`)((?:(?!\n\s*\n)[\s\S])*?[^`])\1(?!`)/g, blank)
-    .replace(/\bhttps?:\/\/[^\s<>[\]]+/g, blank);
+  }).join('\n');
 }
+
+/** The same, also without code in a line, equations and addresses. */
+const withoutCode = (text) => withoutBlocks(text)
+  .replace(/(?<![`\\])(`+)(?!`)((?:(?!\n\s*\n)[\s\S])*?[^`])\1(?!`)/g, blank)
+  .replace(MATH_BLOCK, blank)
+  .replace(MATH, blank)
+  .replace(/\bhttps?:\/\/[^\s<>[\]]+/g, blank);
 
 /* Links */
 

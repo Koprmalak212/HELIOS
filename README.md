@@ -57,12 +57,16 @@ Every note is a star, every project is a galaxy, and the links between notes dra
   you type.
 - **Formatting**: a small bar above the text (bold, italic, headings, lists, tasks, quote, code, link) and a `/` menu
   for blocks such as tables, dividers, today's date and pictures.
+- **Blocks**: equations, diagrams, graphs, charts, callouts and other stars inside a star. While you write one, a small
+  card next to it shows what it becomes, or says what is wrong with it. See [What you can type](#what-you-can-type).
 - **Pictures**: paste one into a star, drop it on the text, or use "Add a picture…" in the star's menu. PNG, JPEG, GIF
   and WebP up to 5 MB. The server makes each picture again, so nothing a camera wrote in the file (such as where it
   was taken) stays in it. A picture from another site shows as a link, so loading it does not tell that site who
   reads the note.
 - **Daily stars**: "Today's star" opens or creates the note of today from the galaxy's template, and brings along the
   open tasks of the last one. A month view shows which days have a star and how many tasks are open.
+- **Tasks**: every open task of the galaxy on one page, by day or by star, to tick off without opening its star. Write
+  `due 2026-12-24` in a task and it is due that day.
 
 ### 👥 Write together
 
@@ -91,6 +95,8 @@ Every note is a star, every project is a galaxy, and the links between notes dra
   clouds of gas, and the stars on their orbits. Stars with more links are bigger.
 - **Point and warp**: point at a star to light its links and see its card; click it to fly in.
 - **Orbit view**: one star as the sun, with its links in rings around it, 1 to 3 steps out.
+- **Suggested links**: stars that share links or tags without being linked, to link with one click.
+- **Find a path**: the shortest way from one star to another over links, lit up on the map.
 - **Filter** by tag or sector, hide orphan stars, and colour by sector or by tag. A star where somebody is writing
   pulses in their colour.
 - **Timelapse** of how the galaxy grew, **saved views** by name, and named **constellations** drawn through stars for
@@ -127,8 +133,14 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 - **Your account**: change your password or email address, or delete the account. Each asks for the password again,
   and a new password signs you out everywhere else. See where you are signed in, and sign out one browser or all
   others.
-- **Install and offline**: HELIOS can be installed as an app and opens without a connection; notes are never kept on
-  the device. On a phone the menu moves to the bottom and the sidebar becomes a drawer.
+- **Writing offline**: HELIOS keeps no notes on a device, unless you ask for it in the settings of a galaxy, for that
+  browser only. From then on the galaxy opens without a connection: its stars, the Star Map, tags, tasks, properties and
+  search. You can go on writing and light new stars. When HELIOS can be reached again everything is sent, and merged with
+  what others wrote meanwhile. Text that HELIOS cannot take any more, because the star was deleted for example, stays to
+  be downloaded. Pictures, diagrams, comments, and moving, renaming or deleting stars need a connection. Signing out
+  removes the copies. Browsers only allow this on `https://` addresses and on `localhost`.
+- **Install**: HELIOS can be installed as an app. On a phone the menu moves to the bottom and the sidebar becomes a
+  drawer.
 
 ## What you can type
 
@@ -140,6 +152,26 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 | `[[Titan#Lakes]]` | a link to a heading in it |
 | `#moon`, `#moon/ice` | a tag, and a tag below it |
 | `- [ ] Look up` | a task you can tick on the page |
+| `![[Titan]]`, `![[Titan#Lakes]]` | that star, or one part of it, shown inside this one |
+| `> [!note] Title` | a callout; also `[!tip]`, `[!warning]` and more, and `[!note]-` starts closed |
+| `$E = mc^2$`, or `$$` on lines of their own | an equation in LaTeX, with chemistry as `\ce{H2O}` |
+| ```` ```mermaid ```` | a diagram: flowchart, sequence, class, state, ER, Gantt, mind map, timeline |
+| `graph: y = sin(x), x from -10 to 10` | a graph you can zoom and drag |
+| ```` ```chart ```` | a bar, line, scatter or pie chart, see below |
+
+A chart takes its numbers from CSV or JSON in the block itself, from a table in the same star (`data: table`), or from
+the stars of the galaxy:
+
+````markdown
+```chart
+type: bar
+title: Stars per status
+data: stars
+by: status
+```
+````
+
+On a read-only page, equations, graphs and charts are drawn by the server, and a diagram shows its source.
 
 The rest is ordinary markdown. HTML shows as text.
 
@@ -156,7 +188,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 217 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 272 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 
