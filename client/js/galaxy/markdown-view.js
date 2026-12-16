@@ -112,7 +112,7 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
       h('header', {}, build(head), h('span', { class: 'quiet' }, String(rest.filter(({ tag }) => tag === 'ul').reduce((sum, { children: cards }) => sum + cards.length, 0)))), rest.map(build));
     const [lanes, archive] = [false, true].map((isArchive) => children.filter(({ attrs }) => attrs.isArchive === isArchive));
     return [h('div', { class: 'kanban', tabindex: 0, role: 'group', 'aria-label': 'Board' }, lanes.map(lane)),
-      archive.length > 0 && h('details', { class: 'kanban-archive' }, h('summary', {}, 'Archive'), archive.map((one) => one.children.slice(1).map(build)))];
+      archive.length > 0 && h('details', { class: 'kanban-archive' }, h('summary', {}, 'Archive'), archive.map((one) => one.children.slice(1).map(build)))].filter(Boolean);
   }
 
   function build(node) {

@@ -1,7 +1,8 @@
 # Plugins
 
 A plugin is a small JavaScript program that adds something to a galaxy: a command, a block in notes, a panel, a layer on
-the Star Map. The API has the shape of Obsidian's, so many small plugins made for Obsidian run as they are.
+the Star Map. The API has the shape of Obsidian's, so a small plugin made for Obsidian can run as it is. A large one
+usually cannot: see [What does not work](#what-does-not-work).
 
 A complete example that uses every part is in [`examples/plugins/reading-time`](../examples/plugins/reading-time).
 
@@ -139,6 +140,16 @@ text field.
 
 Plugins do not run on read-only pages, for scripts with a token, or in a galaxy that is opened without a connection. Blocks
 and changes to a page are not shown in Edit. A note of more than 20,000 elements is shown without the changes of plugins.
+
+### Which plugins made for Obsidian run
+
+A plugin that is made of commands, blocks, changes to a page, panels, settings and suggestions has what it needs. A plugin that
+changes the editor, opens views of its own in the workspace, or uses Node does not. Most of the well-known ones do at least one of
+those. Of 22 that were tried as they were, 3 started without a problem (Calendar, Advanced URI and Update time on edit), and that does
+not mean that all of each works: what uses the library `moment`, which HELIOS does not have, says so when it is used.
+
+HELIOS does the work of some of them itself, with the same notes: tables and lists of Dataview, the dates and repeats of Tasks, the boards of
+Kanban, daily, weekly and monthly stars, and templates.
 
 ## How it is kept apart
 

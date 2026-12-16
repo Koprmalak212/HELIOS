@@ -15,7 +15,7 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 ![Tests](https://img.shields.io/badge/tests-355%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-cdd8f6?style=flat-square&labelColor=0f1a3d)
 
-[Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun of today](#the-sun-of-today) · [How it is built](#how-it-is-built) · [License](#license)
+[Math](#math-that-draws-itself) · [Obsidian](#works-with-obsidian) · [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun of today](#the-sun-of-today) · [How it is built](#how-it-is-built) · [License](#license)
 
 </div>
 
@@ -35,6 +35,69 @@ Every note is a star, every project is a galaxy, and the links between notes dra
     </td>
   </tr>
 </table>
+
+## Math that draws itself
+
+Write a formula and it is set in type. Write a function and it is a graph. Give a number a name and it gets a slider, and
+dragging the slider changes the number in the text, for everybody who has the note open.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/sliders.webp" alt="The graph of y = a e^(-x/6) sin(b x): two sliders change a and b, and the wave and the numbers in the text follow">
+      <p><b>Sliders.</b> <code>a = 1</code>, <code>b = 1</code> and <code>y = a e^(-x/6) sin(b x)</code> is all there is in this note.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/taylor.webp" alt="The star Taylor series: the formula, and five graphs that come closer and closer to a sine">
+      <p><b>Up to six functions in one graph</b>, to zoom and to drag. Point at it to read the values.</p>
+    </td>
+  </tr>
+</table>
+
+![The star Fourier series in split view: LaTeX and a block of functions on the left, the equation and a square wave built out of sines on the right](docs/screenshots/math.webp)
+
+- **Equations** in LaTeX, in a line or on their own, with chemistry such as `\ce{H2O}`.
+- **Graphs** of everything from `x^2` to `sign(sin(x))`, and **charts** (bar, line, scatter, pie) from a table, from CSV, or
+  from the notes themselves.
+- **A calculator in every note**: `120 + 21% =` gets its answer, `rent = 950` is known to the lines below it, and so is
+  `area(w, h) = w h`.
+- **Diagrams** with Mermaid: flowcharts, sequences, mind maps, timelines and more.
+- It also works on a read-only page without any script, because the server draws the equations, graphs and charts there.
+
+The demo galaxy "Math Display" has 49 notes full of it, from a straight line to Fourier series.
+
+## Works with Obsidian
+
+Bring your vault, and keep writing the way you are used to.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/kanban.webp" alt="A note of the Kanban plugin, shown as a board with three columns of cards">
+      <p><b>Notes of popular plugins are understood.</b> This is a note of the Kanban plugin, without the plugin.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/plugin.webp" alt="Installing a plugin: a list of what it may do, with a box for each permission">
+      <p><b>Plugins ask first.</b> An owner sees what a plugin may do, and takes away what it does not need.</p>
+    </td>
+  </tr>
+</table>
+
+- **Vaults**: import a folder or a zip, with its pictures, and export it again. `[[links]]`, `#tags`, embeds, callouts and
+  properties mean the same here.
+- **The notes of plugins**: tables and lists of **Dataview**, dates and repeats of **Tasks**, boards of **Kanban**, inline fields
+  (`key:: value`), the simple placeholders of **Templater**, and the words in an **Excalidraw** drawing. HELIOS reads these itself.
+- **Themes and CSS snippets** made for Obsidian: the colours and letters of a theme count for the whole galaxy, `cssclasses` for
+  one note.
+- **Plugins**: the plugin API has the shape of Obsidian's: `manifest.json`, `main.js` and `require('obsidian')`. A plugin adds
+  commands, blocks, panels, settings, suggestions while you type, and layers on the Star Map. A small plugin made for
+  Obsidian can run as it is.
+- **In a sandbox**: a plugin cannot reach the page or your session, nor another site unless an owner names it, and does only what
+  an owner allowed. One that hangs is stopped, and an owner turns one off for everybody at once.
+
+What does not work: plugins that change the editor itself (CodeMirror), show a file in a view of their own, or use Node. Most of
+the large ones do one of these, so several of those HELIOS replaces by reading their notes itself. [docs/PLUGINS.md](docs/PLUGINS.md) has the whole API, what is not
+supported, and how to write a plugin; [examples/plugins/reading-time](examples/plugins/reading-time) is a complete one.
 
 ## Words
 
@@ -58,10 +121,8 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 - **Formatting**: a small bar above the text (bold, italic, headings, lists, tasks, quote, code, link) and a `/` menu
   for blocks such as tables, dividers, today's date and pictures.
 - **Blocks**: equations, diagrams, graphs, charts, callouts and other stars inside a star. They draw themselves in the
-  text while you write, and the source comes back where the cursor is. See [What you can type](#what-you-can-type).
-- **A calculator in every note**: `2 + 3 * 4 =` gets its answer, `a = 2` is known to the lines below it, and
-  `y = a x^2` draws a graph with a slider for `a`. Drag the slider and the number in the text changes, for everybody who
-  has the star open.
+  text while you write, and the source comes back where the cursor is. See [Math that draws itself](#math-that-draws-itself)
+  and [What you can type](#what-you-can-type).
 - **Pictures**: paste one into a star, drop it on the text, or use "Add a picture…" in the star's menu. PNG, JPEG, GIF
   and WebP up to 5 MB. The server makes each picture again, so nothing a camera wrote in the file (such as where it
   was taken) stays in it. A picture from another site shows as a link, so loading it does not tell that site who
@@ -144,11 +205,8 @@ Every note is a star, every project is a galaxy, and the links between notes dra
   date. It works as whoever is signed in, so there is no token in it.
 - **Tokens for scripts**: a script reads and writes one galaxy with a token made in Settings (shown once, kept as a
   hash, never more than an editor).
-- **Themes and snippets**: an owner adds a CSS file, also one made for Obsidian, and the galaxy gets its colours and
-  letters. Snippets change how notes look. HELIOS serves them itself, so the content policy stays as strict as it was.
-- **Plugins**: an owner installs small JavaScript plugins that add commands, blocks, panels, suggestions and map layers. The
-  API has the shape of Obsidian's. Each runs in a sandbox without a network, and does only what the owner allowed. See
-  [docs/PLUGINS.md](docs/PLUGINS.md).
+- **Themes, snippets and plugins**: an owner adds them for a galaxy, and plugins also for a whole cluster. See
+  [Works with Obsidian](#works-with-obsidian).
 - **Webhooks**: owners get a signed POST when stars are created, changed, deleted or restored (titles, never text);
   local addresses only when the server allows them.
 - **Your account**: change your password or email address, or delete the account. Each asks for the password again,

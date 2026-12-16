@@ -615,9 +615,9 @@ The orbit view (/g/<id>?orbit=<star id>):
 
 - A plugin is a small JavaScript program, shaped as one for Obsidian: a manifest.json and a main.js. It
   can add commands to "Warp to...", blocks in notes (```name), changes to the page of a note, suggestions
-  while you type, panels next to a star, settings, messages, windows, and layers on the Star Map. Many
-  small plugins made for Obsidian work as they are. docs/PLUGINS.md has the API and what does not work,
-  and examples/plugins/reading-time is a plugin that uses every part.
+  while you type, panels next to a star, settings, messages, windows, and layers on the Star Map. A
+  small plugin made for Obsidian can run as it is; large ones usually cannot. docs/PLUGINS.md has the API
+  and what does not work, and examples/plugins/reading-time is a plugin that uses every part.
 - "Install a plugin..." asks for both files, and then shows what the plugin may do: read stars, change
   stars, reach other sites (only those named), add to the page. The owner can take permissions away.
 - Owners of a galaxy install for that galaxy, owners of a cluster for all its galaxies. The plugin of a

@@ -23,7 +23,7 @@ export function pluginsCard({ path, isOwner, plugins = null, cluster = null }) {
   const adding = h('div', { class: 'styles-add' });
   const card = h('section', { class: 'card', 'aria-labelledby': 'plugins-title', hidden: !isOwner },
     heading,
-    h('p', {}, `Small programs that add commands, blocks, panels and more to ${where}. Many made for Obsidian work. Each runs shut off from the page, and does only what an owner allowed.`),
+    h('p', {}, `Small programs that add commands, blocks, panels and more to ${where}. Small ones made for Obsidian can work too. Each runs shut off from the page, and does only what an owner allowed.`),
     list,
     plugins && h('label', { class: 'check styles-plain' },
       h('input', { type: 'checkbox', checked: !plugins.isOff(), onchange: (event) => plugins.setOff(!event.target.checked) }), 'Run the plugins of galaxies on this device'),

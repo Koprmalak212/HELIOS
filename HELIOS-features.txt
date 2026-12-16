@@ -181,7 +181,8 @@ Themes
 
 Plugins
   - Owners install small JavaScript plugins for a galaxy or a whole cluster. They add commands, blocks in
-    notes, panels, suggestions, settings and layers on the Star Map. Many small plugins made for Obsidian work.
+    notes, panels, suggestions, settings and layers on the Star Map. The API has the shape of
+    Obsidian's, so small plugins made for it can run. Large ones usually cannot.
   - Each plugin runs shut off from the page, without a network, and does only what the owner allowed. One
     that hangs is stopped, and an owner turns one off for everybody at once.
 
