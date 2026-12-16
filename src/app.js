@@ -20,13 +20,17 @@ import { clusterRoutes } from './routes/clusters.js';
 import { galaxyRoutes } from './routes/galaxies.js';
 import { pictureRoutes } from './routes/pictures.js';
 import { constellationRoutes, mapViewRoutes } from './routes/map-views.js';
-import { dailyRoutes } from './routes/daily.js';
+import { dailyRoutes, templateRoutes } from './routes/daily.js';
+import { pluginFrame } from './plugins.js';
+import { pluginRoutes } from './routes/plugins.js';
 import { propertyRoutes } from './routes/properties.js';
+import { linkHealthRoutes } from './routes/link-health.js';
 import { mentionRoutes } from './routes/mentions.js';
 import { copyRoutes } from './routes/copies.js';
 import { pinRoutes } from './routes/pins.js';
 import { publicLinkRoutes, publicPages } from './routes/public-links.js';
 import { starRoutes } from './routes/stars.js';
+import { styleRoutes } from './routes/styles.js';
 import { taskRoutes } from './routes/tasks.js';
 import { tokenGate, tokenRoutes } from './routes/tokens.js';
 import { webhookRoutes } from './routes/webhooks.js';
@@ -37,8 +41,11 @@ import { visitRoutes } from './routes/visits.js';
 import { wreckageRoutes } from './routes/wreckage.js';
 import { SqliteStore } from './session-store.js';
 import { starTree } from './tree.js';
+import { galaxyTasks } from './galaxy-tasks.js';
+import { taskReminders } from './reminders.js';
 import { HttpError } from './validate.js';
 import { galaxyWreckage } from './wreckage.js';
+import { periodStars } from './period-stars.js';
 import { galaxyPictures } from './pictures.js';
 
 const SECURITY_HEADERS = {
@@ -94,6 +101,7 @@ export function createHelios({
   maxStars,
   tokenLimit,
   webhooks: webhookOptions = {},
+  pluginRequest,
   now = () => new Date(),
   sunDir,
   picturesDir = PICTURES_DIR,
@@ -117,15 +125,22 @@ export function createHelios({
   const live = liveGalaxies({ db, server, sessions, access, docs, isSameOrigin });
   const wreckage = galaxyWreckage({ db, now });
   const webhooks = galaxyWebhooks({ db, now, ...webhookOptions });
+  const tasks = galaxyTasks({ db });
+  const treeChanged = (galaxyId) => {
+    tasks.treeChanged(galaxyId);
+    live.tell(galaxyId, { type: 'tree' });
+  };
   const tree = starTree({
-    db, index, docs, wreckage, now, maxStars, changed: (galaxyId) => live.tell(galaxyId, { type: 'tree' }), removed: live.starsRemoved, noted: webhooks.note,
+    db, index, docs, wreckage, now, maxStars, changed: treeChanged, removed: live.starsRemoved, noted: webhooks.note,
   });
   // Text that changed: typed, written by a script, or links that followed a rename.
   docs.events.on('saved', ({ starId, galaxyId, room, isChanged }) => {
     if (isChanged) webhooks.note(galaxyId, 'star.changed', [{ id: starId }], room.lastEditor);
   });
   const pictures = galaxyPictures({ db, dir: picturesDir, now });
-  const context = { db, access, index, docs, live, tree, wreckage, pictures, webhooks, bcryptRounds, loginLimit, registerLimit, now };
+  const periods = periodStars({ db, docs, index, tree, now });
+  const reminders = taskReminders({ db, access, tasks, now });
+  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, pictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
   // What has been in Wreckage for 30 days goes for good. Every hour, so a computer that slept catches up.
   // A purge that fails waits for the next hour; it does not stop the server.
   const purgeWreckage = () => {
@@ -174,7 +189,7 @@ export function createHelios({
   api.use(tokenRoutes(context));
   api.use(inboxRoutes(context));
   api.use(clusterRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), copyRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), taskRoutes(context), propertyRoutes(context), mentionRoutes(context), webhookRoutes(context)]));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), copyRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), templateRoutes(context), taskRoutes(context), propertyRoutes(context), mentionRoutes(context), linkHealthRoutes(context), webhookRoutes(context), styleRoutes(context), pluginRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
@@ -182,6 +197,8 @@ export function createHelios({
   app.use('/p', publicPages({ ...context, publicLimit }));
   // The frame that draws diagrams, with a content policy of its own.
   app.use('/diagram', diagramFrame());
+  // The frame that plugins run in. The same holds for it, and it may not load anything at all.
+  app.use('/plugin-frame', pluginFrame());
   // Today's photograph of the sun goes before the one that came with HELIOS.
   if (sunDir) app.use('/img', express.static(sunDir));
   app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').set('Cache-Control', 'no-cache').send(JSON.stringify(manifest)));

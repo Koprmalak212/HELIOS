@@ -1,6 +1,7 @@
 import { h } from '../dom.js';
 import { icon, openDialog, openMenu } from '../ui.js';
 import { othersOnline } from './presence.js';
+import { starFromTemplate } from './templates.js';
 
 const OPEN_AFTER = 600;
 
@@ -79,6 +80,7 @@ export function treeView(space) {
     const item = find(key);
     return [
       isSector(key) && ['New star in here', () => { toggle(item.id, true); space.lightStar(item.id); }],
+      isSector(key) && ['New star from a template…', () => { toggle(item.id, true); starFromTemplate(space, item.id); }],
       isSector(key) && ['New sector in here', () => addSector(item.id)],
       !isSector(key) && (space.isPinned(item.id) ? ['Unpin', () => space.unpin(item.id)] : ['Pin to the sidebar', () => space.pin(item.id)]),
       space.isOwner && ['Share a read-only link', () => space.share(isSector(key) ? { sector: item.id } : { star: item.id }, item.title ?? item.name)],

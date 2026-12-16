@@ -1,38 +1,60 @@
+import { compareValues, valuesOf } from '../../../shared/properties.js';
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { moment, plural } from '../format.js';
-import { empty, icon, openDialog } from '../ui.js';
+import { empty, icon, openDialog, toast } from '../ui.js';
+import { boardView, newBoardDialog } from './board.js';
+import { savedViewsDialog } from './saved-views.js';
 
 const PAGE = 200; // rows shown at a time
 const FIRST_COLUMNS = 3; // properties shown before you choose
+const MOST_LANES = 12; // a property with more values than this is not what a board starts with
+const ASK_STARS = 50; // more changed stars than this, and the page asks for all of them
+const NEW_BOARD = '+';
 const columnsKey = (space) => `helios.property-columns.${space.id}`;
+const boardKey = (space) => `helios.property-board.${space.id}`;
 const shown = (value) => (Array.isArray(value) ? value.join(', ') : value ?? '');
-const NUMBER = /^-?\d+(?:\.\d+)?$/;
 
-/** Compares two values of a column: numbers as numbers, the rest as text. Empty ones go last either way. */
-function compare(a, b) {
-  const [x, y] = [shown(a), shown(b)];
-  if (!x || !y) return (x ? 0 : 1) - (y ? 0 : 1);
-  if (NUMBER.test(x) && NUMBER.test(y)) return Number(x) - Number(y);
-  return x.localeCompare(y, 'en', { numeric: true, sensitivity: 'base' });
+function stored(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
 }
 
-/** Every star as a row, with its sector, tags and the properties you choose as columns. Sort and filter. */
+/** The properties that stars have, the one that is used most first. */
+function keysOf(stars) {
+  const counts = new Map();
+  for (const { properties } of stars) for (const key of Object.keys(properties)) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return [...counts].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+}
+
+/** What a board goes by at first: the status, or else the property most used that has only a few values. */
+function firstGroup(stars, keys) {
+  if (keys.some(({ key }) => key === 'status')) return 'status';
+  return keys.find(({ key }) => {
+    const values = new Set(stars.flatMap((star) => valuesOf(star, key)));
+    return values.size > 1 && values.size <= MOST_LANES;
+  })?.key ?? null;
+}
+
+/**
+ * Every star with its sector, tags and properties: as the rows of a table, or on a board, in columns by one property.
+ * Filter, sort, and save what you see as a view.
+ */
 export async function propertiesView(space) {
   let { keys, stars } = await api.get(`${space.path}/properties`);
   const known = () => new Set(keys.map(({ key }) => key));
-  let chosen = (() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(columnsKey(space)));
-      if (Array.isArray(saved)) return saved.filter((key) => typeof key === 'string');
-    } catch {
-      // Chosen again below.
-    }
-    return keys.slice(0, FIRST_COLUMNS).map(({ key }) => key);
-  })();
+  const columnsBefore = stored(columnsKey(space));
+  let chosen = Array.isArray(columnsBefore) ? columnsBefore.filter((key) => typeof key === 'string') : keys.slice(0, FIRST_COLUMNS).map(({ key }) => key);
+  // How the board was left: its property, and the columns of each property in their order.
+  const board = { layout: 'table', group: null, lanes: {}, ...stored(boardKey(space)) };
+  board.group ??= firstGroup(stars, keys);
   let sort = { by: 'title', isUp: true };
   let limit = PAGE;
   const filter = { text: '', sector: '', tag: '' };
+  const keepBoard = () => localStorage.setItem(boardKey(space), JSON.stringify(board));
 
   const sectorPath = (id) => (id ? space.names.pathOf(id).join(' / ') : '');
   const value = (star, column) => {
@@ -51,10 +73,31 @@ export async function propertiesView(space) {
   const search = h('input', { type: 'search', placeholder: 'Filter by title', 'aria-label': 'Filter by title', oninput: () => { filter.text = search.value.trim().toLowerCase(); limit = PAGE; draw(); } });
   const sectorSelect = h('select', { 'aria-label': 'Sector', onchange: () => { filter.sector = sectorSelect.value; limit = PAGE; draw(); } });
   const tagSelect = h('select', { 'aria-label': 'Tag', onchange: () => { filter.tag = tagSelect.value; limit = PAGE; draw(); } });
-  const columnsButton = h('button', { type: 'button', class: 'button', onclick: () => chooseColumns() }, icon('table', 18), 'Columns');
+  const groupSelect = h('select', { 'aria-label': 'Columns by', onchange: () => chooseGroup() });
+  const columnsButton = h('button', { type: 'button', class: 'button', onclick: () => chooseColumns() }, icon('table', 18), h('span', {}));
+  const viewsButton = h('button', { type: 'button', class: 'button', onclick: () => views() }, 'Saved views');
+  const layouts = h('div', { class: 'modes', role: 'group', 'aria-label': 'Layout' }, [['table', 'Table'], ['board', 'Board']].map(([name, label]) => h('button', {
+    type: 'button',
+    'data-layout': name,
+    onclick: () => {
+      board.layout = name;
+      keepBoard();
+      draw();
+    },
+  }, label)));
   const count = h('p', { class: 'quiet properties-count', 'aria-live': 'polite' });
   const table = h('table', { class: 'properties' });
+  const content = h('div', {});
+  const tableBox = h('div', { class: 'table-box card' }, table);
   const more = h('div', { class: 'form-actions' });
+  const lanes = boardView(space, {
+    move,
+    keep(order) {
+      board.lanes[board.group] = order;
+      keepBoard();
+      draw();
+    },
+  });
 
   function drawFilters() {
     const sectors = space.sectors.map((sector) => [sector.id, sectorPath(sector.id)]).sort((a, b) => a[1].localeCompare(b[1]));
@@ -63,6 +106,10 @@ export async function propertiesView(space) {
     const tags = [...new Set(stars.flatMap((star) => star.tags))].sort((a, b) => a.localeCompare(b));
     tagSelect.replaceChildren(h('option', { value: '' }, 'All tags'), ...tags.map((tag) => h('option', { value: tag }, `#${tag}`)));
     tagSelect.value = filter.tag;
+    // A board can go by a property that no star has yet.
+    const groups = [...new Set([...keys.map(({ key }) => key), ...board.group ? [board.group] : []])];
+    groupSelect.replaceChildren(...groups.map((key) => h('option', { value: key }, `Columns by ${key}`)), space.mayEdit ? h('option', { value: NEW_BOARD }, 'Another property…') : '');
+    groupSelect.value = board.group ?? '';
   }
 
   /** The sector and the sectors inside it. */
@@ -75,17 +122,44 @@ export async function propertiesView(space) {
     return ids;
   }
 
-  function draw() {
+  /** The stars that the filters leave, in order. */
+  function rowsNow() {
     const inSector = filter.sector ? within(Number(filter.sector)) : null;
     const rows = stars.filter((star) => (!filter.text || star.title.toLowerCase().includes(filter.text))
       && (!inSector || inSector.has(star.sectorId))
       && (!filter.tag || star.tags.some((tag) => tag === filter.tag || tag.startsWith(`${filter.tag}/`))));
-    rows.sort((a, b) => {
-      const order = compare(value(a, sort.by), value(b, sort.by));
+    return rows.sort((a, b) => {
+      const order = compareValues(value(a, sort.by), value(b, sort.by));
       const isEmpty = !shown(value(a, sort.by)) || !shown(value(b, sort.by));
       return (isEmpty || sort.isUp ? order : -order) || a.title.localeCompare(b.title);
     });
+  }
+
+  function draw() {
+    const isBoard = board.layout === 'board';
+    for (const button of layouts.children) button.setAttribute('aria-pressed', String(button.dataset.layout === board.layout));
+    columnsButton.lastChild.textContent = isBoard ? 'On the cards' : 'Columns';
+    groupSelect.hidden = !isBoard || !board.group;
+    const rows = rowsNow();
     count.textContent = rows.length === stars.length ? plural(stars.length, 'star') : `${plural(rows.length, 'star')} of ${stars.length.toLocaleString('en')}`;
+    const part = !stars.length ? empty('No stars yet', 'Stars appear here with their properties.')
+      : !isBoard ? tableBox
+        : board.group ? lanes.box
+          : empty('No board yet', space.mayEdit
+            ? 'A board puts the stars in columns by one of their properties, like “status: draft”. Moving a star changes that line in its note.'
+            : 'A board puts the stars in columns by one of their properties, like “status: draft”. No star has any yet.',
+          ...space.mayEdit ? [h('button', { type: 'button', class: 'button primary', onclick: newBoard }, 'Make a board')] : []);
+    if (content.firstChild !== part) content.replaceChildren(part);
+    if (isBoard) {
+      more.replaceChildren();
+      if (stars.length && board.group) {
+        const drawn = lanes.draw({ key: board.group, stars, shown: rows, order: board.lanes[board.group] ?? [], fields: chosen });
+        if (drawn?.more) more.replaceChildren(h('p', { class: 'quiet' }, `“${board.group}” has ${plural(drawn.more, 'more value')} than fit on a board. The ones used most are here.`));
+      }
+    } else drawTable(rows);
+  }
+
+  function drawTable(rows) {
     const list = columns();
     table.replaceChildren(
       h('caption', { class: 'visually-hidden' }, 'Stars with their properties. The column headings sort.'),
@@ -106,11 +180,12 @@ export async function propertiesView(space) {
   }
 
   function chooseColumns() {
+    const isBoard = board.layout === 'board';
     const boxes = keys.map(({ key, count: uses }) => h('label', { class: 'check' },
       h('input', { type: 'checkbox', value: key, checked: chosen.includes(key) }), key, h('span', { class: 'quiet' }, ` ${plural(uses, 'star')}`)));
     const { dialog } = openDialog({ class: 'ask', 'aria-labelledby': 'columns-title' },
-      h('h2', { id: 'columns-title' }, 'Columns'),
-      keys.length ? h('p', {}, 'Which properties to show, besides the title, sector, tags and when it changed.') : h('p', {}, 'No star has properties yet.'),
+      h('h2', { id: 'columns-title' }, isBoard ? 'On the cards' : 'Columns'),
+      keys.length ? h('p', {}, isBoard ? 'Which properties to show on a card, besides the title and the sector.' : 'Which properties to show, besides the title, sector, tags and when it changed.') : h('p', {}, 'No star has properties yet.'),
       h('form', {
         class: 'column-choice',
         onsubmit: (event) => {
@@ -129,33 +204,130 @@ export async function propertiesView(space) {
     (boxes[0]?.querySelector('input') ?? dialog.querySelector('button'))?.focus();
   }
 
-  let timer;
-  async function reload() {
+  /* The board */
+
+  function newBoard() {
+    newBoardDialog(known(), (key, order) => {
+      board.group = key;
+      board.lanes[key] = order;
+      keepBoard();
+      // The table shows it as well, once a star has it.
+      if (!chosen.includes(key)) chosen.push(key);
+      drawFilters();
+      draw();
+    });
+  }
+  function chooseGroup() {
+    if (groupSelect.value === NEW_BOARD) {
+      groupSelect.value = board.group ?? '';
+      return newBoard();
+    }
+    board.group = groupSelect.value;
+    keepBoard();
+    draw();
+  }
+
+  const replace = (star) => { stars = stars.map((one) => (one.id === star.id ? star : one)); };
+  /** Gives a star another value. It is on its new place at once, and back when that fails. */
+  async function move(star, from, to, isByMenu) {
+    const key = board.group;
+    const before = star.properties[key];
+    const next = { ...star.properties };
+    if (Array.isArray(before)) next[key] = [...new Set(before.map((one) => (one === from ? to : one)).filter(Boolean))];
+    else if (to) next[key] = to;
+    else delete next[key];
+    replace({ ...star, properties: next });
+    draw();
     try {
-      ({ keys, stars } = await api.get(`${space.path}/properties`));
+      const { star: saved } = await api.put(`${space.path}/stars/${star.id}/properties`, { key, from, to });
+      replace(saved);
+      keys = keysOf(stars);
+      drawFilters();
+      draw();
+      if (isByMenu) toast(to ? `“${star.title}” is in “${to}” now.` : `“${star.title}” has no ${key} now.`);
+    } catch (error) {
+      replace(star);
+      draw();
+      toast(error.message);
+      reloadSoon();
+    }
+  }
+
+  /* Saved views: yours only. */
+
+  const views = () => savedViewsDialog(space, {
+    path: '/property-views',
+    none: 'None yet. A view keeps the layout, the columns, their order and the filters.',
+    state: () => ({
+      layout: board.layout,
+      columns: chosen,
+      sortBy: sort.by,
+      isUp: sort.isUp,
+      text: filter.text || null,
+      sector: filter.sector ? Number(filter.sector) : null,
+      tag: filter.tag || null,
+      group: board.group,
+      lanes: board.lanes[board.group] ?? [],
+    }),
+    apply(state) {
+      board.layout = state.layout;
+      board.group = state.group ?? board.group;
+      if (state.group) board.lanes[state.group] = state.lanes;
+      keepBoard();
+      chosen = state.columns;
+      localStorage.setItem(columnsKey(space), JSON.stringify(chosen));
+      sort = { by: state.sortBy, isUp: state.isUp };
+      Object.assign(filter, { text: state.text ?? '', sector: state.sector && space.sector(state.sector) ? String(state.sector) : '', tag: state.tag ?? '' });
+      search.value = filter.text;
+      limit = PAGE;
+      drawFilters();
+      draw();
+      viewsButton.focus();
+    },
+  });
+
+  /* Changes by others */
+
+  let timer;
+  let isLeft = false;
+  let changed = new Set(); // stars with other text, or null when the tree changed
+  async function reload() {
+    const asked = changed;
+    changed = new Set();
+    try {
+      if (asked && asked.size <= ASK_STARS) {
+        const { stars: some } = await api.get(`${space.path}/properties?stars=${[...asked].join(',')}`);
+        const fresh = new Map(some.map((star) => [star.id, star]));
+        stars = stars.map((star) => fresh.get(star.id) ?? star);
+        keys = keysOf(stars);
+      } else ({ keys, stars } = await api.get(`${space.path}/properties`));
+      if (isLeft) return;
       drawFilters();
       draw();
     } catch {
       // The page stays as it was.
     }
   }
-  const reloadSoon = () => {
+  const reloadSoon = (star) => {
+    if (star && changed) changed.add(star);
+    else changed = null;
     clearTimeout(timer);
     timer = setTimeout(reload, 1500);
   };
-  const offs = [space.on('tree', reloadSoon), space.live.on('links', reloadSoon)];
+  const offs = [space.on('tree', () => reloadSoon()), space.live.on('text', ({ star }) => reloadSoon(star))];
 
   drawFilters();
   draw();
   return {
     title: `Properties · ${space.galaxy.name}`,
     content: h('div', { class: 'page wide-page properties-page' },
-      h('div', { class: 'page-head' }, h('h1', {}, 'Properties'), columnsButton),
-      h('p', { class: 'quiet' }, 'Properties are the lines between --- at the top of a note, like “status: draft”.'),
-      h('div', { class: 'properties-filters' }, search, sectorSelect, tagSelect, count),
-      stars.length ? h('div', { class: 'table-box card' }, table) : empty('No stars yet', 'Stars appear here with their properties.'),
+      h('div', { class: 'page-head' }, h('h1', {}, 'Properties'), h('div', { class: 'page-tools' }, layouts, viewsButton, columnsButton)),
+      h('p', { class: 'quiet' }, 'Properties are the lines between --- at the top of a note, like “status: draft”. A line “status:: draft” in the text counts too.'),
+      h('div', { class: 'properties-filters' }, groupSelect, search, sectorSelect, tagSelect, count),
+      content,
       more),
     leave() {
+      isLeft = true;
       clearTimeout(timer);
       offs.forEach((off) => off());
     },

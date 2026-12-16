@@ -4,6 +4,9 @@ import { clusterName, confirmButton, copy, field, form, toast } from '../ui.js';
 import { OPEN_TO, publicAddress } from '../format.js';
 import { deviceCard } from '../device/cards.js';
 import { reachFields } from '../views/clusters.js';
+import { pluginsCard } from './plugins-card.js';
+import { stylesCard } from './styles.js';
+import { templatesCard } from './templates.js';
 import { vaultCard } from './vault-card.js';
 import { webhooksCard } from './webhooks-card.js';
 
@@ -29,8 +32,10 @@ export async function galaxySettingsView(space) {
     space.app.go('/');
     toast(`You left ${space.galaxy.name}.`);
   });
+  const plugins = pluginsCard({ path: space.path, isOwner: space.isOwner, plugins: space.plugins, cluster: space.galaxy.cluster });
   return {
     title: `Settings of ${space.galaxy.name}`,
+    leave: plugins.stop,
     content: h('div', { class: 'page sections' },
       h('div', { class: 'page-head' }, h('h1', {}, 'Galaxy settings')),
       space.isOwner && h('section', { class: 'card', 'aria-labelledby': 'name-title' },
@@ -44,7 +49,9 @@ export async function galaxySettingsView(space) {
             toast('Name saved.');
           },
         }, field('Name of the galaxy', h('input', { name: 'name', value: space.galaxy.name, maxlength: 80, autocomplete: 'off' })))),
-      space.mayEdit && dailyCard(space),
+      space.mayEdit && templatesCard(space),
+      stylesCard(space),
+      plugins.card,
       space.isOwner && clusterCard(space),
       space.isOwner && publicLinksCard(space),
       space.isOwner && webhooksCard(space),
@@ -129,42 +136,6 @@ function clusterCard(space) {
     card.hidden = false;
   }
   load().catch((error) => toast(error.message));
-  return card;
-}
-
-/** How new daily stars start: a template, and whether open tasks come along. For editors and owners. */
-function dailyCard(space) {
-  const template = h('textarea', { id: 'daily-template', rows: 7, maxlength: 20000, spellcheck: 'false', 'aria-describedby': 'daily-template-hint' });
-  const carry = h('input', { type: 'checkbox', id: 'daily-carry' });
-  const save = h('button', { class: 'button primary' }, 'Save');
-  const card = h('section', { class: 'card daily-card', 'aria-labelledby': 'daily-title' },
-    h('h2', { id: 'daily-title' }, 'Daily stars'),
-    h('p', {}, 'Today’s star and the stars lit from the month view start with this text.'),
-    h('form', {
-      onsubmit: async (event) => {
-        event.preventDefault();
-        save.disabled = true;
-        try {
-          await api.put(`${space.path}/daily/settings`, { template: template.value, carryOver: carry.checked });
-          toast('The daily star is saved for the whole crew.');
-        } catch (error) {
-          toast(error.message);
-        } finally {
-          save.disabled = false;
-        }
-      },
-    },
-    h('div', { class: 'field' },
-      h('label', { for: 'daily-template' }, 'Template'),
-      template,
-      h('p', { class: 'hint', id: 'daily-template-hint' },
-        'Filled in for each day: {{date}}, {{weekday}}, {{yesterday}} and {{tomorrow}}. Put [[ ]] around a day to link to it. Carried tasks go where {{tasks}} is, or at the end.')),
-    h('label', { class: 'check' }, carry, 'Carry over the open tasks of the last daily star to today’s'),
-    h('div', { class: 'form-actions' }, save)));
-  api.get(`${space.path}/daily/settings`).then((settings) => {
-    template.value = settings.template;
-    carry.checked = settings.carryOver;
-  }).catch(() => {});
   return card;
 }
 

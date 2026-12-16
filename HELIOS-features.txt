@@ -49,6 +49,8 @@ Writing
     slider under it, and dragging it changes the number in the text for everybody.
   - Bar, line, scatter and pie charts from CSV or JSON, from a table in the same star, or from the
     galaxy itself, such as the count of stars per status or per tag.
+  - Lists of stars in a note, always up to date: TABLE status FROM "Moons" SORT status, in the
+    language of Obsidian's Dataview plugin.
   - Equations, diagrams, graphs and charts draw themselves in the text while you write. Put the
     cursor in one and its source is there, with what is wrong with it if it cannot be drawn.
   - Tasks (- [ ]) that can be ticked on the page.
@@ -62,7 +64,7 @@ Writing together
     the map in their colour.
   - Follow: click someone's chip and go where they go, until you move yourself.
   - Comments on a star or on selected text, with @mentions and answers.
-  - Inbox behind the bell for mentions and answers.
+  - Inbox behind the bell for mentions and answers, and for tasks that are due.
   - "Since your last visit": after a break of an hour, the stars others changed or made, with
     who did it and what changed.
 
@@ -76,19 +78,37 @@ Linking and finding
   - Warp to... (Ctrl+K): jump to any star or page, or light a new star.
   - Full-text search over all titles and text.
   - Properties: a table of all stars with the "key: value" properties at the top of their notes,
-    as columns you choose, to sort and filter.
+    as columns you choose, to sort and filter. "status:: open" in the text counts as well.
+  - Board: the same stars as cards in columns by a property, such as "status". Drag a card and the line
+    in its note changes. Views of the table and the board can be saved by name.
+  - Link health: links that lead nowhere (with a button to light the star they ask for), stars
+    without any link, and titles that more than one star has. Useful after importing a vault.
 
 Tasks
   - One page with every open task of the galaxy, by day or by star, to tick off without opening
     its star. Filter by words or sector.
   - "due 2026-12-24" in a task is the day it is due, also as Obsidian's Tasks and Dataview write it.
     A task in a daily star belongs to that day.
+  - A task can come back: "every week", "every month on the 1st", "every monday". Ticking it puts
+    the next one above it.
   - A new task goes into today's star.
+  - Set a day with the calendar next to a task, or type /due in a star.
+  - Reminders in the inbox: on the day, or 1, 2 or 7 days before. For one task, or for every task of
+    a galaxy. They are yours alone, and HELIOS sends no email.
 
 Daily stars
   - Today's star opens or creates the note of today, from the galaxy's template.
   - Open tasks of the last daily star come along automatically.
   - A month calendar shows which days have a star and how many tasks are open.
+  - Weekly and monthly stars, opened from the same calendar. They start with links to their days or
+    weeks.
+
+Templates
+  - Texts with a name that new stars start with: pick one in an empty star, type / and its name, or
+    use "New star from a template" in the menu of a sector.
+  - The title, the date, the time and the week are filled in; the cursor goes where you want it.
+  - The daily, weekly and monthly star have templates of their own, per galaxy.
+  - Placeholders of Obsidian and simple ones of Templater work too.
 
 The Star Map
   - The whole galaxy as a sky: the real sun of today in the middle with the galaxy's name, sectors
@@ -119,7 +139,9 @@ Clusters (teams)
   - Per galaxy: who in the cluster can open it (everybody, managers and owners, or only owners)
     and whether they can write or only read. So a galaxy can be "for managers only".
   - People do not see galaxies they cannot open, not even as a count.
-  - Tabs per cluster: Galaxies, Members and Settings (owners).
+  - Tabs per cluster: Galaxies, Cluster Map, Members and Settings (owners).
+  - Cluster Map: the galaxies of the cluster in space, each made of its own stars, with lines between
+    galaxies that share tags or titles. Choose one to fly into it.
   - Invite links per rank; rank changes, removing and leaving.
   - Create a galaxy in a cluster, or move one of your own galaxies in; owners can take it out.
   - Changes take effect at once: an open tab of someone who lost access closes, and their tokens
@@ -145,6 +167,23 @@ Import and export
   - Up to 100 MB and 20,000 notes in one import; pictures used by the notes come along.
   - A progress bar shows each step: packing, sending, adding the stars.
   - Export a galaxy as a zip of .md files with its pictures.
+
+Web clipper
+  - A bookmark that keeps the text you selected on a web page, or its whole article, as a star with
+    its address and the date. Headings, lists, tables, code and links come along as markdown.
+  - On a phone with HELIOS installed, it is in the share menu.
+
+Themes
+  - Owners give a galaxy a look of its own with a CSS file. Themes made for Obsidian work: their
+    colours and letters count everywhere, their other rules in the text of notes.
+  - CSS snippets change how notes look, for all notes or for those with "cssclasses: name" at the top.
+  - Nothing is loaded from other sites, and everybody can do without on their own device.
+
+Plugins
+  - Owners install small JavaScript plugins for a galaxy or a whole cluster. They add commands, blocks in
+    notes, panels, suggestions, settings and layers on the Star Map. Many small plugins made for Obsidian work.
+  - Each plugin runs shut off from the page, without a network, and does only what the owner allowed. One
+    that hangs is stopped, and an owner turns one off for everybody at once.
 
 Scripts
   - Tokens for scripts: read or write one galaxy from a script, never more than an editor can.
@@ -187,7 +226,7 @@ FOR WHOEVER RUNS IT
                                    charts and diagrams), with two demo logins
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
-  npm test                         287 automated tests
+  npm test                         355 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

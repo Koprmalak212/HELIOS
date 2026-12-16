@@ -1,8 +1,10 @@
 import { api, ApiError } from '../api.js';
 import { h } from '../dom.js';
 import { clusterPicture } from '../cluster-picture.js';
-import { CLUSTER_ROLE, OPEN_TO, plural, RANK, until } from '../format.js';
+import { CLUSTER_ROLE, moment, OPEN_TO, plural, RANK, until } from '../format.js';
+import { pauseButton } from '../sun-show.js';
 import { actionSelect, avatar, confirmButton, copy, empty, field, form, icon, onDemand, toast } from '../ui.js';
+import { pluginsCard } from '../galaxy/plugins-card.js';
 import { galaxyRow } from './galaxies.js';
 
 /** What each rank may do, said once on the members page and in the invite. */
@@ -55,7 +57,7 @@ export async function clustersView(app) {
 
 /* One cluster, with a tab for its galaxies, its members and its settings. */
 
-const TABS = [['', 'Galaxies'], ['/members', 'Members'], ['/settings', 'Settings']];
+const TABS = [['', 'Galaxies'], ['/map', 'Cluster Map'], ['/members', 'Members'], ['/settings', 'Settings']];
 
 export async function clusterView(app, { params: [clusterId, asked = ''] }) {
   const path = `/clusters/${clusterId}`;
@@ -67,7 +69,7 @@ export async function clusterView(app, { params: [clusterId, asked = ''] }) {
   const space = { app, path, cluster, isOwner, mayFill, reload: () => app.reload() };
 
   const head = h('header', { class: 'cluster-head' },
-    clusterPicture({ id: cluster.id, pictures: galaxies.slice().sort((a, b) => b.stars - a.stars) }, 104),
+    h('a', { href: `${path}/map`, 'aria-label': 'Cluster Map', title: 'Cluster Map' }, clusterPicture({ id: cluster.id, pictures: galaxies.slice().sort((a, b) => b.stars - a.stars) }, 104)),
     h('div', { class: 'cluster-title' },
       h('h1', {}, cluster.name),
       cluster.about && h('p', { class: 'cluster-about' }, cluster.about),
@@ -79,7 +81,8 @@ export async function clusterView(app, { params: [clusterId, asked = ''] }) {
       href: path + at, 'aria-current': at === tab && 'page',
     }, label)));
 
-  const body = tab === '/members' ? await membersTab(space)
+  const body = tab === '/map' ? await mapTab(space, galaxies)
+    : tab === '/members' ? await membersTab(space)
     : tab === '/settings' ? settingsTab(space)
       : await galaxiesTab(space, galaxies);
   return {
@@ -88,9 +91,74 @@ export async function clusterView(app, { params: [clusterId, asked = ''] }) {
   };
 }
 
-async function galaxiesTab(space, galaxies) {
+const noGalaxies = (mayFill) => h('section', { class: 'card' }, empty('No galaxies here yet', mayFill
+  ? 'Create one, or move one of your own galaxies in. You decide who in the cluster can open it.'
+  : 'A manager or an owner adds galaxies to the cluster. The ones you can open appear here.'));
+
+/* The Cluster Map */
+
+const PAIRS = 8; // shown before "Show all"
+
+/** The names of what two galaxies share, tags in their own colour. */
+const topicsOf = (pair) => [
+  pair.topics.flatMap((topic, i) => [i > 0 && ', ', topic.startsWith('#') ? h('span', { class: 'topic-tag' }, topic) : topic]),
+  pair.total > pair.topics.length && ` and ${pair.total - pair.topics.length} more`,
+];
+
+async function mapTab(space, galaxies) {
   const { app, path, cluster, mayFill } = space;
-  const rows = galaxies.map((galaxy) => galaxyRow({ ...galaxy, cluster: { openTo: galaxy.openTo, role: galaxy.clusterRole } }));
+  if (!galaxies.length) return [noGalaxies(mayFill)];
+  const [{ pairs }, { clusterMap }] = await Promise.all([api.get(`${path}/shared`), import('../cluster-map.js')]);
+  const nameOf = new Map(galaxies.map((galaxy) => [galaxy.id, galaxy.name]));
+  const others = (galaxy) => pairs.filter((pair) => pair.a === galaxy.id || pair.b === galaxy.id)
+    .map((pair) => ({ ...pair, other: nameOf.get(pair.a === galaxy.id ? pair.b : pair.a) }));
+  const map = clusterMap({
+    id: cluster.id,
+    name: cluster.name,
+    galaxies,
+    pairs,
+    caption: (galaxy) => plural(galaxy.stars, 'star'),
+    about: (galaxy) => [
+      h('span', {}, galaxy.crew > 1 ? `Crew of ${galaxy.crew}` : 'Only you'),
+      galaxy.openTo !== 'member' && h('span', {}, `Open to ${OPEN_TO[galaxy.openTo].toLowerCase()}`),
+      galaxy.updatedAt && h('span', { class: 'map-card-facts' }, `Last change ${moment(galaxy.updatedAt)}`),
+      ...others(galaxy).slice(0, 3).map((pair) => h('span', {}, `Shares ${plural(pair.total, 'topic')} with ${pair.other}`)),
+    ].filter(Boolean),
+    open: app.visit,
+  });
+  const list = h('ul', { class: 'shared-topics' });
+  const more = h('div', { class: 'form-actions' });
+  const show = (count) => {
+    list.replaceChildren(...pairs.slice(0, count).map((pair) => h('li', {},
+      h('strong', {}, `${nameOf.get(pair.a)} and ${nameOf.get(pair.b)}`), h('p', {}, topicsOf(pair)))));
+    more.replaceChildren(...pairs.length > count ? [h('button', { type: 'button', class: 'button', onclick: () => show(pairs.length) }, `Show all ${pairs.length}`)] : []);
+  };
+  show(PAIRS);
+  return [
+    map,
+    h('div', { class: 'cluster-map-foot' },
+      h('p', { class: 'quiet' }, 'A line connects galaxies that use the same tags, or have stars with the same title. Choose a galaxy to fly into it.'), pauseButton()),
+    galaxies.length > 1 && h('section', { class: 'card', 'aria-labelledby': 'shared-title' },
+      h('h2', { id: 'shared-title' }, 'What they share'),
+      pairs.length ? h('div', {}, list, more) : h('p', { class: 'quiet' }, 'Nothing yet. Use the same #tag in two of these galaxies, or light a star with the same title, and a line connects them.')),
+  ].filter(Boolean);
+}
+
+async function galaxiesTab(space, galaxies) {
+  const { app, path, cluster, isOwner, mayFill } = space;
+  const rows = galaxies.map((galaxy) => {
+    const row = galaxyRow({ ...galaxy, cluster: { openTo: galaxy.openTo, role: galaxy.clusterRole } });
+    if (!isOwner) return row;
+    const out = confirmButton('Take out', `Take ${galaxy.name} out of ${cluster.name}? Only its crew keeps it.`, async () => {
+      await api.put(`/galaxies/${galaxy.id}/cluster`, { cluster: null, openTo: galaxy.openTo, clusterRole: galaxy.clusterRole });
+      toast(`${galaxy.name} is no longer in ${cluster.name}. You own it.`);
+      space.reload();
+    });
+    out.firstChild.setAttribute('aria-label', `Take out ${galaxy.name}`);
+    row.classList.add('with-action');
+    row.append(out);
+    return row;
+  });
   // Galaxies of your own that could move in.
   const movable = mayFill
     ? (await api.get('/galaxies')).galaxies.filter((galaxy) => !galaxy.cluster && galaxy.role === 'owner')
@@ -127,9 +195,7 @@ async function galaxiesTab(space, galaxies) {
     moved && moved.box,
     galaxies.length
       ? h('ul', { class: 'galaxies' }, rows)
-      : h('section', { class: 'card' }, empty('No galaxies here yet', mayFill
-        ? 'Create one, or move one of your own galaxies in. You decide who in the cluster can open it.'
-        : 'A manager or an owner adds galaxies to the cluster. The ones you can open appear here.')),
+      : noGalaxies(mayFill),
     h('p', { class: 'quiet cluster-path' }, h('a', { href: `${path}/members` }, 'Who is in it')),
   ].filter(Boolean);
 }
@@ -232,6 +298,7 @@ function settingsTab(space) {
       },
       field('Name of the cluster', h('input', { name: 'name', value: cluster.name, maxlength: 80, autocomplete: 'off' })),
       field('What it is for', h('textarea', { name: 'about', rows: 2, maxlength: 300, value: cluster.about }), { optional: true }))),
+    pluginsCard({ path, isOwner: true, cluster }).card,
     h('section', { class: 'card', 'aria-labelledby': 'delete-cluster' },
       h('h2', { id: 'delete-cluster' }, 'Delete'),
       h('p', {}, 'A cluster can go once it has no galaxies. Take them out first, or delete them: nothing in them is lost by accident.'),

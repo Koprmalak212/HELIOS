@@ -2,8 +2,9 @@ import { api } from './api.js';
 import { h } from './dom.js';
 import { icon } from './ui.js';
 
-// The bell in the header: how many mentions and replies are new. It asks the server on every page,
-// and when the live connection of a galaxy says that something came in.
+// The bell in the header: how many mentions, replies and reminders are new. It asks the server on every page, when the
+// live connection of a galaxy says that something came in, and now and then on a page that stays open: a task is due
+// because a day begins, and nobody has to do anything for that.
 
 let unread = 0;
 
@@ -21,7 +22,14 @@ export function inboxLink() {
   return link;
 }
 
+const EVERY = 10 * 60_000;
+let askedAt = 0;
+const askAgain = () => { if (!document.hidden && Date.now() - askedAt >= EVERY && document.querySelector('.inbox-link')) refreshInbox(); };
+setInterval(askAgain, EVERY / 10);
+document.addEventListener('visibilitychange', askAgain);
+
 export async function refreshInbox() {
+  askedAt = Date.now();
   try {
     ({ unread } = await api.get('/inbox/count'));
   } catch {

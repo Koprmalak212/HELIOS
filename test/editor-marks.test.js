@@ -62,3 +62,17 @@ test('the * and _ of an equation are no marks, and money is no equation', () => 
   assert.equal(seen('$$ *a*\n\n**b**'), '$$ a\n\nb');
   assert.equal(seen('$$\nx\n$$\n\n**b**'), '$$\nx\n$$\n\nb');
 });
+
+test('the properties at the top are no heading, and what follows them is read as usual', () => {
+  const names = (doc) => {
+    const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage, extensions: [starSyntax] })] });
+    const found = [];
+    ensureSyntaxTree(state, doc.length, 5_000).iterate({ enter: ({ name, from, to }) => { if (/Properties$|Heading|Rule/.test(name)) found.push(`${name} ${JSON.stringify(doc.slice(from, to))}`); } });
+    return found;
+  };
+  assert.deepEqual(names('---\nsource: x\n---\n\n# Title\n\ntext\n---'), ['Properties "---\\nsource: x\\n---"', 'ATXHeading1 "# Title"', 'SetextHeading2 "text\\n---"']);
+  assert.deepEqual(names('---\na: 1\n---'), ['Properties "---\\na: 1\\n---"']);
+  // Without an end, or further down, it is a line across the page.
+  assert.deepEqual(names('---\na: 1'), ['HorizontalRule "---"']);
+  assert.deepEqual(names('text\n\n---\na: 1\n\n---'), ['HorizontalRule "---"', 'HorizontalRule "---"']);
+});

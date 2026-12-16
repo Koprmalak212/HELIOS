@@ -2,17 +2,18 @@ import { defaultKeymap, indentLess, indentMore } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
-import { EditorState } from '@codemirror/state';
+import { ChangeSet, EditorState } from '@codemirror/state';
 import { drawSelection, dropCursor, EditorView, keymap, placeholder } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import { nameKey } from '../../../shared/syntax.js';
+import { todayIn } from '../format.js';
 import { sharedCursors } from './editor-cursors.js';
 import { drawnBlocks } from './editor-drawn.js';
 import { slashMenu } from './editor-format.js';
 import { formatKeys, toolbar } from './editor-toolbar.js';
-import { redrawLinks, starExtensions, starSyntax } from './editor-links.js';
+import { isPlain, redrawLinks, starExtensions, starSyntax } from './editor-links.js';
 import { quietMarks } from './editor-marks.js';
 import { blockPreview } from './editor-preview.js';
 import { picturesIn } from './pictures.js';
@@ -54,17 +55,9 @@ const colors = HighlightStyle.define([
   { tag: tags.labelName, color: 'var(--air)' },
   { tag: tags.monospace, fontFamily: 'var(--font-code)', fontSize: '0.9em', color: 'var(--code)' },
   { tag: tags.quote, color: 'var(--ink-2)', fontStyle: 'italic' },
+  { tag: tags.attributeValue, fontFamily: 'var(--font-ui)', fontSize: '0.8em', color: 'var(--ink-2)' },
   { tag: [tags.processingInstruction, tags.contentSeparator, tags.meta], color: 'var(--ink-3)' },
 ]);
-
-/** Today as YYYY-MM-DD where you are. */
-function today(timeZone) {
-  try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  } catch {
-    return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  }
-}
 
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
 /** Tab indents lists and selected lines. Anywhere else it goes to the next control, as on every page. */
@@ -76,12 +69,23 @@ const tabInLists = (command) => (view) => {
 
 /**
  * The markdown editor for a note that other people can have open as well. open(link) follows a [[link]], isAlone() says
- * that the page is not next to it, and setNumber() writes the number of a slider in the text.
+ * that the page is not next to it, setNumber() writes the number of a slider in the text, and addTemplate(template) puts
+ * a template in it.
  */
-export function createEditor({ space, star, note, label, open, addPictures, choosePictures, isAlone, setNumber }) {
+/** What plugins suggest while somebody types. */
+const pluginSuggestions = (space) => async (context) => {
+  if (isPlain(context.state, context.pos)) return null;
+  const found = await space.plugins.suggest();
+  return found?.options.length ? { ...found, filter: false } : null;
+};
+
+export function createEditor({ space, star, note, label, open, addPictures, choosePictures, isAlone, setNumber, addTemplate, chooseTemplate, chooseDay }) {
   const undoManager = new Y.UndoManager(note.text);
-  const tools = { canAddPictures: Boolean(choosePictures), choosePictures, today: () => today(space.app.user?.timezone) };
+  const tools = {
+    canAddPictures: Boolean(choosePictures), choosePictures, today: () => todayIn(space.app.user?.timezone), templates: space.templatesNow, addTemplate, chooseTemplate, chooseDay,
+  };
   const drawn = drawnBlocks({ space, star, isWanted: isAlone, setNumber });
+  const snapshots = new Set(); // { changes }: what a plugin was given, and everything that changed since
   const view = new EditorView({
     state: EditorState.create({
       doc: note.text.toString(),
@@ -96,7 +100,10 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
         highlightSelectionMatches({ minSelectionLength: 3 }),
         indentUnit.of('    '),
         placeholder('Write in markdown…'),
-        starExtensions({ space, star, open, more: [slashMenu(tools)] }),
+        starExtensions({ space, star, open, more: [slashMenu(tools), pluginSuggestions(space)] }),
+        EditorView.updateListener.of(({ docChanged, changes }) => {
+          if (docChanged) for (const one of snapshots) one.changes = one.changes.compose(changes);
+        }),
         formatKeys(),
         // Pasted and dropped pictures are sent, and go into the text where they were put.
         EditorView.domEventHandlers({
@@ -141,6 +148,30 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
     dom: view.dom,
     /** The formatting buttons. */
     bar: toolbar(view),
+    /**
+     * The text and the selection as they are now, for a plugin, which answers a moment later. apply(edits, selection)
+     * makes its changes, each counted from the text after the one before, also when somebody wrote meanwhile.
+     */
+    snapshot() {
+      const { from, to } = view.state.selection.main;
+      const one = { changes: ChangeSet.empty(view.state.doc.length) };
+      snapshots.add(one);
+      return {
+        text: view.state.doc.toString(),
+        from,
+        to,
+        apply(edits, selection) {
+          if (!snapshots.has(one)) return;
+          const made = edits.reduce((all, edit) => all.compose(ChangeSet.of(edit, all.newLength)), ChangeSet.empty(one.changes.length));
+          const since = one.changes.map(made, true);
+          const place = (at) => since.mapPos(at, 1);
+          view.dispatch({ changes: made.map(one.changes), ...(selection && { selection: { anchor: place(selection.from), head: place(selection.to) }, scrollIntoView: true }), userEvent: 'input.plugin' });
+          one.changes = since;
+          if (selection) view.focus();
+        },
+        close: () => snapshots.delete(one),
+      };
+    },
     /** After the page came next to the text, or went. */
     redrawBlocks: () => drawn.refresh(view),
     /** After stars were added, renamed or deleted. */

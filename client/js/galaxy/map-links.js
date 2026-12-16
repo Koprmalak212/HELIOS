@@ -2,8 +2,8 @@
 
 /** Stars or tags with more than this many stars say little about any two of them, and are slow to go through. */
 const CROWD = 400;
-/** A daily star links to whatever happened that day. */
-const DAILY = /^\d{4}-\d{2}-\d{2}$/;
+/** A daily, weekly or monthly star links to whatever happened then. */
+const DAILY = /^\d{4}-(?:W\d{2}|\d{2}(?:-\d{2})?)$/;
 
 /** tag → its stars. */
 export function starsByTag(nodes) {

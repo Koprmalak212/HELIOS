@@ -2,7 +2,7 @@
 // so the editor draws what the page shows.
 import { render } from '../../../shared/markdown.js';
 
-const DRAWN = new Set(['math', 'mermaid', 'graph', 'chart']);
+const DRAWN = new Set(['math', 'mermaid', 'graph', 'chart', 'query']);
 /** The line that opens a block between ``` or $$, also in a quote or a list. */
 export const OPENS = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}|~{3,}|\$\$)/;
 const CLOSES = { '`': /`{3,}\s*$/, '~': /~{3,}\s*$/, $: /\$\$\s*$/ };

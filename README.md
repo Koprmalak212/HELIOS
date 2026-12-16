@@ -12,7 +12,7 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 ![Express 5](https://img.shields.io/badge/Express-5-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![Yjs](https://img.shields.io/badge/live-Yjs%20over%20WebSockets-ffbe3d?style=flat-square&labelColor=0f1a3d)
-![Tests](https://img.shields.io/badge/tests-217%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
+![Tests](https://img.shields.io/badge/tests-355%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-cdd8f6?style=flat-square&labelColor=0f1a3d)
 
 [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun of today](#the-sun-of-today) · [How it is built](#how-it-is-built) · [License](#license)
@@ -67,9 +67,14 @@ Every note is a star, every project is a galaxy, and the links between notes dra
   was taken) stays in it. A picture from another site shows as a link, so loading it does not tell that site who
   reads the note.
 - **Daily stars**: "Today's star" opens or creates the note of today from the galaxy's template, and brings along the
-  open tasks of the last one. A month view shows which days have a star and how many tasks are open.
+  open tasks of the last one. A month view shows which days have a star and how many tasks are open. Weeks and months
+  have stars too.
+- **Templates**: texts with a name that a star can start with, with the title, the date and the time filled in. Type `/`
+  and a name to put one in a note.
 - **Tasks**: every open task of the galaxy on one page, by day or by star, to tick off without opening its star. Write
-  `due 2026-12-24` in a task and it is due that day.
+  `due 2026-12-24` in a task and it is due that day, or choose a day with the calendar next to it. Reminders arrive in
+  the inbox on the day or before it, for one task or for every task of a galaxy. `🔁 every week` brings a task back when
+  it is ticked.
 
 ### 👥 Write together
 
@@ -91,6 +96,10 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 - **Find**: "Warp to…" (<kbd>Ctrl</kbd>+<kbd>K</kbd>), search in all text, and a page per tag.
 - **Properties**: a table of all stars with the properties at the top of their notes, as columns you choose, to sort
   and filter.
+- **Board**: the same stars as cards, in columns by one property, such as `status`. Moving a card changes that line in the
+  star's note. Views of the table and the board can be saved by name.
+- **Link health**: links that lead nowhere, stars without links, and titles that are used twice, on one page. Useful after
+  importing a vault.
 
 ### 🌌 The Star Map
 
@@ -111,6 +120,8 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 - **Clusters**: a group of people with galaxies of their own, like an organization on GitHub. Owners run the cluster,
   managers invite people and add galaxies, members open the galaxies that are open to them. Each galaxy sets who in
   the cluster can open it and whether they can write. People do not see galaxies they cannot open.
+- **Cluster Map**: the galaxies of a cluster in space, each made of its own stars, with lines between galaxies that share
+  tags or titles. Choose one to fly into it.
 - **Invite**: an owner makes a link on the Crew page and sends it. A link works once, for seven days, for whoever opens
   it and signs in.
 - **Read-only links**: owners can share one star or sector as a plain page, for people without an account.
@@ -129,8 +140,15 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 
 ### 🔌 Scripts, account and app
 
+- **Web clipper**: a bookmark keeps the text you selected on a web page, or its article, as a star with its source and
+  date. It works as whoever is signed in, so there is no token in it.
 - **Tokens for scripts**: a script reads and writes one galaxy with a token made in Settings (shown once, kept as a
   hash, never more than an editor).
+- **Themes and snippets**: an owner adds a CSS file, also one made for Obsidian, and the galaxy gets its colours and
+  letters. Snippets change how notes look. HELIOS serves them itself, so the content policy stays as strict as it was.
+- **Plugins**: an owner installs small JavaScript plugins that add commands, blocks, panels, suggestions and map layers. The
+  API has the shape of Obsidian's. Each runs in a sandbox without a network, and does only what the owner allowed. See
+  [docs/PLUGINS.md](docs/PLUGINS.md).
 - **Webhooks**: owners get a signed POST when stars are created, changed, deleted or restored (titles, never text);
   local addresses only when the server allows them.
 - **Your account**: change your password or email address, or delete the account. Each asks for the password again,
@@ -164,6 +182,9 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 | `y = a sin(x)` | a graph you can zoom and drag, with a slider for `a` |
 | `x from 0 to 2pi` under it | the part of the x-axis to show |
 | ```` ```chart ```` | a bar, line, scatter or pie chart, see below |
+| ```` ```dataview ```` | a table or a list of stars, see below |
+| `status:: open`, `[status:: open]` | a property of the star, written in its text |
+| `- [ ] Bins 🔁 every week 📅 2026-12-24` | a task that comes back when it is ticked |
 
 A chart takes its numbers from CSV or JSON in the block itself, from a table in the same star (`data: table`), or from
 the stars of the galaxy:
@@ -176,6 +197,21 @@ data: stars
 by: status
 ```
 ````
+
+A list of stars is written in the language of the Dataview plugin of Obsidian: `TABLE` or `LIST`, with `FROM`, `WHERE`,
+`SORT`, `GROUP BY` and `LIMIT`.
+
+````markdown
+```dataview
+TABLE status, file.mtime AS "Changed"
+FROM "Moons"
+WHERE status != "done"
+SORT file.mtime DESC
+```
+````
+
+Boards of the Kanban plugin are shown as a board, and of a drawing made in Excalidraw the words in it. All of these come
+out of an export as they went in.
 
 On a read-only page, answers, equations, graphs and charts are made by the server, and a diagram shows its source.
 
@@ -222,7 +258,8 @@ flowchart LR
 | `shared/` | code both use: markdown, links, colours |
 | `scripts/` | the demo galaxy, the stress test galaxy, password links, the speed check of the map |
 | `test/` | the automated tests |
-| `docs/` | the plan and the screenshots |
+| `docs/` | the plan, how plugins work, and the screenshots |
+| `examples/` | an example plugin |
 
 The data model, the file structure and the reasons behind the main choices are in [docs/PLAN.md](docs/PLAN.md), and
 the design in [DESIGN.md](DESIGN.md).

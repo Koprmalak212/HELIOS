@@ -2,6 +2,9 @@ import { CALLOUT_ICONS, toneOf } from '../../../shared/callouts.js';
 import { embedState, render, renderWords, sectionOf } from '../../../shared/markdown.js';
 import { nameKey, tagPath } from '../../../shared/syntax.js';
 import { h, s } from '../dom.js';
+import { dueChip } from '../due.js';
+import { todayIn } from '../format.js';
+import { icon } from '../ui.js';
 import { drawnBlock } from './blocks.js';
 
 /** Stars shown inside one page at most. The rest are links. */
@@ -10,7 +13,7 @@ const MOST_EMBEDS = 50;
 function starLink(space, star, { target, heading }, children) {
   // [[#Heading]] is a place in the note itself.
   const id = target ? space.names.resolve(target, star.sectorId) : star.id;
-  if (id) return h('a', { class: 'star-link', href: `${space.starPath(id)}${heading ? `#${encodeURIComponent(heading)}` : ''}` }, children);
+  if (id) return h('a', { class: 'star-link internal-link', href: `${space.starPath(id)}${heading ? `#${encodeURIComponent(heading)}` : ''}` }, children);
   if (!space.mayEdit) return h('span', { class: 'star-link missing', title: 'This star does not exist yet' }, children);
   return h('button', {
     type: 'button', class: 'star-link missing', title: 'This star does not exist yet. Click to light it.', onclick: () => space.follow(target, star.id),
@@ -56,7 +59,7 @@ export function pageMemory() {
 }
 
 /** Turns the nodes of a note into elements. See showMarkdown(). */
-function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = null, inside = null } = {}) {
+function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = null, inside = null, isPlain = false } = {}) {
   // The stars around this text, from the page inwards.
   const chain = inside?.chain ?? [`${star.id}#`];
   const budget = inside?.budget ?? { left: MOST_EMBEDS };
@@ -80,7 +83,7 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
       const part = heading ? sectionOf(nodes, heading) : nodes;
       if (!part) words.replaceChildren(h('p', { class: 'quiet' }, `There is no heading “${heading.replace(/^\^/, '')}” in this star.`));
       else if (!part.length) words.replaceChildren(h('p', { class: 'quiet' }, 'There is no text in this star yet.'));
-      else words.replaceChildren(...part.map(builder(space, shown, { memory, own, inside: { chain: [...chain, key], budget } })).flat(Infinity));
+      else words.replaceChildren(...part.map(builder(space, shown, { memory, own, isPlain, inside: { chain: [...chain, key], budget } })).flat(Infinity));
     };
     const here = own?.id === id ? own.text : space.texts.get(id);
     if (here !== null) fill(here);
@@ -96,23 +99,43 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
   function callout({ attrs, title, children }) {
     const tone = toneOf(attrs.kind);
     const head = [calloutIcon(tone), h('span', {}, title.map(build))];
-    const body = children.length > 0 && h('div', { class: 'callout-text' }, children.map(build));
-    if (!attrs.fold) return h('div', { class: 'callout', 'data-tone': tone }, h('p', { class: 'callout-title' }, head), body);
+    const body = children.length > 0 && h('div', { class: 'callout-text callout-content' }, children.map(build));
+    if (!attrs.fold) return h('div', { class: 'callout', 'data-tone': tone, 'data-callout': attrs.kind }, h('p', { class: 'callout-title' }, head), body);
     const fold = memory.fold(`${attrs.kind} ${JSON.stringify(title)}`, attrs.fold === 'open');
-    return h('details', { class: 'callout', 'data-tone': tone, open: fold.isOpen, ontoggle: (event) => fold.set(event.currentTarget.open) },
+    return h('details', { class: 'callout', 'data-tone': tone, 'data-callout': attrs.kind, open: fold.isOpen, ontoggle: (event) => fold.set(event.currentTarget.open) },
       h('summary', { class: 'callout-title' }, head), body);
+  }
+
+  /** A board of the Kanban plugin: its lanes next to each other, and the archive folded away below. */
+  function board({ children }) {
+    const lane = ({ children: [head, ...rest] }) => h('section', { class: 'kanban-lane' },
+      h('header', {}, build(head), h('span', { class: 'quiet' }, String(rest.filter(({ tag }) => tag === 'ul').reduce((sum, { children: cards }) => sum + cards.length, 0)))), rest.map(build));
+    const [lanes, archive] = [false, true].map((isArchive) => children.filter(({ attrs }) => attrs.isArchive === isArchive));
+    return [h('div', { class: 'kanban', tabindex: 0, role: 'group', 'aria-label': 'Board' }, lanes.map(lane)),
+      archive.length > 0 && h('details', { class: 'kanban-archive' }, h('summary', {}, 'Archive'), archive.map((one) => one.children.slice(1).map(build)))];
   }
 
   function build(node) {
     if (typeof node === 'string') return node;
     const { tag, attrs = {}, isTight } = node;
     if (tag === 'callout') return callout(node);
-    if (['math', 'mermaid', 'graph', 'chart'].includes(tag)) return drawnBlock(tag, attrs, { space, star, memory, setNumber: inside ? null : setNumber });
+    if (['math', 'mermaid', 'graph', 'chart', 'query'].includes(tag)) return drawnBlock(tag, attrs, { space, star, memory, setNumber: inside ? null : setNumber });
     if (tag === 'answer') return answerNode(node);
+    // A plugin can draw blocks of code in a language of its own. Not in what a plugin shows, see plugin-host.js.
+    const drawn = tag === 'pre' && node.language && !isPlain && space.plugins?.drawBlock(node.language, node.children[0].children[0] ?? '', star, memory);
+    if (drawn) return drawn;
+    if (tag === 'board') return board(node);
     const children = (node.children ?? []).map(build);
     if (isTight) return children;
     if (tag === 'embed') return embed(attrs, children);
     if (tag === 'task-box') return h('input', { type: 'checkbox', checked: attrs.checked, disabled: !toggle, 'aria-label': 'Done', 'data-line': inside ? null : attrs.line, onchange: () => toggle(attrs.line) });
+    if (tag === 'due') return h('span', { class: 'day' }, icon('calendar', 14), dueChip(attrs.due, todayIn(space.app?.user?.timezone), attrs.isDone));
+    if (tag === 'field') return h('span', { class: 'note-field', title: attrs.isHidden ? attrs.key : null }, !attrs.isHidden && [h('span', { class: 'note-field-key' }, attrs.key), ' '], children);
+    if (tag === 'drawing') {
+      return h('section', { class: 'drawing' }, h('p', {}, h('strong', {}, 'A drawing made in Excalidraw. '), 'HELIOS keeps it as it is, and shows only the words in it.'),
+        children.length > 0 && h('ul', {}, children.map((words) => h('li', {}, words))));
+    }
+    if (tag === 'repeat') return h('span', { class: 'day' }, icon('repeat', 14), h('span', { class: 'task-due' }, children));
     if (tag === 'tag-link') return h('a', { class: 'tag', href: space.base + tagPath(attrs.tag) }, children);
     if (tag === 'star-link') return starLink(space, star, attrs, children);
     if (tag === 'picture') {
@@ -123,6 +146,7 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
     }
     // A wide table scrolls by itself.
     if (tag === 'table') return h('div', { class: 'table-box', tabindex: 0, role: 'group', 'aria-label': 'Table' }, h('table', {}, children));
+    if (tag === 'a') return h('a', { ...attrs, class: 'external-link' }, children);
     // A link to a heading leads to the one of the star itself, not to one in a star it shows.
     return h(tag, inside ? { ...attrs, 'data-heading': null } : attrs, children);
   }
@@ -133,6 +157,7 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
  * Builds the page for a note's text. `star` is the note it is in. Options: toggle(line) ticks a task, setNumber() writes
  * the number of a slider in the text (see star.js), `memory` is the pageMemory() of a page that is drawn more than once,
  * and `own` is { id, text } of the star that is open, so that a part of itself shows what was typed just now.
+ * `isPlain` leaves plugins out.
  */
 export const showMarkdown = (space, star, text, options) => showNodes(space, star, render(text), options);
 

@@ -16,7 +16,7 @@ const LONG = 50_000;
 /** How long the last drawing stays while the next one is made. */
 const PATIENCE = 1200;
 /** About how high a drawing is that was never on the screen. */
-const HEIGHTS = { graph: 430, chart: 400, mermaid: 320, math: 70 };
+const HEIGHTS = { graph: 430, chart: 400, mermaid: 320, math: 70, query: 260 };
 
 const IS_GRAPH = /(?:^|\s)(?:y|\p{L}[\p{L}\p{N}_]*\s*\(\s*x\s*\))\s*=/iu;
 

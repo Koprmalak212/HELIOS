@@ -12,7 +12,7 @@ const AT_ONCE = 200;
 const AROUND = 90;
 
 /** What the server said about a galaxy that is worth keeping, after /galaxies/1. Nothing about the crew or its links. */
-export const WORTH_KEEPING = /^(?:|\/(?:pins|map|tags|properties|tasks|constellations|map-views|daily\?month=\d{4}-\d{2}))$/;
+export const WORTH_KEEPING = /^(?:|\/(?:pins|map|tags|properties|link-health|templates|tasks|constellations|map-views|property-views|daily\?month=\d{4}-\d{2}))$/;
 
 export function textIn(state) {
   const doc = new Y.Doc();
@@ -118,6 +118,7 @@ async function lightHere(user, galaxy, tree, input) {
   const at = new Date().toISOString();
   const id = newLocalId();
   const doc = new Y.Doc();
+  if (input.text) doc.getText('body').insert(0, String(input.text));
   await write(({ stars }) => got(stars.add({
     user, galaxy, id, state: Y.encodeStateAsUpdate(doc), rev: crypto.randomUUID(), ahead: user, key: crypto.randomUUID(), title, sectorId, createdAt: at, updatedAt: at, updatedBy: null,
   })));

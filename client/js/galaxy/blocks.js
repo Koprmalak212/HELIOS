@@ -9,6 +9,7 @@ const DRAWERS = {
   mermaid: () => import('./block-mermaid.js'),
   graph: () => import('./block-graph.js'),
   chart: () => import('./block-chart.js'),
+  query: () => import('./block-query.js'),
 };
 const here = new Map(); // kind → its module, once it is loaded
 const loading = new Map();
@@ -27,7 +28,7 @@ function load(kind) {
   return loading.get(kind);
 }
 
-const NAMES = { math: 'equation', mermaid: 'diagram', graph: 'graph', chart: 'chart' };
+const NAMES = { math: 'equation', mermaid: 'diagram', graph: 'graph', chart: 'chart', query: 'query' };
 
 /** The source as it was typed, with what is wrong with it above. Never an empty space. */
 export const problem = (kind, source, message) => h('div', { class: 'drawn-problem', role: 'note' },

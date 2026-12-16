@@ -53,6 +53,8 @@ function chartHtml(source, tables) {
 /** A block that is drawn from its source. A diagram stays its source: Mermaid needs a page with scripts. */
 function drawnHtml(tag, attrs, budget) {
   const { source, tables } = attrs;
+  // What the galaxy has is for its crew.
+  if (tag === 'query') return '<p class="quiet">This list is made from the stars of the galaxy, so only its crew can see it.</p>';
   budget.drawings -= 1;
   const code = `<pre><code>${escape(source)}</code></pre>`;
   if (tag === 'mermaid' || budget.drawings < 0) return code;
@@ -94,6 +96,9 @@ function nodesHtml(nodes, from, { chain = [`${from.id}#`], budget = { embeds: MO
     return `<details class="callout ${tone}"${fold === 'open' ? ' open' : ''}><summary class="callout-title">${head}</summary>${part(children)}</details>`;
   }
 
+  /** The archive of a board is what somebody put away, so it is not on a shared page. */
+  const board = ({ children }) => `<div class="kanban">${children.filter(({ attrs }) => !attrs.isArchive).map((lane) => `<section>${part(lane.children)}</section>`).join('')}</div>`;
+
   function math({ tex, isBlock, line }) {
     budget.equations -= 1;
     const equation = budget.equations < 0 ? `<code>${escape(tex)}</code>` : mathHtml(tex, isBlock, escape);
@@ -111,11 +116,16 @@ function nodesHtml(nodes, from, { chain = [`${from.id}#`], budget = { embeds: MO
     const { tag, attrs = {}, isTight } = node;
     if (tag === 'callout') return callout(node);
     if (tag === 'math') return math(attrs);
+    if (tag === 'board') return board(node);
+    if (tag === 'drawing') return `<p class="quiet">A drawing made in Excalidraw. These are the words in it.</p><ul>${(node.children ?? []).map((words) => `<li>${escape(words)}</li>`).join('')}</ul>`;
     if (attrs.source !== undefined) return drawnHtml(tag, attrs, budget);
     const inner = part(node.children ?? []);
     if (isTight) return inner;
     if (tag === 'answer') return inner && ` <span class="answer${attrs.isExtra ? ' extra' : ''}">${attrs.isExtra ? '= ' : ''}${inner}</span>`;
     if (tag === 'task-box') return `<input type="checkbox" disabled aria-label="Done"${attrs.checked ? ' checked' : ''}>`;
+    if (tag === 'due') return `<time datetime="${attrs.due}">(${new Date(`${attrs.due}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })})</time>`;
+    if (tag === 'field') return `<span class="field">${attrs.isHidden ? '' : `<span class="quiet">${escape(attrs.key)}:</span> `}${inner}</span>`;
+    if (tag === 'repeat') return `<span class="quiet">(${inner})</span>`;
     if (tag === 'tag-link') return `<span class="tag">${inner}</span>`;
     if (tag === 'star-link') return starLink(attrs.target, inner);
     if (tag === 'embed') return embed(attrs, inner);
@@ -181,6 +191,11 @@ menclose[notation*="strike"] { background: linear-gradient(to top left, transpar
 th, td { padding: 0.35rem 0.75rem; border: 1px solid var(--line); text-align: left; }
 .tag { color: #8fb4ff; }
 .task { list-style: none; }
+.kanban { display: flex; gap: 1.5rem; overflow-x: auto; }
+.kanban section { flex: 1 0 14rem; }
+.kanban h2 { font-size: 1.125rem; }
+.kanban ul { padding-left: 0; list-style: none; }
+.kanban li { margin: 0.5rem 0; }
 ul.stars, ul.stars ul { padding-left: 1.25rem; }
 ul.stars > li { margin: 0.25rem 0; }
 .sector-name { color: var(--ink-2); font-family: system-ui, sans-serif; }

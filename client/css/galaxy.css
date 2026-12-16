@@ -442,6 +442,18 @@ mark { border-radius: 3px; background: var(--match); color: var(--gold-light); }
 .note h4 { font-size: var(--note-h4); }
 .note h5 { font-size: var(--note-h5); }
 .note h6 { color: var(--ink-2); font-size: var(--note-h6); }
+/* Names that themes for Obsidian use in a note. Without a theme they say nothing. The rules of a theme are in the layer
+   after this one, see src/theme-css.js, and those of HELIOS come after both. */
+@layer names, theme;
+@layer names {
+  .note h1 { color: var(--h1-color, inherit); }
+  .note h2 { color: var(--h2-color, inherit); }
+  .note h3 { color: var(--h3-color, inherit); }
+  .note h4 { color: var(--h4-color, inherit); }
+  .note h5 { color: var(--h5-color, inherit); }
+  .note strong { color: var(--bold-color, inherit); }
+  .note em { color: var(--italic-color, inherit); }
+}
 .note ul { list-style: disc; }
 .note ol { list-style: decimal; }
 .note :is(ul, ol) { padding-left: 1.5em; }
@@ -617,10 +629,10 @@ input.public-address { min-height: 2rem; color: var(--ink-2); font: 0.8125rem/1.
 .map-time[hidden] { display: none; }
 .map-time input { flex: 1; min-width: 0; accent-color: var(--gold); }
 .map-time-date { min-width: 8.5rem; color: var(--ink); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
-.map-views { display: grid; gap: 0.35rem; margin: 0.75rem 0 1.25rem; }
-.map-views li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.35rem 0; border-top: 1px solid var(--line); }
-.map-views li:first-child { border-top: 0; }
-.map-views .button.text { justify-content: flex-start; padding-left: 0; text-align: left; }
+.saved-views { display: grid; gap: 0.35rem; margin: 0.75rem 0 1.25rem; }
+.saved-views li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.35rem 0; border-top: 1px solid var(--line); }
+.saved-views li:first-child { border-top: 0; }
+.saved-views .button.text { justify-content: flex-start; padding-left: 0; text-align: left; }
 .map-view-form h3 { margin: 0 0 0.5rem; font-size: 1rem; }
 .map-view-form .in-line { display: flex; gap: 0.5rem; }
 .map-view-form .in-line input { flex: 1; min-width: 0; }
@@ -643,32 +655,58 @@ dialog.ask.wide { width: min(34rem, calc(100% - 2rem)); }
 .month-nav { display: flex; align-items: center; gap: 0.35rem; }
 .month-nav .next svg { transform: scaleX(-1); }
 .month-name { min-width: 9rem; margin: 0; color: var(--ink); font-weight: 500; text-align: center; }
-.daily-summary { margin: 0 0 1rem; }
+.daily-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0 0 1rem; }
+.daily-summary p { margin: 0; }
 .card.daily-month { padding: 2px; border: 0; overflow-x: auto; }
 table.month { width: 100%; min-width: 30rem; border-collapse: separate; border-spacing: 0.3rem; margin: -0.3rem; width: calc(100% + 0.6rem); table-layout: fixed; }
 table.month th { padding: 0.25rem 0; color: var(--ink-2); font-size: 0.8125rem; font-weight: 500; text-align: left; padding-left: 0.6rem; }
-table.month td { height: 5.25rem; padding: 0; vertical-align: top; }
+table.month .week { width: 3.5rem; padding: 0; }
+table.month thead .week { padding: 0.25rem 0 0.25rem 0.5rem; }
+table.month :is(td, tbody .week) { height: 5.25rem; padding: 0; vertical-align: top; }
 table.month td.outside { background: none; }
-table.month td > a, table.month td > button, table.month td > span { position: relative; display: flex; flex-direction: column; gap: 0.2rem; box-sizing: border-box; width: 100%; height: 100%; padding: 0.45rem 0.6rem; border: 0; border-radius: var(--radius-s); background: var(--hover); color: var(--ink-2); font: inherit; text-align: left; text-decoration: none; transition: background-color 150ms; }
+table.month :is(td, tbody .week) > :is(a, button, span) { position: relative; display: flex; flex-direction: column; gap: 0.2rem; box-sizing: border-box; width: 100%; height: 100%; padding: 0.45rem 0.6rem; border: 0; border-radius: var(--radius-s); background: var(--hover); color: var(--ink-2); font: inherit; text-align: left; text-decoration: none; transition: background-color 150ms; }
 table.month td > button { cursor: pointer; }
 table.month td > button:hover { background: var(--fill-strong); color: var(--ink); }
 table.month td.has-star > a { background: color-mix(in srgb, var(--gold) 13%, transparent); color: var(--ink); }
 table.month td.has-star > a:hover { background: color-mix(in srgb, var(--gold) 22%, transparent); }
 table.month td.today > * { box-shadow: 0 0 0 2px var(--gold); }
+table.month tbody .week > :is(a, button, span) { padding-inline: 0.5rem; background: none; color: var(--ink-3); }
+table.month tbody .week > a { color: var(--gold); }
+table.month tbody .week > a:hover { background: color-mix(in srgb, var(--gold) 13%, transparent); }
+table.month tbody .week > button { cursor: pointer; }
+table.month tbody .week > button:hover { background: var(--fill-strong); color: var(--ink); }
 .day-number { font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 500; }
 .day-star { position: absolute; top: 0.5rem; right: 0.55rem; color: var(--gold); }
 .day-tasks { margin-top: auto; color: var(--ink-2); font-size: 0.75rem; }
 .day-tasks.open { color: var(--gold); }
 .day-light { position: absolute; top: 0.5rem; right: 0.55rem; opacity: 0; color: var(--ink-2); }
 table.month td > button:is(:hover, :focus-visible) .day-light { opacity: 1; }
-.daily-card form { gap: 1rem; }
-.daily-card textarea { min-height: 9rem; font-family: var(--font-code); font-size: 0.8125rem; }
-.daily-card .form-actions { margin-top: 0; }
+
+/* Templates */
+
+.template-form { flex: 1; min-width: 0; gap: 1rem; padding: 0.5rem 0 0.75rem; }
+.template-form textarea { min-height: 11rem; font-family: var(--font-code); font-size: 0.8125rem; }
+.template-form .form-actions { margin-top: 0; }
+.templates > li > :last-child:not(form) { margin-right: -0.75rem; }
+:is(.templates-add, .styles-add) { margin-top: 1rem; }
+.styles-plain { width: fit-content; min-height: var(--control); margin-top: 1rem; }
+.styles-add .choice { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: 0; }
+.styles-add .choice legend { margin-bottom: 0.4rem; padding: 0; font-size: 0.875rem; font-weight: 500; }
+.start-from { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; box-sizing: border-box; width: 100%; max-width: var(--measure); margin: 0.25rem auto 0.5rem; padding: 0 var(--side); font-size: 0.875rem; }
+.start-from[hidden] { display: none; }
+.start-from .quiet { margin-right: 0.35rem; }
+.choices { display: grid; gap: 0.15rem; max-height: min(24rem, 50vh); margin: 0.75rem -0.6rem 1rem; overflow-y: auto; }
+.choices button { width: 100%; min-height: var(--control); padding: 0.4rem 0.6rem; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.choices button:hover { background: var(--fill-strong); }
 @media (max-width: 40rem) {
   table.month { min-width: 0; border-spacing: 0.15rem; }
-  table.month td { height: 3.5rem; }
-  table.month td > a, table.month td > button, table.month td > span { padding: 0.3rem; }
+  table.month .week { width: 2.5rem; }
+  table.month thead .week { padding-left: 0.2rem; }
+  table.month :is(td, tbody .week) { height: 3.5rem; }
+  table.month :is(td, tbody .week) > :is(a, button, span) { padding: 0.3rem; }
+  table.month tbody .week > :is(a, button, span) { padding-inline: 0.2rem; }
   .day-tasks { display: none; }
+  .day-star { top: auto; bottom: 0.3rem; right: auto; left: 0.3rem; }
 }
 
 /* Properties */
@@ -694,6 +732,40 @@ table.properties tbody th a { color: var(--ink); text-decoration: none; }
 table.properties tbody th a:hover { color: var(--gold); text-decoration: underline; }
 table.properties td .tag + .tag { margin-left: 0.4rem; }
 table.properties tbody tr:hover { background: var(--hover); }
+.properties-page .page-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.properties-filters select[hidden] { display: none; }
+
+/* The board: columns without a box, and the stars as cards that can be taken. */
+.board { display: flex; align-items: stretch; gap: 1rem; min-height: 22rem; margin-inline: -0.5rem; padding-bottom: 0.75rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 0.5rem; }
+.lane { flex: 1 0 13.5rem; min-width: 0; max-width: 22rem; padding: 0.25rem 0.5rem 0.5rem; border-radius: var(--radius); scroll-snap-align: start; }
+.lane.drop { background: var(--fill); box-shadow: inset 0 0 0 2px var(--gold-light); }
+.lane header { display: flex; align-items: center; gap: 0.5rem; min-height: var(--control); margin-bottom: 0.35rem; }
+.lane h2 { overflow: hidden; margin: 0; font-size: 0.9375rem; text-overflow: ellipsis; white-space: nowrap; }
+.lane header > .quiet { flex: none; font-size: 0.8125rem; }
+.lane header button { margin: 0 0.4rem 0 auto; color: var(--ink-3); }
+.board-card > button { min-height: 1.75rem; width: 1.75rem; margin: -0.2rem 0; color: var(--ink-3); }
+.lane :is(header, .board-card) > button:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--ink); }
+.lane ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.lane > .button.text { margin-top: 0.35rem; }
+.board-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0.15rem 0.35rem; padding: 0.6rem 0.4rem 0.65rem 0.75rem; border-radius: var(--radius-s); background: var(--card); font-size: 0.8125rem; transition: background-color 150ms; }
+.board-card[draggable] { cursor: grab; }
+.board-card:hover { background: var(--raised); }
+.board-card.dragged { opacity: 0.5; }
+.board-card > a { align-self: center; color: var(--ink); font-size: 0.875rem; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.board-card > a:hover { color: var(--gold); text-decoration: underline; }
+.board-card > :is(p, dl) { grid-column: 1 / -1; margin: 0; }
+.board-card > p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-card dl { display: grid; gap: 0.1rem; }
+.board-card dl div { display: flex; gap: 0.4rem; min-width: 0; }
+.board-card dt { flex: none; color: var(--ink-3); }
+.board-card dd { display: -webkit-box; overflow: hidden; margin: 0; color: var(--ink-2); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.lane-new { flex: 0 0 auto; }
+@media (max-width: 52rem) {
+  .lane { flex-basis: min(17rem, 78vw); }
+  .properties-page .page-head { flex-wrap: wrap; }
+  .properties-page .page-tools { flex: 1 0 100%; }
+}
+@media (pointer: coarse) { .board-card > button { min-height: var(--control); width: var(--control); margin: -0.4rem 0; } }
 .column-list { display: grid; gap: 0.5rem; max-height: 50vh; margin: 0.75rem 0 1rem; overflow-y: auto; }
 
 /* Unlinked mentions */
@@ -745,7 +817,8 @@ table.properties tbody tr:hover { background: var(--hover); }
 .tasks-count { margin: 0 0 1.25rem; font-size: 0.875rem; }
 .tasks-list { display: grid; gap: 1.75rem; justify-items: start; }
 .tasks-list > section { width: 100%; }
-.tasks-list h2 { display: flex; align-items: baseline; gap: 0.6rem; margin: 0; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
+.tasks-list > .empty { justify-self: center; }
+.tasks-list > section h2 { display: flex; align-items: baseline; gap: 0.6rem; margin: 0; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
 .tasks-list h2 a { color: inherit; text-decoration: none; }
 .tasks-list h2 a:hover { color: var(--gold); text-decoration: underline; }
 .tasks-list h2 .quiet { font: 400 0.8125rem var(--font-ui); letter-spacing: 0; font-variant-numeric: tabular-nums; }
@@ -760,12 +833,41 @@ table.properties tbody tr:hover { background: var(--hover); }
 .task-place:hover { color: var(--gold); text-decoration: underline; }
 .task-due { color: var(--ink-2); font-size: 0.8125rem; white-space: nowrap; }
 .task-due.late { color: var(--danger); }
+/* The day next to a task, and a place to give it one. */
+.task-day { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.35rem; align-self: center; min-width: var(--control); min-height: 2rem; padding: 0 0.5rem; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink-3); font: inherit; cursor: pointer; transition: background-color 150ms, color 150ms; }
+.task-day:hover { background: var(--fill); color: var(--ink); }
+.task-add input[type="date"] { flex: none; width: 9.5rem; }
+.day { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--ink-2); font-family: var(--font-ui); white-space: nowrap; }
+.day .icon { color: var(--ink-3); }
+.due-words { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.day-choices { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.day-choices [aria-pressed="true"] { background: var(--fill-strong); color: var(--gold); }
 .tasks-list .done .task-words > span { color: var(--ink-3); text-decoration: line-through; }
 @media (max-width: 35rem) {
   .tasks-page .page-head { flex-wrap: wrap; }
-  .tasks-list li { grid-template-columns: auto minmax(0, 1fr); }
-  .task-due { grid-column: 2; }
+  .task-day { padding: 0 0.25rem; }
+  .task-add { flex-wrap: wrap; }
+  .task-add input:first-child { flex: 1 0 100%; }
+  .task-add input[type="date"] { flex: 1; }
 }
+
+/* Link health: what is wrong with the links, one part after another, as the tasks are. */
+.health section > .hint { margin: 0.6rem 0 0.35rem; }
+.health section { scroll-margin-top: 1.5rem; }
+.health section > .button { margin-top: 0.75rem; }
+.health section > ul > li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.health-text { display: grid; gap: 0.1rem; min-width: 0; overflow-wrap: anywhere; }
+.health-text > strong { font-weight: 500; }
+.health-text .quiet { font-size: 0.8125rem; }
+.health-text :is(.quiet, .health-places) a { color: var(--ink-2); }
+.health-text :is(.quiet, .health-places) a:hover { color: var(--gold); }
+.health-text > a { justify-self: start; color: var(--ink); font-weight: 500; text-decoration: none; }
+.health-text > a:hover { color: var(--gold); text-decoration: underline; }
+/* A star that is not there is underlined with dashes, as it is in a note. */
+.unlit-name { color: var(--ink-2); text-decoration: underline dashed 1px; text-underline-offset: 0.2em; }
+.health-places { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: 0.8125rem; }
+.health-places > li { display: block; padding: 0; }
+.health-places > li + li { border: 0; }
 
 /* Star Map: the panel next to it, with a path or with suggested links */
 .map .map-suggest { min-height: calc(var(--control) + 2px); border: 1px solid var(--line); background-color: var(--card); font-size: 0.8125rem; }
@@ -834,6 +936,27 @@ summary.callout-title::after { content: ''; flex: none; width: 0.45rem; height: 
 .callout-text > * + * { margin-top: 0.6em; }
 .callout-text > :first-child { margin-top: 0; }
 
+/* What other apps write in a note: fields, a board of cards, a drawing. */
+.note-field { overflow-wrap: anywhere; }
+.note-field-key { color: var(--ink-2); font-family: var(--font-ui); font-size: 0.875em; }
+.note-field-key::after { content: ':'; }
+
+/* The board may be wider than the text, and scrolls on its own. */
+.kanban { display: flex; align-items: flex-start; gap: 1.5rem; padding-bottom: 0.75rem; overflow-x: auto; scroll-snap-type: x proximity; }
+.kanban-lane { flex: 1 1 14.5rem; min-width: 11rem; max-width: 20rem; scroll-snap-align: start; }
+.kanban-lane header { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem; }
+.in-galaxy .note .kanban-lane :is(h1, h2, h3) { margin: 0; font: 600 0.9375rem/1.4 var(--font-ui); overflow-wrap: anywhere; }
+.kanban-lane header .quiet { font: 400 0.8125rem/1.4 var(--font-ui); font-style: normal; }
+.note .kanban-lane ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.note .kanban-lane > ul > li { margin: 0; padding: 0.6rem 0.75rem; border-radius: var(--radius-s); background: var(--card); font: 400 0.875rem/1.5 var(--font-ui); }
+.note .kanban-lane > ul > .task { padding-left: 2.3rem; }
+.note .kanban-lane li ul { margin-top: 0.35rem; padding-left: 1.2rem; list-style: disc; }
+.kanban-archive summary { width: fit-content; padding: 0.35rem 0.25rem; border-radius: var(--radius-xs); color: var(--ink-3); font: 400 0.875rem/1.5 var(--font-ui); cursor: pointer; }
+.kanban-archive summary:hover { color: var(--ink); }
+.drawing { padding: 0.8rem 1.25rem; border-radius: var(--radius-s); background: var(--hover); }
+.drawing > * { margin: 0; }
+.drawing ul { margin-top: 0.5rem; }
+
 .drawn { position: relative; }
 .drawn.waiting > code { display: block; white-space: pre-wrap; color: var(--ink-3); }
 .drawn.inline.waiting > code { display: inline; }
@@ -852,6 +975,11 @@ summary.callout-title::after { content: ''; flex: none; width: 0.45rem; height: 
 .drawn-tools .table-box { max-height: 20rem; overflow: auto; }
 .drawn-tools .table-box table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .drawn-tools .table-box :is(th, td) { padding: 0.3rem 1rem 0.3rem 0; border-bottom: 1px solid var(--line); text-align: left; }
+.drawn.query .table-box { max-height: 32rem; overflow: auto; }
+.drawn.query table { width: 100%; }
+.drawn.query thead th { position: sticky; top: 0; background: var(--planet); }
+.drawn.query > ul { margin: 0; }
+.query-count { margin-right: auto; align-self: center; color: var(--ink-3); }
 .drawn-tools .button { min-height: 2rem; font-size: 0.8125rem; }
 .drawn-tools .button.square { width: 2rem; padding: 0; }
 @media (pointer: coarse) { .drawn-tools .button { min-height: var(--control); } .drawn-tools .button.square { width: var(--control); } }
@@ -933,3 +1061,35 @@ summary.callout-title::after { content: ''; flex: none; width: 0.45rem; height: 
 .cm-preview > .embed, .cm-preview > .drawn > .drawn-problem { padding: 0; border: 0; background: none; }
 /* The source is right above it. */
 .cm-preview > .drawn > .drawn-problem pre, .cm-preview .drawn-tools details, .cm-preview .drawn-copy { display: none; }
+
+/* Plugins. What they show stays within its own box, whatever its style says, so it never covers the page. */
+
+.plugin-box { position: relative; contain: layout paint; overflow: auto; overflow-wrap: anywhere; }
+.plugin-box > * { min-width: 0; }
+.plugin-block { margin: 1.1rem 0; padding: 2px; }
+.reading.plugin-changed { contain: paint; }
+.plugin-box a, .plugin-changed a[role="link"] { color: var(--gold-light); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; cursor: pointer; }
+.plugin-box :is(h1, h2, h3, h4, h5, h6) { margin: 0.75rem 0 0.35rem; font-size: 1rem; }
+.plugin-box :is(ul, ol) { padding-left: 1.25rem; }
+.plugin-box .mod-cta { background: var(--gold); color: var(--on-gold); }
+.plugin-box .mod-warning { color: var(--danger); }
+.plugin-panels section { margin-top: 1.5rem; }
+.plugin-panels .plugin-box { color: var(--ink); }
+.map-layers { display: contents; }
+.plugin-dialog .plugin-box { max-height: 60vh; }
+.plugin-dialog .plugin-box h2 { margin-top: 0; font-size: 1.25rem; }
+.plugin-dialog .plugin-box h2:empty { display: none; }
+.plugin-dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-size: 0.875rem; }
+.plugin-row { flex-wrap: wrap; }
+.plugin-row > .plugin-settings { flex: 1 0 100%; }
+.plugin-problem { color: var(--danger); }
+.plugin-permission { align-items: flex-start; }
+.styles-add h3 { font-size: 1rem; }
+.setting-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; padding: 0.75rem 2px; }
+.setting-item + .setting-item { border-top: 1px solid var(--line); }
+.setting-item-info { flex: 1 1 14rem; min-width: 0; }
+.setting-item-name { font-weight: 500; }
+.setting-item-description { color: var(--ink-2); font-size: 0.875rem; }
+.setting-item-control { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.setting-item-control :is(input:not([type="checkbox"], [type="range"]), select, textarea) { width: 14rem; max-width: 100%; }
+.plugin-panels .plugin-box button { margin-top: 0.5rem; }

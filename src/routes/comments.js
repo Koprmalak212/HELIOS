@@ -125,7 +125,7 @@ export function commentRoutes({ db, tree, live, now }) {
 // Only about galaxies this person can still open.
 const CAN_OPEN = 'EXISTS (SELECT 1 FROM reach r WHERE r.galaxy_id = n.galaxy_id AND r.user_id = n.user_id)';
 
-export function inboxRoutes({ db }) {
+export function inboxRoutes({ db, reminders }) {
   const router = Router();
   const list = db.prepare(`SELECT n.id, n.kind, n.read_at AS readAt, n.created_at AS createdAt, a.display_name AS actor,
       g.id AS galaxyId, g.name AS galaxyName, s.id AS starId, s.title AS starTitle, c.id AS commentId, c.body
@@ -140,7 +140,11 @@ export function inboxRoutes({ db }) {
   const readAll = db.prepare('UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL');
 
   router.get('/inbox', (req, res) => {
+    const { today, reminders: due, unread: unreadTasks } = reminders.list(req.user);
     res.json({
+      today,
+      // Tasks this person is reminded of. They are worked out each time, and go when the task is done.
+      reminders: due,
       notifications: list.all(req.user.id).map((row) => ({
         id: row.id,
         kind: row.kind,
@@ -153,18 +157,22 @@ export function inboxRoutes({ db }) {
         comment: row.commentId,
         excerpt: row.body.length > 200 ? `${row.body.slice(0, 199)}…` : row.body,
       })),
-      unread: unread.get(req.user.id),
+      unread: unread.get(req.user.id) + unreadTasks,
     });
   });
 
-  router.get('/inbox/count', (req, res) => res.json({ unread: unread.get(req.user.id) }));
+  router.get('/inbox/count', (req, res) => res.json({ unread: unread.get(req.user.id) + reminders.unread(req.user) }));
 
   router.post('/inbox/read', (req, res) => {
     const at = new Date().toISOString();
-    if (req.body?.all === true) readAll.run(at, req.user.id);
-    else {
+    if (req.body?.all === true) {
+      readAll.run(at, req.user.id);
+      reminders.read(req.user);
+    } else {
       const ids = Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 100) : [];
       for (const one of ids) if (Number.isSafeInteger(one) && one > 0) readOne.run(at, one, req.user.id);
+      const seen = Array.isArray(req.body?.reminders) ? req.body.reminders.slice(0, 200).filter((one) => one && typeof one === 'object') : [];
+      if (seen.length) reminders.read(req.user, seen);
     }
     res.status(204).end();
   });

@@ -352,7 +352,7 @@ export function openDevice() {
   /** The lists of the galaxy, for its pages: the tree, the map, the tags and so on. */
   async function fetchAnswers(galaxy) {
     const month = new Date().toLocaleDateString('en-CA').slice(0, 7);
-    for (const rest of ['', '/pins', '/map', '/tags', '/properties', '/tasks', '/constellations', '/map-views', `/daily?month=${month}`]) {
+    for (const rest of ['', '/pins', '/map', '/tags', '/properties', '/templates', '/tasks', '/constellations', '/map-views', '/property-views', `/daily?month=${month}`]) {
       await remember(galaxy, rest, await request('GET', `/galaxies/${galaxy}${rest}`));
     }
     await remember(0, '/galaxies', await request('GET', '/galaxies'));

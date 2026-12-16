@@ -1,7 +1,8 @@
 import MarkdownIt from 'markdown-it';
 import { calloutHead, calloutName } from './callouts.js';
 import { sumReader } from './sums.js';
-import { beforeTag, cleanTag, frontmatter, MATH_HERE, nameKey, readWiki, TAG_HERE, WIKI_HERE } from './syntax.js';
+import { dayIn, repeatIn } from './tasks.js';
+import { beforeTag, cleanTag, FIELD_HERE, FIELD_LINE, frontmatter, MATH_HERE, nameKey, readWiki, ROUND_FIELD_HERE, ROUND_FIELD_START, TAG_HERE, WIKI_HERE } from './syntax.js';
 
 // Markdown becomes a tree of plain objects, { tag, attrs, children }, with only the elements and
 // attributes below. There is no HTML string at any point, so nothing in a note can turn into markup.
@@ -21,6 +22,25 @@ md.inline.ruler.before('link', 'wiki', (state, silent) => {
   if (!link.target && !link.heading) return false;
   if (!silent) state.push('wiki', '', 0).meta = link;
   state.pos += match[0].length;
+  return true;
+});
+// [key:: value] and (key:: value), as Dataview writes them.
+md.inline.ruler.before('wiki', 'field', (state, silent) => {
+  // The parser does not stop at a (, so for that one it looks back from the ::, as it does for addresses.
+  const before = !silent && state.src.startsWith('::', state.pos) ? ROUND_FIELD_START.exec(state.src.slice(Math.max(0, state.pos - 70), state.pos))?.[0] ?? null : null;
+  if (before === null && state.src[state.pos] !== '[') return false;
+  const here = before === null ? FIELD_HERE : ROUND_FIELD_HERE;
+  here.lastIndex = state.pos - (before?.length ?? 0);
+  const match = here.exec(state.src);
+  const value = match?.[2].trim();
+  if (!value || (before !== null && !state.pending.endsWith(before))) return false;
+  if (!silent) {
+    if (before !== null) state.pending = state.pending.slice(0, -before.length);
+    const token = state.push('field', '', 0);
+    token.meta = { key: match[1], isHidden: before !== null };
+    token.children = md.parseInline(value, state.env)[0]?.children ?? [];
+  }
+  state.pos = here.lastIndex;
   return true;
 });
 md.inline.ruler.before('wiki', 'tag', (state, silent) => {
@@ -69,7 +89,7 @@ md.block.ruler.before('fence', 'math_block', (state, startLine, endLine, silent)
 }, { alt: ['paragraph', 'reference', 'blockquote', 'list'] });
 
 /** Blocks of code that are drawn. Everything else between ``` stays code. */
-const DRAWN = new Map([['mermaid', 'mermaid'], ['graph', 'graph'], ['plot', 'graph'], ['chart', 'chart']]);
+const DRAWN = new Map([['mermaid', 'mermaid'], ['graph', 'graph'], ['plot', 'graph'], ['chart', 'chart'], ['dataview', 'query']]);
 /** A formula can also stand on a line of its own: "graph: y = sin(x), x from -10 to 10". */
 const GRAPH_LINE = /^graph:\s*(?=(?:y|\p{L}[\p{L}\p{N}_]*\s*\(\s*x\s*\))\s*=)/iu;
 
@@ -113,6 +133,8 @@ function inline(tokens, { mayEmbed = false } = {}) {
     else if (token.type === 'wiki') {
       const { target, heading, alias, isEmbed } = token.meta;
       add({ tag: isEmbed && mayEmbed && open.length === 1 ? 'embed' : 'star-link', attrs: { target, heading }, children: [alias || [target, heading].filter(Boolean).join(' › ')] });
+    } else if (token.type === 'field') {
+      add({ tag: 'field', attrs: token.meta, children: inline(token.children) });
     } else if (token.type === 'math') {
       add({ tag: 'math', attrs: token.meta });
     } else if (token.type === 'image' && PICTURE.test(token.attrGet('src'))) {
@@ -131,15 +153,40 @@ function inline(tokens, { mayEmbed = false } = {}) {
   return root;
 }
 
+/** The day a task is due becomes a node of its own: { tag: 'due', attrs: { due, isDone } }. It is on the first line. */
+function withDay(children, isDone) {
+  for (const [i, node] of children.entries()) {
+    if (node.tag === 'br') break;
+    if (node.tag === 'field' && /^due$/i.test(node.attrs.key)) {
+      const day = dayIn(`[due:: ${textOf(node.children)}]`);
+      if (day) return children.with(i, { tag: 'due', attrs: { due: day.due, isDone }, children: [day.due] });
+    }
+    const day = typeof node === 'string' ? dayIn(node) : null;
+    if (day) return [...children.slice(0, i), `${node.slice(0, day.from)} `, { tag: 'due', attrs: { due: day.due, isDone }, children: [day.due] }, node.slice(day.to), ...children.slice(i + 1)];
+  }
+  return children;
+}
+
+/** And so does how it comes back: { tag: 'repeat', children: ['every week'] }. */
+function withRepeat(children) {
+  for (const [i, node] of children.entries()) {
+    if (node.tag === 'br') break;
+    const repeat = typeof node === 'string' ? repeatIn(node) : null;
+    if (repeat) return [...children.slice(0, i), `${node.slice(0, repeat.from)} `, { tag: 'repeat', children: [repeat.rule] }, node.slice(repeat.to), ...children.slice(i + 1)];
+  }
+  return children;
+}
+
 /** "- [ ] task" becomes an item with a box, which knows its line in the note. */
 function asTask(item, line) {
   const paragraph = item.children[0];
   const first = paragraph?.tag === 'p' ? paragraph.children[0] : undefined;
   const mark = typeof first === 'string' && /^\[([ xX])\](?:\s+|$)/.exec(first);
   if (!mark) return;
-  paragraph.children[0] = first.slice(mark[0].length);
+  const isDone = mark[1] !== ' ';
+  paragraph.children = withRepeat(withDay([first.slice(mark[0].length), ...paragraph.children.slice(1)], isDone));
   item.attrs = { class: 'task' };
-  paragraph.children.unshift({ tag: 'task-box', attrs: { checked: mark[1] !== ' ', line } });
+  paragraph.children.unshift({ tag: 'task-box', attrs: { checked: isDone, line } });
 }
 
 /**
@@ -163,6 +210,23 @@ function withSums(children, found, line) {
 }
 /** `line` and `end` are the first and the last line of the block, and `first` is the one where its source starts. */
 const graphAttrs = (source, given, line, first, end) => ({ source, ...(given?.length && { given }), line, first, end });
+
+/** "key:: value" on a line of its own, where the key can be **bold**, becomes one field: { tag: 'field', attrs: { key } }. */
+function withFields(children) {
+  if (!children.some((node) => typeof node === 'string' && node.includes('::'))) return children;
+  const rows = [[]];
+  for (const node of children) {
+    if (node.tag === 'br') rows.push([]);
+    else if (node !== '') rows.at(-1).push(node);
+  }
+  return rows.flatMap((row, i) => {
+    const isMarked = ['strong', 'em'].includes(row[0]?.tag);
+    const [key, rest, more] = isMarked ? [textOf(row[0].children), row[1], row.slice(2)] : ['', row[0], row.slice(1)];
+    const match = typeof rest === 'string' ? FIELD_LINE.exec(key + rest) : null;
+    const words = match && (!isMarked || match[1] === key.trim()) && [(key + rest).slice(match[0].length), ...more].filter((node) => node !== '');
+    return [...(i ? [{ tag: 'br' }] : []), ...(words?.length ? [{ tag: 'field', attrs: { key: match[1] }, children: words }] : row)];
+  });
+}
 
 /** The blocks that stand in a paragraph: it is the text before, the block, and the text after. */
 const IN_TEXT = new Set(['embed', 'graph']);
@@ -199,6 +263,41 @@ function asCallout(quote) {
   };
 }
 
+/* Notes that another app keeps as something else than text: a board of the Kanban plugin, and a drawing of Excalidraw. */
+
+const KANBAN_SETTINGS = /\n*^%% kanban:settings\b[\s\S]*$/m;
+
+/** A card is one line, with <br> where its text goes on below. */
+function withBreaks(node) {
+  const children = node.children?.flatMap((one) => (typeof one === 'string' ? one.split(/<br\s*\/?>/i).flatMap((part, i) => (i ? [{ tag: 'br' }, part] : [part])) : [withBreaks(one)]));
+  return children ? { ...node, children } : node;
+}
+/**
+ * A board: each heading is a lane, and the list below it its cards. { tag: 'board', children: lanes }, with a lane as
+ * { tag: 'lane', attrs: { isArchive }, children: [its heading, its cards] }. After a line of --- or *** comes the archive.
+ */
+function asBoard(nodes) {
+  const before = [];
+  const lanes = [];
+  let isArchive = false;
+  for (const node of nodes) {
+    if (node.tag === 'hr') isArchive = true;
+    else if (/^h\d$/.test(node.tag)) lanes.push({ tag: 'lane', attrs: { isArchive }, children: [node] });
+    // The plugin writes **Complete** below the heading of a lane where cards are done.
+    else if (node.tag === 'p' && lanes.length && textOf([node]).trim() === 'Complete') continue;
+    else (lanes.at(-1)?.children ?? before).push(node);
+  }
+  return lanes.length ? [...before, { tag: 'board', children: lanes.map(withBreaks) }] : nodes;
+}
+
+/** A drawing: { tag: 'drawing', children: [the words in it] }, and what was written with it. */
+function asDrawing(text) {
+  const at = text.search(/^#{1,2} (?:Text Elements|Element Links|Embedded Files|Drawing)\s*$/m);
+  const words = /^#{1,2} Text Elements\s*$([\s\S]*?)(?=^#{1,2} |^%%\s*$|$(?![\s\S]))/m.exec(text)?.[1] ?? '';
+  const lines = words.split('\n').map((line) => line.replace(/\s*\^[\w-]{6,}\s*$/, '').trim()).filter(Boolean);
+  return { note: at < 0 ? '' : text.slice(0, at).replace(/^%%\s*$/gm, '').replace(/^#{1,2} Excalidraw Data\s*$/m, '').replace(/^==⚠.*⚠==.*$/m, ''), node: { tag: 'drawing', attrs: {}, children: lines } };
+}
+
 /** How many stars deep a page shows other stars: the ones it names, and the ones those name. */
 const EMBED_DEPTH = 2;
 
@@ -212,7 +311,9 @@ export function embedState(chain, key) {
 }
 
 /** The part of a note that [[Star#Heading]] points at: up to the next heading of that level. Null when it is not there. */
-export function sectionOf(nodes, heading) {
+export function sectionOf(given, heading) {
+  // On a board the headings are in its lanes.
+  const nodes = given.flatMap((node) => (node.tag === 'board' ? node.children.flatMap((lane) => lane.children) : [node]));
   const key = nameKey(heading.split('#').at(-1));
   // [[Star#^id]] is the paragraph or the item that ends with ^id.
   if (key.startsWith('^')) {
@@ -238,7 +339,7 @@ export function sectionOf(nodes, heading) {
 }
 
 /** The tree for a few words on one line, such as a task. */
-export const renderWords = (text) => inline(md.parseInline(text, {})[0]?.children);
+export const renderWords = (text) => withRepeat(inline(md.parseInline(text, {})[0]?.children));
 /** Those words without their marks. */
 export const plainWords = (text) => textOf(renderWords(text));
 
@@ -270,6 +371,15 @@ function giveTables(root) {
 
 /** The tree for a note. */
 export function render(text) {
+  const { source } = frontmatter(text);
+  if (/^excalidraw-plugin\s*:/m.test(source)) {
+    const { note, node } = asDrawing(text);
+    return [...(note.trim() ? renderText(note) : []), node];
+  }
+  return /^kanban-plugin\s*:/m.test(source) ? asBoard(renderText(text.replace(KANBAN_SETTINGS, ''))) : renderText(text);
+}
+
+function renderText(text) {
   const root = [];
   const open = [{ children: root }];
   const add = (node) => open.at(-1).children.push(node);
@@ -287,14 +397,15 @@ export function render(text) {
       } else {
         const children = inline(token.children, { mayEmbed: isParagraph });
         const found = isParagraph && sums.paragraph(token.content, line);
-        (found ? withSums(children, found, line) : children).forEach(add);
+        const shown = found ? withSums(children, found, line) : children;
+        (isParagraph ? withFields(shown) : shown).forEach(add);
       }
     } else if (token.type === 'math') add({ tag: 'math', attrs: { ...token.meta, line, end } });
     else if (token.type === 'fence' && DRAWN.has(token.info.trim().split(/\s+/)[0].toLowerCase())) {
       const tag = DRAWN.get(token.info.trim().split(/\s+/)[0].toLowerCase());
       const source = token.content.replace(/\n$/, '');
       add({ tag, attrs: tag === 'graph' ? graphAttrs(source, sums.graph(source, line + 1)?.given, line, line + 1, end) : { source, line, end } });
-    } else if (token.type === 'fence') add({ tag: 'pre', children: [{ tag: 'code', children: [token.content.replace(/\n$/, '')] }] });
+    } else if (token.type === 'fence') add({ tag: 'pre', ...(token.info.trim() && { language: token.info.trim().split(/\s+/)[0].toLowerCase() }), children: [{ tag: 'code', children: [token.content.replace(/\n$/, '')] }] });
     else if (token.type === 'hr') add({ tag: 'hr' });
     else if (token.nesting === 1) open.push({ token, children: [] });
     else if (token.nesting === -1 && open.length > 1) {

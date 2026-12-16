@@ -1,37 +1,9 @@
 import { readChart, seriesOf, starRows, tableFor, tableOf } from '../../../shared/chart.js';
 import { chartName, drawChart, hitAt } from '../../../shared/chart-draw.js';
-import { api } from '../api.js';
 import { h, s } from '../dom.js';
 import { problem } from './blocks.js';
 import { legend, nodeOf, numbers, onWidth, readout } from './block-plot.js';
-
-/* Charts of the galaxy: what its stars have in common. One answer of the server does for all charts on the page. */
-
-const PATIENCE = 4000;
-const shared = new WeakMap(); // galaxy → { stars, asked, charts, timer }
-
-function starsOf(space) {
-  if (!shared.has(space)) {
-    const all = { stars: null, asked: null, charts: new Set(), timer: null };
-    shared.set(space, all);
-    // Somebody wrote in a star, or stars were added or moved: the charts follow, though not at every letter.
-    const later = () => {
-      for (const chart of all.charts) if (!chart.node.isConnected) all.charts.delete(chart);
-      if (!all.charts.size) all.stars = null;
-      else all.timer ??= setTimeout(refresh, PATIENCE);
-    };
-    const refresh = async () => {
-      all.timer = null;
-      try {
-        all.stars = (await api.get(`${space.path}/properties`)).stars;
-        for (const chart of all.charts) chart.draw(all.stars);
-      } catch { /* The chart stays as it was. The next change asks again. */ }
-    };
-    space.live.on('text', later);
-    space.on('tree', later);
-  }
-  return shared.get(space);
-}
+import { drawFromStars } from './galaxy-stars.js';
 
 /** The picture with its numbers, for data of seriesOf(). */
 function show(node, data) {
@@ -97,7 +69,6 @@ export function draw(node, { source, tables }, { space }) {
     return null;
   }
   if (chart.from !== 'stars') return null;
-  const all = starsOf(space);
   let last = null;
   const drawStars = (stars) => {
     try {
@@ -110,12 +81,5 @@ export function draw(node, { source, tables }, { space }) {
       wrong(error);
     }
   };
-  all.charts.add({ node, draw: drawStars });
-  if (all.stars) {
-    drawStars(all.stars);
-    return null;
-  }
-  node.replaceChildren(h('p', { class: 'quiet' }, 'Counting the stars…'));
-  all.asked ??= api.get(`${space.path}/properties`).then(({ stars }) => { all.stars = stars; }).finally(() => { all.asked = null; });
-  return all.asked.then(() => drawStars(all.stars), wrong);
+  return drawFromStars(space, node, { draw: drawStars, waiting: () => node.replaceChildren(h('p', { class: 'quiet' }, 'Counting the stars…')), failed: wrong });
 }

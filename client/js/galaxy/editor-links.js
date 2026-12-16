@@ -3,7 +3,7 @@ import { syntaxTree } from '@codemirror/language';
 import { StateEffect } from '@codemirror/state';
 import { Decoration, EditorView, keymap, ViewPlugin } from '@codemirror/view';
 import { styleTags, tags } from '@lezer/highlight';
-import { beforeTag, cleanTag, MATH_HERE, nameProblem, readWiki, TAG_HERE, WIKI_HERE } from '../../../shared/syntax.js';
+import { beforeTag, cleanTag, frontmatter, MATH_HERE, nameProblem, readWiki, TAG_HERE, WIKI_HERE } from '../../../shared/syntax.js';
 import { search } from './match.js';
 
 const OPEN_KEY = navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl';
@@ -23,13 +23,29 @@ function mathEnd(cx, line) {
   return end > 0 && ahead.slice(0, end).trim() && /^\$\$[ \t]*(?:\n|$)/.test(ahead.slice(end)) ? start + end + 2 : -1;
 }
 
+/** How long the block of properties at the top of a note can be, in the editor. */
+const PROPERTIES_AHEAD = 10_000;
+
 /**
  * [[Links]], #tags and equations for the markdown parser of the editor, so that they are not seen inside code, and so
- * that the _ and * of an equation are no marks.
+ * that the _ and * of an equation are no marks. The properties at the top are a block too: the --- under them would
+ * otherwise make a heading of them.
  */
 export const starSyntax = {
-  defineNodes: ['StarLink', 'StarLinkMark', 'HashTag', { name: 'MathBlock', block: true }, 'InlineMath', 'MathMark'],
+  defineNodes: ['StarLink', 'StarLinkMark', 'HashTag', { name: 'MathBlock', block: true }, 'InlineMath', 'MathMark', { name: 'Properties', block: true }, 'PropertiesMark'],
   parseBlock: [{
+    name: 'Properties',
+    before: 'FencedCode',
+    parse(cx, line) {
+      if (cx.lineStart > 0 || !/^---[ \t]*$/.test(line.text)) return false;
+      const size = frontmatter(cx.input.read(0, Math.min(cx.input.length, PROPERTIES_AHEAD))).length;
+      if (!size) return false;
+      let last = 0;
+      while (cx.nextLine() && cx.lineStart < size) last = cx.lineStart;
+      cx.addElement(cx.elt('Properties', 0, last + 3, [cx.elt('PropertiesMark', 0, 3), cx.elt('PropertiesMark', last, last + 3)]));
+      return true;
+    },
+  }, {
     name: 'MathBlock',
     before: 'FencedCode',
     parse(cx, line) {
@@ -77,6 +93,7 @@ export const starSyntax = {
   }],
   props: [styleTags({
     'StarLink/...': tags.link, StarLinkMark: tags.processingInstruction, HashTag: tags.labelName, 'InlineMath MathBlock': tags.monospace, MathMark: tags.processingInstruction,
+    Properties: tags.attributeValue, PropertiesMark: tags.processingInstruction,
   })],
 };
 

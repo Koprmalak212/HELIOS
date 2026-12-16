@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { RANKS, ROLE_AT } from '../access.js';
+import { clusterPluginRoutes } from './plugins.js';
+import { sharedTopics } from '../shared-topics.js';
 import { check, email, HttpError, id, oneOf, text } from '../validate.js';
 
 const INVITE_DAYS = 7;
@@ -39,6 +41,9 @@ export function clusterRoutes({ db, access, live, webhooks, now }) {
     FROM galaxies g JOIN reach r ON r.galaxy_id = g.id AND r.user_id = @userId
     WHERE g.cluster_id = @clusterId GROUP BY g.id
     ORDER BY coalesce(updatedAt, g.created_at) DESC, g.id DESC`);
+  const openTo = db.prepare(`SELECT DISTINCT g.id FROM galaxies g JOIN reach r ON r.galaxy_id = g.id AND r.user_id = @userId
+    WHERE g.cluster_id = @clusterId ORDER BY g.id`).pluck();
+  const sharedBy = sharedTopics({ db });
   const allGalaxies = db.prepare('SELECT id FROM galaxies WHERE cluster_id = ?').pluck();
   const starGroups = db.prepare(`SELECT s.sector_id AS sectorId, (SELECT count(*) FROM star_links WHERE to_id = s.id) AS links
     FROM stars s WHERE s.galaxy_id = ? ORDER BY s.id LIMIT 300`);
@@ -153,12 +158,18 @@ export function clusterRoutes({ db, access, live, webhooks, now }) {
     next();
   };
   const ownersOnly = needs('owner', 'Only an owner of this cluster can do that.');
+  one.use(clusterPluginRoutes({ db, live, now }));
 
   one.get('/', (req, res) => {
     const galaxies = galaxiesOf.all({ clusterId: req.cluster.id, userId: req.user.id }).map(({ rank: reach, ...galaxy }) => ({
       ...galaxy, role: ROLE_AT[reach], picture: starGroups.all(galaxy.id),
     }));
     res.json({ cluster: req.cluster, galaxies, members: membersOf.all(req.cluster.id).length });
+  });
+
+  // For the Cluster Map: what its galaxies have in common, of the ones this person can open.
+  one.get('/shared', (req, res) => {
+    res.json({ pairs: sharedBy(openTo.all({ clusterId: req.cluster.id, userId: req.user.id })) });
   });
 
   one.put('/', ownersOnly, (req, res) => {

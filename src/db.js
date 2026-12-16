@@ -272,6 +272,18 @@ CREATE TABLE IF NOT EXISTS map_views (
   UNIQUE (user_id, galaxy_id, name_key)
 );
 
+-- The same for the properties page: a table or a board, with its columns, order and filters.
+CREATE TABLE IF NOT EXISTS property_views (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  name      TEXT NOT NULL,
+  name_key  TEXT NOT NULL,
+  state     TEXT NOT NULL,  -- JSON, checked when it is saved
+  saved_at  TEXT NOT NULL,
+  UNIQUE (user_id, galaxy_id, name_key)
+);
+
 -- A named line through stars on the Star Map, for the whole crew. The stars are a JSON list of ids, in order; one in
 -- Wreckage is left out until it comes back.
 CREATE TABLE IF NOT EXISTS constellations (
@@ -285,8 +297,6 @@ CREATE TABLE IF NOT EXISTS constellations (
   UNIQUE (galaxy_id, name_key)
 );
 
--- A read-only link to one star or one sector, made by an owner. Like pins, it waits while its star or sector is in
--- Wreckage, and goes when that is deleted for good.
 -- How new daily stars start in a galaxy: the template, and whether the unticked tasks of the last one come along.
 CREATE TABLE IF NOT EXISTS daily_settings (
   galaxy_id  INTEGER PRIMARY KEY REFERENCES galaxies(id) ON DELETE CASCADE,
@@ -295,7 +305,61 @@ CREATE TABLE IF NOT EXISTS daily_settings (
   updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   updated_at TEXT
 );
+-- The same for the stars of weeks and months. Without a row they start as in shared/periods.js.
+CREATE TABLE IF NOT EXISTS period_templates (
+  galaxy_id  INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  period     TEXT NOT NULL CHECK (period IN ('week', 'month')),
+  template   TEXT NOT NULL,
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (galaxy_id, period)
+) WITHOUT ROWID;
+-- Templates with a name, to start any star with or to put in one.
+CREATE TABLE IF NOT EXISTS templates (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  galaxy_id  INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  name_key   TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (galaxy_id, name_key)
+);
 
+-- Reminders for tasks. A task is a line in a note, so it is known by its star and its words, without its day: the day
+-- can change. A galaxy in reminder_galaxies gives one for every task that is due from that day on. Like pins, they wait
+-- while their star is in Wreckage.
+CREATE TABLE IF NOT EXISTS reminders (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  galaxy_id   INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  star_id     INTEGER NOT NULL,
+  words       TEXT NOT NULL,
+  line        INTEGER NOT NULL,
+  days_before INTEGER NOT NULL,
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (user_id, star_id, words)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS reminders_by_star ON reminders(star_id);
+CREATE TABLE IF NOT EXISTS reminder_galaxies (
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  since     TEXT NOT NULL,
+  PRIMARY KEY (user_id, galaxy_id)
+) WITHOUT ROWID;
+-- Which reminders somebody has seen in the inbox. With another day it is a new one. star_id is 0 for a task in a daily
+-- star, which is in another star the next day. They go a month after their day.
+CREATE TABLE IF NOT EXISTS reminders_read (
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  star_id   INTEGER NOT NULL,
+  words     TEXT NOT NULL,
+  due       TEXT NOT NULL,
+  read_at   TEXT NOT NULL,
+  PRIMARY KEY (user_id, star_id, words, due)
+) WITHOUT ROWID;
+
+-- A read-only link to one star or one sector, made by an owner. Like pins, it waits while its star or sector is in
+-- Wreckage, and goes when that is deleted for good.
 CREATE TABLE IF NOT EXISTS public_links (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   token      TEXT NOT NULL UNIQUE,
@@ -374,6 +438,45 @@ CREATE TABLE IF NOT EXISTS webhooks (
   created_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS webhooks_by_galaxy ON webhooks(galaxy_id);
+
+-- Themes and css snippets that the owners of a galaxy added. The css is kept as it came; theme-css.js makes what is served.
+CREATE TABLE IF NOT EXISTS styles (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  kind      TEXT NOT NULL CHECK (kind IN ('theme', 'snippet')),
+  name      TEXT NOT NULL,
+  css       TEXT NOT NULL,
+  hash      TEXT NOT NULL,              -- sha-256 of the css
+  is_on     INTEGER NOT NULL DEFAULT 1, -- one theme at a time
+  added_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  added_at  TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS styles_by_name ON styles(galaxy_id, kind, name COLLATE NOCASE);
+
+-- Plugins that owners installed, of a galaxy or of a cluster and all its galaxies. The version stays until an owner
+-- installs another one, and the hash of the package is compared each time the code is handed out.
+CREATE TABLE IF NOT EXISTS plugins (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  galaxy_id   INTEGER REFERENCES galaxies(id) ON DELETE CASCADE,
+  cluster_id  INTEGER REFERENCES clusters(id) ON DELETE CASCADE,
+  key         TEXT NOT NULL,              -- the id in its manifest
+  name        TEXT NOT NULL,
+  version     TEXT NOT NULL,
+  author      TEXT NOT NULL,
+  about       TEXT NOT NULL,
+  permissions TEXT NOT NULL,              -- what the owner allowed, as JSON
+  hosts       TEXT NOT NULL DEFAULT '[]', -- the sites it may reach, as JSON
+  manifest    TEXT NOT NULL,
+  code        TEXT NOT NULL,
+  hash        TEXT NOT NULL,
+  settings    TEXT NOT NULL DEFAULT 'null',
+  is_on       INTEGER NOT NULL DEFAULT 1,
+  added_by    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  added_at    TEXT NOT NULL,
+  CHECK ((galaxy_id IS NULL) <> (cluster_id IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS plugins_by_galaxy ON plugins(galaxy_id, key) WHERE galaxy_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS plugins_by_cluster ON plugins(cluster_id, key) WHERE cluster_id IS NOT NULL;
 
 CREATE VIRTUAL TABLE IF NOT EXISTS star_search USING fts5(
   title, body, content='stars', content_rowid='id', tokenize='unicode61 remove_diacritics 2'

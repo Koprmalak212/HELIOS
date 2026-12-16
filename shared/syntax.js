@@ -62,9 +62,9 @@ export function frontmatter(text) {
 export const MAX_PROPERTIES = 30;
 export const MAX_PROPERTY_VALUE = 300;
 // Matched on a line without its trailing spaces, so a long line of spaces costs no more than its length.
-const PROPERTY = /^([\p{L}\p{N}_][\p{L}\p{N}_ .-]{0,59}?)\s*:(?:\s+(.*))?$/u;
-const unquote = (value) => value.replace(/^"(.*)"$|^'(.*)'$/, (all, double, single) => double ?? single);
-const shorten = (value) => (value.length > MAX_PROPERTY_VALUE ? `${value.slice(0, MAX_PROPERTY_VALUE - 1)}…` : value);
+export const PROPERTY = /^([\p{L}\p{N}_][\p{L}\p{N}_ .-]{0,59}?)\s*:(?:\s+(.*))?$/u;
+export const unquote = (value) => value.replace(/^"(.*)"$|^'(.*)'$/, (all, double, single) => double ?? single);
+export const shorten = (value) => (value.length > MAX_PROPERTY_VALUE ? `${value.slice(0, MAX_PROPERTY_VALUE - 1)}…` : value);
 
 /**
  * The properties in the block at the top of a note, as Obsidian writes them: "key: value", "key: [a, b]", or "key:"
@@ -97,7 +97,65 @@ export function propertiesOf(text) {
   return found;
 }
 
+/** The names after "cssclasses:" at the top of a note. */
+export function cssClassesOf(text) {
+  const found = Object.entries(propertiesOf(text)).filter(([key]) => /^cssclass(?:es)?$/i.test(key)).flatMap(([, value]) => [value].flat());
+  return [...new Set(found.flatMap((value) => value.split(/[\s,]+/)).filter((name) => /^[\p{L}_-][\p{L}\p{N}_-]{0,59}$/u.test(name)))].slice(0, 10);
+}
+
 const blank = (text) => text.replace(/[^\n]/g, ' ');
+
+/* Fields in the text, as the Dataview plugin writes them: "key:: value" on a line of its own or in an item of a list, and
+   [key:: value] or (key:: value) between other words. The last one shows only its value. A value has an end, so that a
+   long line costs no more than its length. */
+const FIELD_KEY = '[\\p{L}\\p{N}_][\\p{L}\\p{N}_ .-]{0,59}?';
+const SQUARE_FIELD = `\\[(${FIELD_KEY})\\s*::[ \\t]*((?:\\[\\[[^[\\]\\n]{0,200}\\]\\]|[^[\\]\\n]){0,400})\\]`;
+const ROUND_FIELD = `\\((${FIELD_KEY})\\s*::[ \\t]*((?:\\([^()\\n]{0,200}\\)|[^()\\n]){0,400})\\)`;
+/** For the markdown parser: these only match at lastIndex, with the key and the value. */
+export const FIELD_HERE = new RegExp(SQUARE_FIELD, 'yu');
+export const ROUND_FIELD_HERE = new RegExp(ROUND_FIELD, 'yu');
+/** Before the :: of a field between ( ). */
+export const ROUND_FIELD_START = new RegExp(`\\(${FIELD_KEY}\\s*$`, 'u');
+/** A line that starts with a key. The value is what comes after it. */
+export const FIELD_LINE = new RegExp(`^(${FIELD_KEY})\\s*::(?:[ \\t]+|$)`, 'u');
+const ANY_FIELD = new RegExp(`${SQUARE_FIELD}|${ROUND_FIELD}`, 'gu');
+const ITEM = /^[\s>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?/;
+
+/**
+ * The fields in a text, like propertiesOf(): key → value, with a list for a key that is there more than once. Those in a
+ * task say something about the task, not about the note, so they do not count.
+ */
+export function fieldsOf(text) {
+  const found = {};
+  if (!text.includes('::')) return found;
+  const keys = new Map(); // in lower case → as it was written first
+  const add = (key, raw) => {
+    const value = shorten(unquote(raw.trim()));
+    const id = key.toLowerCase();
+    if (!value || /^tags?$/.test(id)) return;
+    if (!keys.has(id)) {
+      if (keys.size >= MAX_PROPERTIES) return;
+      keys.set(id, key);
+    }
+    const name = keys.get(id);
+    found[name] = Object.hasOwn(found, name) ? [found[name], value].flat() : value;
+  };
+  const lines = text.split('\n');
+  withoutCode(text).split('\n').forEach((line, i) => {
+    if (!line.includes('::')) return;
+    const [start] = ITEM.exec(line);
+    const words = line.slice(start.length);
+    if (/^\[.\]\s/.test(words)) return;
+    // **Key**:: value is one too.
+    const marks = /^(\*\*|__|\*|_)(?=\S)/.exec(words)?.[1] ?? '';
+    const bare = marks ? words.slice(marks.length).replace(marks, '') : words;
+    // What is blank here can be code in the text itself, and then the key is not the start of the line.
+    const own = lines[i].startsWith(start) && FIELD_LINE.exec(bare);
+    if (own) return add(own[1], lines[i].slice(start.length + 2 * marks.length + own[0].length));
+    for (const match of line.matchAll(ANY_FIELD)) add(match[1] ?? match[3], match[2] ?? match[4]);
+  });
+  return found;
+}
 
 /** The text with its properties and blocks of code replaced by spaces, so all positions stay the same. */
 export function withoutBlocks(text) {

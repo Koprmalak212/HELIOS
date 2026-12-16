@@ -16,10 +16,14 @@ import { follower } from './follow.js';
 import { followNote, othersOnline, presenceBar } from './presence.js';
 import { shelfView } from './shelf.js';
 import { starView } from './star.js';
+import { galaxyPlugins } from './plugins.js';
+import { galaxyStyles } from './styles.js';
+import { galaxyTemplates } from './templates.js';
 import { treeView } from './tree-view.js';
 import { warp } from './warp.js';
 import { sinceView } from './since.js';
 import { dailyView } from './daily.js';
+import { linkHealthView } from './link-health.js';
 import { propertiesView } from './properties.js';
 import { tasksView } from './tasks.js';
 import { starTexts } from './texts.js';
@@ -38,6 +42,7 @@ const VIEWS = [
   [/^\/daily$/, dailyView],
   [/^\/tasks$/, tasksView],
   [/^\/properties$/, propertiesView],
+  [/^\/link-health$/, linkHealthView],
 ];
 
 async function startView(space, options) {
@@ -152,8 +157,10 @@ export async function openWorkspace(app, id) {
     async lightFromLink(target, from) {
       if (await attempt(() => api.post(`${path}/follow`, { target, from }))) toast(`“${target}” is a new star.`);
     },
-    async openToday() {
-      const found = await attempt(() => api.post(`${path}/today`));
+    /** Opens today's star, or the one of this week or this month, and lights it when there is none. */
+    openToday: () => space.openPeriod('today'),
+    async openPeriod(which) {
+      const found = await attempt(() => api.post(`${path}/${which}`));
       if (!found) return;
       app.go(`${space.starPath(found.id)}${found.isNew ? '?write' : ''}`);
       if (found.carried) toast(`${found.carried === 1 ? 'One open task is' : `${found.carried} open tasks are`} carried over from the last daily star.`);
@@ -284,6 +291,9 @@ export async function openWorkspace(app, id) {
   const live = connect(id, device?.copiesOf(id, (star) => space.star(star)?.title));
   space.live = live;
   space.texts = starTexts(space);
+  galaxyTemplates(space);
+  galaxyStyles(space);
+  galaxyPlugins(space);
   let drawn = null;
   // What this device answered can be old.
   let wasOffline = Boolean(first.isHere);
@@ -474,6 +484,8 @@ export async function openWorkspace(app, id) {
     /** Resolves when the server knows that you left. Nobody has to wait for that, except to sign out. */
     close() {
       offs.forEach((off) => off());
+      space.closeStyles();
+      space.plugins.close();
       follow.stop();
       const left = leave();
       document.removeEventListener('visibilitychange', onVisible);

@@ -10,6 +10,7 @@ import { inboxLink, refreshInbox } from './inbox.js';
 import { keepExtras, keepShell } from './offline.js';
 import { ask, emptyPage, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
+import { clipView } from './views/clip.js';
 import { clusterJoinView, clustersView, clusterView } from './views/clusters.js';
 import { galaxiesView } from './views/galaxies.js';
 import { inboxView } from './views/inbox.js';
@@ -24,10 +25,11 @@ const ROUTES = [
   [/^\/reset\/([\w-]+)$/, resetView, { open: true, signedInToo: true }],
   [/^\/$/, galaxiesView, { nav: '/', sky: dome }],
   [/^\/clusters$/, clustersView, { nav: '/clusters' }],
-  [/^\/clusters\/(\d+)(\/members|\/settings)?$/, clusterView, { nav: '/clusters' }],
+  [/^\/clusters\/(\d+)(\/map|\/members|\/settings)?$/, clusterView, { nav: '/clusters' }],
   [/^\/join-cluster\/([\w-]+)$/, clusterJoinView, {}],
   [/^\/settings$/, settingsView, { nav: '/settings' }],
   [/^\/inbox$/, inboxView, {}],
+  [/^\/clip$/, clipView, {}],
   [/^\/join\/([\w-]+)$/, joinView, {}],
   [/^\/g\/(\d+)(\/.*)?$/, galaxyView, { isGalaxy: true }],
 ];
@@ -123,7 +125,7 @@ async function show({ keepScroll = false, through } = {}) {
   const [pattern, view, options] = route ?? [];
 
   if (!app.user && !options?.open) {
-    const next = pathname === '/' ? '' : `?next=${encodeURIComponent(pathname + search)}`;
+    const next = pathname === '/' ? '' : `?next=${encodeURIComponent(pathname + search)}${hash}`;
     return go(`/login${next}`, { replace: true });
   }
   if (app.user && options?.open && !options.signedInToo) return go('/', { replace: true, through });
@@ -211,7 +213,7 @@ async function signedIn(user, through) {
   }
   const next = new URLSearchParams(location.search).get('next');
   // Only paths inside the app: "//example.com" would be another site.
-  await go(next && /^\/(?![/\\])/.test(next) ? next : '/', { replace: true, through });
+  await go(next && /^\/(?![/\\])/.test(next) ? next + location.hash : '/', { replace: true, through });
 }
 
 /** Whether it is all right to go to that address, as far as unsaved text is concerned. */

@@ -115,6 +115,8 @@ export const manifest = {
   display: 'standalone',
   background_color: '#03050c',
   theme_color: '#03050c',
+  // On a phone, the installed app is in the share menu: a page that is shared opens the web clipper.
+  share_target: { action: '/clip', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
   icons: [
     { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

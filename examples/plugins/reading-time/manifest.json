@@ -1,0 +1,8 @@
+{
+  "id": "reading-time",
+  "name": "Reading time",
+  "version": "1.0.0",
+  "author": "HELIOS",
+  "description": "How long a star takes to read. An example that uses every part of the plugin API.",
+  "permissions": ["read", "write", "ui"]
+}

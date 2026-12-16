@@ -2,6 +2,7 @@ import { nameProblem } from '../../../shared/syntax.js';
 import { h } from '../dom.js';
 import { icon, openDialog } from '../ui.js';
 import { search } from './match.js';
+import { starFromTemplate } from './templates.js';
 
 const MOST = 40;
 
@@ -45,11 +46,18 @@ export function warp(space) {
   const places = () => [
     { label: 'Star Map', name: 'map', run: go('') },
     { label: 'Today’s star', name: 'today', run: space.openToday },
+    { label: 'This week’s star', name: 'today', run: () => space.openPeriod('this-week') },
+    { label: 'This month’s star', name: 'today', run: () => space.openPeriod('this-month') },
+    ...space.mayEdit ? [{ label: 'New star from a template', name: 'plus', run: () => starFromTemplate(space, space.currentStar()?.sectorId ?? null) }] : [],
+    { label: 'Daily stars', name: 'calendar', run: go('/daily') },
     { label: 'Tasks', name: 'task', run: go('/tasks') },
     { label: 'Tags', name: 'tag', run: go('/tags') },
+    { label: 'Properties', name: 'table', run: go('/properties') },
+    { label: 'Link health', name: 'link', run: go('/link-health') },
     { label: 'Crew', name: 'crew', run: go('/crew') },
     ...space.mayEdit ? [{ label: 'Wreckage', name: 'wreckage', run: go('/wreckage') }] : [],
     { label: 'Galaxy settings', name: 'settings', run: go('/settings') },
+    ...space.plugins.commands(),
     { label: 'Your galaxies', name: 'open', run: () => space.app.go('/') },
   ];
   function draw() {
@@ -59,7 +67,7 @@ export function warp(space) {
       : [...recent, ...space.stars.filter((star) => !recent.includes(star))];
     options = stars.slice(0, MOST).map((star) => ({ label: star.title, detail: space.star(star.id).path.join(' / '), name: 'star', run: go(`/star/${star.id}`) }));
     if (typed) {
-      options.push(...search(places(), typed, (place) => [place.label]));
+      options.push(...search(places(), typed, (place) => [place.label, place.detail ?? '']));
       options.push({ label: `Search the text of all stars for “${typed}”`, name: 'search', run: go(`/search?q=${encodeURIComponent(typed)}`) });
       const isTaken = space.stars.some((star) => star.title.toLowerCase() === typed.toLowerCase());
       if (space.mayEdit && !isTaken && !nameProblem(typed)) options.push({ label: `Light a new star “${typed}”`, name: 'plus', run: () => space.lightStar(space.currentStar()?.sectorId ?? null, typed) });

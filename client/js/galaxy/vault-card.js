@@ -88,7 +88,8 @@ export function vaultCard(space) {
       progress.show('Adding the stars…', 1);
       await space.refresh();
       progress.hide();
-      status.textContent = summary(result);
+      status.replaceChildren(summary(result));
+      if (result.added) status.append(' ', h('a', { href: `${space.base}/link-health` }, 'Check the links'));
     } catch (error) {
       progress.hide();
       status.classList.add('form-error');

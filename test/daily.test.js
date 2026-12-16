@@ -73,6 +73,8 @@ test('the month of daily stars, with their open tasks, and lighting the star of 
     month: '2026-12',
     today: '2026-12-11',
     days: [{ date: '2026-12-01', id: first, open: 2, done: 1 }, { date: '2026-12-11', id: eleventh, open: 0, done: 0 }],
+    weeks: [],
+    star: null,
   });
   for (const wrong of ['2026-13', '2026-1', 'december', '', '1899-12', '2026-12-01']) {
     assert.equal((await viewer.get(`${at}/daily?month=${wrong}`)).status, 400, wrong);

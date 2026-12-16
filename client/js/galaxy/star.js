@@ -1,16 +1,20 @@
 import { changeNumber, numberFor } from '../../../shared/calc.js';
-import { nameKey } from '../../../shared/syntax.js';
+import { cssClassesOf, nameKey } from '../../../shared/syntax.js';
+import { tickEdits } from '../../../shared/tasks.js';
 import { api } from '../api.js';
 import { isLocal } from '../device/mark.js';
 import { h } from '../dom.js';
-import { moment } from '../format.js';
+import { chooseDay } from '../due.js';
+import { moment, todayIn } from '../format.js';
 import { icon, menuButton, toast } from '../ui.js';
 import { pageMemory, showMarkdown } from './markdown-view.js';
 import { commentsPanel } from './comments.js';
 import { starPanel } from './panel.js';
 import { pictureAdder, PICTURE_TYPES } from './pictures.js';
+import { chooseTemplate, saveAsTemplate } from './templates.js';
 import { moveDialog } from './tree-view.js';
 
+const STARTS = 4; // templates named in an empty star
 const MODES = { edit: 'Edit', split: 'Split', read: 'Read' };
 const narrow = matchMedia('(max-width: 52rem)');
 const wide = matchMedia('(min-width: 75rem)');
@@ -63,22 +67,26 @@ export async function starView(space, { params: [param], query }) {
 
   /* The page the text makes */
 
-  const page = h('article', { class: 'note', 'aria-label': 'Note' });
-  const reading = h('div', { class: 'reading', tabindex: 0 }, page);
+  const page = h('article', { class: 'note markdown-preview-section', 'aria-label': 'Note' });
+  // The other names are those of Obsidian, for themes and snippets.
+  const reading = h('div', { class: 'reading markdown-preview-view markdown-rendered', tabindex: 0 }, page);
   const work = h('div', { class: 'work' });
   const format = h('div', { class: 'star-format' });
+  const startFrom = h('div', { class: 'start-from', role: 'group', 'aria-label': 'Start from a template', hidden: true });
   let pageTimer = null;
   const memory = pageMemory();
 
   /** Ticks the task on that line of the text. */
   function toggle(line) {
-    const lines = note.text.toString().split('\n');
-    const mark = /^([\s>]*(?:[-*+]|\d+[.)])\s+\[)([ xX])\]/.exec(lines[line]);
-    if (!mark) return drawPage();
-    const at = lines.slice(0, line).join('\n').length + (line ? 1 : 0) + mark[1].length;
+    const body = note.text.toString();
+    const today = todayIn(space.app.user?.timezone);
+    const edits = [true, false].map((isDone) => tickEdits(body, line, isDone, today)).find((found) => found.length);
+    if (!edits) return drawPage();
     note.doc.transact(() => {
-      note.text.delete(at, 1);
-      note.text.insert(at, mark[2] === ' ' ? 'x' : ' ');
+      for (const { from, to, insert } of edits.toReversed()) {
+        note.text.delete(from, to - from);
+        note.text.insert(from, insert);
+      }
     });
   }
   /**
@@ -100,18 +108,57 @@ export async function starView(space, { params: [param], query }) {
     });
     return true;
   }
+  let classes = [];
+  /** "cssclasses: dashboard" at the top of a note names what the snippets of the galaxy have rules for. */
+  function drawClasses() {
+    reading.classList.remove(...classes);
+    classes = space.hasStyles() ? cssClassesOf(text()) : [];
+    reading.classList.add(...classes);
+  }
   function drawPage() {
     clearTimeout(pageTimer);
     pageTimer = null;
     if (!star()) return;
+    drawClasses();
     const controls = 'input, summary, button, [tabindex]';
     const hadFocus = page.contains(document.activeElement) && [...page.querySelectorAll(controls)].indexOf(document.activeElement);
     memory.begin();
     page.replaceChildren(...showMarkdown(space, star(), text(), { toggle: space.mayEdit && note.isSynced && toggle, setNumber: space.mayEdit && note.isSynced && setNumber, memory, own: { id, text: text() } }));
     if (!page.childNodes.length) page.append(h('p', { class: 'quiet' }, space.mayEdit ? 'There is no text in this star yet.' : 'Nobody has written in this star yet.'));
+    const goesOver = space.plugins.changesPages();
+    reading.classList.toggle('plugin-changed', goesOver);
+    if (goesOver && page.isConnected) space.plugins.changePage(page, star());
     if (typeof hadFocus === 'number' && hadFocus >= 0) page.querySelectorAll(controls)[hadFocus]?.focus({ preventScroll: true });
   }
   const drawPageSoon = () => { if (shownMode() !== 'edit') pageTimer ??= setTimeout(drawPage, 100); };
+
+  /* Templates: the names of some in an empty star, and all of them in the / menu and the menu of the star */
+
+  function addTemplate(template) {
+    if (!template || !note.isSynced) return;
+    const { text: made, cursor } = space.fill(template, title.value.trim() || star().title);
+    if (shownMode() === 'read') {
+      note.text.insert(note.text.length, `${note.text.length ? '\n\n' : ''}${made}`);
+      return;
+    }
+    const { from, to } = editor.view.state.selection.main;
+    editor.view.dispatch({ changes: { from, to, insert: made }, selection: { anchor: from + (cursor ?? made.length) }, scrollIntoView: true, userEvent: 'input.template' });
+    editor.view.focus();
+  }
+  const askTemplate = async () => addTemplate(await chooseTemplate(space));
+  async function askDay(set) {
+    const chosen = await chooseDay({ today: todayIn(space.app.user?.timezone), withReminder: false });
+    if (chosen) set(chosen.due);
+    editor?.view.focus();
+  }
+  function drawStartFrom() {
+    const templates = space.templatesNow();
+    startFrom.hidden = !space.mayEdit || !note.isSynced || !templates.length || note.text.length > 0;
+    if (startFrom.hidden) return;
+    startFrom.replaceChildren(h('span', { class: 'quiet' }, 'Start from'),
+      ...templates.slice(0, STARTS).map((template) => h('button', { type: 'button', class: 'button', onclick: () => addTemplate(template) }, template.name)),
+      ...(templates.length > STARTS ? [h('button', { type: 'button', class: 'button text', onclick: askTemplate }, 'More…')] : []));
+  }
 
   /* Editing, reading or both */
 
@@ -133,7 +180,7 @@ export async function starView(space, { params: [param], query }) {
   }
   function drawMode() {
     const shown = shownMode();
-    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open, addPictures, choosePictures: () => pictureInput.click(), isAlone: () => shownMode() === 'edit', setNumber });
+    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open, addPictures, choosePictures: () => pictureInput.click(), isAlone: () => shownMode() === 'edit', setNumber, addTemplate, chooseTemplate: askTemplate, chooseDay: askDay });
     if (work.dataset.mode !== shown) {
       work.dataset.mode = shown;
       work.replaceChildren(...[shown !== 'read' && editor.dom, shown !== 'edit' && reading].filter(Boolean));
@@ -142,6 +189,8 @@ export async function starView(space, { params: [param], query }) {
       editor?.view.requestMeasure();
       editor?.redrawBlocks();
     }
+    // For the commands of plugins.
+    space.editing = shown === 'read' ? null : editor;
     modes.hidden = !space.mayEdit || !note.isSynced;
     for (const button of modes.children) button.setAttribute('aria-pressed', String(button.dataset.mode === shown));
   }
@@ -162,6 +211,7 @@ export async function starView(space, { params: [param], query }) {
   const panelButton = h('button', { type: 'button', class: 'button text square', 'aria-label': 'Links and tags', title: 'Links and tags', onclick: () => setPanel(panel.dom.hidden) }, icon('link'));
   function showPanel(isOpen) {
     panel.dom.hidden = !isOpen;
+    if (isOpen) panel.back();
     panelButton.setAttribute('aria-expanded', String(isOpen));
   }
   function setPanel(isOpen) {
@@ -311,13 +361,15 @@ export async function starView(space, { params: [param], query }) {
           space.isOwner && ['Share a read-only link', () => space.share({ star: id }, star().title)],
           ...space.mayEdit ? [
             note.isSynced && ['Add a picture…', () => pictureInput.click()],
+            note.isSynced && ['Insert a template…', askTemplate],
+            ['Save as a template…', () => saveAsTemplate(space, star().title, text())],
             ['Keep a version now', () => space.keepVersion(id)],
             ['Rename', () => { title.focus(); title.select(); }],
             ['Move…', () => moveDialog(space, star(), false)],
             ['Delete…', () => space.deleteStar(star()), { class: 'danger' }],
           ] : [],
         ])))),
-    h('div', { class: 'star-body' }, h('div', { class: 'star-main' }, format, h('h1', {}, title), work), panel.dom, comments.dom, pictureInput));
+    h('div', { class: 'star-body' }, h('div', { class: 'star-main' }, format, h('h1', {}, title), startFrom, work), panel.dom, comments.dom, pictureInput));
 
   content.addEventListener('keydown', (event) => {
     if (event.key.toLowerCase() !== 'e' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || modes.hidden) return;
@@ -355,6 +407,7 @@ export async function starView(space, { params: [param], query }) {
   }
 
   function drawAll() {
+    drawStartFrom();
     drawPlace();
     drawState();
     drawMode();
@@ -364,6 +417,7 @@ export async function starView(space, { params: [param], query }) {
   let linksTimer = null;
   const onText = () => {
     drawPageSoon();
+    if (startFrom.hidden === !note.text.length) drawStartFrom();
     clearTimeout(linksTimer);
     if (!live.isOnline && note.isKept) linksTimer = setTimeout(panel.refresh, 1500);
   };
@@ -376,6 +430,9 @@ export async function starView(space, { params: [param], query }) {
   offs.push(
     live.on('state', (about) => { if (!about || about === note) drawState(); }),
     live.on('links', panel.refresh),
+    space.onStyles(drawClasses),
+    space.plugins.onChange(drawPageSoon),
+    live.on('templates', () => space.templates().then(() => { if (!isLeft) drawStartFrom(); }, () => {})),
     space.texts.on('change', drawPageSoon),
     live.on('comments', ({ star: about }) => { if (about === id) comments.refresh(); }),
     space.on('crew', comments.crewChanged),
@@ -408,6 +465,7 @@ export async function starView(space, { params: [param], query }) {
     }),
   );
   drawAll();
+  space.templates().then(() => { if (!isLeft) drawStartFrom(); }, () => {});
 
   return {
     title: star().title,
@@ -438,6 +496,7 @@ export async function starView(space, { params: [param], query }) {
     },
     leave() {
       isLeft = true;
+      space.editing = null;
       // Saves a title that is still being typed.
       if (document.activeElement === title) title.blur();
       clearTimeout(pageTimer);

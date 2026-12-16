@@ -144,6 +144,7 @@ Everything is stored in the data folder: the database, the session secret, the p
   "Firefox on Windows", with when it signed in and when it was used last. "Sign out" ends one
   other session and "Sign out everywhere else" ends all others. Ending a session also closes its
   live connections at once. The list never shows the session ids themselves.
+- Web clipper: the bookmark that keeps web pages as stars, see 4.19.
 - Tokens for scripts: see 4.17. The list shows each token's name, galaxy, what it may do, when it
   was made and last used, and when it stops working, with "Revoke". "Make a token..." asks for a
   name, the galaxy, "Read only" or "Read and write", when it stops working (30 days, 90 days, a
@@ -315,8 +316,11 @@ Everything is stored in the data folder: the database, the session secret, the p
 
 4.7.2 Inbox  (/inbox)
 
-- The bell in the header shows how many mentions and answers are new, from all your galaxies.
-  HELIOS sends no email: this is where they arrive.
+- The bell in the header shows how many reminders, mentions and answers are new, from all your
+  galaxies. HELIOS sends no email: this is where they arrive.
+- Tasks you are reminded of come first, the longest overdue on top, with a box for editors to tick
+  them off right there. One goes when the task is done, gets another day, or 30 days after its day.
+  The bell looks again every ten minutes, so a new day shows on a page that stays open.
 - Opening one goes to the star with the comments open and that comment marked, and marks it read.
   "Mark all as read" does that for all of them.
 - The last 100 are shown. Somebody who leaves a galaxy no longer sees what came from it. A comment
@@ -355,6 +359,31 @@ Everything is stored in the data folder: the database, the session secret, the p
 - Links keep pointing at the same star when stars are renamed or moved: HELIOS changes the text of
   the links instead.
 
+4.8.1 What plugins of Obsidian write
+
+A vault that was made with these plugins works in HELIOS without them. The notes are kept as they are,
+and come out of an export the same; only the address of a picture changes.
+
+- Tasks: the day a task is due (4.10), and "🔁 every week" for a task that comes back. Ticking it puts
+  the next one above it, with its new day. Known are every (N) day(s), weekday, week(s), month(s) and
+  year(s), "every monday, friday", "every week on monday", "every month on the 15th" or "on the last",
+  each with "when done" after it to count from the day you tick it. Taking the tick away takes the next
+  one back, if nobody changed it. A rule that HELIOS does not know is only ticked. "Repeat" in the /
+  menu writes one.
+- Dataview, fields: "status:: open" on a line of its own or in a list, and [status:: open] or
+  (status:: open) between other words. They are properties of the star, next to those at its top. When
+  both have one, the top counts. They are changed in the text, not on the board.
+- Dataview, lists: a ```dataview block with TABLE or LIST shows stars in the text, up to date. FROM a
+  "sector" or a #tag, WHERE, SORT, GROUP BY and LIMIT work, and the file. fields name, link, folder,
+  path, tags, mtime, mday, ctime, cday and day. What does not work (TASK, CALENDAR, FLATTEN, links in
+  and out) says so, with its source; dataviewjs stays code. "List of stars" in the / menu writes one. On a
+  read-only page it only says that the crew can see it.
+- Kanban: a note with "kanban-plugin" in its properties is shown as a board, where cards can be ticked.
+  Cards are moved and added in the text. The archive is folded away.
+- Excalidraw: of a drawing, the page shows the words in it, not the picture.
+- Templater: see Templates in 4.10.
+- Canvases (.canvas) and bases (.base) are not brought in. The import says how many files it left out.
+
 4.9 Writing together
 
 - Everybody who has a star open shares one live document. Changes appear while they are typed,
@@ -389,7 +418,21 @@ Everything is stored in the data folder: the database, the session secret, the p
   with a star links to it, with a star mark and "2 open" or "all done"; today has a gold ring.
   Editors light the star of any other day from it (with the template, without carried tasks).
   Previous month, next month, and "This month". A star counts as a daily star when its title is a
-  date, in whatever sector it is.
+  date, in whatever sector it is. Each week of the month starts with its number: W51 opens the star
+  2026-W51, or lights it, in the sector "Weekly". "Monthly star" does the same for 2026-12, in
+  "Monthly". Weeks are ISO weeks (from Monday; week 1 has the year's first Thursday). Warp to... has
+  "This week's star" and "This month's star". They start with templates of their own: at first a
+  list that links to every day, or to every week. Nothing is carried over to them.
+- A [[link]] to a date, a week or a month that has no star yet lights it with its template, in its
+  own sector. Such links are not counted as broken on the Link health page.
+- Templates: texts with a name that new stars start with. An empty star names them ("Start from"),
+  typing / and a part of the name puts one at the cursor, and "Insert a template..." is in the
+  star's menu. "New star from a template..." is in the menu of a sector and in Warp to..., and asks
+  the title first. "Save as a template..." in a star's menu makes one of its text. Filled in:
+  {{title}}, {{date}}, {{time}}, {{weekday}}, {{yesterday}}, {{tomorrow}}, {{week}}, {{month}},
+  {{monthname}}, and {{cursor}} for where the cursor goes. A date can have a format, as in Obsidian:
+  {{date:dddd D MMMM YYYY}}. Of Templater, tp.date.now, tp.date.tomorrow, tp.date.yesterday,
+  tp.file.title and tp.file.cursor work. Anything else stays as typed: a template is never code.
 - Unlinked mentions: in the panel next to a star, under "Stars that point here". Opened on
   request, it lists the stars that write this star's title (or an alias from its properties,
   "aliases: [...]") as plain words: whole words, any capitals, not in a link, code, an address,
@@ -399,17 +442,48 @@ Everything is stored in the data folder: the database, the session secret, the p
   the same title is closer, the link names the sector: [[Moons/Io|Io]]. When the text changed in
   the meantime, nothing changes and you are asked to look again. The change goes through the live
   document, so whoever has that star open sees it at once.
+- Tasks (/g/<id>/tasks): every "- [ ] ..." of the galaxy in one list, by day (overdue, today,
+  tomorrow, the next 7 days, later, no day) or by star. Editors tick them here without opening the
+  star, and add one to today's star. A task in several daily stars counts once, in the last one.
+  - The day a task is due is in its text: "📅 2026-12-24" as the Tasks plugin of Obsidian writes it,
+    "[due:: 2026-12-24]" as Dataview does, or "due 2026-12-24". Editors set it with the calendar next
+    to a task (today, tomorrow, Monday, in a week, or any day), next to "Add a task", or in a star
+    with / and "due". A day that is there keeps its notation. The page shows it as a day in words.
+  - A reminder is personal, also for viewers: on the day, or 1, 2 or 7 days before it. "Remind me of
+    every task" gives one for each task in that galaxy, from that day on. It arrives in the inbox
+    (4.7.2). It follows the task when its day changes, when it moves, when some of its words change,
+    and when a daily star hands it on to the next one.
 - Properties (/g/<id>/properties): every star as a row of a table, with its sector, tags, the
   properties you choose as columns, and when it changed. Properties are the "key: value" lines
   between --- at the top of a note, as Obsidian writes them ("key: [a, b]" and "- item" lines
-  under a key are lists). Keys are one column whatever their capitals. "Columns" chooses which
+  under a key are lists), and the fields in the text (4.8.1). Keys are one column whatever their capitals. "Columns" chooses which
   properties to show (the three most used at first); the browser remembers the choice per galaxy.
   Click a heading to sort by it (numbers as numbers, empty values last), again to turn it around.
   Filter by title, by sector (with the sectors in it) and by tag (with the tags under it). It
-  shows 200 rows, then "Show 200 more". Everybody in the crew sees it; it changes nothing.
-- Galaxy settings has a "Daily stars" card for editors and owners: the template, where {{date}},
-  {{weekday}}, {{yesterday}}, {{tomorrow}} and {{tasks}} are filled in, and "Carry over the open
-  tasks of the last daily star to today's" (on until somebody turns it off).
+  shows 200 rows, then "Show 200 more". Everybody in the crew sees the table; it changes nothing.
+  - "Board" shows the same stars as cards, in columns by one property ("Columns by status"), with a
+    column at the end for stars without it. "Done" and "done" are one column; a star with a list is
+    in the column of each of its values. "On the cards" chooses the properties a card shows.
+  - Editors move a star by dragging its card, or with the "..." of the card, which is also the way
+    on a touch screen and with the keyboard. That changes the one line in the note ("status: Done"),
+    through the live document, with a version in the history like any change. If somebody else
+    changed it first, nothing is written and the page loads again.
+  - "Make a board" and "Another property..." start a board by any property, also one that no star has
+    yet, with the columns you name. "Add column" adds one. Columns can be moved and, while they are
+    empty, removed. A board has 40 columns and shows 50 cards in a column, then 50 more.
+  - "Saved views" keeps what you see under a name: table or board, columns and their order, sorting
+    and filters. They are yours alone, also for viewers, as on the Star Map.
+- Link health (/g/<id>/link-health): three lists, each with its total. Broken links: every [[target]]
+  that leads to no star, the one that most stars ask for first, with a few of those stars, and
+  "Light" for editors, which makes the star and stays on the page. A target that cannot be a title
+  says why. Orphan stars: no link to or from another star, the same ones "Hide orphan stars" hides.
+  Shared titles: titles that more than one star has, with the sector of each. It opens from the
+  "..." menu of the Star Map, from Warp to..., and from the line after an import. Everybody in the
+  crew sees it.
+- Galaxy settings has a "Templates" card for editors and owners: the templates of the daily, weekly
+  and monthly star, and the ones with a name. Each says which {{words}} are filled in. With the
+  daily star is "Carry over the open tasks of the last daily star to today's" (on until somebody
+  turns it off).
 
 4.11 The Star Map  (the start page of a galaxy)
 
@@ -493,6 +567,8 @@ The orbit view (/g/<id>?orbit=<star id>):
       HELIOS's copy. A picture that an export of HELIOS brought keeps its name, so a round trip
       through Obsidian changes nothing. Pictures nobody uses and other files are left out.
       Afterwards a line says what happened.
+- Themes and snippets: see 4.14.2.
+- Plugins: see 4.14.3.
 - Webhooks (owners): see 4.18.
 - Leave galaxy. You need a new invite to come back. The only owner cannot leave.
 - Delete galaxy (owners). This removes all its stars for everybody, and cannot be undone. Its
@@ -516,6 +592,43 @@ The orbit view (/g/<id>?orbit=<star id>):
   when it is deleted for good. Settings says so next to the link.
 - Search engines are told not to index or follow these pages (a header and a meta tag), the
   address is not passed on to other sites, and the page cannot be shown in a frame.
+
+4.14.2 Themes and snippets  (in Galaxy settings)
+
+- "Add a CSS file..." gives the galaxy a look of its own, for everybody in it. Owners add, turn on and
+  off, and remove. Adding a file with a name that is there already replaces it.
+- A theme: the theme.css of a theme for Obsidian, or one you made. One at a time is on. HELIOS takes over
+  the colours and letters it names (--background-primary, --text-normal, --interactive-accent and so on)
+  for the whole galaxy, in its dark form. Its other rules count in the text of a note only, where they
+  fill in what HELIOS leaves open. So a theme cannot break a button or a page.
+- A snippet: rules for the text of a note, in Read, Split and Edit. These count more than those of HELIOS,
+  and several can be on. "cssclasses: dashboard" at the top of a note gives that note the class. The
+  names of Obsidian work: .markdown-preview-view, .markdown-preview-section, .internal-link,
+  .external-link, .callout[data-callout="warning"], .callout-content, .tag.
+- Every address outside HELIOS is left out (@import, url(https://...)), and fonts in the file as well, so
+  a font has to be on the computer of whoever reads. Pictures written in the file (url(data:...)) work.
+- "Use the themes and snippets of galaxies on this device" turns them off for you, in this browser.
+  Galaxy settings itself never uses them, so something that went wrong can always be turned off.
+- Not on read-only pages, and not in a galaxy that is opened without a connection.
+
+4.14.3 Plugins  (in Galaxy settings, and in the settings of a cluster)
+
+- A plugin is a small JavaScript program, shaped as one for Obsidian: a manifest.json and a main.js. It
+  can add commands to "Warp to...", blocks in notes (```name), changes to the page of a note, suggestions
+  while you type, panels next to a star, settings, messages, windows, and layers on the Star Map. Many
+  small plugins made for Obsidian work as they are. docs/PLUGINS.md has the API and what does not work,
+  and examples/plugins/reading-time is a plugin that uses every part.
+- "Install a plugin..." asks for both files, and then shows what the plugin may do: read stars, change
+  stars, reach other sites (only those named), add to the page. The owner can take permissions away.
+- Owners of a galaxy install for that galaxy, owners of a cluster for all its galaxies. The plugin of a
+  galaxy counts before the one of its cluster with the same id. Everybody else sees which plugins there
+  are, what they may do, who installed them and the start of their hash.
+- "Turn off" stops a plugin in every open tab at once. "Remove" takes it away with its settings.
+- A version stays until an owner installs another one. HELIOS never updates a plugin by itself.
+- A plugin works as whoever uses it: for a viewer it cannot change anything.
+- "Run the plugins of galaxies on this device" turns them off for you, in this browser.
+- A plugin that hangs or sends too much is stopped, and a message says so. The page goes on.
+- Not on read-only pages, not for scripts with a token, and not without a connection.
 
 4.15 Wreckage  (/g/<id>/wreckage, editors and owners)
 
@@ -631,6 +744,47 @@ The orbit view (/g/<id>?orbit=<star id>):
   but its status. A user name and password in the address are refused; check the signature.
 
 
+4.19 The web clipper  (/clip, and "Web clipper" in Settings)
+
+- Settings has a button "Clip to HELIOS" to drag to the bookmarks bar. Pressed there on a web page,
+  it opens /clip with the text that was selected, or else the article of the page, as markdown:
+  headings, lists, tables, code, quotes, links and the addresses of pictures. Menus, buttons, forms
+  and scripts stay behind.
+- The page shows the title, the address, the galaxy and sector, and the text, and all of it can be
+  changed. Nothing is kept before you press "Clip". Then it is a star with "source" and "clipped"
+  as properties, so clippings can be found on the Properties page. The first time, it makes a
+  sector "Clippings". The galaxy you used is chosen again next time.
+- Words of the page that look like a #tag, a [[link]] or an equation are written as plain text.
+- There is no token in the bookmark: the page works as whoever is signed in. If nobody is, it asks
+  to sign in first and then goes on. What was clipped travels after the # of the address, which
+  browsers do not send to a server, and it is taken out of the address when the star is made.
+- HELIOS itself never opens the address. Pictures stay where they are, and are not copied.
+- On a phone where HELIOS is installed as an app, it is in the share menu. Sharing a page fills in
+  its title and address.
+- Without the bookmark, /clip is an empty form to paste in. Some sites do not allow bookmarks to
+  run code; there, this is the way.
+
+4.20 Clusters and the Cluster Map  (/clusters, /clusters/<id>)
+
+- A cluster is a team with galaxies of its own. Its people are owner, manager or member. Owners run
+  it and own its galaxies, managers invite people and add galaxies, members open what is open to
+  them. Each galaxy says which ranks can open it and whether they write or only read. Somebody who
+  cannot open a galaxy does not see it, not even as a count.
+- The tabs are Galaxies, Cluster Map, Members and, for owners, Settings.
+- On Galaxies, managers and owners make a galaxy, or "Move a galaxy in" that they own. Owners have
+  "Take out" next to each galaxy: its crew keeps it, and whoever takes it out owns it. The settings of the
+  galaxy have the same under "Cluster".
+- The Cluster Map shows the galaxies you can open as galaxies in space, made of their own stars in
+  the colours of their sectors. The more stars, the larger. The largest is near the middle, and
+  galaxies with much in common are close to each other. The same galaxies give the same map.
+- Links never leave a galaxy, so a line means that two galaxies use the same tags, or have stars
+  with the same title. Days, weeks, months and titles such as "Readme" do not count. Each galaxy
+  has its three strongest lines at least. "What they share" under the map names the topics.
+- Pointing at a galaxy lights up its lines and shows its crew, when it last changed and what it
+  shares. Choosing it flies into it. Every galaxy is a link with its name, so Tab, Enter, a finger
+  and Ctrl+click work. "Pause animation" stops the turning; with reduced motion nothing moves.
+
+
 5. ROLES: WHO MAY DO WHAT
 -------------------------
 
@@ -660,15 +814,26 @@ The orbit view (/g/<id>?orbit=<star id>):
   create today's star                          -       yes      yes
   see the month of daily stars                yes      yes      yes
   see the properties page                     yes      yes      yes
+  tick tasks and give them a day               -       yes      yes
+  save your own views of the properties       yes      yes      yes
+  move stars on a board                        -       yes      yes
+  set your own reminders for tasks            yes      yes      yes
+  see link health                             yes      yes      yes
   see unlinked mentions                       yes      yes      yes
   turn a mention into a link                   -       yes      yes
   light the star of another day                -       yes      yes
-  change the daily template and carrying over  -       yes      yes
+  light the star of a week or a month          -       yes      yes
+  use templates to read and copy              yes      yes      yes
+  change templates and carrying over           -       yes      yes
   make a token for scripts that reads         yes      yes      yes
   make a token for scripts that writes          -       yes      yes
   what a token may do: "Read only" as a viewer, "Read and write" as an editor, never more than
   the person who made it, and never what only owners do
   add, test, turn off and delete webhooks       -        -       yes
+  add, turn on and off, and remove themes       -        -       yes
+  see which plugins there are, and use them   yes      yes      yes
+  install, set up, turn off and remove plugins  -        -       yes
+  a plugin may do what its owner allowed, and never more than the person who uses it
   see the email addresses of the crew          -        -       yes
   invite, change roles, remove people          -        -       yes
   rename or delete the galaxy                  -        -       yes
@@ -725,21 +890,28 @@ exist.
   A comment                               4,000 characters; the text it is about 300 characters
   Comments on one star                    500, answers included
   Mentions and answers kept per person    the last 300; the inbox shows 100
+  Reminders                               200 per person in a galaxy; kept 30 days after the day
   A new visit to a galaxy                 after a break of an hour
   Read-only links                         100 per galaxy; one per star or sector
   Pages through read-only links           300 requests per 15 minutes per connection
   Since you were last here                the 50 newest stars
-  Saved views of the Star Map             30 per person per galaxy; a name of 60 characters
+  Saved views                             30 of the Star Map and 30 of the properties, per person per
+                                          galaxy; a name of 60 characters
+  A board of the properties               40 columns
   Constellations                          50 per galaxy; 2 to 30 stars each; a name of 60
                                           characters, once per galaxy
   Steps in the orbit view                 1 to 3
-  The daily template                      20,000 characters
+  A template                              20,000 characters; a name of 60 characters
+  Templates with a name                   50 per galaxy
   Unlinked mentions                       50 stars, 20 mentions each are shown; 10 aliases
                                           per star; names of one character find nothing; one
                                           list reads at most 2 million characters of other notes
   Properties                              read from the first 8,000 characters of a note; 30 per
                                           note; a value is cut at 300 characters
+  Fields in the text (status:: open)      30 per note; a value is cut at 300 characters
+  A list of stars (dataview)              a query of 4,000 characters; it shows 100 stars, then more
   Daily stars                             days from 1900 to 2200
+  Link health                             the first 300 of each list; the totals count all
   Wrong passwords when changing account   10 per 15 minutes per connection
   A link to choose a new password         works once, for an hour; 10 tries per 15 minutes
   Attempts to create an account           20 per 15 minutes per connection
@@ -747,8 +919,14 @@ exist.
   Tokens for scripts                      20 per person; a name of 60 characters; 300 requests
                                           per minute per token; stop after 30, 90 or 365 days
                                           or never
+  Web clipper                             200,000 characters of HTML from a page; the rest is
+                                          left out, and the page says so
   Text sent by a script                   the 400,000 characters of a star with PUT or POST
                                           .../text; 100 KB of JSON when making a star
+  Themes and snippets                     20 per galaxy; 600,000 characters of CSS each
+  Plugins                                 20 per galaxy and 20 per cluster; a main.js of 2 MB;
+                                          settings of 100 KB; 10 sites; 60 requests a minute per
+                                          person, 1 MB and 15 seconds each; 5,000 elements on a page
   Webhooks                                5 per galaxy; an address of 500 characters; 100
                                           events per delivery, 1,000 waiting per webhook (more
                                           are counted as dropped); 10 seconds per try, 3 tries;
@@ -791,6 +969,18 @@ exist.
   at most an editor's role there (see 4.17). The live connection takes no tokens.
 - Webhooks cannot be used to reach the server's own computer or network: see 4.18. The secret of a
   webhook is kept as it is, because HELIOS needs it to sign; Settings shows it only once.
+- Themes and snippets did not change the policy either: HELIOS serves them itself, after it took the file
+  apart and kept only the rules it knows how to place (src/theme-css.js). Only owners add them, and a
+  token for scripts cannot.
+- The code of a plugin never runs in the page. It runs in a Web Worker in a frame without a site of its
+  own (/plugin-frame, sandbox), with a policy that allows no connection at all. So it cannot reach the
+  page, the session, the storage of the browser, other plugins or the network. It sends messages, and the
+  page checks the permission of each one; the server checks the person, as always. What a plugin shows is
+  built by the page from a list of allowed elements, attributes and styles.
+- A plugin only reaches other sites when an owner allowed it and named them. The server makes those
+  requests: https only, never to a local address, without cookies and without following redirects. This is
+  the one way in which something from a galaxy can leave the server, next to webhooks.
+- HELIOS keeps the SHA-256 of each plugin and checks it every time it hands the code out.
 - The session cookie is httpOnly and SameSite=Lax. Signing in starts a new session id. Sessions are
   kept in the database.
 - Changes and live connections that come from another site are refused. Browsers always send the
@@ -863,6 +1053,9 @@ Files:
     vault.js         zip files in and out
     sun-photo.js     the daily photograph of the sun
     session-store.js sessions in SQLite
+    theme-css.js     what is served of a theme or a snippet
+    plugins.js       the frame plugins run in, their hash, and their requests to other sites
+    plugin/          what runs in that frame: frame.js, and runtime.js with the API of plugins
     validate.js      checking input
     time.js          dates in the user's timezone
     routes/          the API, one file per subject
@@ -907,14 +1100,26 @@ Data model (SQLite):
                  heading above it), the thread it answers, when it was changed and resolved, and by
                  whom. Like pins, it waits while its star is in Wreckage
   notifications  a mention or an answer for somebody: who, which comment, when it was read
+  reminders      who is reminded of which task: the star, the words of the task without its day, its
+                 line, and how many days before. Like pins, it waits while its star is in Wreckage
+  reminder_galaxies who is reminded of every task in a galaxy, and since which day
+  reminders_read which reminders somebody has seen, for a month
   public_links   a read-only link: its secret code (32 characters), the galaxy, the star or the
                  sector, who made it and when. It waits while its star or sector is in Wreckage
   visits         for each person and galaxy: when the current visit's list starts, and when they
                  were last seen there
   map_views      a saved view of the Star Map: whose, which galaxy, its name and what it shows
                  (as JSON)
+  property_views the same for the properties page
   daily_settings for each galaxy: the template of new daily stars and whether open tasks are
                  carried over
+  period_templates for each galaxy: the templates of weekly and monthly stars, once changed
+  templates      the templates with a name: galaxy, name, text, who changed it last and when
+  styles         the themes and snippets of a galaxy: kind, name, the CSS as it came, its SHA-256,
+                 whether it is on, who added it and when
+  plugins        the plugins of a galaxy or a cluster: id, name, version, the manifest and the code, their
+                 SHA-256, what it may do, the sites it may reach, its settings, whether it is on, who
+                 installed it and when
   constellations a named line through stars: the galaxy, the name, the stars in order (as JSON),
                  who made it and when it last changed. Stars that are not there are left out when
                  it is read
@@ -1004,6 +1209,23 @@ The API (everything under /api; everything except signing in needs a session, or
     GET    /galaxies/:g/since                 what others changed since, newest 50, with the
                                               version from before to compare with
 
+  Themes and snippets
+    GET    /galaxies/:g/styles                the list, without the CSS
+    POST   /galaxies/:g/styles?kind=&name=    add one, or a newer version (owner): the CSS is the body
+    PUT    /galaxies/:g/styles/:s             {isOn}: turn it on or off (owner)
+    DELETE /galaxies/:g/styles/:s             remove it (owner)
+    GET    /galaxies/:g/styles/:s/css         what the browser loads
+
+  Plugins (not with a token). The same five without "code" and "request" are there for /clusters/:c
+    GET    /galaxies/:g/plugins               the list, without code and settings
+    POST   /galaxies/:g/plugins               install one, or another version (owner): {manifest, code,
+                                              permissions, hosts}, as application/vnd.helios.plugin
+    PUT    /galaxies/:g/plugins/:p            {isOn}: turn it on or off (owner)
+    PUT    /galaxies/:g/plugins/:p/settings   {settings}: what the plugin keeps (owner)
+    DELETE /galaxies/:g/plugins/:p            remove it (owner)
+    GET    /galaxies/:g/plugins/:p/code       the code and settings, when it is on and its hash is right
+    POST   /galaxies/:g/plugins/:p/request    {url, method, headers, body}: to a site it may reach
+
   Webhooks (owners)
     GET    /galaxies/:g/webhooks              the webhooks, with how they are doing (no secrets)
     POST   /galaxies/:g/webhooks              add one: {url}; the answer holds the secret, once
@@ -1028,17 +1250,30 @@ The API (everything under /api; everything except signing in needs a session, or
     GET    /sw.js                             the service worker, with the files it keeps
 
   Inbox (your own)
-    GET    /inbox                             the last 100 mentions and answers
+    GET    /inbox                             the reminders of today, and the last 100 mentions and
+                                              answers
     GET    /inbox/count                       how many are new
-    POST   /inbox/read                        mark some ({ids}) or all ({all: true}) as read
+    POST   /inbox/read                        mark some ({ids}, or {reminders: [{star, words, due}]})
+                                              or all ({all: true}) as read
 
   Wreckage (editors and owners)
     GET    /galaxies/:g/wreckage              deleted stars and sectors, newest first
     POST   /galaxies/:g/wreckage/:w/restore   restore one
     DELETE /galaxies/:g/wreckage/:w           delete one forever
 
+  Clusters (your own)
+    GET    /clusters                          your clusters; POST makes one
+    GET    /clusters/:c                       the galaxies in it that you can open; also PUT, DELETE
+    GET    /clusters/:c/shared                what those galaxies have in common, for the Cluster Map
+    GET    /clusters/:c/members               its people and open invites; also members/:u, invites
+
   Finding
     GET    /galaxies/:g/search?q=...          full-text search
+    GET    /galaxies/:g/tasks                 the open tasks; ?done=1 also gives the ticked ones
+    PUT    /galaxies/:g/stars/:s/tasks        tick one {line, text, isDone} (editors and owners)
+    PUT    /galaxies/:g/stars/:s/tasks/due    give it a day {line, text, due}, or none with null
+    PUT    /galaxies/:g/stars/:s/tasks/reminder your reminder {line, text, before}: 0, 1, 2, 7 or null
+    PUT    /galaxies/:g/tasks/reminders       be reminded of every task {all: true or false}
     GET    /galaxies/:g/tags                  all tags
     GET    /galaxies/:g/tagged?tag=...        the stars with a tag
     GET    /galaxies/:g/map                   tags and links for the Star Map
@@ -1046,16 +1281,30 @@ The API (everything under /api; everything except signing in needs a session, or
     GET    /galaxies/:g/map-views             your saved views
     POST   /galaxies/:g/map-views             save a view (the same name replaces it)
     DELETE /galaxies/:g/map-views/:v          delete one of your views
+    GET    /galaxies/:g/properties            every star with its properties; ?stars=1,2 for a few
+    PUT    /galaxies/:g/stars/:s/properties   change one {key, from, to}; null for no value (editors
+                                              and owners)
+    GET    /galaxies/:g/property-views        your saved views of the properties; POST and DELETE as
+                                              for map-views
     GET    /galaxies/:g/constellations        the constellations
     POST   /galaxies/:g/constellations        make one (editors and owners)
     PUT    /galaxies/:g/constellations/:c     change its name or stars
     DELETE /galaxies/:g/constellations/:c     delete it
     POST   /galaxies/:g/today                 open or create today's star (with carried tasks)
     POST   /galaxies/:g/daily                 open or create the star of a date {date}
-    GET    /galaxies/:g/daily?month=YYYY-MM   the daily stars of a month, with open and done tasks
-    GET    /galaxies/:g/daily/settings        the template and carrying over
+    POST   /galaxies/:g/this-week             open or create the star of this week; also this-month
+    POST   /galaxies/:g/weekly                the same for a week {week: "2026-W51"}
+    POST   /galaxies/:g/monthly               and for a month {month: "2026-12"}
+    GET    /galaxies/:g/daily?month=YYYY-MM   the daily stars of a month and the stars of its weeks
+                                              and of the month, with open and done tasks
+    GET    /galaxies/:g/templates             the templates of weeks and months, and those with a name
+    PUT    /galaxies/:g/templates/week        change one; also templates/month (editors and owners)
+    POST   /galaxies/:g/templates             add one {name, body} (editors and owners)
+    PUT    /galaxies/:g/templates/:t          change it
+    DELETE /galaxies/:g/templates/:t          delete it
+    GET    /galaxies/:g/daily/settings        the daily template and carrying over
     PUT    /galaxies/:g/daily/settings        change them (editors and owners)
-    GET    /galaxies/:g/properties            every star with sector, tags and properties
+    GET    /galaxies/:g/link-health           broken links, orphan stars and shared titles
     GET    /galaxies/:g/stars/:id/mentions    where other stars name this one without a link
     POST   /galaxies/:g/stars/:id/mentions/link  turn mentions into links {from, at?}
 
@@ -1075,20 +1324,22 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-192 tests in 30 files, run with "npm test". Each runs on its own temporary database. They cover
+355 tests in 49 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and
-webhooks: refused local addresses, signed batches, retries and turning off. All pass.
+webhooks: refused local addresses, signed batches, retries and turning off, themes and snippets, and
+plugins: who installs them, what they may reach, changed packages, and the policy of their frame. All pass.
 
 
 13. WHAT IS NOT BUILT
 ---------------------
 
-- Working on notes without a connection: HELIOS opens offline, but galaxies need the server
+- Plugins that change the editor itself (extensions of CodeMirror), a shop to find plugins in, and updates
+  of plugins by themselves. docs/PLUGINS.md lists what else does not work
 - Email of any kind: no invitations by email, no password reset by email, no email verification,
   and no notifications
 - A reset link made by a galaxy owner. Only whoever runs the server can make one, on purpose

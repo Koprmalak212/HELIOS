@@ -417,7 +417,26 @@ export function drawLimb(c, x, y, radius) {
 /* The warp, when a star is opened */
 
 /** Directions and distances of the streaks of light. */
-export const streaks = Array.from({ length: 150 }, (_, i) => {
+const streaks = Array.from({ length: 150 }, (_, i) => {
   const random = seeded(9091 + i * 7);
   return { angle: random() * Math.PI * 2, distance: 0.04 + random() ** 0.7 * 0.9, alpha: 0.25 + random() * 0.6 };
 });
+
+/** Streaks of light out of one point, longer and brighter as `share` goes from 0 to 1. */
+export function drawStreaks(c, x, y, { width, height }, share) {
+  c.globalCompositeOperation = 'lighter';
+  c.lineCap = 'round';
+  const far = Math.hypot(width, height);
+  for (const { angle, distance, alpha } of streaks) {
+    const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+    const from = distance * far * (0.3 + 0.7 * share);
+    const to = from * (1.06 + share * 0.95);
+    c.strokeStyle = `rgb(215 225 255 / ${(alpha * Math.min(1, share * 1.8)).toFixed(3)})`;
+    c.lineWidth = 0.6 + alpha * 1.3;
+    c.beginPath();
+    c.moveTo(x + dx * from, y + dy * from);
+    c.lineTo(x + dx * to, y + dy * to);
+    c.stroke();
+  }
+  c.globalCompositeOperation = 'source-over';
+}

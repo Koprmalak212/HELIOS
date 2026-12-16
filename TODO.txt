@@ -1,0 +1,51 @@
+TIER 1: DO THESE FIRST
+
+1̶.̶ ̶T̶a̶s̶k̶ ̶d̶a̶s̶h̶b̶o̶a̶r̶d̶ ̶(̶s̶m̶a̶l̶l̶)̶  (done 2026-12-15)
+   Tasks and daily stars already exist, but tasks are trapped inside single notes. This makes
+   your daily workflow noticeably better for little work.
+
+2̶.̶ ̶E̶m̶b̶e̶d̶s̶,̶ ̶c̶a̶l̶l̶o̶u̶t̶s̶,̶ ̶m̶a̶t̶h̶,̶ ̶g̶r̶a̶p̶h̶s̶ ̶a̶n̶d̶ ̶d̶i̶a̶g̶r̶a̶m̶s̶ ̶(̶m̶e̶d̶i̶u̶m̶ ̶t̶o̶ ̶l̶a̶r̶g̶e̶)̶  (done 2026-12-15)
+   HELIOS is sold as Obsidian-like, and these are the first things Obsidian users miss. Without
+   them, importing a real vault breaks notes. Build in this order:
+   a̶)̶ ̶E̶m̶b̶e̶d̶s̶ ̶a̶n̶d̶ ̶c̶a̶l̶l̶o̶u̶t̶s̶  (done 2026-12-15)
+      - ![[Star]] and ![[Star#Heading]] show the target inside the page, read-only, with a link
+        back. Limit depth to 2 and detect cycles.
+      - Callouts: > [!note], [!warning], [!tip], foldable with + and -.
+   b̶)̶ ̶M̶a̶t̶h̶ ̶e̶q̶u̶a̶t̶i̶o̶n̶s̶  (done 2026-12-15)
+      - $...$ inline and $$...$$ as a block, rendered with KaTeX.
+      - Chemistry and units with the mhchem extension (\ce{H2O}).
+      - Equations show as text with a copy-LaTeX button, and work on read-only pages.
+   c̶)̶ ̶D̶i̶a̶g̶r̶a̶m̶s̶  (done 2026-12-15)
+      - Mermaid in fenced code blocks: flowcharts, sequence, class, state, ER, Gantt, mind maps,
+        timelines.
+   d̶)̶ ̶G̶r̶a̶p̶h̶s̶ ̶a̶n̶d̶ ̶c̶h̶a̶r̶t̶s̶  (done 2026-12-15)
+      - Function plots: a block like "graph: y = sin(x), x from -10 to 10", zoomable.
+      - Data charts (line, bar, scatter, pie) from a fenced block with CSV or JSON, or from a
+        markdown table in the same note.
+      - Charts that read the Properties table of the galaxy (for example, count of stars per
+        status or per tag).
+   e̶)̶ ̶E̶d̶i̶t̶o̶r̶ ̶s̶u̶p̶p̶o̶r̶t̶  (done 2026-12-15)
+      - Entries in the / menu: Callout, Math, Diagram, Graph, Chart, Embed a star.
+      - Live preview next to the block while typing, and a clear message when the syntax is wrong
+        instead of a blank space.
+   f̶)̶ ̶S̶a̶f̶e̶t̶y̶ ̶a̶n̶d̶ ̶p̶e̶r̶f̶o̶r̶m̶a̶n̶c̶e̶  (done 2026-12-15)
+      - Nothing typed in a note may become HTML. Render with libraries that output safe nodes, and
+        keep the CSP as strict as it is now.
+      - Load the math, diagram and chart code only when a note needs it, so normal notes stay
+        fast.
+      - Read-only pages have no scripts: render equations and diagrams on the server, or show the
+        source as a code block. Decide which.
+        DECIDED: equations, graphs and charts are drawn on the server. Diagrams show their source
+        as a code block, because Mermaid can only draw in a browser.
+      - Import must keep Obsidian's math, Mermaid and callout syntax intact, and export must write
+        it back unchanged.
+
+3̶.̶ ̶R̶e̶a̶l̶ ̶o̶f̶f̶l̶i̶n̶e̶ ̶e̶d̶i̶t̶i̶n̶g̶ ̶(̶l̶a̶r̶g̶e̶)̶  (done 2026-12-15)
+   Today only the app shell works offline. It's a core promise for a notes app, and Yjs already
+   supports it. Make it opt-in per device so it doesn't clash with the "nothing stored on the
+   device" rule.
+   DECIDED: per galaxy and per browser, off until you ask for it in the settings of the galaxy.
+
+4̶.̶ ̶S̶u̶g̶g̶e̶s̶t̶e̶d̶ ̶l̶i̶n̶k̶s̶ ̶a̶n̶d̶ ̶p̶a̶t̶h̶ ̶f̶i̶n̶d̶e̶r̶ ̶(̶s̶m̶a̶l̶l̶ ̶t̶o̶ ̶m̶e̶d̶i̶u̶m̶)̶  (done 2026-12-15)
+   They are unique to the Star Map and use data you already have. They make the map useful for
+   thinking, not just for looking at.

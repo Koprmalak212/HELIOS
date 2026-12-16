@@ -18,11 +18,14 @@ function routesOf(stack, prefix = '') {
 const galaxyRoutes = (server) => routesOf(server.listeners('request')[0].router.stack)
   .filter(([, path]) => path.startsWith('/api/galaxies/:galaxy'));
 
-// Writes that are a person's own business, not the galaxy's: their pins, saved views and visits, and the daily
+// Writes that are a person's own business, not the galaxy's: their pins, reminders, saved views and visits, and the daily
 // star, which a viewer may open when it is there. Each refuses on its own when a viewer would change the galaxy.
 // POST /copies only reads: it asks for the stars by a list that is too long for an address.
-const OWN = new Set(['POST /map-views', 'DELETE /map-views/:view', 'PUT /pins/:star', 'DELETE /pins/:star',
-  'POST /visit', 'POST /visit/left', 'POST /visit/done', 'POST /today', 'POST /daily', 'DELETE /crew/:user', 'DELETE /comments/:comment', 'POST /copies']);
+const OWN = new Set(['POST /map-views', 'DELETE /map-views/:view', 'POST /property-views', 'DELETE /property-views/:view', 'PUT /pins/:star', 'DELETE /pins/:star',
+  'POST /visit', 'POST /visit/left', 'POST /visit/done', 'POST /today', 'POST /daily', 'POST /weekly', 'POST /monthly', 'DELETE /crew/:user', 'DELETE /comments/:comment', 'POST /copies',
+  'PUT /stars/:id/tasks/reminder', 'PUT /tasks/reminders',
+  // Runs for whoever uses the plugin, to the sites that an owner allowed.
+  'POST /plugins/:plugin/request']);
 
 const send = (person, method, path) => {
   if (method === 'GET') return person.get(path);

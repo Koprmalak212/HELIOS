@@ -1,7 +1,7 @@
 import { h } from '../dom.js';
 import { EDGE, isStill, isWave } from '../sun-show.js';
 import { angleOf, radiusFor, SUN, TURN } from './map-layout.js';
-import { drawCorona, drawLimb, farLayers, gasFor, gasSettled, glintSprite, maskSprite, milkyWay, painted, starSprite, streaks, twinklers, withAlpha } from './map-sky.js';
+import { drawCorona, drawLimb, drawStreaks, farLayers, gasFor, gasSettled, glintSprite, maskSprite, milkyWay, painted, starSprite, twinklers, withAlpha } from './map-sky.js';
 
 // Draws the Star Map and handles moving around in it. It only draws when something changes: while the
 // orbits turn, stars glide to their place, the view moves, a star pulses, gas condenses or light runs
@@ -604,21 +604,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     const [x, y] = spots.get(warp.node) ?? [size.width / 2, size.height / 2];
     c.fillStyle = withAlpha(SPACE, share * 0.84);
     c.fillRect(0, 0, size.width, size.height);
-    c.globalCompositeOperation = 'lighter';
-    c.lineCap = 'round';
-    const far = Math.hypot(size.width, size.height);
-    for (const { angle, distance, alpha } of streaks) {
-      const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
-      const from = distance * far * (0.3 + 0.7 * share);
-      const to = from * (1.06 + share * 0.95);
-      c.strokeStyle = `rgb(215 225 255 / ${(alpha * Math.min(1, share * 1.8)).toFixed(3)})`;
-      c.lineWidth = 0.6 + alpha * 1.3;
-      c.beginPath();
-      c.moveTo(x + dx * from, y + dy * from);
-      c.lineTo(x + dx * to, y + dy * to);
-      c.stroke();
-    }
-    c.globalCompositeOperation = 'source-over';
+    drawStreaks(c, x, y, size, share);
   }
 
   function drawStars(spots, now) {
@@ -678,6 +664,26 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
       c.fill();
     }
     c.globalAlpha = 1;
+  }
+
+  /** A ring around the stars that a layer of a plugin marks. Wider for each layer that has the star. */
+  function drawMarks(spots) {
+    if (!scene.marks?.size) return;
+    c.save();
+    c.lineWidth = 2;
+    for (const node of scene.nodes) {
+      const marks = scene.marks.get(node.id);
+      if (!marks) continue;
+      const [x, y] = spots.get(node);
+      c.globalAlpha = !lit || lit.nodes.has(node) ? 0.95 : 0.3;
+      marks.forEach(({ color }, i) => {
+        c.strokeStyle = color;
+        c.beginPath();
+        c.arc(x, y, drawnRadius(node) + 5 + i * 4, 0, 7);
+        c.stroke();
+      });
+    }
+    c.restore();
   }
 
   /** The constellations whose line has two stars or more on the map, with the places of those stars. */
@@ -995,6 +1001,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     const middle = toScreen({ x: 0, y: 0 });
     if (scene.mode === 'galaxy') drawSun(middle, sunRadius());
     drawStars(spots, now);
+    drawMarks(spots);
     if (opening && !isPosing) drawOpening(middle, now);
     const blocked = isPosing ? [] : covered();
     const cardBox = placeCard(spots, blocked);

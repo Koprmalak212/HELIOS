@@ -1,4 +1,5 @@
 import express, { Router } from 'express';
+import { periodOf } from '../../shared/periods.js';
 import { findLinks } from '../../shared/syntax.js';
 import { needs } from '../access.js';
 import { cleanText, MAX_TEXT } from '../docs.js';
@@ -33,7 +34,7 @@ function contextOf(body, link) {
 }
 
 /** The tree of a galaxy and its stars. Their text goes over the live connection. */
-export function starRoutes({ db, docs, index, tree }) {
+export function starRoutes({ db, docs, index, periods, tree }) {
   const router = Router({ mergeParams: true });
   const details = db.prepare(`SELECT s.id, s.title, s.sector_id AS sectorId, s.body, s.created_at AS createdAt, s.updated_at AS updatedAt, u.display_name AS updatedBy
     FROM stars s LEFT JOIN users u ON u.id = s.updated_by WHERE s.id = ? AND s.galaxy_id = ?`);
@@ -73,7 +74,9 @@ export function starRoutes({ db, docs, index, tree }) {
   router.post('/follow', needs('editor'), (req, res) => {
     const input = check(req.body, { target: text({ max: 600, required: 'This link has no title.' }), from: id });
     const { sector_id: sectorId } = tree.getStar(req.galaxy.id, input.from);
-    const { id: star, isNew } = tree.followLink(req.galaxy.id, req.user.id, input.target, sectorId);
+    // The star of a day, a week or a month goes to its own sector, with its template.
+    const isPeriod = periodOf(input.target) && !index.resolverFor(req.galaxy.id).resolve(input.target, sectorId);
+    const { id: star, isNew } = isPeriod ? periods.light(req.galaxy, req.user, input.target) : tree.followLink(req.galaxy.id, req.user.id, input.target, sectorId);
     res.status(isNew ? 201 : 200).json({ id: star, isNew });
   });
   router.get('/stars/:id', (req, res) => {

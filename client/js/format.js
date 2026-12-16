@@ -8,6 +8,29 @@ const formatDate = (options) => {
 
 export const plainDate = formatDate({ day: 'numeric', month: 'long', year: 'numeric' });
 
+function partsIn(timezone, options) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, ...options }).format(new Date());
+  } catch {
+    return new Intl.DateTimeFormat('en-CA', options).format(new Date());
+  }
+}
+/** Today where you are, as 'YYYY-MM-DD', and the time there, as "14:05". */
+export const todayIn = (timezone) => partsIn(timezone, { year: 'numeric', month: '2-digit', day: '2-digit' });
+export const timeIn = (timezone) => partsIn(timezone, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** Gives a function that turns an instant into the time where you are: "2026-12-16 14:05". */
+export function dateTimeIn(timezone) {
+  const options = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+  let formatter;
+  try {
+    formatter = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, ...options });
+  } catch {
+    formatter = new Intl.DateTimeFormat('en-CA', options);
+  }
+  return (iso) => formatter.format(new Date(iso)).replace(', ', ' ');
+}
+
 /** An instant in words: "just now", "14:05", "yesterday 14:05" or "3 December 14:05". */
 export function moment(iso, now = new Date()) {
   const then = new Date(iso);

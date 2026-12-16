@@ -69,8 +69,9 @@ test('people change their own comments; owners can delete any', async (t) => {
 
 test('a mention and a reply reach the inbox, and nobody else’s', async (t) => {
   const { owner, editor, viewer, outsider, galaxy, on } = await started(t);
-  const thread = (await viewer.get('/api/inbox')).body;
-  assert.deepEqual(thread, { notifications: [], unread: 0 });
+  const { today, ...thread } = (await viewer.get('/api/inbox')).body;
+  assert.match(today, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(thread, { reminders: [], notifications: [], unread: 0 });
 
   const first = (await editor.post(on, { body: '@viewer and @Owner, look. @outsider cannot. @editor is me.' })).body.comment.id;
   await owner.post(on, { body: 'Seen', parentId: first });
@@ -112,7 +113,8 @@ test('a person who left the galaxy no longer sees its notifications', async (t) 
   await editor.post(on, { body: '@viewer here' });
   const viewerId = db.prepare("SELECT id FROM users WHERE email = 'viewer@example.com'").pluck().get();
   assert.equal((await owner.del(`${at}/crew/${viewerId}`)).status, 204);
-  assert.deepEqual((await viewer.get('/api/inbox')).body, { notifications: [], unread: 0 });
+  const { notifications, unread } = (await viewer.get('/api/inbox')).body;
+  assert.deepEqual({ notifications, unread }, { notifications: [], unread: 0 });
 });
 
 test('comments wait with their star in Wreckage, and go when it is deleted for good', async (t) => {

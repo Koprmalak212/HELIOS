@@ -70,6 +70,6 @@ export const api = {
   get: (path) => ask('GET', path),
   post: (path, body, type) => ask('POST', path, body, type),
   upload,
-  put: (path, body) => ask('PUT', path, body),
+  put: (path, body, type) => ask('PUT', path, body, type),
   del: (path) => ask('DELETE', path),
 };

@@ -3,7 +3,7 @@
 
 export const WRECKAGE_DAYS = 30;
 /** Tables with a star_id that waits while its star is in Wreckage, and goes when the star is gone for good. */
-const WAITING = ['pins', 'comments', 'public_links'];
+const WAITING = ['pins', 'comments', 'public_links', 'reminders'];
 export const WRECK_GONE = 'This is not in Wreckage any more. Somebody restored it or deleted it for good.';
 const DAY = 86_400_000;
 

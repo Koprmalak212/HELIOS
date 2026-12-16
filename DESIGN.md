@@ -328,6 +328,10 @@ the last key. It lies over the text, so the text never moves, and goes when the 
 - **Graph and chart**: eight series colours in a fixed order, checked for every kind of colour vision on `planet`. Names and numbers are in the text
   colours, never in the colour of a series. Thin marks, a quiet grid, one axis for values. Pointing at it or the arrow keys tell the numbers, and
   "Numbers" opens them as a table. A pie has its legend next to it with the shares.
+- **List of stars** (dataview): a plain table or list in the text, as wide as the text, with the number of stars below it in `ink-3`. No box, no
+  stripes. An empty value is a quiet dash.
+- **Field** (`status:: open`): the key in Inter and `ink-2` with a colon, the value as the text around it.
+- **Board in a note** (Kanban): the same columns as the Board below, smaller, and wide enough that a column that does not fit shows its edge.
 - **Slider**: one under a graph for each number with a name that it uses, with the name before it and the number after it. The graph follows
   while it moves, and the text changes when it is let go.
 - **A block that is wrong** says so in one sentence in `danger`, with what to do about it and its source below. Never an empty space.
@@ -337,6 +341,14 @@ the last key. It lies over the text, so the text never moves, and goes when the 
 ### Tasks
 One list, grouped by day (Overdue, Today, Tomorrow, In the next 7 days, Later, No day) or by star. A task that was ticked stays in place until you
 leave the page, so that a slip can be undone.
+
+The days a task is due are words ("Tomorrow", "Friday", "20 January 2027") and turn to `danger` once they have passed. A reminder is a small
+bell next to the day, in `ink-3`: it is a fact about you, not about the task.
+
+### Board
+Columns have no box: a name, the number of stars in `ink-2`, and room. Only the stars are surfaces, `card` on `planet`, and `raised` under the
+pointer. While a star is dragged, the column under it gets `fill` and a line in `gold-light`, as a sector does in the list of stars. The "..." on a
+card does the same for a finger and for the keyboard, and the focus goes along with the star.
 
 ### On this device
 - **The part in the settings of a galaxy** says what keeping it means, who can read it then, and how much it is, before the button. While it
@@ -357,10 +369,29 @@ made of the pictures of its galaxies, the largest in the middle, in a cool haze 
 everybody shows a lock and who can open it. Inside a galaxy the bar shows the cluster before the galaxy's name, and the crew lists the
 people who are there through the cluster with their rank, changed in the cluster.
 
+### Cluster Map
+The galaxies of a cluster in the gas between them. It is the one part of a page that is wider than its column, and it fades into the page on
+all sides, so it needs no box. Each galaxy is the picture from the list of galaxies, larger: two arms of its own stars in the colours of their
+sectors, a warm heart, and the light of stars too small to see. It lies tilted and turns once in 110 seconds. Ten times as many stars make it
+as much larger again. Lines bow, each end in the colour of the galaxy it comes from, with a little light going back and forth. Pointing at a
+galaxy turns its lines gold and dims what is not connected to it. The name below a galaxy is part of a real link, which makes the map work with
+the keyboard and for a screen reader; the canvas is only a picture. Choosing a galaxy is the warp of the Star Map, 520ms.
+
 ### Buttons, fields and questions
 One primary button per form. Controls are 2.25rem high, and 2.75rem under a finger. A form for something new stays away until its button in
 the heading is pressed, and opens above the list. Somebody without galaxies or clusters has it from the start. Deleting a star or sector asks in a dialog that says where it goes: "It moves to Wreckage, where editors can
 restore it for 30 days." On a page the question takes the place of the button, as "Delete forever" does in Wreckage. Every field has a label, and errors say what to do.
+
+### Themes
+A theme that an owner adds gives values to the names in `app.css` (see `BRIDGE` in `src/theme-css.js`), and nothing else outside the
+text of a note. So every colour and font in the interface comes from a name, never from a fixed value: one that is fixed stays dark navy on
+a brown theme. The layers are `names`, then `theme`, then everything of HELIOS, then snippets. Galaxy settings, the Star Map's sky and
+every page outside a galaxy keep their own look.
+
+### Plugins
+What a plugin shows looks like HELIOS: its buttons, fields, tables and links get the styles of the app, and it can only set a few styles
+of its own. It stays within its own box (`.plugin-box`) and never covers the page. A panel has a heading as the sections above it, and a
+window says which plugin it is from. What a plugin reports starts with its name, so nobody takes its words for those of HELIOS.
 
 ### Empty states
 An unlit star, a short heading, one sentence that teaches, and the next step as a button. A page that is only an empty state,

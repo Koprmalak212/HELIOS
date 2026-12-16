@@ -185,3 +185,20 @@ test('an open tab loses a galaxy the moment it is kept for owners', async (t) =>
   assert.equal(await tab.closed(), NOT_IN_CREW);
   await assert.rejects(connect(base, member, everybody), { status: 404 });
 });
+
+test('the Cluster Map connects galaxies by what they share, of the ones you can open only', async (t) => {
+  const { db, tree, boss, member, outsider, cluster, everybody, managers, readers } = await clustered(t);
+  const bossId = db.prepare("SELECT id FROM users WHERE email = 'boss@example.com'").pluck().get();
+  const fill = (galaxy, stars) => tree.addAll(galaxy, bossId, stars.map(([title, body = '']) => ({ path: [], title, body })));
+  fill(everybody, [['Moon', '#tides #rock'], ['Mars'], ['2026-12-16'], ['Readme'], ['Orbit', '#rock']]);
+  fill(readers, [['moon', '#Tides'], ['Venus'], ['2026-12-16'], ['Readme']]);
+  fill(managers, [['Mars', '#rock'], ['Secret', '#budget']]);
+  const shared = async (person) => (await person.get(`/api/clusters/${cluster}/shared`)).body.pairs;
+
+  // Days and titles such as Readme connect nothing.
+  assert.deepEqual(await shared(member), [{ a: everybody, b: readers, total: 2, topics: ['#tides', 'Moon'] }]);
+  const all = await shared(boss);
+  assert.deepEqual(all.map((pair) => [pair.a, pair.b, pair.total]).sort(), [[everybody, managers, 2], [everybody, readers, 2]].sort());
+  assert.ok(!JSON.stringify(await shared(member)).includes('Mars'), 'nothing of a galaxy that is closed to them');
+  assert.equal((await outsider.get(`/api/clusters/${cluster}/shared`)).status, 404);
+});

@@ -1,0 +1,75 @@
+TIER 2: STRONG VALUE
+
+5̶.̶ ̶P̶r̶o̶p̶e̶r̶t̶i̶e̶s̶:̶ ̶s̶a̶v̶e̶d̶ ̶v̶i̶e̶w̶s̶ ̶a̶n̶d̶ ̶a̶ ̶b̶o̶a̶r̶d̶ ̶l̶a̶y̶o̶u̶t̶ ̶(̶m̶e̶d̶i̶u̶m̶)̶  (done 2026-12-16)
+   It makes HELIOS a lightweight database and builds on a page you already have.
+   DECIDED: saved views are your own, as on the Star Map. A board goes by any property, and moving a
+   card changes that line at the top of the note. Dragging also works with the menu of the card.
+
+6̶.̶ ̶C̶l̶u̶s̶t̶e̶r̶ ̶M̶a̶p̶ ̶(̶m̶e̶d̶i̶u̶m̶)̶  (done 2026-12-16)
+   It gives your newest feature a visual identity and the team pitch a demo moment.
+   DECIDED: a tab of the cluster. Links never leave a galaxy, so a line means that two galaxies share
+   tags or star titles. You only see the galaxies that you can open.
+
+7̶.̶ ̶D̶u̶e̶ ̶d̶a̶t̶e̶s̶ ̶a̶n̶d̶ ̶r̶e̶m̶i̶n̶d̶e̶r̶s̶ ̶(̶m̶e̶d̶i̶u̶m̶)̶  (done 2026-12-16)
+   They pair with the task dashboard. Keep reminders in-app, since there's no email.
+   DECIDED: reminders are personal, since a task has no owner: you set one for a task, or for every
+   task of a galaxy. They are worked out when you open HELIOS, and nothing is sent.
+
+8̶.̶ ̶T̶e̶m̶p̶l̶a̶t̶e̶s̶ ̶b̶e̶y̶o̶n̶d̶ ̶d̶a̶i̶l̶y̶,̶ ̶p̶l̶u̶s̶ ̶w̶e̶e̶k̶l̶y̶ ̶a̶n̶d̶ ̶m̶o̶n̶t̶h̶l̶y̶ ̶s̶t̶a̶r̶s̶ ̶(̶s̶m̶a̶l̶l̶)̶  (done 2026-12-16)
+   Easy to add on top of the daily-star mechanism.
+   DECIDED: templates are texts in the galaxy's settings, not stars in a sector, so their tasks
+   and links do not count as real ones. Open tasks are only carried over to the daily star.
+   Weekly stars are called 2026-W51 and monthly ones 2026-12.
+
+9̶.̶ ̶W̶e̶b̶ ̶c̶l̶i̶p̶p̶e̶r̶ ̶(̶s̶m̶a̶l̶l̶)̶  (done 2026-12-16)
+   Your script tokens already do the hard part.
+   DECIDED: it uses your session and not a script token. A token in a bookmark could be read by
+   every page you press it on. The bookmark opens a page in HELIOS where you check the text first.
+
+1̶0̶.̶ ̶L̶i̶n̶k̶ ̶h̶e̶a̶l̶t̶h̶ ̶p̶a̶g̶e̶ ̶(̶s̶m̶a̶l̶l̶)̶  (done 2026-12-16)
+    Broken links, orphans and duplicate titles. It's cheap and useful in large imported vaults.
+    DECIDED: a page per galaxy, opened from the Star Map's "..." menu, Warp to... and the
+    line after an import. It only lists; the one action is lighting the missing star.
+
+1̶1̶.̶ ̶O̶b̶s̶i̶d̶i̶a̶n̶-̶s̶t̶y̶l̶e̶ ̶p̶l̶u̶g̶i̶n̶ ̶s̶u̶p̶p̶o̶r̶t̶ ̶(̶l̶a̶r̶g̶e̶)̶  (done 2026-12-16)
+    Let people extend HELIOS the way they extend Obsidian. Real Obsidian plugins cannot run
+    unchanged: they are built for Obsidian's desktop app and call its internal API (app.vault,
+    app.workspace and so on). So build this in three layers, in this order:
+    a̶)̶ ̶C̶o̶m̶p̶a̶t̶i̶b̶l̶e̶ ̶d̶a̶t̶a̶ ̶f̶o̶r̶m̶a̶t̶s̶ ̶f̶i̶r̶s̶t̶ ̶(̶n̶o̶ ̶c̶o̶d̶e̶ ̶r̶u̶n̶n̶i̶n̶g̶)̶  (done 2026-12-16)
+       - Keep the syntax of popular plugins intact on import and export, and render it where
+         it is cheap: Tasks (due dates and recurrence), Kanban boards (markdown), Excalidraw
+         drawings, Dataview-style inline fields (key:: value), Templater placeholders.
+       - This alone makes most imported vaults usable.
+       DECIDED: Dataview as TABLE and LIST with FROM, WHERE, SORT, GROUP BY and LIMIT. The rest (TASK, FLATTEN, dataviewjs) says what does not work.
+       DECIDED: Kanban boards are shown as a board where cards can be ticked. Cards are moved in the text.
+       DECIDED: of an Excalidraw drawing the page shows the words, not the picture. The file stays as it is.
+       DECIDED: .canvas and .base files are not brought in. The import says how many files it left out.
+    b̶)̶ ̶A̶ ̶H̶E̶L̶I̶O̶S̶ ̶p̶l̶u̶g̶i̶n̶ ̶A̶P̶I̶,̶ ̶s̶h̶a̶p̶e̶d̶ ̶l̶i̶k̶e̶ ̶O̶b̶s̶i̶d̶i̶a̶n̶'̶s̶ ̶s̶o̶ ̶p̶l̶u̶g̶i̶n̶s̶ ̶a̶r̶e̶ ̶e̶a̶s̶y̶ ̶t̶o̶ ̶p̶o̶r̶t̶  (done 2026-12-16)
+       - Plugins are small JavaScript packages with a manifest (name, version, permissions).
+       - Extension points: commands (shown in Warp to...), code block processors (for example a
+         "```chart" block), markdown post-processors, sidebar panels, settings pages, editor
+         extensions, map layers for the Star Map.
+       - A read and write API for stars, tags, links and properties that goes through the live
+         document, so History and open tabs keep working.
+       - Offer a small compatibility layer for the easiest Obsidian plugins (those that only
+         register commands, code blocks or post-processors) and document what is not supported.
+       DECIDED: Galaxy settings > Plugins. The shape is Obsidian's: manifest.json, main.js and require('obsidian'). docs/PLUGINS.md has the API and what does not work; examples/plugins/reading-time uses every part.
+       DECIDED: editor extensions are suggestions while typing and commands that edit. Extensions of CodeMirror itself cannot run in a sandbox, so they are left out.
+    c̶)̶ ̶S̶a̶f̶e̶ ̶r̶u̶n̶n̶i̶n̶g̶ ̶o̶f̶ ̶p̶l̶u̶g̶i̶n̶ ̶c̶o̶d̶e̶  (done 2026-12-16)
+       - Plugins run in a sandbox (a sandboxed iframe or Web Worker), never in the main page,
+         and only talk to HELIOS through a message API.
+       - Permissions per plugin (read stars, write stars, network, UI), shown before install
+         and checked on every call.
+       - Only galaxy owners (or cluster owners) can install a plugin, per galaxy or per cluster.
+         Members see which plugins are active.
+       - No network access by default, to keep the promise that no data leaves the server.
+       - Plugins are off on read-only pages and for script tokens.
+       - Pin plugin versions, store a hash of each package, and let owners turn one off at once.
+       DECIDED: a Web Worker in a sandboxed frame with a policy of its own. One that hangs, floods or draws too much is stopped.
+       DECIDED: network is a permission with named sites. The server makes the requests, never to local addresses.
+    d̶)̶ ̶T̶h̶e̶m̶e̶s̶  (done 2026-12-16)
+       - Custom CSS themes and snippets, including Obsidian CSS variables where possible,
+         without touching the strict CSP (served from HELIOS itself, no inline styles from users).
+       DECIDED: of a theme, its colours and fonts count for the whole galaxy; its other rules only in notes.
+       DECIDED: owners add them in Galaxy settings; everybody can turn them off on their own device.
+       DECIDED: no web fonts or pictures from other sites; not on read-only pages or offline.

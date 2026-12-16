@@ -2,12 +2,15 @@ import { findLinks, tagPath, targetKey } from '../../../shared/syntax.js';
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { toast, uniqueId } from '../ui.js';
+import { pluginPanels } from './plugins.js';
 
 const section = (title, content) => h('section', {}, h('h2', {}, title), content);
 
 /** Next to a note: the stars that point here, the stars it points to, and its tags. readText() gives the note. */
 export function starPanel(space, id, first, readText) {
-  const dom = h('aside', { class: 'star-panel', 'aria-label': 'Links and tags' });
+  const own = h('div', {});
+  const added = pluginPanels(space, () => space.star(id) ?? { id, sectorId: null });
+  const dom = h('aside', { class: 'star-panel', 'aria-label': 'Links and tags' }, own, added.dom);
   let timer;
   let asked = 0;
   const mentions = unlinkedMentions(space, id);
@@ -23,7 +26,7 @@ export function starPanel(space, id, first, readText) {
 
   function draw({ backlinks, links, tags }) {
     const others = links.filter((link) => link.star !== id);
-    dom.replaceChildren(
+    own.replaceChildren(
       section('Stars that point here', backlinks.length
         ? h('ul', { class: 'backlinks' }, backlinks.map((from) => h('li', {}, h('a', { href: space.starPath(from.id) }, h('strong', {}, from.title), from.context && h('span', {}, from.context)))))
         : h('p', {}, `None yet. Write [[${space.star(id)?.title}]] in another star to point here.`)),
@@ -50,6 +53,8 @@ export function starPanel(space, id, first, readText) {
   draw(first);
   return {
     dom,
+    /** After it was closed for a while. */
+    back: added.back,
     refresh() {
       clearTimeout(timer);
       timer = setTimeout(load, 250);
@@ -58,6 +63,7 @@ export function starPanel(space, id, first, readText) {
       clearTimeout(timer);
       asked += 1;
       mentions.stop();
+      added.stop();
     },
   };
 }

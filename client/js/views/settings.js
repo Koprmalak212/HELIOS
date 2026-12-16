@@ -6,6 +6,7 @@ import { moment } from '../format.js';
 import { findLocation } from '../location.js';
 import { rememberTimezone } from '../places.js';
 import { field, form, openDialog, toast } from '../ui.js';
+import { clipperCard } from './clip.js';
 import { tokensCard } from './tokens.js';
 
 function timezoneSelect(current) {
@@ -146,7 +147,7 @@ function accountCards(app) {
     h('div', { class: 'form-actions' },
       h('button', { type: 'button', class: 'button', onclick: app.signOut }, 'Sign out'),
       remove));
-  return [passwordCard, emailCard, sessionsCard(), tokensCard(), accountCard];
+  return [passwordCard, emailCard, sessionsCard(), clipperCard(), tokensCard(), accountCard];
 }
 
 export function settingsView(app) {

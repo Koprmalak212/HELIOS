@@ -3,6 +3,7 @@
 import { startCompletion } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import { EditorSelection } from '@codemirror/state';
+import { dayIn, isTaskLine, QUICK_DAYS, repeatIn } from '../../../shared/tasks.js';
 
 /* Marks around words: **bold**, *italic*, ~~strikethrough~~, `code` */
 
@@ -94,6 +95,42 @@ export function nextHeading(state) {
   return toggleLines(state, level >= 3 ? `h${level}` : `h${level + 1}`);
 }
 
+/** Gives the task on this line a day, or another one. A line that is no task yet becomes one. */
+export function setDue(state, due) {
+  const { head } = state.selection.main;
+  const line = state.doc.lineAt(head);
+  const day = dayIn(line.text);
+  const [, indent, old = ''] = START.exec(line.text);
+  const start = line.from + indent.length;
+  const box = isTaskLine(line.text) ? old : KINDS.task.prefix;
+  const changes = box === old ? [] : [{ from: start, to: start + old.length, insert: box }];
+  const shift = box.length - old.length;
+  if (day) {
+    const at = line.from + line.text.indexOf(day.due, day.from);
+    return { changes: [...changes, { from: at, to: at + due.length, insert: due }], selection: EditorSelection.cursor(Math.max(start, head) + shift) };
+  }
+  // The cursor stays after the words, so that you can go on with them.
+  const end = Math.max(line.from + line.text.trimEnd().length, start + old.length);
+  return { changes: [...changes, { from: end, to: line.to, insert: ` 📅 ${due}` }], selection: EditorSelection.cursor(end + shift) };
+}
+
+/** Makes the task on this line come back. What it says about that is selected, to change it: "every week". */
+export function setRepeat(state) {
+  const { doc, selection: { main } } = state;
+  const line = doc.lineAt(main.head);
+  const has = repeatIn(line.text);
+  const select = (at, rule) => EditorSelection.range(at, at + rule.length);
+  if (has) return { selection: select(line.from + has.to - has.rule.length, has.rule) };
+  const [, indent, old = ''] = START.exec(line.text);
+  const start = line.from + indent.length;
+  const box = isTaskLine(line.text) ? old : KINDS.task.prefix;
+  // The day goes last, as the Tasks plugin wants it.
+  const day = dayIn(line.text);
+  const at = day ? line.from + day.from : Math.max(line.from + line.text.trimEnd().length, start + old.length);
+  const changes = [...(box === old ? [] : [{ from: start, to: start + old.length, insert: box }]), { from: at, insert: ' 🔁 every week' }];
+  return { changes, selection: select(at + box.length - old.length + ' 🔁 '.length, 'every week') };
+}
+
 /* Blocks on lines of their own */
 
 const BLOCKS = {
@@ -106,6 +143,7 @@ const BLOCKS = {
   graph: { text: 'graph: y = sin(x), x from -10 to 10', select: [11, 17] },
   sum: { text: '2 + 3 * 4 =', select: [0, 9] },
   chart: { text: '```chart\ntype: bar\ntitle: Title\nJan, 12\nFeb, 30\nMar, 22\n```', select: [26, 31] },
+  query: { text: '```dataview\nTABLE file.mtime AS "Changed"\nSORT file.mtime DESC\nLIMIT 10\n```', select: [18, 28] },
 };
 
 /** A block below the line with the cursor, or in its place when it is empty, with an empty line around it. */
@@ -165,7 +203,7 @@ export const commands = {
   codeBlock: change((state) => insertBlock(state, 'code')),
   divider: change((state) => insertBlock(state, 'divider')),
   table: change((state) => insertBlock(state, 'table')),
-  ...Object.fromEntries(['callout', 'math', 'diagram', 'graph', 'sum', 'chart'].map((kind) => [kind, change((state) => insertBlock(state, kind))])),
+  ...Object.fromEntries(['callout', 'math', 'diagram', 'graph', 'sum', 'chart', 'query'].map((kind) => [kind, change((state) => insertBlock(state, kind))])),
   link(view) {
     const isEmpty = view.state.selection.main.empty;
     change(wrapLink)(view);
@@ -189,6 +227,9 @@ const ITEMS = [
   { label: 'Bulleted list', hint: '-', keys: ['bullet', 'unordered', 'ul'], run: commands.bullet },
   { label: 'Numbered list', hint: '1.', keys: ['ordered', 'ol'], run: commands.number },
   { label: 'Task', hint: '- [ ]', keys: ['checkbox', 'to-do'], run: commands.task },
+  { label: 'Due day…', hint: '📅', keys: ['due', 'deadline', 'reminder'], run: (view, tools) => tools.chooseDay((due) => change((state) => setDue(state, due))(view)) },
+  ...QUICK_DAYS.map(([label, dayOf]) => ({ label: `Due ${label === 'Monday' ? label : label.toLowerCase()}`, hint: '📅', keys: ['next'], isExtra: true, run: (view, tools) => change((state) => setDue(state, dayOf(tools.today())))(view) })),
+  { label: 'Repeat', hint: '🔁 every week', keys: ['recurring', 'recurrence', 'every', 'again'], run: change(setRepeat) },
   { label: 'Quote', hint: '>', keys: ['blockquote', 'citation'], run: commands.quote },
   { label: 'Code block', hint: '```', keys: ['fence', 'snippet'], run: commands.codeBlock },
   { label: 'Divider', hint: '---', keys: ['line', 'rule', 'hr', 'separator'], run: commands.divider },
@@ -199,9 +240,11 @@ const ITEMS = [
   { label: 'Graph', hint: 'y = f(x)', keys: ['function', 'plot', 'formula'], run: commands.graph },
   { label: 'Calculation', hint: '2 + 3 =', keys: ['sum', 'calculator', 'answer'], run: commands.sum },
   { label: 'Chart', hint: 'bar, line, pie', keys: ['bar', 'line', 'pie', 'scatter', 'data', 'csv'], run: commands.chart },
+  { label: 'List of stars', hint: 'dataview', keys: ['dataview', 'query', 'table', 'stars'], run: commands.query },
   { label: 'Link to a star', hint: '[[ ]]', keys: ['wiki', 'star'], run: commands.link },
   { label: 'Embed a star', hint: '![[ ]]', keys: ['star', 'transclude', 'include', 'show'], run: commands.embed },
   { label: 'Today’s date', hint: 'YYYY-MM-DD', keys: ['date', 'day'], run: (view, tools) => change((state) => insertText(state, tools.today()))(view) },
+  { label: 'Template…', hint: 'from this galaxy', keys: ['template', 'snippet'], run: (view, tools) => tools.chooseTemplate() },
   { label: 'Picture', hint: 'from your files', keys: ['image', 'photo', 'upload'], run: (view, tools) => tools.choosePictures(), needsPictures: true },
 ];
 
@@ -211,10 +254,12 @@ export function slashMatch(before) {
   return match ? { from: match.index + match[0].length - match[1].length - 1, words: match[1].toLowerCase() } : null;
 }
 
-/** The menu items that fit what was typed after the /. */
-export function slashItems(words, { canAddPictures = false } = {}) {
-  return ITEMS.filter((item) => (canAddPictures || !item.needsPictures)
+/** The menu items that fit what was typed after the /, and then the templates with a name like it. */
+export function slashItems(words, { canAddPictures = false, templates = () => [] } = {}) {
+  const found = ITEMS.filter((item) => (words || !item.isExtra) && (canAddPictures || !item.needsPictures)
     && (!words || item.label.toLowerCase().includes(words) || item.keys.some((key) => key.startsWith(words))));
+  if (!words) return found;
+  return [...found, ...templates().filter(({ name }) => name.toLowerCase().includes(words)).map((template) => ({ label: template.name, hint: 'template', run: (view, tools) => tools.addTemplate(template) }))];
 }
 
 /** The source of the / menu, for the autocompletion of the editor. */
