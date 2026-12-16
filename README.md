@@ -320,7 +320,7 @@ The rest is ordinary markdown. HTML shows as text.
 
 ## The sun and the sky
 
-<img src="docs/screenshots/signin.webp" alt="The sign-in page: the photograph of the sun of today next to the sign-in form, in front of the real sky: the Milky Way with its dark rift, clouds of gas and bright stars" width="100%">
+<img src="docs/screenshots/signin.webp" alt="The sign-in page: the photograph of the sun of today next to the sign-in form, in front of the real sky: the Milky Way, clouds of gas and bright stars" width="100%">
 
 Once a day HELIOS fetches a photograph of the sun from NASA's Solar Dynamics Observatory, for the sign-in page, the
 list of galaxies and the middle of every Star Map. It sends nothing about you. Without internet the last photograph
