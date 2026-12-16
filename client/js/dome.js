@@ -35,6 +35,19 @@ function frame(width, height, sun, lat) {
   return { top, horizon, toPole, toWest: [-toPole[1] * side, toPole[0] * side], side };
 }
 
+/**
+ * The middle of an element while the page is not scrolled. On a wide screen the sun is fixed in the window, as the sky is,
+ * and on a phone it scrolls away with the page. In both cases the sky has to stay where it is.
+ */
+function unscrolled(node) {
+  let [x, y] = [node.offsetWidth / 2, node.offsetHeight / 2];
+  for (let at = node; at; at = at.offsetParent) {
+    x += at.offsetLeft;
+    y += at.offsetTop;
+  }
+  return [x, y];
+}
+
 /** With isStill it does not turn, for the space around a galaxy's pages. */
 export function dome(user, { isStill = false } = {}) {
   const place = rememberedPlace();
@@ -53,9 +66,9 @@ export function dome(user, { isStill = false } = {}) {
     }
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.clearRect(0, 0, width, height);
-    const sun = document.querySelector('.disc img')?.getBoundingClientRect();
+    const sun = document.querySelector('.disc img');
     if (!sun && !isStill) return;
-    const pole = sun ? [sun.left + sun.width / 2, sun.top + scrollY + sun.height / 2] : [width * 0.8, height * -0.2];
+    const pole = sun ? unscrolled(sun) : [width * 0.8, height * -0.2];
     const { top, horizon, toPole, toWest, side } = frame(width, height, pole, place.lat);
     const clear = clearOf(textBoxes());
     const now = siderealTime(opened + sky.turned * 1000 * PACE, place.lon);
