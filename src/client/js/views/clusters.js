@@ -3,6 +3,9 @@ import { h } from '../dom.js';
 import { clusterPicture } from '../cluster-picture.js';
 import { CLUSTER_ROLE, moment, OPEN_TO, plural, RANK, until } from '../format.js';
 import { pauseButton } from '../sun-show.js';
+import { setPlace } from '../theme.js';
+import { themeChoice } from '../theme-choice.js';
+import { THEMES } from '../../../shared/themes.js';
 import { actionSelect, avatar, confirmButton, copy, empty, field, form, icon, onDemand, toast } from '../ui.js';
 import { pluginsCard } from '../galaxy/plugins-card.js';
 import { galaxyRow } from './galaxies.js';
@@ -87,6 +90,7 @@ export async function clusterView(app, { params: [clusterId, asked = ''] }) {
       : await galaxiesTab(space, galaxies);
   return {
     title: tab ? `${TABS.find(([at]) => at === tab)[1]} of ${cluster.name}` : cluster.name,
+    theme: cluster.theme,
     content: h('div', { class: 'sections cluster' }, head, tabs, body),
   };
 }
@@ -283,6 +287,28 @@ async function membersTab(space) {
 
 /* Settings, for owners */
 
+function themeCard({ path, cluster }) {
+  const NONE = 'none';
+  // Saving takes a moment, and you can be on another page by then.
+  const showSaved = () => { if (`${location.pathname}/`.startsWith(`${path}/`)) setPlace(cluster.theme); };
+  const { node } = themeChoice({
+    label: 'Theme of this cluster',
+    value: cluster.theme ?? NONE,
+    none: { key: NONE, name: 'No theme of its own', about: 'Everybody sees the theme from their own settings.' },
+    show: (key) => setPlace(key === NONE ? null : key),
+    undo: showSaved,
+    save: async (key) => {
+      cluster.theme = (await api.put(`${path}/theme`, { theme: key === NONE ? null : key })).cluster.theme;
+      showSaved();
+      toast(cluster.theme ? `Everybody in this cluster sees ${THEMES.find((theme) => theme.key === key).name} now.` : 'This cluster has no theme of its own now.');
+    },
+  });
+  return h('section', { class: 'card', 'aria-labelledby': 'cluster-theme' },
+    h('h2', { id: 'cluster-theme' }, 'Theme'),
+    h('p', {}, 'For everybody in the cluster, on its pages and in all its galaxies. A galaxy that has a theme of its own keeps that one.'),
+    node);
+}
+
 function settingsTab(space) {
   const { app, path, cluster } = space;
   return [
@@ -298,6 +324,7 @@ function settingsTab(space) {
       },
       field('Name of the cluster', h('input', { name: 'name', value: cluster.name, maxlength: 80, autocomplete: 'off' })),
       field('What it is for', h('textarea', { name: 'about', rows: 2, maxlength: 300, value: cluster.about }), { optional: true }))),
+    themeCard(space),
     pluginsCard({ path, isOwner: true, cluster }).card,
     h('section', { class: 'card', 'aria-labelledby': 'delete-cluster' },
       h('h2', { id: 'delete-cluster' }, 'Delete'),

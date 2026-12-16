@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { rememberedPlace } from './places.js';
 import { catalogue, clearOf, drawStar, keepTurning, loaded, PACE, siderealTime, textBoxes } from './sky.js';
+import { onTheme, themeColors } from './theme.js';
 
 // The sky behind the sun on the sign-in page and the list of galaxies: every star above the horizon in
 // the reader's timezone, as seen when looking straight up. It starts at this moment and turns around
@@ -108,7 +109,7 @@ export function dome(user, { isStill = false } = {}) {
           from = to;
         }
       }
-      c.strokeStyle = 'rgb(140 170 255 / 0.2)';
+      c.strokeStyle = `rgb(${themeColors()['sky-light']} / 0.19)`;
       c.lineWidth = 1;
       faded.forEach((path, i) => {
         c.globalAlpha = (i + 1) / 3;
@@ -145,5 +146,9 @@ export function dome(user, { isStill = false } = {}) {
   sizes.observe(box);
   if (isStill) loaded.then(draw);
   else keepTurning(box, sky, draw);
+  const off = onTheme(() => {
+    if (!box.isConnected) off();
+    else if (width) draw();
+  });
   return box;
 }

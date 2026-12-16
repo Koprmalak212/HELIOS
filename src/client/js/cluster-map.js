@@ -3,13 +3,11 @@ import { clusterLayout, drawnPairs } from './cluster-layout.js';
 import { h } from './dom.js';
 import { drawStreaks, farLayers, gasFor, glintSprite, milkyWay, painted, seeded, twinklers, withAlpha } from './galaxy/map-sky.js';
 import { isStill } from './sun-show.js';
+import { themeColors } from './theme.js';
 
 /* The Cluster Map: the galaxies of a cluster as they hang together in space. Every galaxy is a link with its name, and
    a canvas behind the links draws the galaxies, the light between them and the sky. */
 
-const SPACE = '#03050c';
-const HAZE = '#5f78c8';
-const GOLD = '#ffd685';
 const TILT = 0.58; // how flat a galaxy lies
 const TURN = 110; // seconds for one turn of a galaxy
 const OPENING = 1100;
@@ -122,7 +120,8 @@ export function clusterMap({ id, name, galaxies, pairs, caption, about, open }) 
   let isDirty = true;
   let sky = null; // the far stars and the haze, painted once for a size
   let glints = null;
-  const haze = () => gasFor(`cluster ${id}`, HAZE, () => { sky = null; isDirty = true; });
+  let colors = null; // of the theme that the sky was painted in
+  const haze = () => gasFor(`cluster ${id}`, colors['sky-haze'], () => { sky = null; isDirty = true; });
 
   function place() {
     const { clientWidth: width, clientHeight: height } = node;
@@ -206,6 +205,11 @@ export function clusterMap({ id, name, galaxies, pairs, caption, about, open }) 
 
   function draw(now, passed) {
     const { width, height, dense } = size;
+    if (colors !== themeColors()) {
+      colors = themeColors();
+      sky = null;
+      glints = null;
+    }
     sky ??= paintSky();
     const still = isStill();
     const since = opened === null ? 0 : now - opened;
@@ -225,7 +229,7 @@ export function clusterMap({ id, name, galaxies, pairs, caption, about, open }) 
     c.drawImage(sky, 0, 0, width, height);
     for (const one of twinklers) {
       c.globalAlpha = one.alpha * (still ? 0.8 : 0.6 + 0.4 * Math.sin(clock * one.speed + one.phase));
-      glints ??= { far: glintSprite('#dfe6ff'), way: glintSprite(GOLD) };
+      glints ??= { far: glintSprite('#dfe6ff'), way: glintSprite(colors['gold-light']) };
       c.drawImage(glints.far, one.x * width - one.size / 2, one.y * height - one.size / 2, one.size, one.size);
     }
     c.globalAlpha = 1;
@@ -243,8 +247,8 @@ export function clusterMap({ id, name, galaxies, pairs, caption, about, open }) 
       const line = curve(way);
       const share = Math.log1p(way.total) / Math.log1p(most);
       const color = c.createLinearGradient(...line.a, ...line.b);
-      color.addColorStop(0, isOwn ? GOLD : way.from.color);
-      color.addColorStop(1, isOwn ? GOLD : way.to.color);
+      color.addColorStop(0, isOwn ? colors['gold-light'] : way.from.color);
+      color.addColorStop(1, isOwn ? colors['gold-light'] : way.to.color);
       c.strokeStyle = color;
       c.lineCap = 'round';
       for (const [wide, alpha] of [[7 + share * 9, 0.07], [1 + share * 1.8, isOwn ? 0.95 : 0.5]]) {
@@ -285,7 +289,7 @@ export function clusterMap({ id, name, galaxies, pairs, caption, about, open }) 
     c.restore();
     if (warp) {
       const share = easeOut(flight);
-      c.fillStyle = withAlpha(SPACE, share * 0.5);
+      c.fillStyle = withAlpha(colors.space, share * 0.5);
       c.fillRect(0, 0, width, height);
       drawStreaks(c, warp.body.x, warp.body.y, size, share);
     }

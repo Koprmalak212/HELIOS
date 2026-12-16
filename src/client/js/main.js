@@ -8,6 +8,7 @@ import { band } from './sky.js';
 import { burst, gather, prepareSun } from './sun-show.js';
 import { inboxLink, refreshInbox } from './inbox.js';
 import { keepExtras, keepShell } from './offline.js';
+import { setMine, setPlace } from './theme.js';
 import { ask, emptyPage, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { loginView, registerView } from './views/auth.js';
 import { clipView } from './views/clip.js';
@@ -137,9 +138,10 @@ async function show({ keepScroll = false, through } = {}) {
   let title = 'Not found';
   let shown;
   let leaveNew;
+  let theme = null; // of what the page is about, as a cluster. A galaxy puts its own on.
   try {
     if (view) {
-      ({ title, content, shown, leave: leaveNew } = await view(app, { params: pathname.match(pattern).slice(1), query: new URLSearchParams(search) }));
+      ({ title, content, shown, theme, leave: leaveNew } = await view(app, { params: pathname.match(pattern).slice(1), query: new URLSearchParams(search) }));
     } else {
       content = emptyPage('There is nothing at this address', 'The link may be old or mistyped.',
         h('a', { class: 'button', href: '/' }, 'Go to your galaxies'));
@@ -169,7 +171,11 @@ async function show({ keepScroll = false, through } = {}) {
     leave?.();
     leave = leaveNew;
     forgetUnsavedWork();
-    if (!frame?.isGalaxy) leaveGalaxy();
+    if (!frame?.isGalaxy) {
+      leaveGalaxy();
+      setPlace(theme);
+    }
+    setMine(app.user?.theme);
     drawFrame(frame, pathname.replace(/^\/g\/\d+/, '') || '/');
     document.title = `${title} · HELIOS`;
     main.removeAttribute('aria-busy');

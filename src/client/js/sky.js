@@ -1,6 +1,7 @@
 import { drawn, h } from './dom.js';
 import { placeOf } from './places.js';
 import { isStill, isWave } from './sun-show.js';
+import { onTheme, themeColors } from './theme.js';
 
 // The real stars over the reader. The strip above a page places them by hour angle (how long ago a
 // star stood at its highest) and altitude (degrees above the horizon). Angles are in degrees.
@@ -141,7 +142,7 @@ function drawGround(c, width, height, limb, light) {
   along(0);
   c.lineTo(width + 8, height);
   c.lineTo(0, height);
-  c.fillStyle = '#090c16';
+  c.fillStyle = themeColors().planet;
   c.fill();
   const tint = c.createLinearGradient(0, 0, width, 0);
   for (const [at, color] of light) tint.addColorStop(at, color);
@@ -192,9 +193,11 @@ export function band(user) {
         drawStar(c, i, [x, y], { up: sin(alt), clear: clear(x, y), turned: 0, speed: 0 });
       });
       c.globalAlpha = 1;
-      drawGround(c, width, height, limb, [[0, '#24408a'], [0.5, isDay ? '#4c8fe8' : '#2f55b4'], [1, '#24408a']]);
+      const { limb: day, 'limb-night': night, 'limb-edge': ends } = themeColors();
+      drawGround(c, width, height, limb, [[0, ends], [0.5, isDay ? day : night], [1, ends]]);
     };
     draw();
+    const off = onTheme(() => (canvas.isConnected ? draw() : off()));
     if (!catalogue.stars.length) loaded.then(draw);
     return canvas;
   });

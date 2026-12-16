@@ -21,7 +21,7 @@ const lesser = (one, other) => (RANK[one] <= RANK[other] ? one : other);
 /** Who may do what in which galaxy. Both the API and the live connections ask here. */
 export function galaxyAccess(db) {
   // Whether they are in its cluster too: somebody of its crew may not be, and has no cluster page to go to.
-  const find = db.prepare(`SELECT g.id, g.name, max(r.rank) AS rank, g.cluster_id AS clusterId, cl.name AS clusterName,
+  const find = db.prepare(`SELECT g.id, g.name, g.theme, max(r.rank) AS rank, g.cluster_id AS clusterId, cl.name AS clusterName, cl.theme AS clusterTheme,
       EXISTS (SELECT 1 FROM cluster_members m WHERE m.cluster_id = g.cluster_id AND m.user_id = r.user_id) AS isInCluster
     FROM reach r JOIN galaxies g ON g.id = r.galaxy_id LEFT JOIN clusters cl ON cl.id = g.cluster_id
     WHERE r.galaxy_id = ? AND r.user_id = ? GROUP BY g.id`);
@@ -35,8 +35,8 @@ export function galaxyAccess(db) {
   function galaxyFor(galaxyId, userId) {
     const found = find.get(galaxyId, userId);
     if (!found) return undefined;
-    const { rank, clusterId, clusterName, isInCluster, ...galaxy } = found;
-    return { ...galaxy, role: ROLE_AT[rank], cluster: clusterId ? { id: clusterId, name: clusterName, isMember: Boolean(isInCluster) } : null };
+    const { rank, clusterId, clusterName, clusterTheme, isInCluster, ...galaxy } = found;
+    return { ...galaxy, role: ROLE_AT[rank], cluster: clusterId ? { id: clusterId, name: clusterName, theme: clusterTheme, isMember: Boolean(isInCluster) } : null };
   }
 
   /**

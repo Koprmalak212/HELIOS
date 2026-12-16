@@ -179,7 +179,8 @@ surface, and the tree and the bar lie on space around it. The text is what matte
 and it is made of the user's own notes.
 
 The colours up to `match` are custom properties in `src/client/css/app.css`, under the same names. The `group` colours are in
-`src/shared/colors.js`, with the colours of people. The canvas code in `sky.js` and `map-canvas.js` repeats some values.
+`src/shared/colors.js`, with the colours of people. These are the colours of HELIOS itself; the other themes are in
+`src/client/css/themes.css`, under the same names. A canvas asks for them with `themeColors()` in `theme.js`.
 
 ## Colors
 
@@ -383,10 +384,20 @@ the heading is pressed, and opens above the list. Somebody without galaxies or c
 restore it for 30 days." On a page the question takes the place of the button, as "Delete forever" does in Wreckage. Every field has a label, and errors say what to do.
 
 ### Themes
-A theme that an owner adds gives values to the names in `app.css` (see `BRIDGE` in `src/server/theme-css.js`), and nothing else outside the
+Eight themes come with HELIOS (`src/shared/themes.js`, `src/client/css/themes.css`). Each is something in the sky with a light of its own, and
+gives a value to every name that a theme changes: five surfaces from far to near, three inks, an accent (`gold`), a second one for tags
+(`air`), and the light on the edge of the planet (`limb`). They are all dark: the sky, the maps, the photograph of the sun and the group
+colours are made for that. `test/themes.test.js` measures them: 4.5:1 or more for every text on every surface, and 3:1 for the edge of a field.
+
+The sun, the brand and the colours of groups and people are the same in every theme. The theme on the page is `data-theme` on `<html>`,
+and the same attribute on a sample in the list gives it the colours of its own theme. What counts first: a CSS file of the galaxy, the theme
+of the galaxy, of its cluster, of the account, HELIOS. What you choose is on the page at once. The one that is on has a check mark, not only
+a colour. Where the accent is as light as the text, as in Moon, a link in a note has a line under it in the editor too.
+
+A CSS file that an owner adds gives values to the names in `app.css` (see `BRIDGE` in `src/server/theme-css.js`), and nothing else outside the
 text of a note. So every colour and font in the interface comes from a name, never from a fixed value: one that is fixed stays dark navy on
 a brown theme. The layers are `names`, then `theme`, then everything of HELIOS, then snippets. Galaxy settings, the Star Map's sky and
-every page outside a galaxy keep their own look.
+every page outside a galaxy never use the file.
 
 ### Plugins
 What a plugin shows looks like HELIOS: its buttons, fields, tables and links get the styles of the app, and it can only set a few styles

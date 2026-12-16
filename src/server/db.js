@@ -528,6 +528,10 @@ export function openDb(file) {
       const give = db.prepare('UPDATE users SET color = ? WHERE id % ? = ?');
       CREW_COLORS.forEach((color, i) => give.run(color, CREW_COLORS.length, i));
     }
+    // One of src/shared/themes.js. Of a cluster and a galaxy it is empty until an owner chooses one.
+    for (const [table, kind] of [['users', "TEXT NOT NULL DEFAULT 'helios'"], ['clusters', 'TEXT'], ['galaxies', 'TEXT']]) {
+      if (!db.pragma(`table_info(${table})`).some((column) => column.name === 'theme')) db.exec(`ALTER TABLE ${table} ADD COLUMN theme ${kind}`);
+    }
   })();
   return db;
 }

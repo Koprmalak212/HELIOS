@@ -27,7 +27,7 @@ export const newToken = () => `helios_${crypto.randomBytes(32).toString('base64u
 export function tokenGate({ db, now, tokenLimit = TOKEN_LIMIT }) {
   const find = db.prepare(`SELECT id, user_id AS userId, galaxy_id AS galaxyId, access, expires_at AS expiresAt, last_used_at AS lastUsedAt
     FROM api_tokens WHERE token_hash = ?`);
-  const userOf = db.prepare('SELECT id, email, display_name, color, lat, lon, timezone, created_at FROM users WHERE id = ?');
+  const userOf = db.prepare('SELECT id, email, display_name, color, theme, lat, lon, timezone, created_at FROM users WHERE id = ?');
   const used = db.prepare('UPDATE api_tokens SET last_used_at = ? WHERE id = ?');
   const perToken = rateLimit({
     windowMs: 60_000,

@@ -1,0 +1,251 @@
+/* The themes that come with HELIOS, which src/shared/themes.js names. Each gives a value to every colour at the top of app.css,
+   and test/themes.test.js measures whether all of them can be read. A theme is on the page, or on a sample of it. */
+
+/* On the maps they use what they have on a page. */
+[data-theme]:not([data-theme="helios"]) {
+  --sky-ink: var(--ink);
+  --sky-ink-2: var(--ink-2);
+  --sky-ink-3: var(--ink-3);
+  --sky-light: var(--light);
+  --sky-haze: var(--limb-edge);
+}
+
+/* Dust that is red everywhere, and a sun that goes down in blue. */
+[data-theme="mars"] {
+  --space: #0b0402;
+  --ground: #140603;
+  --planet: #210c06;
+  --card: #2d130c;
+  --raised: #3c1e14;
+
+  --light: 221 179 165;
+  --line-strong: #816e68;
+
+  --ink: #f0eeec;
+  --ink-2: #cbb9b4;
+  --ink-3: #aa9690;
+
+  --gold: #84c8eb;
+  --gold-light: #b4e1f6;
+  --on-gold: #021624;
+
+  --air: #edbf76;
+  --danger: #ff9a9d;
+  --code: #f2ccac;
+
+  --selected: #214a61;
+  --match: #1d4558;
+
+  --limb: #b4d3ea;
+  --limb-night: #8fa9bd;
+  --limb-edge: #6e3a22;
+
+  --font-heading: 'Bitter', Georgia, serif;
+  --font-note: 'Bitter', Georgia, serif;
+}
+
+/* The lightest of them, for a room that is not dark. */
+[data-theme="europa"] {
+  --space: #101619;
+  --ground: #151c21;
+  --planet: #1d262b;
+  --card: #242f35;
+  --raised: #2f3b42;
+
+  --light: 171 194 206;
+  --line-strong: #76858d;
+
+  --ink: #f1f6f8;
+  --ink-2: #c4d2d9;
+  --ink-3: #a5b4bc;
+
+  --gold: #f99b7e;
+  --gold-light: #fdc6b1;
+  --on-gold: #290c06;
+
+  --air: #97dbe8;
+  --danger: #fe9cb8;
+  --code: #b9e4e6;
+
+  --selected: #2c556c;
+  --match: #66402e;
+
+  --limb: #d8eefa;
+  --limb-night: #93b4c4;
+  --limb-edge: #43606f;
+
+  --font-heading: 'Atkinson Hyperlegible Next', 'Inter', sans-serif;
+  --font-note: 'Atkinson Hyperlegible Next', 'Inter', sans-serif;
+}
+
+/* The only one that is a colour all over. */
+[data-theme="neptune"] {
+  --space: #020619;
+  --ground: #020a23;
+  --planet: #051233;
+  --card: #0a1b42;
+  --raised: #132755;
+
+  --light: 159 189 252;
+  --line-strong: #657595;
+
+  --ink: #eef4fb;
+  --ink-2: #b9c8e5;
+  --ink-3: #96a6c7;
+
+  --gold: #8ee6ea;
+  --gold-light: #baf1f2;
+  --on-gold: #001829;
+
+  --air: #cdb6f9;
+  --danger: #ff9eaa;
+  --code: #b2dffa;
+
+  --selected: #2d4c91;
+  --match: #03545f;
+
+  --limb: #8fd0ff;
+  --limb-night: #4a86ee;
+  --limb-edge: #1d42b8;
+
+  --font-heading: 'Literata', Georgia, serif;
+  --font-note: 'Literata', Georgia, serif;
+}
+
+/* Hydrogen glows pink in the nebula, and oxygen teal. */
+[data-theme="orion"] {
+  --space: #0c040a;
+  --ground: #120611;
+  --planet: #1d0c1b;
+  --card: #281425;
+  --raised: #351d32;
+
+  --light: 211 178 205;
+  --line-strong: #7f6c7c;
+
+  --ink: #f6f0f3;
+  --ink-2: #d0becc;
+  --ink-3: #ae9aab;
+
+  --gold: #6edbc7;
+  --gold-light: #a6eddc;
+  --on-gold: #001b1a;
+
+  --air: #fdabce;
+  --danger: #ffa697;
+  --code: #e8ccef;
+
+  --selected: #643c66;
+  --match: #1c4f49;
+
+  --limb: #ffa3c4;
+  --limb-night: #cf5f92;
+  --limb-edge: #7d2c66;
+
+  --font-heading: 'Vollkorn', Georgia, serif;
+  --font-note: 'Vollkorn', Georgia, serif;
+}
+
+/* Oxygen again, but high up in our own air. */
+[data-theme="aurora"] {
+  --space: #020604;
+  --ground: #040b08;
+  --planet: #06130e;
+  --card: #0c1c16;
+  --raised: #142820;
+
+  --light: 167 198 185;
+  --line-strong: #63776f;
+
+  --ink: #ecf2ee;
+  --ink-2: #b6c7c0;
+  --ink-3: #90a49b;
+
+  --gold: #6ae994;
+  --gold-light: #9ff5bb;
+  --on-gold: #001c0e;
+
+  --air: #caaef6;
+  --danger: #fe9fa2;
+  --code: #abe5dd;
+
+  --selected: #165746;
+  --match: #215030;
+
+  --limb: #7dffb0;
+  --limb-night: #3fcf8c;
+  --limb-edge: #6a4bb0;
+
+  --font-heading: 'Schibsted Grotesk', 'Inter', sans-serif;
+  --font-note: 'Schibsted Grotesk', 'Inter', sans-serif;
+}
+
+/* Without any colour, so that only what people made has one. */
+[data-theme="moon"] {
+  --space: #0f0e0e;
+  --ground: #151413;
+  --planet: #1f1e1d;
+  --card: #272726;
+  --raised: #343331;
+
+  --light: 191 189 186;
+  --line-strong: #7e7d7a;
+
+  --ink: #f1f0ee;
+  --ink-2: #cbcac8;
+  --ink-3: #acaaa8;
+
+  --gold: #eae8e2;
+  --gold-light: #f2f0ec;
+  --on-gold: #161615;
+
+  --air: #a4c9e9;
+  --danger: #fea09a;
+  --code: #dbd7cf;
+
+  --selected: #405262;
+  --match: #504d46;
+
+  --limb: #e9e6df;
+  --limb-night: #a3a09a;
+  --limb-edge: #4a4947;
+
+  --font-heading: 'Courier Prime', 'Courier New', monospace;
+  --font-note: 'Courier Prime', 'Courier New', monospace;
+}
+/* Its links have the colour of the text, so in the editor they have a line too. */
+[data-theme="moon"] .cm-star-link:not(.missing) { text-decoration: underline 1px color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.2em; }
+
+/* The page is as dark as a screen can be. */
+[data-theme="eclipse"] {
+  --space: #000000;
+  --ground: #000000;
+  --planet: #000000;
+  --card: #0f0f11;
+  --raised: #1b1c1f;
+
+  --light: 186 189 199;
+  --line-strong: #6f7177;
+
+  --ink: #f8f8fa;
+  --ink-2: #c5c7cd;
+  --ink-3: #9fa1a7;
+
+  --gold: #fc859e;
+  --gold-light: #ffb8c1;
+  --on-gold: #20050b;
+
+  --air: #a4d7ec;
+  --danger: #ffa97d;
+  --code: #c4e0ee;
+
+  --selected: #64374d;
+  --match: #5d2b38;
+
+  --limb: #ffe6dc;
+  --limb-night: #ff8fa8;
+  --limb-edge: #5c1f35;
+
+  --font-heading: 'Sora', sans-serif;
+  --font-note: 'Newsreader', Georgia, serif;
+}

@@ -2,7 +2,8 @@ import crypto from 'node:crypto';
 import express, { Router } from 'express';
 import { needs } from '../access.js';
 import { isCss, snippetCss, themeCss } from '../theme-css.js';
-import { check, HttpError, id, oneOf, text } from '../validate.js';
+import { THEME_KEYS } from '../../shared/themes.js';
+import { check, HttpError, id, oneOf, optional, text } from '../validate.js';
 
 const MAX_STYLES = 20;
 export const MAX_CSS = 600_000;
@@ -10,8 +11,9 @@ const MADE_KEPT = 20;
 const GONE = 'This theme or snippet was removed already.';
 
 /**
- * Themes and css snippets of a galaxy. Owners add them, and everybody in the galaxy sees it with them. HELIOS serves them
- * itself, after theme-css.js went over them, so the content policy of the pages stays as strict as it is.
+ * The look of a galaxy: one of the themes of HELIOS, or css files of its own, which can be a theme or snippets. Owners
+ * choose, and everybody in the galaxy sees it with them. HELIOS serves the files itself, after theme-css.js went over
+ * them, so the content policy of the pages stays as strict as it is.
  */
 export function styleRoutes({ db, live, now }) {
   const router = Router({ mergeParams: true });
@@ -25,20 +27,35 @@ export function styleRoutes({ db, live, now }) {
   const turn = db.prepare('UPDATE styles SET is_on = ? WHERE id = ?');
   const otherThemesOff = db.prepare("UPDATE styles SET is_on = 0 WHERE galaxy_id = ? AND kind = 'theme' AND id <> ?");
   const remove = db.prepare('DELETE FROM styles WHERE id = ?');
+  const setTheme = db.prepare('UPDATE galaxies SET theme = ? WHERE id = ?');
+  const themes = db.prepare('SELECT g.theme, cl.theme AS clusterTheme FROM galaxies g LEFT JOIN clusters cl ON cl.id = g.cluster_id WHERE g.id = ?');
 
-  const shown = (galaxyId) => list.all(galaxyId).map((style) => ({ ...style, isOn: Boolean(style.isOn) }));
+  const shown = (galaxyId) => ({ styles: list.all(galaxyId).map((style) => ({ ...style, isOn: Boolean(style.isOn) })), ...themes.get(galaxyId) });
   const styleOf = (req) => one.get(check(req.params, { style: id }).style, req.galaxy.id) ?? (() => { throw new HttpError(404, GONE); })();
   const setOn = db.transaction((galaxyId, style, isOn) => {
-    // One theme at a time.
-    if (isOn && style.kind === 'theme') otherThemesOff.run(galaxyId, style.id);
+    // One theme at a time, also when the other is one of HELIOS.
+    if (isOn && style.kind === 'theme') {
+      otherThemesOff.run(galaxyId, style.id);
+      setTheme.run(null, galaxyId);
+    }
     turn.run(isOn ? 1 : 0, style.id);
   });
   const answer = (req, res, status = 200) => {
     live.tell(req.galaxy.id, { type: 'styles' });
-    res.status(status).json({ styles: shown(req.galaxy.id) });
+    res.status(status).json(shown(req.galaxy.id));
   };
 
-  router.get('/styles', (req, res) => res.json({ styles: shown(req.galaxy.id) }));
+  router.get('/styles', (req, res) => res.json(shown(req.galaxy.id)));
+
+  // One of the themes of HELIOS, or none. A theme in a css file goes off, and stays in the list.
+  router.put('/theme', needs('owner'), (req, res) => {
+    const { theme } = check(req.body, { theme: optional(oneOf(THEME_KEYS, 'Choose one of the themes.')) });
+    db.transaction(() => {
+      otherThemesOff.run(req.galaxy.id, 0);
+      setTheme.run(theme, req.galaxy.id);
+    })();
+    answer(req, res);
+  });
 
   // The file itself is the body. Only an owner can make the server read it. The same name again is a newer version.
   router.post('/styles', needs('owner'), express.text({ type: 'text/css', limit: MAX_CSS * 2 }), (req, res) => {

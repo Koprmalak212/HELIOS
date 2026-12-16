@@ -196,6 +196,8 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
     if (access.forgetLost(req.galaxy.id)) webhooks.changed();
     live.recheck(req.galaxy.id);
     live.tell(req.galaxy.id, { type: 'crew' });
+    // The cluster can have a theme.
+    live.tell(req.galaxy.id, { type: 'styles' });
     res.json({ ...clusterSettings.get(req.galaxy.id), name: input.cluster ? clusterName.get(input.cluster) : null });
   });
 

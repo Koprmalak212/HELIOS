@@ -3,7 +3,8 @@ import { Router } from 'express';
 import { RANKS, ROLE_AT } from '../access.js';
 import { clusterPluginRoutes } from './plugins.js';
 import { sharedTopics } from '../shared-topics.js';
-import { check, email, HttpError, id, oneOf, text } from '../validate.js';
+import { THEME_KEYS } from '../../shared/themes.js';
+import { check, email, HttpError, id, oneOf, optional, text } from '../validate.js';
 
 const INVITE_DAYS = 7;
 const MAX_OWNED = 100;
@@ -29,8 +30,9 @@ export function clusterRoutes({ db, access, live, webhooks, now }) {
   const countOwned = db.prepare("SELECT count(*) FROM cluster_members WHERE user_id = ? AND rank = 'owner'").pluck();
   const addCluster = db.prepare('INSERT INTO clusters (name, about, created_at) VALUES (@name, @about, @at)');
   const editCluster = db.prepare('UPDATE clusters SET name = @name, about = @about WHERE id = @id');
+  const setTheme = db.prepare('UPDATE clusters SET theme = ? WHERE id = ?');
   const removeCluster = db.prepare('DELETE FROM clusters WHERE id = ?');
-  const find = db.prepare(`SELECT cl.id, cl.name, cl.about, cl.created_at AS createdAt, m.rank
+  const find = db.prepare(`SELECT cl.id, cl.name, cl.about, cl.theme, cl.created_at AS createdAt, m.rank
     FROM cluster_members m JOIN clusters cl ON cl.id = m.cluster_id WHERE cl.id = ? AND m.user_id = ?`);
 
   // Only the galaxies this person can open. The others are not even counted, as private repositories on GitHub.
@@ -176,6 +178,14 @@ export function clusterRoutes({ db, access, live, webhooks, now }) {
     const input = check(req.body, { name, about });
     editCluster.run({ ...input, about: input.about ?? '', id: req.cluster.id });
     for (const galaxyId of allGalaxies.all(req.cluster.id)) live.tell(galaxyId, { type: 'tree' });
+    res.json({ cluster: find.get(req.cluster.id, req.user.id) });
+  });
+
+  // For everybody in it, on its pages and in the galaxies that have no theme of their own.
+  one.put('/theme', ownersOnly, (req, res) => {
+    const { theme } = check(req.body, { theme: optional(oneOf(THEME_KEYS, 'Choose one of the themes.')) });
+    setTheme.run(theme, req.cluster.id);
+    for (const galaxyId of allGalaxies.all(req.cluster.id)) live.tell(galaxyId, { type: 'styles' });
     res.json({ cluster: find.get(req.cluster.id, req.user.id) });
   });
 

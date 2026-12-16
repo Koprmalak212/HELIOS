@@ -49,6 +49,7 @@ Obsidian's way of linking notes, with others in the same note at the same time, 
 - The owner's words in the interface: Galaxy, Sector, Star, Crew, Star Map, "Warp to...", "Light the first star"
 - Space theme matching the sign-in page: near-black navy, amber and gold sun accent, soft starfield, rounded cards
 - Fonts: Sora for headings, Inter for the interface, Newsreader for the text of notes
+- These are the look of HELIOS itself, which everybody starts with. The other themes are dark skies too, and keep the sun, the name and the words
 
 ## Evidence on Hand
 

@@ -174,7 +174,9 @@ Web clipper
   - On a phone with HELIOS installed, it is in the share menu.
 
 Themes
-  - Owners give a galaxy a look of its own with a CSS file. Themes made for Obsidian work: their
+  - Eight themes to choose from, all dark: HELIOS, Mars, Europa, Neptune, Orion, Aurora, Moon and Eclipse.
+  - Everybody chooses one for themselves. Owners choose one for a whole cluster, or for a galaxy.
+  - Owners can also give a galaxy a look of its own with a CSS file. Themes made for Obsidian work: their
     colours and letters count everywhere, their other rules in the text of notes.
   - CSS snippets change how notes look, for all notes or for those with "cssclasses: name" at the top.
   - Nothing is loaded from other sites, and everybody can do without on their own device.
@@ -227,7 +229,7 @@ FOR WHOEVER RUNS IT
                                    charts and diagrams), with two demo logins
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
-  npm test                         355 automated tests
+  npm test                         361 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

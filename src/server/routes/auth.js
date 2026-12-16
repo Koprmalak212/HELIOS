@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { CREW_COLORS } from '../../shared/colors.js';
+import { THEME_KEYS } from '../../shared/themes.js';
 import { describeAgent } from '../accounts.js';
 import { isTimezone } from '../time.js';
 import { check, email, HttpError, newPassword, number, oneOf, optional, password, text, timezone } from '../validate.js';
@@ -18,6 +19,7 @@ export function publicUser(user) {
     email: user.email,
     displayName: user.display_name,
     color: user.color,
+    theme: user.theme,
     lat: user.lat,
     lon: user.lon,
     timezone: user.timezone,
@@ -118,7 +120,7 @@ export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }
 
 /** Everything registered after this can rely on req.user. */
 export function requireUser(db) {
-  const byId = db.prepare('SELECT id, email, display_name, color, lat, lon, timezone, created_at FROM users WHERE id = ?');
+  const byId = db.prepare('SELECT id, email, display_name, color, theme, lat, lon, timezone, created_at FROM users WHERE id = ?');
   return (req, res, next) => {
     // A script was let in by its token already.
     if (req.token) return next();
@@ -132,6 +134,8 @@ export function settingsRoutes({ db, live }) {
   const router = Router();
   const update = db.prepare(`UPDATE users SET display_name = @displayName, color = @color, lat = @lat, lon = @lon, timezone = @timezone
     WHERE id = @userId RETURNING *`);
+
+  const setTheme = db.prepare('UPDATE users SET theme = ? WHERE id = ? RETURNING *');
 
   router.put('/settings', (req, res) => {
     const input = check(req.body, {
@@ -148,6 +152,11 @@ export function settingsRoutes({ db, live }) {
     }
     res.json({ user: publicUser(update.get({ ...input, userId: req.user.id })) });
     live.profileChanged(req.user.id);
+  });
+
+  router.put('/account/theme', (req, res) => {
+    const { theme } = check(req.body, { theme: oneOf(THEME_KEYS, 'Choose one of the themes.') });
+    res.json({ user: publicUser(setTheme.get(theme, req.user.id)) });
   });
 
   return router;

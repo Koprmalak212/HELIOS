@@ -2,13 +2,15 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { emitter } from '../emitter.js';
 import { moment } from '../format.js';
+import { isPlain, onPlain, setPlace } from '../theme.js';
+import { ownLooks, themeChoice } from '../theme-choice.js';
 import { confirmButton, field, form, toast } from '../ui.js';
+import { THEMES } from '../../../shared/themes.js';
 
-/* Themes and css snippets that the owners gave a galaxy. The server goes over the css, see src/server/theme-css.js. */
+/* The look that the owners gave a galaxy: one of the themes of HELIOS, or css files of their own. The server goes over the
+   css, see src/server/theme-css.js. */
 
-const PLAIN = 'helios.plain';
-/** Whether this device shows galaxies as HELIOS made them, whatever their owners chose. */
-const isPlain = () => localStorage.getItem(PLAIN) === 'yes';
+const themeOf = (key) => THEMES.find((theme) => theme.key === key);
 
 /** Puts the styles that are on in the page, and takes them out when you leave the galaxy or open its settings. */
 export function galaxyStyles(space) {
@@ -16,9 +18,14 @@ export function galaxyStyles(space) {
   let isShown = false; // the frame of this galaxy is on screen
   const links = new Map(); // address → <link>
   const changed = emitter();
+  let trying; // what an owner is choosing right now, before it is saved
+
+  /** A css file is written over the look of HELIOS itself. Without one the galaxy has a theme, or its cluster, or nobody. */
+  const ownTheme = () => (styles.some((style) => style.kind === 'theme' && style.isOn) ? 'helios' : space.galaxy.theme ?? space.galaxy.cluster?.theme);
 
   function draw() {
-    // Galaxy settings always look the way HELIOS does, so a theme that went wrong can be turned off there.
+    if (isShown) setPlace(trying === undefined ? ownTheme() : trying);
+    // Galaxy settings never use a css file, so one that went wrong can be turned off there.
     const wanted = isShown && !isPlain() && space.current !== '/settings' ? styles.filter((style) => style.isOn) : [];
     const addresses = new Set(wanted.map((style) => `/api${space.path}/styles/${style.id}/css?v=${style.hash}`));
     // This is called for every page, and a <link> that is moved is loaded again.
@@ -34,32 +41,39 @@ export function galaxyStyles(space) {
     document.body.classList.toggle('theme-dark', addresses.size > 0);
     changed.emit('styles');
   }
-  async function load() {
-    styles = (await api.get(`${space.path}/styles`)).styles;
+  function take({ styles: found, theme, clusterTheme }) {
+    styles = found;
+    space.galaxy.theme = theme;
+    if (space.galaxy.cluster) space.galaxy.cluster.theme = clusterTheme;
     draw();
-    return styles;
+    changed.emit('look', styles);
   }
+  const load = async () => take(await api.get(`${space.path}/styles`));
   space.on('page', () => {
     isShown = true;
     draw();
   });
+  // It can have gone into a cluster, or out of one.
+  space.on('tree', draw);
   space.live.on('styles', () => load().catch(() => {}));
-  // Without an answer the galaxy looks the way HELIOS does.
+  const off = onPlain(draw);
+  // Without an answer the galaxy has no css files.
   load().catch(() => {});
   Object.assign(space, {
     /** Calls back when other styles are on. */
     onStyles: (call) => changed.on('styles', call),
+    /** Calls back with the css files after any change to the look of the galaxy. */
+    onLook: (call) => changed.on('look', call),
     loadStyles: load,
     hasStyles: () => links.size > 0,
-    stylesChanged(found) {
-      styles = found;
-      draw();
-    },
-    plainStyles(isOn) {
-      localStorage.setItem(PLAIN, isOn ? 'yes' : 'no');
+    stylesChanged: take,
+    /** Shows a theme before it is saved. Without one it is what is saved again. */
+    tryTheme(key) {
+      trying = key;
       draw();
     },
     closeStyles() {
+      off();
       isShown = false;
       draw();
     },
@@ -68,18 +82,62 @@ export function galaxyStyles(space) {
 
 const KINDS = { theme: 'Theme', snippet: 'Snippet' };
 
-/** On the settings page: for owners to add, turn on and remove them, and for everybody to do without. */
+/**
+ * On the settings page: for owners to choose a theme and add css files, and for everybody to do without. Gives the card,
+ * and what to call when the page goes.
+ */
 export function stylesCard(space) {
   const heading = h('h2', { id: 'styles-title', tabindex: -1 }, 'Themes and snippets');
+  const yours = h('a', { href: '/settings#theme-title' }, 'your settings');
+  const card = (...parts) => h('section', { class: 'card styles-card', 'aria-labelledby': 'styles-title' }, heading, ...parts);
+
+  if (!space.isOwner) {
+    const says = h('p');
+    const tell = (styles) => {
+      const css = styles.find((style) => style.kind === 'theme' && style.isOn)?.name;
+      const own = css ?? themeOf(space.galaxy.theme)?.name;
+      const shared = themeOf(space.galaxy.cluster?.theme)?.name;
+      says.replaceChildren(own ? `Its owners gave this galaxy the theme ${own}. `
+        : shared ? `This galaxy has the theme of ${space.galaxy.cluster.name}, ${shared}. ` : 'This galaxy has no theme of its own, so you see yours. ',
+      'You choose yours in ', yours, '.');
+    };
+    tell([]);
+    const stop = space.onLook(tell);
+    space.loadStyles().catch(() => {});
+    return { card: card(says, ownLooks()), stop };
+  }
+
   const list = h('ul', { class: 'sessions' });
   const adding = h('div', { class: 'styles-add' });
-  const card = h('section', { class: 'card', 'aria-labelledby': 'styles-title', hidden: !space.isOwner },
-    heading,
-    h('p', {}, 'CSS that gives this galaxy a look of its own, for everybody in it. A theme made for Obsidian works: HELIOS takes over its colours and letters, and its rules for the text of a note. A snippet is only about the text. This page never uses them.'),
-    list,
-    h('label', { class: 'check styles-plain' },
-      h('input', { type: 'checkbox', checked: !isPlain(), onchange: (event) => space.plainStyles(!event.target.checked) }), 'Use the themes and snippets of galaxies on this device'),
-    adding);
+  const NONE = 'none';
+  const cssKey = (style) => `css ${style.id}`;
+  const files = (styles) => styles.filter((style) => style.kind === 'theme').map((style) => ({ key: cssKey(style), name: style.name, about: 'A CSS file that was added here.' }));
+  const keyOf = (styles) => {
+    const css = styles.find((style) => style.kind === 'theme' && style.isOn);
+    return css ? cssKey(css) : space.galaxy.theme ?? NONE;
+  };
+  const none = () => {
+    const { cluster } = space.galaxy;
+    return cluster?.theme
+      ? { key: NONE, name: `As ${cluster.name}`, about: `The theme of the cluster, ${themeOf(cluster.theme)?.name}.`, theme: cluster.theme }
+      : { key: NONE, name: 'No theme of its own', about: 'Everybody sees the theme from their own settings.' };
+  };
+  const themes = themeChoice({
+    label: 'Theme of this galaxy',
+    value: space.galaxy.theme ?? NONE,
+    none: none(),
+    undo: () => space.tryTheme(undefined),
+    show: (key) => space.tryTheme(key === NONE ? space.galaxy.cluster?.theme ?? null : key.startsWith('css ') ? 'helios' : key),
+    save: async (key) => {
+      const look = key.startsWith('css ')
+        ? await api.put(`${space.path}/styles/${key.slice(4)}`, { isOn: true })
+        : await api.put(`${space.path}/theme`, { theme: key === NONE ? null : key });
+      space.stylesChanged(look);
+      space.tryTheme(undefined);
+      const name = themeOf(key)?.name ?? look.styles.find((style) => cssKey(style) === key)?.name;
+      toast(name ? `Everybody in this galaxy sees ${name} now.` : 'This galaxy has no theme of its own now.');
+    },
+  });
 
   const input = h('input', { type: 'file', accept: '.css,text/css', hidden: true, onchange: () => {
     const [file] = input.files;
@@ -101,8 +159,8 @@ export function stylesCard(space) {
       busy: 'Adding…',
       extra: h('button', { type: 'button', class: 'button text', onclick: () => { showButton(); addButton.focus(); } }, 'Cancel'),
       submit: async (values) => {
-        const { styles } = await api.post(`${space.path}/styles?${new URLSearchParams({ kind: values.kind, name: values.name })}`, css, 'text/css');
-        draw(styles);
+        const look = await api.post(`${space.path}/styles?${new URLSearchParams({ kind: values.kind, name: values.name })}`, css, 'text/css');
+        space.stylesChanged(look);
         showButton();
         heading.focus();
         toast(`“${values.name.trim()}” is on for everybody in this galaxy.`);
@@ -113,30 +171,39 @@ export function stylesCard(space) {
     name.focus();
   }
 
+  const change = async (asked, done) => {
+    space.stylesChanged(await asked);
+    toast(done);
+    // The row is made again, so the button that was pressed is gone.
+    heading.focus();
+  };
   function draw(styles) {
-    space.stylesChanged(styles);
-    card.hidden = !space.isOwner && !styles.length;
-    list.replaceChildren(...(styles.length ? styles.map((style) => h('li', {},
+    themes.update(keyOf(styles), { none: none(), extra: files(styles) });
+    list.hidden = !styles.length;
+    list.replaceChildren(...styles.map((style) => h('li', {},
       h('span', { class: 'session-text' }, h('strong', {}, style.name),
         h('span', { class: 'quiet' }, `${KINDS[style.kind]}, ${style.isOn ? 'on' : 'off'}. Added ${moment(style.addedAt)}${style.addedBy ? ` by ${style.addedBy}` : ''}.`)),
-      space.isOwner && h('span', { class: 'webhook-actions' },
-        h('button', { type: 'button', class: 'button text', 'aria-label': `${style.isOn ? 'Turn off' : 'Turn on'} ${style.name}`, onclick: async (event) => {
-          event.currentTarget.disabled = true;
-          try {
-            draw((await api.put(`${space.path}/styles/${style.id}`, { isOn: !style.isOn })).styles);
-            toast(style.isOn ? `“${style.name}” is off.` : `“${style.name}” is on for everybody in this galaxy.`);
-            heading.focus();
-          } catch (error) {
-            toast(error.message);
-          }
-        } }, style.isOn ? 'Turn off' : 'Turn on'),
-        confirmButton('Remove', `Remove “${style.name}”?`, async () => {
-          draw((await api.del(`${space.path}/styles/${style.id}`)).styles);
-          toast(`“${style.name}” is removed.`);
-          heading.focus();
-        })))) : [h('li', { class: 'quiet' }, 'None yet.')]));
+      h('span', { class: 'webhook-actions' },
+        // A theme is turned on above, where it is one of the themes to choose from.
+        style.kind === 'snippet' && h('button', { type: 'button', class: 'button text', 'aria-label': `${style.isOn ? 'Turn off' : 'Turn on'} ${style.name}`,
+          onclick: ({ currentTarget: button }) => {
+            button.disabled = true;
+            change(api.put(`${space.path}/styles/${style.id}`, { isOn: !style.isOn }), style.isOn ? `“${style.name}” is off.` : `“${style.name}” is on for everybody in this galaxy.`)
+              .catch((error) => { button.disabled = false; toast(error.message); });
+          } }, style.isOn ? 'Turn off' : 'Turn on'),
+        confirmButton('Remove', `Remove “${style.name}”?`, () => change(api.del(`${space.path}/styles/${style.id}`), `“${style.name}” is removed.`))))));
   }
-  if (space.isOwner) showButton();
-  space.loadStyles().then(draw).catch((error) => toast(error.message));
-  return card;
+  showButton();
+  draw([]);
+  const stop = space.onLook(draw);
+  space.loadStyles().catch((error) => toast(error.message));
+  return { stop, card: card(
+    h('p', {}, 'A theme gives this galaxy its colours and letters, for everybody in it. Your own theme, for everything else, is in ', yours, '.'),
+    themes.node,
+    h('div', { class: 'styles-files' },
+      h('h3', {}, 'CSS files'),
+      h('p', {}, 'For a look that is not in the list. A theme made for Obsidian works: HELIOS takes over its colours and letters, and its rules for the text of a note. A snippet is only about the text. This page never uses these files.'),
+      list,
+      adding),
+    ownLooks()) };
 }

@@ -1,5 +1,6 @@
 import { h } from '../dom.js';
 import { EDGE, isStill, isWave } from '../sun-show.js';
+import { onTheme, themeColors } from '../theme.js';
 import { angleOf, radiusFor, SUN, TURN } from './map-layout.js';
 import { drawCorona, drawLimb, drawStreaks, farLayers, gasFor, gasSettled, glintSprite, maskSprite, milkyWay, painted, starSprite, twinklers, withAlpha } from './map-sky.js';
 
@@ -12,12 +13,9 @@ const CLOUD = 120; // how far the gas reaches around its star
 const CALM = 30; // milliseconds between two pictures when the orbits only turn, which is slow
 const FADE = 0.25; // seconds in which a name appears or goes
 const CLICK = 5; // a press that moves further than this is a drag
-const INK = '#f3f6ff';
-const INK_2 = '#bcc8ea';
-const INK_3 = '#98a7d4';
-const SPACE = '#03050c';
-const GOLD = '#ffbe3d';
-const GOLD_LIGHT = '#ffd685';
+// The sun is the sun in every theme.
+const SUN_GOLD = '#ffbe3d';
+const SUN_EDGE = '#ffd685';
 /** From this many stars on, small ones are drawn as dots without their glow, which is slow to draw ten thousand times. */
 const MANY = 2000;
 /**
@@ -86,6 +84,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
   // The card is for the eye only: the tree and the page of a star say the same.
   const card = h('div', { class: 'map-card', 'aria-hidden': 'true' });
   const c = canvas.getContext('2d');
+  let colors = themeColors();
   const sprites = new Map();
   const sprite = (kind, color) => {
     const key = kind + color;
@@ -331,7 +330,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     if (picture.width !== canvas.width || picture.height !== canvas.height) [picture.width, picture.height] = [canvas.width, canvas.height];
     const b = picture.getContext('2d');
     b.setTransform(ratio, 0, 0, ratio, 0, 0);
-    b.fillStyle = SPACE;
+    b.fillStyle = colors.space;
     b.fillRect(0, 0, width, height);
     // A little larger than the window, so that moving along never shows its edge.
     const band = milkyWay();
@@ -350,8 +349,8 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     }
     const far = Math.hypot(width, height) / 2;
     const shade = b.createRadialGradient(width / 2, height / 2, far * 0.35, width / 2, height / 2, far);
-    shade.addColorStop(0, withAlpha(SPACE, 0));
-    shade.addColorStop(1, withAlpha(SPACE, 0.62));
+    shade.addColorStop(0, withAlpha(colors.space, 0));
+    shade.addColorStop(1, withAlpha(colors.space, 0.62));
     b.fillStyle = shade;
     b.fillRect(0, 0, width, height);
     backdrop.key = key;
@@ -437,10 +436,10 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
       rings.ellipse(x, y, ring * view.zoom * across, ring * view.zoom * down, 0, 0, 7);
     }
     // A wide faint track with a thin line in it.
-    c.strokeStyle = 'rgb(140 170 255 / 0.04)';
+    c.strokeStyle = `rgb(${colors['sky-light']} / 0.04)`;
     c.lineWidth = 7;
     c.stroke(rings);
-    c.strokeStyle = 'rgb(160 186 255 / 0.2)';
+    c.strokeStyle = `rgb(${colors['sky-light']} / 0.2)`;
     c.lineWidth = 1;
     c.stroke(rings);
   }
@@ -516,7 +515,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
         path.moveTo(ax, ay);
         path.quadraticCurveTo(cx, cy, bx, by);
       }
-      c.strokeStyle = `rgb(255 214 133 / ${hovered ? 0.85 : 0.5})`;
+      c.strokeStyle = withAlpha(colors['gold-light'], hovered ? 0.85 : 0.5);
       c.lineWidth = 1.35;
       c.stroke(path);
       if (hovered && !isStill()) drawPulses(own, spots, bow);
@@ -527,7 +526,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
   /** The links of a star that was just born reach out from it to the stars it links to, with light at their tip. */
   function drawReaching(reaching, spots, bow, alpha) {
     const now = performance.now();
-    const glint = sprite('glint', GOLD_LIGHT);
+    const glint = sprite('glint', colors['gold-light']);
     for (const link of reaching) {
       const isFromSource = flares.has(link.source);
       const born = flares.get(isFromSource ? link.source : link.target);
@@ -553,7 +552,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
   /** Light that leaves the star you point at, all at once, and runs to the other end of each of its links. */
   function drawPulses(own, spots, bow) {
     const head = (clock / PULSE) % 1;
-    const glint = sprite('glint', GOLD_LIGHT);
+    const glint = sprite('glint', colors['gold-light']);
     for (const link of own) {
       const [ax, ay, cx, cy, bx, by] = curveOf(link, spots, bow);
       const isOut = link.source === hovered;
@@ -576,7 +575,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     c.save();
     c.beginPath();
     c.arc(x, y, radius, 0, 7);
-    c.fillStyle = GOLD;
+    c.fillStyle = SUN_GOLD;
     c.fill();
     c.clip();
     if (sun) {
@@ -587,7 +586,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     c.restore();
     c.save();
     c.globalCompositeOperation = 'lighter';
-    c.strokeStyle = withAlpha(GOLD_LIGHT, 0.5);
+    c.strokeStyle = withAlpha(SUN_EDGE, 0.5);
     c.lineWidth = 1.25;
     c.beginPath();
     c.arc(x, y, radius, 0, 7);
@@ -602,7 +601,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     // Coming back, it starts dark and full of streaks, and clears.
     const share = warp.isBack ? 1 - eased : eased;
     const [x, y] = spots.get(warp.node) ?? [size.width / 2, size.height / 2];
-    c.fillStyle = withAlpha(SPACE, share * 0.84);
+    c.fillStyle = withAlpha(colors.space, share * 0.84);
     c.fillRect(0, 0, size.width, size.height);
     drawStreaks(c, x, y, size, share);
   }
@@ -696,7 +695,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     const shown = constellationsShown(spots);
     if (!shown.length) return;
     c.save();
-    c.strokeStyle = withAlpha(GOLD, hovered ? 0.3 : 0.62);
+    c.strokeStyle = withAlpha(colors.gold, hovered ? 0.3 : 0.62);
     c.lineWidth = 1.5;
     c.setLineDash([6, 5]);
     for (const { points } of shown) {
@@ -717,7 +716,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     c.lineJoin = 'round';
     if (hints.length) {
       const from = spots.get(scene.center);
-      c.strokeStyle = withAlpha(INK_2, 0.75);
+      c.strokeStyle = withAlpha(colors['sky-ink-2'], 0.75);
       c.lineWidth = 1.75;
       c.setLineDash([0.1, 6]);
       c.beginPath();
@@ -739,10 +738,10 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
         line.moveTo(ax, ay);
         line.quadraticCurveTo(cx, cy, bx, by);
       });
-      c.strokeStyle = withAlpha(GOLD, 0.22);
+      c.strokeStyle = withAlpha(colors.gold, 0.22);
       c.lineWidth = 8;
       c.stroke(line);
-      c.strokeStyle = GOLD;
+      c.strokeStyle = colors.gold;
       c.lineWidth = 2.25;
       c.stroke(line);
     }
@@ -761,7 +760,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     c.font = font;
     // A dark edge around the letters keeps them readable over the brightest gas.
     c.lineWidth = 5;
-    c.strokeStyle = withAlpha(SPACE, 0.85);
+    c.strokeStyle = withAlpha(colors.space, 0.85);
     c.strokeText(text, x, y);
     c.fillStyle = color;
     c.fillText(text, x, y);
@@ -820,7 +819,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
       // In capitals and spaced out, as the names on a chart of the sky.
       c.letterSpacing = '0.22em';
       const [x, y] = [sunX, sunY];
-      put('sun', short(scene.name, 34).toLocaleUpperCase(), x, [y + sunRadius() + 26], { font: '600 15px Sora, sans-serif', color: INK, rise: 15, isSure: true });
+      put('sun', short(scene.name, 34).toLocaleUpperCase(), x, [y + sunRadius() + 26], { font: '600 15px Sora, sans-serif', color: colors['sky-ink'], rise: 15, isSure: true });
       // The names of the sectors make way when you come closer.
       c.letterSpacing = '0.12em';
       const alpha = clamp(2 - view.zoom / Math.max(1, fitZoom), 0, 1) * (hovered ? 0.4 : 1);
@@ -833,7 +832,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
         if (middle < -60 || middle > size.width + 60 || lowest < -40 || highest > size.height + 40) continue;
         if ((room -= 1) < 0) break;
         const shade = lit && !lit.bodies.has(body) ? 0.35 : 1;
-        put(body, name.toLocaleUpperCase(), middle, [highest - 26, lowest + 38], { font: '600 11.5px Sora, sans-serif', color: INK, body, alpha: alpha * shade, rise: 12, isBlocked: onSun });
+        put(body, name.toLocaleUpperCase(), middle, [highest - 26, lowest + 38], { font: '600 11.5px Sora, sans-serif', color: colors['sky-ink'], body, alpha: alpha * shade, rise: 12, isBlocked: onSun });
       }
       c.letterSpacing = '0px';
     }
@@ -841,7 +840,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     // The name of a constellation goes above its highest star, or below it when that place is taken.
     for (const { name, points } of constellationsShown(spots)) {
       const [x, y] = points.reduce((top, point) => (point[1] < top[1] ? point : top));
-      put(`constellation ${name}`, name, x, [y - 24, y + 32], { font: 'italic 600 13px Sora, sans-serif', color: GOLD, alpha: hovered ? 0.4 : 0.95, rise: 13 });
+      put(`constellation ${name}`, name, x, [y - 24, y + 32], { font: 'italic 600 13px Sora, sans-serif', color: colors.gold, alpha: hovered ? 0.4 : 0.95, rise: 13 });
     }
 
     const near = hovered && scene.neighbours.get(hovered);
@@ -885,12 +884,12 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
         if (cardFor === node) continue;
         const font = '600 14px Inter, sans-serif';
         const half = widthOf(node.title, font) / 2 + 9;
-        put('chosen', node.title, clamp(x, half, Math.max(half, size.width - half)), [y + radius + 18], { font, color: INK, isSure: true });
+        put('chosen', node.title, clamp(x, half, Math.max(half, size.width - half)), [y + radius + 18], { font, color: colors['sky-ink'], isSure: true });
         continue;
       }
       put(node, short(node.title, 34), x, scene.mode === 'orbit' ? [y + radius + 15] : [y + radius + 15, y - radius - 8], {
         font: '500 12.5px Inter, sans-serif',
-        color: INK_2,
+        color: colors['sky-ink-2'],
         body: scene.mode === 'galaxy' && node.body,
         isBlocked: (box) => onSun(box) || coversStar(node, box),
       });
@@ -907,18 +906,18 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     c.globalCompositeOperation = 'lighter';
     const glow = core * (3 + 5 * ease);
     const flash = c.createRadialGradient(x, y, core * 0.6, x, y, glow);
-    flash.addColorStop(0, withAlpha(GOLD_LIGHT, 0.5 * (1 - t) ** 2));
-    flash.addColorStop(1, withAlpha(GOLD_LIGHT, 0));
+    flash.addColorStop(0, withAlpha(colors['gold-light'], 0.5 * (1 - t) ** 2));
+    flash.addColorStop(1, withAlpha(colors['gold-light'], 0));
     c.fillStyle = flash;
     c.fillRect(x - glow, y - glow, glow * 2, glow * 2);
     // The wave has the form of the orbits, and passes the outer one as it fades.
     const [across, down] = reach();
     const wave = new Path2D();
     wave.ellipse(x, y, core + ease * across * view.zoom * 1.15, core + ease * down * view.zoom * 1.15, 0, 0, 7);
-    c.strokeStyle = withAlpha(GOLD_LIGHT, 0.1 * (1 - t));
+    c.strokeStyle = withAlpha(colors['gold-light'], 0.1 * (1 - t));
     c.lineWidth = 4 + 22 * (1 - t);
     c.stroke(wave);
-    c.strokeStyle = withAlpha(GOLD_LIGHT, 0.55 * (1 - t) ** 1.5);
+    c.strokeStyle = withAlpha(colors['gold-light'], 0.55 * (1 - t) ** 1.5);
     c.lineWidth = 1.5;
     c.stroke(wave);
     c.restore();
@@ -968,9 +967,9 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     const font = '500 12px Inter, sans-serif';
     c.globalAlpha = 0.9;
     c.textAlign = 'left';
-    if (caption) write(caption, 20, size.height - 18, font, INK_2);
+    if (caption) write(caption, 20, size.height - 18, font, colors['sky-ink-2']);
     c.textAlign = 'right';
-    if (sun) write(SUN_CREDIT, size.width - 20, size.height - 18, font, INK_3);
+    if (sun) write(SUN_CREDIT, size.width - 20, size.height - 18, font, colors['sky-ink-3']);
     c.globalAlpha = 1;
   }
 
@@ -1166,6 +1165,11 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
   });
   resize.observe(canvas);
   document.fonts.ready.then(() => { widths.clear(); redraw(); });
+  const offTheme = onTheme(() => {
+    colors = themeColors();
+    if (backdrop) backdrop.key = null;
+    redraw();
+  });
 
   return {
     canvas,
@@ -1290,6 +1294,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
     },
     redraw,
     stop() {
+      offTheme();
       resize.disconnect();
       cancelAnimationFrame(frame);
       frame = 0;

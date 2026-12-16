@@ -134,6 +134,7 @@ Everything is stored in the data folder: the database, the session secret, the p
   fills in the timezone as well. It is only used for the stars at the top of the pages, and it
   stays in your account. A comma works as the decimal sign.
 - Timezone. It decides when a new daily star starts and which sky you see.
+- Theme: how HELIOS looks for you, on every device where you sign in. See 4.14.2.
 - Password: the current password and a new one. Every other browser where the account is signed
   in is signed out, and every token for scripts is revoked. This one stays signed in with a new
   session, so a copy of its cookie stops working too; its other tabs carry on by themselves. A reset link that was made before stops
@@ -593,11 +594,35 @@ The orbit view (/g/<id>?orbit=<star id>):
 - Search engines are told not to index or follow these pages (a header and a meta tag), the
   address is not passed on to other sites, and the page cannot be shown in a frame.
 
-4.14.2 Themes and snippets  (in Galaxy settings)
+4.14.2 Themes and snippets  (in Settings, in the settings of a cluster, and in Galaxy settings)
+
+- HELIOS comes with eight themes. All of them are dark:
+    - HELIOS: night blue, with the gold of the sun;
+    - Mars: rust and dust, and the blue of a sunset there;
+    - Europa: grey ice with rust-red cracks, the lightest, with very clear letters;
+    - Neptune: deep blue under white clouds;
+    - Orion: plum-coloured gas around a teal heart;
+    - Aurora: green light over a dark forest;
+    - Moon: grey dust without a colour, and notes from a typewriter;
+    - Eclipse: true black, with the red edge of a hidden sun.
+- A theme changes the colours, the letters of notes and headings, the light on the edge of the planet,
+  the sky of the Star Map and of the Cluster Map, and the diagrams. The sun, and the colours of
+  sectors and people, stay as they are.
+- You choose one for yourself in Settings. It is kept with your account. The sign-in page is always
+  HELIOS.
+- Owners of a cluster choose one for its pages and all its galaxies. Owners of a galaxy choose one for
+  that galaxy. Both can also have none. The theme of the galaxy counts first, then the one of its
+  cluster, then yours. Who has the galaxy open sees a change at once.
+- What you choose is shown at once, and saved half a second after you stop choosing.
+- "Use the themes and snippets of galaxies and clusters on this device" turns off what owners chose, in
+  this browser. You see your own theme everywhere then.
+
+CSS files, for a look that is not in the list (a galaxy only):
 
 - "Add a CSS file..." gives the galaxy a look of its own, for everybody in it. Owners add, turn on and
   off, and remove. Adding a file with a name that is there already replaces it.
-- A theme: the theme.css of a theme for Obsidian, or one you made. One at a time is on. HELIOS takes over
+- A theme: the theme.css of a theme for Obsidian, or one you made. It is in the list with the others, and one
+  at a time is on. It starts from the look of HELIOS. HELIOS takes over
   the colours and letters it names (--background-primary, --text-normal, --interactive-accent and so on)
   for the whole galaxy, in its dark form. Its other rules count in the text of a note only, where they
   fill in what HELIOS leaves open. So a theme cannot break a button or a page.
@@ -607,9 +632,8 @@ The orbit view (/g/<id>?orbit=<star id>):
   .external-link, .callout[data-callout="warning"], .callout-content, .tag.
 - Every address outside HELIOS is left out (@import, url(https://...)), and fonts in the file as well, so
   a font has to be on the computer of whoever reads. Pictures written in the file (url(data:...)) work.
-- "Use the themes and snippets of galaxies on this device" turns them off for you, in this browser.
-  Galaxy settings itself never uses them, so something that went wrong can always be turned off.
-- Not on read-only pages, and not in a galaxy that is opened without a connection.
+- Galaxy settings itself never uses these files, so something that went wrong can always be turned off.
+- Not on read-only pages, and the CSS files not in a galaxy that is opened without a connection.
 
 4.14.3 Plugins  (in Galaxy settings, and in the settings of a cluster)
 
@@ -774,6 +798,7 @@ The orbit view (/g/<id>?orbit=<star id>):
 - On Galaxies, managers and owners make a galaxy, or "Move a galaxy in" that they own. Owners have
   "Take out" next to each galaxy: its crew keeps it, and whoever takes it out owns it. The settings of the
   galaxy have the same under "Cluster".
+- Owners can give the cluster a theme, for its pages and all its galaxies. See 4.14.2.
 - The Cluster Map shows the galaxies you can open as galaxies in space, made of their own stars in
   the colours of their sectors. The more stars, the larger. The largest is near the middle, and
   galaxies with much in common are close to each other. The same galaxies give the same map.
@@ -830,7 +855,9 @@ The orbit view (/g/<id>?orbit=<star id>):
   what a token may do: "Read only" as a viewer, "Read and write" as an editor, never more than
   the person who made it, and never what only owners do
   add, test, turn off and delete webhooks       -        -       yes
-  add, turn on and off, and remove themes       -        -       yes
+  choose a theme for yourself                 yes      yes      yes
+  choose the theme of the galaxy               -        -       yes
+  add, turn on and off, and remove CSS files   -        -       yes
   see which plugins there are, and use them   yes      yes      yes
   install, set up, turn off and remove plugins  -        -       yes
   a plugin may do what its owner allowed, and never more than the person who uses it
@@ -923,7 +950,7 @@ exist.
                                           left out, and the page says so
   Text sent by a script                   the 400,000 characters of a star with PUT or POST
                                           .../text; 100 KB of JSON when making a star
-  Themes and snippets                     20 per galaxy; 600,000 characters of CSS each
+  CSS files (themes and snippets)         20 per galaxy; 600,000 characters of CSS each
   Plugins                                 20 per galaxy and 20 per cluster; a main.js of 2 MB;
                                           settings of 100 KB; 10 sites; 60 requests a minute per
                                           person, 1 MB and 15 seconds each; 5,000 elements on a page
@@ -939,8 +966,10 @@ exist.
 
 - A dark space theme: near-black navy, with gold for buttons, the current page, links between stars
   and the focus ring, and a separate colour for tags. Panels and cards have round corners, and
-  buttons are pills.
-- Fonts: Sora for headings, Inter for the interface, and Newsreader for the text of notes.
+  buttons are pills. Seven other themes, all dark, have colours and letters of their own: see 4.14.2.
+- Fonts: Sora for headings, Inter for the interface, and Newsreader for the text of notes. Another theme
+  can have other ones for headings and notes: Bitter, Atkinson Hyperlegible Next, Literata, Vollkorn,
+  Schibsted Grotesk or Courier Prime.
 - The sky is real. Behind the pages outside a galaxy are the real stars above your location (or
   your timezone) at this moment, slowly turning. When you are signed in, the constellations are
   drawn as well. Inside a galaxy the sky stands still, so that the text is what matters.
@@ -1021,7 +1050,8 @@ exist.
   sends nothing about you. Without internet the last photograph stays, and before the first
   download the one that comes with HELIOS is used.
 - The browser loads the fonts from Google Fonts. Without internet you see your system's own fonts.
-  The service worker does not keep them.
+  The service worker does not keep them. The fonts of a theme are loaded when it is on, or in the list
+  of themes.
 - Webhooks that an owner adds: HELIOS sends which stars changed, their titles and who changed them
   to those addresses (never the text of notes), signed with the webhook's secret. Only to
   addresses on the internet, over https, unless the server allows local ones.
@@ -1061,11 +1091,13 @@ Files:
       time.js          dates in the user's timezone
       routes/          the API, one file per subject
     shared/            used by the server and the browser: the grammar of links and tags, which star
-                       a link leads to, markdown, colours, and the messages of the live connection
+                       a link leads to, markdown, colours, the names of the themes, and the messages of
+                       the live connection
     client/            the front end, built by Vite into dist/
       js/views/        sign in, galaxies, settings, joining, the inbox
       js/galaxy/       everything inside a galaxy: tree, editor, live connection, Star Map, history,
                        crew, search, Warp
+      css/             app.css and galaxy.css, and themes.css with the colours of each theme
       public/          the star catalogue, timezone places and the sun photograph that comes with it
   scripts/seed.js    the demo users and the demo galaxy
   scripts/reset-link.js  makes a link to choose a new password
@@ -1077,10 +1109,11 @@ Files:
 
 Data model (SQLite):
 
-  users          email, password hash, display name, colour, location, timezone
+  users          email, password hash, display name, colour, location, timezone, theme
   sessions       the sign-in sessions, with when each started and in which browser
   password_resets a hash of a reset link, whose account, when it was made and when it expires
-  galaxies       name
+  galaxies       name, theme, and its cluster with who there can open it
+  clusters       name, what it is about, theme
   crew           galaxy, user, role (owner, editor or viewer)
   invites        code, galaxy, email, role, who invited, when it expires
   sectors        galaxy, parent sector, name
@@ -1142,6 +1175,7 @@ The API (everything under /api; everything except signing in needs a session, or
     POST   /logout                            sign out
     GET    /me                                who is signed in
     PUT    /settings                          name, colour, location, timezone
+    PUT    /account/theme                     {theme}: the key of one of the themes
     PUT    /account/password                  new password (asks for the current one)
     PUT    /account/email                     new email address (asks for the password)
     POST   /account/delete                    delete the account (asks for the password)
@@ -1212,7 +1246,10 @@ The API (everything under /api; everything except signing in needs a session, or
                                               version from before to compare with
 
   Themes and snippets
-    GET    /galaxies/:g/styles                the list, without the CSS
+    PUT    /galaxies/:g/theme                 {theme}: one of the themes, or null for none (owner)
+    PUT    /clusters/:c/theme                 the same for a cluster (its owners)
+    GET    /galaxies/:g/styles                the CSS files, without the CSS, and the themes of the galaxy
+                                              and its cluster
     POST   /galaxies/:g/styles?kind=&name=    add one, or a newer version (owner): the CSS is the body
     PUT    /galaxies/:g/styles/:s             {isOn}: turn it on or off (owner)
     DELETE /galaxies/:g/styles/:s             remove it (owner)
@@ -1326,15 +1363,15 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-355 tests in 49 files, run with "npm test". Each runs on its own temporary database. They cover
+361 tests in 50 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and
-webhooks: refused local addresses, signed batches, retries and turning off, themes and snippets, and
-plugins: who installs them, what they may reach, changed packages, and the policy of their frame. All pass.
+webhooks: refused local addresses, signed batches, retries and turning off, themes and snippets, whether
+every text in every theme can be read, and plugins: who installs them, what they may reach, changed packages, and the policy of their frame. All pass.
 
 
 13. WHAT IS NOT BUILT

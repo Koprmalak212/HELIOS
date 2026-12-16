@@ -3,14 +3,14 @@
 // does not allow; here it can, because there is nothing here.
 import mermaid from './mermaid.esm.min.mjs';
 
-const INK = '#eef0f8';
-const INK_2 = '#b0b8ce';
-const LINE = '#8a93ac';
-const CARD = '#191e2c';
-const RAISED = '#232a3d';
-const GROUND = '#10141f';
+/** A colour between two others, as #rrggbb. */
+const mix = (from, to, share) => `#${[1, 3, 5].map((i) => {
+  const [a, b] = [from, to].map((color) => parseInt(color.slice(i, i + 2), 16));
+  return Math.round(a + (b - a) * share).toString(16).padStart(2, '0');
+}).join('')}`;
 
-mermaid.initialize({
+/** What Mermaid has to know, in the colours of the page that asks: see src/client/js/theme.js. */
+const settings = ({ ink: INK, 'ink-2': INK_2, 'ink-3': LINE, card: GROUND, raised: CARD }) => ({
   startOnLoad: false,
   securityLevel: 'strict',
   htmlLabels: false,
@@ -31,7 +31,7 @@ mermaid.initialize({
     primaryColor: CARD,
     primaryTextColor: INK,
     primaryBorderColor: LINE,
-    secondaryColor: RAISED,
+    secondaryColor: mix(CARD, LINE, 0.1),
     secondaryTextColor: INK,
     secondaryBorderColor: LINE,
     tertiaryColor: GROUND,
@@ -40,12 +40,12 @@ mermaid.initialize({
     lineColor: LINE,
     textColor: INK,
     titleColor: INK,
-    noteBkgColor: RAISED,
+    noteBkgColor: mix(CARD, LINE, 0.1),
     noteTextColor: INK,
     noteBorderColor: LINE,
     edgeLabelBackground: GROUND,
-    clusterBkg: '#131826',
-    clusterBorder: '#3a435c',
+    clusterBkg: mix(GROUND, CARD, 0.35),
+    clusterBorder: mix(CARD, LINE, 0.3),
     actorBkg: CARD,
     actorBorder: LINE,
     actorTextColor: INK,
@@ -54,10 +54,10 @@ mermaid.initialize({
     labelBoxBkgColor: CARD,
     labelTextColor: INK,
     loopTextColor: INK_2,
-    activationBkgColor: RAISED,
-    sectionBkgColor: '#151a28',
+    activationBkgColor: mix(CARD, LINE, 0.1),
+    sectionBkgColor: mix(GROUND, CARD, 0.6),
     altSectionBkgColor: GROUND,
-    gridColor: '#3a435c',
+    gridColor: mix(CARD, LINE, 0.3),
     taskBkgColor: '#2c4a78',
     taskBorderColor: '#5c86c4',
     taskTextColor: INK,
@@ -66,7 +66,7 @@ mermaid.initialize({
     taskTextOutsideColor: INK_2,
     activeTaskBkgColor: '#3c6199',
     activeTaskBorderColor: '#7cc2ff',
-    doneTaskBkgColor: RAISED,
+    doneTaskBkgColor: mix(CARD, LINE, 0.1),
     doneTaskBorderColor: LINE,
     critBkgColor: '#7a3b3b',
     critBorderColor: '#ffa596',
@@ -89,10 +89,23 @@ mermaid.initialize({
   },
 });
 
+const NAMES = ['ink', 'ink-2', 'ink-3', 'card', 'raised'];
+const HELIOS = { ink: '#eef0f8', 'ink-2': '#b0b8ce', 'ink-3': '#8a93ac', card: '#10141f', raised: '#191e2c' };
+let used = '';
+/** Mermaid draws in one set of colours at a time. */
+function dress(colors) {
+  const given = NAMES.every((name) => /^#[\da-f]{6}$/i.test(colors?.[name])) ? colors : HELIOS;
+  const key = NAMES.map((name) => given[name]).join();
+  if (key === used) return;
+  used = key;
+  mermaid.initialize(settings(given));
+}
+
 let count = 0;
 
 /** The picture as a file of its own, with its real size. */
-async function draw(source) {
+async function draw(source, colors) {
+  dress(colors);
   const { svg } = await mermaid.render(`diagram-${count += 1}`, source);
   const image = new DOMParser().parseFromString(svg, 'text/html').querySelector('svg');
   const box = (image.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number);
@@ -117,14 +130,11 @@ function wordsFor(error) {
   return near ? `HELIOS does not understand it near “${near}”.` : `${text.split('\n')[0].slice(0, 300).replace(/\.$/, '')}.`;
 }
 
-addEventListener('message', async ({ source: sender, data }) => {
+// One after the other, as the next one can have other colours.
+let before = Promise.resolve();
+addEventListener('message', ({ source: sender, data }) => {
   if (sender !== parent || typeof data?.source !== 'string') return;
-  let answer;
-  try {
-    answer = await draw(data.source);
-  } catch (error) {
-    answer = { error: wordsFor(error) };
-  }
-  parent.postMessage({ id: data.id, ...answer }, '*');
+  before = before.then(() => draw(data.source, data.colors)).catch((error) => ({ error: wordsFor(error) }))
+    .then((answer) => parent.postMessage({ id: data.id, ...answer }, '*'));
 });
 parent.postMessage({ isReady: true }, '*');

@@ -130,8 +130,8 @@ test('a galaxy says whether you are in its cluster, and its settings name the cl
   // Somebody of its crew who is not in the cluster sees its name, but has no cluster page to go to.
   assert.equal((await join(boss, everybody, outsider, 'viewer')).status, 200);
   const as = async (person) => (await person.get(`/api/galaxies/${everybody}`)).body.galaxy.cluster;
-  assert.deepEqual(await as(member), { id: cluster, name: 'Telescope team', isMember: true });
-  assert.deepEqual(await as(outsider), { id: cluster, name: 'Telescope team', isMember: false });
+  assert.deepEqual(await as(member), { id: cluster, name: 'Telescope team', theme: null, isMember: true });
+  assert.deepEqual(await as(outsider), { id: cluster, name: 'Telescope team', theme: null, isMember: false });
   const listed = (await outsider.get('/api/galaxies')).body.galaxies.find((one) => one.id === everybody).cluster;
   assert.equal(listed.isMember, false);
   assert.equal((await member.get('/api/galaxies')).body.galaxies.find((one) => one.id === everybody).cluster.isMember, true);

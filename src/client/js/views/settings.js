@@ -5,7 +5,10 @@ import { h } from '../dom.js';
 import { moment } from '../format.js';
 import { findLocation } from '../location.js';
 import { rememberTimezone } from '../places.js';
+import { setMine } from '../theme.js';
+import { ownLooks, themeChoice } from '../theme-choice.js';
 import { field, form, openDialog, toast } from '../ui.js';
+import { THEMES } from '../../../shared/themes.js';
 import { clipperCard } from './clip.js';
 import { tokensCard } from './tokens.js';
 
@@ -150,6 +153,28 @@ function accountCards(app) {
   return [passwordCard, emailCard, sessionsCard(), clipperCard(), tokensCard(), accountCard];
 }
 
+/** The look of HELIOS for this account, on every device. */
+function themeCard(app) {
+  const { node } = themeChoice({
+    label: 'Your theme',
+    value: app.user.theme,
+    show: setMine,
+    undo: () => setMine(app.user?.theme),
+    save: async (theme) => {
+      const { user } = await api.put('/account/theme', { theme });
+      // Signed out meanwhile, or the profile was saved: only this is new.
+      if (app.user) app.user.theme = user.theme;
+      setMine(app.user?.theme);
+      toast(`Your theme is ${THEMES.find(({ key }) => key === theme).name}.`);
+    },
+  });
+  return h('section', { class: 'card', 'aria-labelledby': 'theme-title' },
+    h('h2', { id: 'theme-title' }, 'Theme'),
+    h('p', {}, 'How HELIOS looks for you, wherever you sign in. A galaxy or a cluster can have a theme that its owners chose for everybody in it, and then you see that one there.'),
+    node,
+    ownLooks());
+}
+
 export function settingsView(app) {
   const { user } = app;
   const lat = h('input', { name: 'lat', inputmode: 'decimal', value: user.lat ?? '', placeholder: '52.37' });
@@ -200,6 +225,7 @@ export function settingsView(app) {
         locate,
         locationNote),
       field('Timezone', timezone, { hint: 'Decides when a new daily star starts, and which sky is on the sign-in page.' }))),
+      themeCard(app),
       accountCards(app)),
   };
 }

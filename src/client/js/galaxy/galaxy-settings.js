@@ -32,10 +32,14 @@ export async function galaxySettingsView(space) {
     space.app.go('/');
     toast(`You left ${space.galaxy.name}.`);
   });
+  const styles = stylesCard(space);
   const plugins = pluginsCard({ path: space.path, isOwner: space.isOwner, plugins: space.plugins, cluster: space.galaxy.cluster });
   return {
     title: `Settings of ${space.galaxy.name}`,
-    leave: plugins.stop,
+    leave() {
+      styles.stop();
+      plugins.stop();
+    },
     content: h('div', { class: 'page sections' },
       h('div', { class: 'page-head' }, h('h1', {}, 'Galaxy settings')),
       space.isOwner && h('section', { class: 'card', 'aria-labelledby': 'name-title' },
@@ -50,7 +54,7 @@ export async function galaxySettingsView(space) {
           },
         }, field('Name of the galaxy', h('input', { name: 'name', value: space.galaxy.name, maxlength: 80, autocomplete: 'off' })))),
       space.mayEdit && templatesCard(space),
-      stylesCard(space),
+      styles.card,
       plugins.card,
       space.isOwner && clusterCard(space),
       space.isOwner && publicLinksCard(space),
@@ -77,21 +81,25 @@ export async function galaxySettingsView(space) {
 /** Which cluster the galaxy is in, and who in it may open it. For owners. */
 function clusterCard(space) {
   const card = h('section', { class: 'card cluster-card', 'aria-labelledby': 'cluster-title', hidden: true });
+  /** Its theme stays known while it is the same cluster. For another one galaxyStyles() gets it. */
+  const setCluster = (id, name, isMember) => {
+    const before = space.galaxy.cluster;
+    space.galaxy.cluster = id ? { id, name, isMember, theme: before?.id === id ? before.theme : null } : null;
+    space.drawName();
+  };
   const save = async (input) => {
     const moved = await api.put(`${space.path}/cluster`, input);
     // Moving it in takes a manager or an owner of the cluster. An owner of the galaxy who is not in it may still
     // choose who in the cluster opens it.
     const isSame = space.galaxy.cluster?.id === moved.clusterId;
-    space.galaxy.cluster = moved.clusterId ? { id: moved.clusterId, name: moved.name, isMember: isSame ? space.galaxy.cluster.isMember : true } : null;
-    space.drawName();
+    setCluster(moved.clusterId, moved.name, isSame ? space.galaxy.cluster?.isMember : true);
     return moved;
   };
   async function load() {
     const settings = await api.get(`${space.path}/cluster`);
     // As it is now: somebody else may have moved it since this galaxy was opened.
-    const cluster = settings.clusterId ? { id: settings.clusterId, name: settings.name, isMember: settings.rank !== null } : null;
-    space.galaxy.cluster = cluster;
-    space.drawName();
+    setCluster(settings.clusterId, settings.name, settings.rank !== null);
+    const { cluster } = space.galaxy;
     if (cluster) {
       card.replaceChildren(...[
         h('h2', { id: 'cluster-title' }, 'Cluster'),

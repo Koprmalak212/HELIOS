@@ -12,7 +12,7 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 ![Express 5](https://img.shields.io/badge/Express-5-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![Yjs](https://img.shields.io/badge/live-Yjs%20over%20WebSockets-ffbe3d?style=flat-square&labelColor=0f1a3d)
-![Tests](https://img.shields.io/badge/tests-355%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
+![Tests](https://img.shields.io/badge/tests-361%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-cdd8f6?style=flat-square&labelColor=0f1a3d)
 
 [Math](#math-that-draws-itself) · [Obsidian](#works-with-obsidian) · [Huge galaxies](#room-for-a-whole-wiki) · [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun of today](#the-sun-of-today) · [How it is built](#how-it-is-built) · [License](#license)
@@ -88,7 +88,7 @@ Bring your vault, and keep writing the way you are used to.
 - **The notes of plugins**: tables and lists of **Dataview**, dates and repeats of **Tasks**, boards of **Kanban**, inline fields
   (`key:: value`), the simple placeholders of **Templater**, and the words in an **Excalidraw** drawing. HELIOS reads these itself.
 - **Themes and CSS snippets** made for Obsidian: the colours and letters of a theme count for the whole galaxy, `cssclasses` for
-  one note.
+  one note. HELIOS has [themes of its own](#eight-themes) too.
 - **Plugins**: the plugin API has the shape of Obsidian's: `manifest.json`, `main.js` and `require('obsidian')`. A plugin adds
   commands, blocks, panels, settings, suggestions while you type, and layers on the Star Map. A small plugin made for
   Obsidian can run as it is.
@@ -98,6 +98,20 @@ Bring your vault, and keep writing the way you are used to.
 What does not work: plugins that change the editor itself (CodeMirror), show a file in a view of their own, or use Node. Most of
 the large ones do one of these, so several of those HELIOS replaces by reading their notes itself. [docs/PLUGINS.md](docs/PLUGINS.md) has the whole API, what is not
 supported, and how to write a plugin; [docs/examples/plugins/reading-time](docs/examples/plugins/reading-time) is a complete one.
+
+## Eight themes
+
+![The same note about the quadratic formula in eight themes: HELIOS in night blue, Mars in rust, Europa in grey, Neptune in deep blue, Orion in plum, Aurora in dark green, Moon in warm grey with typewriter letters, and Eclipse in black](docs/screenshots/themes.webp)
+
+HELIOS, Mars, Europa, Neptune on top; Orion, Aurora, Moon, Eclipse below. A theme changes the colours, the letters, the
+light on the edge of the planet, the Star Map and the diagrams.
+
+- **For you**: choose one in Settings, and it is everywhere you sign in.
+- **For a team**: the owners of a cluster choose one for its pages and all its galaxies.
+- **For one galaxy**: its owners choose one, or add a CSS file, such as a theme made for Obsidian.
+
+The theme of a galaxy goes before the one of its cluster, and that one before yours. Rather see your own everywhere? That is
+one checkbox. All of them are dark, and a test measures that every text in every theme can be read.
 
 ## Room for a whole wiki
 
@@ -231,7 +245,8 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
   date. It works as whoever is signed in, so there is no token in it.
 - **Tokens for scripts**: a script reads and writes one galaxy with a token made in Settings (shown once, kept as a
   hash, never more than an editor).
-- **Themes, snippets and plugins**: an owner adds them for a galaxy, and plugins also for a whole cluster. See
+- **Themes**: eight to choose from, for yourself, for a cluster or for a galaxy. See [Eight themes](#eight-themes).
+- **Snippets and plugins**: an owner adds them for a galaxy, and plugins also for a whole cluster. See
   [Works with Obsidian](#works-with-obsidian).
 - **Webhooks**: owners get a signed POST when stars are created, changed, deleted or restored (titles, never text);
   local addresses only when the server allows them.
@@ -314,7 +329,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 355 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 361 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 

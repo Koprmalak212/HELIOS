@@ -1,10 +1,7 @@
 :root {
   color-scheme: dark;
 
-  /* Loaded in index.html. */
-  --font-heading: 'Sora', sans-serif;
   --font-ui: 'Inter', system-ui, sans-serif;
-  --font-note: 'Newsreader', Georgia, serif;
   --font-code: ui-monospace, 'Cascadia Code', Consolas, Menlo, monospace;
 
   /* Headings in a note, where the text is 1.125rem and the title above it 1.75rem. Used in the editor and on the page. */
@@ -15,18 +12,29 @@
   --note-h5: 1rem;
   --note-h6: 1rem;
 
-  /* From far away to close by. The canvas code in sky.js and map-canvas.js repeats space and planet. */
+  --bar: 3.5rem;
+  --control: 2.25rem;
+  --radius: 12px;
+  --radius-s: 8px;
+  --radius-xs: 5px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.5);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* What a theme changes. This is the look of HELIOS itself, and the others are in themes.css. Canvases ask for these in theme.js. */
+:root, [data-theme="helios"] {
+  /* Loaded in index.html. Those of another theme are loaded when it is on. */
+  --font-heading: 'Sora', sans-serif;
+  --font-note: 'Newsreader', Georgia, serif;
+
+  /* From far away to close by. */
   --space: #03050c;
   --ground: #05070f;
   --planet: #090c16;
   --card: #10141f;
   --raised: #191e2c;
 
-  /* Light on any of them: what you point at, a quiet control, and one that is pressed or pointed at. */
-  --hover: rgb(160 178 235 / 0.07);
-  --fill: rgb(160 178 235 / 0.11);
-  --fill-strong: rgb(160 178 235 / 0.19);
-  --line: rgb(160 178 235 / 0.13);
+  --light: 160 178 235;
   --line-strong: #626b88;
 
   --ink: #eef0f8;
@@ -42,13 +50,25 @@
   --selected: #2a3a6e;
   --match: #4a3c1a;
 
-  --bar: 3.5rem;
-  --control: 2.25rem;
-  --radius: 12px;
-  --radius-s: 8px;
-  --radius-xs: 5px;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.5);
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The air of the planet at the top of a page: in the middle by day and by night, and at its ends. */
+  --limb: #4c8fe8;
+  --limb-night: #2f55b4;
+  --limb-edge: #24408a;
+
+  /* Names, lines and gas on the maps, where the blue of the sky is stronger than on a page. */
+  --sky-ink: #f3f6ff;
+  --sky-ink-2: #bcc8ea;
+  --sky-ink-3: #98a7d4;
+  --sky-light: 160 186 255;
+  --sky-haze: #5f78c8;
+}
+
+/* Light on any surface: what you point at, a quiet control, and one that is pressed or pointed at. Worked out where the theme is. */
+:root, [data-theme] {
+  --hover: rgb(var(--light) / 0.07);
+  --fill: rgb(var(--light) / 0.11);
+  --fill-strong: rgb(var(--light) / 0.19);
+  --line: rgb(var(--light) / 0.13);
 }
 /* A finger needs more room than a mouse. */
 @media (pointer: coarse) { :root { --control: 2.75rem; } }
@@ -57,7 +77,7 @@
 
 html {
   background: var(--planet);
-  scrollbar-color: rgb(160 178 235 / 0.28) transparent;
+  scrollbar-color: rgb(var(--light) / 0.28) transparent;
   scrollbar-width: thin;
   -webkit-text-size-adjust: 100%;
 }
@@ -152,7 +172,8 @@ main[aria-busy] > :not(.welcome) { opacity: 0.6; transition: opacity 200ms 150ms
   text-decoration: none;
 }
 .brand img { width: 1.625rem; height: 1.625rem; }
-.brand, .wordmark { font-family: var(--font-heading); font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+/* The name of HELIOS looks the same in every theme. */
+.brand, .wordmark { font-family: 'Sora', sans-serif; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
 .bar nav { display: flex; gap: 0.15rem; margin-left: 0.5rem; }
 .bar nav a {
   display: flex;
@@ -346,6 +367,28 @@ form.in-line > .form-actions { margin-top: 1.7125rem; }
 .swatches label:hover { border-color: var(--line-strong); }
 .swatches label:has(:checked) { border-color: var(--ink); }
 .swatches label:has(:focus-visible) { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+
+/* The themes to choose from, each with a sample: its sky, the light on the edge of its planet, and its letters. */
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 0.25rem 0.75rem; margin: 1rem 0 0 -0.6rem; }
+.theme { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.85rem; padding: 0.6rem; border-radius: var(--radius); cursor: pointer; transition: background-color 150ms; }
+.theme:hover { background: var(--hover); }
+.theme:has(:checked) { background: var(--fill); }
+.theme:has(:focus-visible) { outline: 2px solid var(--gold-light); outline-offset: -2px; }
+.theme > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.theme-text { display: grid; gap: 0.1rem; line-height: 1.4; }
+.theme-text strong { font-weight: 500; }
+.theme-text .quiet { font-size: 0.8125rem; }
+.theme-sample { position: relative; display: grid; place-items: end start; width: 5.5rem; height: 3.75rem; padding: 0 0 0.3rem 0.6rem; overflow: hidden; border-radius: var(--radius-s); background: var(--space); color: var(--ink); font: 400 1.375rem/1 var(--font-note); outline: 1px solid var(--line); outline-offset: -1px; }
+/* The planet, so large that only its upper edge is in the picture, and its sun just over it. */
+.theme-sample::before { content: ''; position: absolute; top: 1.25rem; left: 50%; width: 13rem; height: 13rem; border-radius: 50%; background: var(--planet); box-shadow: 0 -1px 0 var(--limb), 0 -3px 9px color-mix(in srgb, var(--limb) 55%, transparent); translate: -50% 0; }
+.theme-sample > i { position: absolute; top: 0.4rem; right: 0.85rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--gold); }
+.theme-sample > span { position: relative; }
+.theme-sample.none { place-items: center; padding: 0; background: none; color: var(--ink-3); font: 500 0.8125rem/1 var(--font-code); outline: 1px dashed var(--line-strong); }
+.theme-sample.none::before { content: none; }
+/* Which one is on is not only said with colour. */
+.theme:has(:checked) .theme-text strong::after { content: ''; display: inline-block; width: 0.85rem; height: 0.85rem; margin-left: 0.45rem; background: var(--gold); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5 10-11'/%3E%3C/svg%3E") center / contain no-repeat; vertical-align: -0.1rem; }
+
+.styles-plain { width: fit-content; min-height: var(--control); margin-top: 1rem; }
 
 .avatar {
   display: inline-grid;
