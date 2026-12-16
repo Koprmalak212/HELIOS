@@ -1,5 +1,6 @@
 import { h } from '../dom.js';
-import { EDGE, isStill, isWave } from '../sun-show.js';
+import { isStill } from '../motion.js';
+import { EDGE, isWave } from '../sun-show.js';
 import { onTheme, themeColors } from '../theme.js';
 import { angleOf, radiusFor, SUN, TURN } from './map-layout.js';
 import { drawCorona, drawLimb, drawStreaks, farLayers, gasFor, gasSettled, glintSprite, maskSprite, milkyWay, painted, starSprite, twinklers, withAlpha } from './map-sky.js';

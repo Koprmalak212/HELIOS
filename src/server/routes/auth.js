@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { CREW_COLORS } from '../../shared/colors.js';
 import { THEME_KEYS } from '../../shared/themes.js';
 import { describeAgent } from '../accounts.js';
+import { pictureAddress } from '../profile-pictures.js';
 import { isTimezone } from '../time.js';
 import { check, email, HttpError, newPassword, number, oneOf, optional, password, text, timezone } from '../validate.js';
 
@@ -19,6 +20,7 @@ export function publicUser(user) {
     email: user.email,
     displayName: user.display_name,
     color: user.color,
+    picture: pictureAddress(user),
     theme: user.theme,
     lat: user.lat,
     lon: user.lon,

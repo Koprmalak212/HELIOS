@@ -1,9 +1,12 @@
 import { CREW_COLOR_NAMES, CREW_COLORS } from '../../../shared/colors.js';
+import { PICTURE_TYPES, PROFILE_PICTURE_MB } from '../../../shared/picture-files.js';
 import { accountMenu } from '../account.js';
 import { api } from '../api.js';
+import { avatarButton, isMoving } from '../avatar.js';
 import { h } from '../dom.js';
 import { moment } from '../format.js';
 import { findLocation } from '../location.js';
+import { pauseButton } from '../motion.js';
 import { rememberTimezone } from '../places.js';
 import { setMine } from '../theme.js';
 import { ownLooks, themeChoice } from '../theme-choice.js';
@@ -28,6 +31,67 @@ function colorPicker(current) {
         h('input', { type: 'radio', name: 'color', value: color, checked: color === current, 'aria-label': CREW_COLOR_NAMES[i] }), dot);
     })),
     h('p', { class: 'hint' }, 'Others see your cursor and your name in this colour.'));
+}
+
+const drawAccountButton = (app) => document.querySelector('.account-button')?.replaceWith(accountMenu(app));
+
+/** Your picture, or your initials. Not part of the form below it: a picture is saved as soon as you choose it. */
+function pictureRow(app) {
+  const face = h('div', { class: 'picture-face' });
+  const motion = h('span');
+  const status = h('p', { class: 'hint', role: 'status' });
+  const problem = h('p', { class: 'field-error', role: 'alert' });
+  const choose = h('button', { type: 'button', class: 'button', onclick: () => input.click() });
+  const remove = h('button', { type: 'button', class: 'button text', onclick: () => change('Removing the picture…', () => api.del('/account/picture'), 'You have your initials again.') }, 'Remove');
+  const input = h('input', { type: 'file', accept: PICTURE_TYPES.join(','), hidden: true, onchange: () => {
+    const [file] = input.files;
+    // Choosing the same file again counts as well.
+    input.value = '';
+    if (file) add(file);
+  } });
+
+  function draw() {
+    if (!app.user) return;
+    const { displayName: name, color, picture } = app.user;
+    face.replaceChildren(avatarButton({ name, color, picture }));
+    choose.textContent = picture ? 'Choose another picture…' : 'Choose a picture…';
+    remove.hidden = !picture;
+    motion.replaceChildren(...(isMoving(picture) ? [pauseButton()] : []));
+  }
+  async function change(doing, work, done) {
+    problem.textContent = '';
+    status.textContent = doing;
+    choose.disabled = remove.disabled = true;
+    try {
+      const { user } = await work();
+      // Signed out meanwhile, or the profile was saved: only this is new.
+      if (app.user) app.user.picture = user.picture;
+      drawAccountButton(app);
+      toast(done);
+    } catch (error) {
+      problem.textContent = error.message;
+    } finally {
+      status.textContent = '';
+      choose.disabled = remove.disabled = false;
+      draw();
+      if (remove.hidden && row.contains(document.activeElement) || document.activeElement === document.body) choose.focus();
+    }
+  }
+  function add(file) {
+    status.textContent = '';
+    problem.textContent = '';
+    if (!PICTURE_TYPES.includes(file.type)) problem.textContent = `“${file.name}” is not a PNG, JPEG, GIF or WebP picture.`;
+    else if (file.size > PROFILE_PICTURE_MB * 1024 * 1024) problem.textContent = `“${file.name}” is larger than ${PROFILE_PICTURE_MB} MB.`;
+    else change(file.type === 'image/gif' ? 'Adding the picture… A long GIF can take a while.' : 'Adding the picture…', () => api.put('/account/picture', file, file.type), 'Others see your picture now.');
+  }
+  const row = h('div', { class: 'picture-row', role: 'group', 'aria-label': 'Profile picture' }, face,
+    h('div', {},
+      h('div', { class: 'form-actions' }, choose, remove, motion),
+      h('p', { class: 'hint' }, `PNG, JPEG, WebP or a moving GIF, up to ${PROFILE_PICTURE_MB} MB. A picture larger than HD (1920 × 1080) is made smaller. The circle shows the middle of it.`),
+      status, problem),
+    input);
+  draw();
+  return { row, draw };
 }
 
 const secret = (name, autocomplete, props = {}) => h('input', { name, type: 'password', autocomplete, required: true, ...props });
@@ -177,6 +241,7 @@ function themeCard(app) {
 
 export function settingsView(app) {
   const { user } = app;
+  const picture = pictureRow(app);
   const lat = h('input', { name: 'lat', inputmode: 'decimal', value: user.lat ?? '', placeholder: '52.37' });
   const lon = h('input', { name: 'lon', inputmode: 'decimal', value: user.lon ?? '', placeholder: '4.90' });
   const timezone = timezoneSelect(user.timezone);
@@ -205,7 +270,7 @@ export function settingsView(app) {
     content: h('div', { class: 'sections' },
       h('div', { class: 'page-head' }, h('h1', {}, 'Settings')),
       // Every card below has a heading; this one too, so that the page reads as a list of parts.
-      h('section', { class: 'card', 'aria-labelledby': 'profile-title' }, h('h2', { id: 'profile-title' }, 'Profile'), form({
+      h('section', { class: 'card', 'aria-labelledby': 'profile-title' }, h('h2', { id: 'profile-title' }, 'Profile'), picture.row, form({
         action: 'Save settings',
         guard: true,
         submit: async (values) => {
@@ -214,7 +279,8 @@ export function settingsView(app) {
           app.user = (await api.put('/settings', { ...values, lat: decimal(values.lat), lon: decimal(values.lon) })).user;
           rememberTimezone(app.user.timezone);
           toast('Settings saved.');
-          document.querySelector('.account-button')?.replaceWith(accountMenu(app));
+          drawAccountButton(app);
+          picture.draw();
         },
       },
       field('Display name', h('input', { name: 'displayName', value: user.displayName, maxlength: 60, autocomplete: 'name' })),

@@ -97,7 +97,7 @@ Settings for the server, all optional environment variables:
 When the port is taken, the server stops with a message that says so and how to pick another port.
 
 Everything is stored in the data folder: the database, the session secret, the pictures in notes
-(data/pictures, a folder per galaxy) and the daily photograph of the sun. To back up, stop the app and copy that folder.
+(data/pictures, a folder per galaxy), the profile pictures (data/pictures/people) and the daily photograph of the sun. To back up, stop the app and copy that folder.
 
 
 4. PAGES AND WHAT YOU CAN DO ON THEM
@@ -128,6 +128,18 @@ Everything is stored in the data folder: the database, the session secret, the p
 
 4.3 Settings of your account  (/settings)
 
+- Profile picture: PNG, JPEG, WebP or a GIF that moves, up to 25 MB. It takes the place of your
+  initials, with your colour around it, and is saved as soon as you choose it. "Remove" gives you your
+  initials back.
+    - A picture larger than HD (1920 x 1080, or 1080 x 1920 when it stands) is made smaller. One that
+      is smaller stays as it is.
+    - The circle shows the middle of it. A click on somebody's picture in a crew, in a cluster or here
+      shows all of it, large. In the bar of a galaxy that is "Show the picture" in the menu of a person.
+    - A moving picture moves wherever people are shown, but not in comments, next to the text.
+      "Pause animation" stops it, and with reduced motion it stands still.
+    - Only people who are in a galaxy or a cluster with you can see it.
+    - As with pictures in notes, it is made again on the server, so nothing that a camera wrote in the
+      file stays in it.
 - Display name, up to 60 characters.
 - Colour, from a fixed set. Others see your cursor, your initials and your name in this colour.
 - Location (latitude and longitude), with a "Use my location" button that asks the browser and
@@ -180,9 +192,10 @@ Everything is stored in the data folder: the database, the session secret, the p
 - The bar at the top has the HELIOS logo (back to your galaxies), the galaxy's name (to the Star
   Map), "Offline, reconnecting..." when the connection drops, who else is in the galaxy right now,
   your name (to your settings), and "Sign out".
-- Who is here: one chip per person, with their initials in their colour and the star they are in.
+- Who is here: one chip per person, with their picture or their initials in their colour, and the star
+  they are in.
   The chip shows when somebody is writing, until 12 seconds after they last typed. Clicking a chip
-  opens a menu: "Go to <star>" and "Follow <name>". After five people the rest is shown as "+N".
+  opens a menu: "Go to <star>", "Follow <name>" and "Show the picture". After five people the rest is shown as "+N".
 - Follow mode: after "Follow <name>" you go where they go, from star to star, and where they write
   in the star you are both in, their cursor stays in sight, also far down a long note (not while
   you are typing there yourself). When they are not in a star (on the Star Map, say), you stay
@@ -906,6 +919,9 @@ exist.
   A picture                               PNG, JPEG, GIF or WebP, 5 MB, 40 million pixels
                                           (all frames together)
   Pictures of one galaxy                  500 MB
+  A profile picture                       PNG, JPEG, GIF or WebP, 25 MB, 150 million pixels (all frames
+                                          together); kept at 1920 x 1080 at most
+  Changing your profile picture           30 times per 15 minutes
   An unused picture                       removed after a day; one found in use is looked for again
                                           a day later, so a picture taken out of every text goes
                                           within one to two days
@@ -975,9 +991,10 @@ exist.
   drawn as well. Inside a galaxy the sky stands still, so that the text is what matters.
 - The sun is today's photograph from NASA's Solar Dynamics Observatory. On the sign-in page and the
   list of galaxies it moves (WebGL): gas circles over its face and streams off its edge.
-- "Pause animation" stops the sky, the sun and the map. When the system asks for reduced motion,
+- "Pause animation" stops the sky, the sun, the map and moving profile pictures. When the system asks for reduced motion,
   nothing moves and the map appears in its final form.
-- Nothing moves around the text in the editor, except what other people type.
+- Nothing moves around the text in the editor, except what other people type. A profile picture that is
+  a GIF moves in the bar at the top, and stands still in the comments next to the text.
 - It works on a phone: the sidebar becomes a drawer, the links panel opens over the note, and
   forms are one column. WCAG 2.2 AA is the target for accessibility.
 
@@ -1024,6 +1041,9 @@ exist.
   "private, no-cache", so the browser asks HELIOS again each time and a removed member or a signed-out
   browser does not get it from the cache. Its name is checked against 16 hex characters and an
   extension, so no name can reach another file.
+- A profile picture is only sent to its owner and to people who are in a galaxy or a cluster with them,
+  with the same protective headers. A browser may keep it for a day, as the same few faces are on every
+  page; a new picture has a new address. It is deleted with the account.
 - The server checks all input, and the live connection checks every message again: that the
   session is valid, that the person is in the crew, that the star is in that galaxy, and for a
   change, that they may edit. Names and colours come from the account, not from the message.
@@ -1064,7 +1084,7 @@ exist.
 Stack: Node.js with Express and SQLite (better-sqlite3) on the server; Vite and plain JavaScript in
 the browser, without a framework; CodeMirror 6 for the editor; Yjs over WebSockets for writing
 together; a canvas with d3-force for the Star Map; markdown-it for markdown; bcrypt for passwords;
-fflate for zip files; sharp for the sun photograph.
+fflate for zip files; sharp for the sun photograph and for pictures.
 
 Files:
 
@@ -1079,6 +1099,7 @@ Files:
       tree.js          creating, renaming, moving, deleting and restoring sectors and stars
       accounts.js      reset links and the sessions of one person
       pictures.js      checking, remaking, keeping and cleaning up pictures
+      profile-pictures.js  the pictures of people: making the versions, who may see them, cleaning up
       wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
       live.js          the WebSocket: writing together and who is online
       vault.js         zip files in and out
@@ -1109,7 +1130,9 @@ Files:
 
 Data model (SQLite):
 
-  users          email, password hash, display name, colour, location, timezone, theme
+  users          email, password hash, display name, colour, location, timezone, theme, and the
+                 name of the profile picture. Its files are in data/pictures/people/<user>: large and small
+                 as WebP, and of a moving one both of them standing still too
   sessions       the sign-in sessions, with when each started and in which browser
   password_resets a hash of a reset link, whose account, when it was made and when it expires
   galaxies       name, theme, and its cluster with who there can open it
@@ -1176,6 +1199,11 @@ The API (everything under /api; everything except signing in needs a session, or
     GET    /me                                who is signed in
     PUT    /settings                          name, colour, location, timezone
     PUT    /account/theme                     {theme}: the key of one of the themes
+    PUT    /account/picture                   your profile picture, the bytes are the body
+    DELETE /account/picture                   back to your initials
+    GET    /people/:id/picture/:name/:version  somebody's picture: small, large, small-still or
+                                              large-still. The address without the version is "picture"
+                                              wherever HELIOS names a person
     PUT    /account/password                  new password (asks for the current one)
     PUT    /account/email                     new email address (asks for the password)
     POST   /account/delete                    delete the account (asks for the password)
@@ -1363,10 +1391,10 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-361 tests in 50 files, run with "npm test". Each runs on its own temporary database. They cover
+368 tests in 51 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
-links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
+links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, profile pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and

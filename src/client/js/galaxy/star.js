@@ -10,7 +10,8 @@ import { icon, menuButton, toast } from '../ui.js';
 import { pageMemory, showMarkdown } from './markdown-view.js';
 import { commentsPanel } from './comments.js';
 import { starPanel } from './panel.js';
-import { pictureAdder, PICTURE_TYPES } from './pictures.js';
+import { PICTURE_TYPES } from '../../../shared/picture-files.js';
+import { pictureAdder } from './pictures.js';
 import { chooseTemplate, saveAsTemplate } from './templates.js';
 import { moveDialog } from './tree-view.js';
 

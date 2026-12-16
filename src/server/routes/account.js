@@ -40,7 +40,7 @@ export function resetRoutes({ db, live, bcryptRounds, loginLimit, now }) {
 }
 
 /** Password, email and deleting the account. Each asks for the password again. */
-export function accountRoutes({ db, live, webhooks, bcryptRounds, loginLimit }) {
+export function accountRoutes({ db, live, webhooks, profilePictures, bcryptRounds, loginLimit }) {
   const router = Router();
   const sessions = userSessions(db);
   const hashOf = db.prepare('SELECT password_hash FROM users WHERE id = ?').pluck();
@@ -166,6 +166,7 @@ export function accountRoutes({ db, live, webhooks, bcryptRounds, loginLimit }) 
       for (const cluster of alone) removeCluster.run(cluster.id);
     })();
     webhooks.changed();
+    profilePictures.forget(userId);
     for (const galaxy of galaxies.filter((one) => one.crew > 1)) live.tell(galaxy.id, { type: 'crew' });
     sessions.endAll(userId, live);
     req.session.destroy(() => {

@@ -1,12 +1,13 @@
 import { api, ApiError } from '../api.js';
+import { avatarButton } from '../avatar.js';
 import { h } from '../dom.js';
 import { clusterPicture } from '../cluster-picture.js';
 import { CLUSTER_ROLE, moment, OPEN_TO, plural, RANK, until } from '../format.js';
-import { pauseButton } from '../sun-show.js';
+import { pauseButton } from '../motion.js';
 import { setPlace } from '../theme.js';
 import { themeChoice } from '../theme-choice.js';
 import { THEMES } from '../../../shared/themes.js';
-import { actionSelect, avatar, confirmButton, copy, empty, field, form, icon, onDemand, toast } from '../ui.js';
+import { actionSelect, confirmButton, copy, empty, field, form, icon, onDemand, toast } from '../ui.js';
 import { pluginsCard } from '../galaxy/plugins-card.js';
 import { galaxyRow } from './galaxies.js';
 
@@ -223,7 +224,7 @@ function memberRow(space, member) {
     : h('span', { class: 'quiet' }, RANK[member.rank]);
   const mayRemove = !member.isYou && (isOwner || (cluster.rank === 'manager' && member.rank === 'member'));
   return h('li', {},
-    avatar(member),
+    avatarButton(member),
     h('span', { class: 'crew-name' },
       h('strong', {}, member.name, member.isYou && h('span', { class: 'quiet' }, ' (you)')),
       member.email && h('span', { class: 'quiet' }, member.email)),

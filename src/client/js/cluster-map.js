@@ -2,7 +2,7 @@ import { GROUP_COLORS } from '../../shared/colors.js';
 import { clusterLayout, drawnPairs } from './cluster-layout.js';
 import { h } from './dom.js';
 import { drawStreaks, farLayers, gasFor, glintSprite, milkyWay, painted, seeded, twinklers, withAlpha } from './galaxy/map-sky.js';
-import { isStill } from './sun-show.js';
+import { isStill } from './motion.js';
 import { themeColors } from './theme.js';
 
 /* The Cluster Map: the galaxies of a cluster as they hang together in space. Every galaxy is a link with its name, and

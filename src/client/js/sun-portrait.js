@@ -1,7 +1,8 @@
 import { h } from './dom.js';
 import { plainDate } from './format.js';
 import { rememberedPlace } from './places.js';
-import { EDGE, liveSun, pauseButton, sunPhoto } from './sun-show.js';
+import { pauseButton } from './motion.js';
+import { EDGE, liveSun, sunPhoto } from './sun-show.js';
 
 /** Today's sun, moving, in front of the stars that dome() draws. For the sign-in page and the list of galaxies. */
 export async function sunPortrait() {

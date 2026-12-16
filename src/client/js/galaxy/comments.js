@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { avatar } from '../avatar.js';
 import { h } from '../dom.js';
 import { moment } from '../format.js';
 import { confirmButton, icon, toast } from '../ui.js';
@@ -47,7 +48,7 @@ function commentBox(crew, { label, placeholder, value = '' }) {
   function draw() {
     options.replaceChildren(...found.map((member, n) => h('li', {
       id: `${id}-${n}`, role: 'option', 'aria-selected': String(n === chosen), onmousedown: (event) => { event.preventDefault(); take(member); },
-    }, h('i', { style: `background: ${member.color}` }), member.name)));
+    }, avatar(member, { isCalm: true }), member.name)));
     options.hidden = !found.length;
     if (found.length) box.setAttribute('aria-activedescendant', `${id}-${chosen}`);
   }
@@ -120,9 +121,10 @@ export function commentsPanel(space, id, { about, show, onCount }) {
   }
 
   function writer(row) {
+    const author = row.author ?? { name: 'Former member', color: 'var(--ink-3)' };
     return h('div', { class: 'comment-who' },
-      h('i', { style: row.author ? `background: ${row.author.color}` : undefined }),
-      h('strong', {}, row.author?.name ?? 'Former member'),
+      avatar(author, { isCalm: true }),
+      h('strong', {}, author.name),
       h('span', { class: 'quiet' }, `${moment(row.createdAt)}${row.editedAt ? ', changed' : ''}`));
   }
 

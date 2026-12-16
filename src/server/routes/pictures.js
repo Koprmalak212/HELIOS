@@ -1,4 +1,5 @@
 import express, { Router } from 'express';
+import { PICTURE_TYPES } from '../../shared/picture-files.js';
 import { needs } from '../access.js';
 import { MAX_PICTURE } from '../pictures.js';
 import { check, HttpError, text } from '../validate.js';
@@ -11,10 +12,9 @@ export function altFor(fileName = '') {
 /** Adding pictures, for editors, and showing them, to the crew. */
 export function pictureRoutes({ pictures }) {
   const router = Router({ mergeParams: true });
-  const types = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
   router.post('/pictures', needs('editor'), express.raw({ type: () => true, limit: MAX_PICTURE }), async (req, res) => {
-    if (!types.includes(req.get('content-type'))) throw new HttpError(400, 'This is not a PNG, JPEG, GIF or WebP picture, or it is damaged.');
+    if (!PICTURE_TYPES.includes(req.get('content-type'))) throw new HttpError(400, 'This is not a PNG, JPEG, GIF or WebP picture, or it is damaged.');
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, 'Choose a picture.');
     const { name } = check(req.query, { name: text({ max: 300 }) });
     const added = await pictures.add(req.galaxy.id, req.user.id, req.body);

@@ -16,7 +16,7 @@ export const UNUSED_HOURS = 24;
 export const PICTURE_NAME = /^[0-9a-f]{16}\.(?:png|jpg|gif|webp)$/;
 export const PICTURE_FILE = /\.(png|jpe?g|gif|webp)$/i;
 export const TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
-const NOT_A_PICTURE = 'This is not a PNG, JPEG, GIF or WebP picture, or it is damaged.';
+export const NOT_A_PICTURE = 'This is not a PNG, JPEG, GIF or WebP picture, or it is damaged.';
 
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 

@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { isStill } from './motion.js';
 
 // The moving sun of the sign-in page and the list of galaxies. The photograph itself moves: gas circles
 // over its face and streams off its edge. Signing in or out makes the sun burst, and the next page
@@ -161,34 +162,6 @@ function usePhoto(gl, photo) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-}
-
-/* Pausing */
-
-const PAUSED = 'helios.paused';
-let paused = false;
-try {
-  paused = localStorage.getItem(PAUSED) === 'yes';
-} catch {
-  // Storage can be turned off. Pausing then lasts until the next reload.
-}
-
-/** Whether nothing may move: the reader paused it, or their system asks for less motion. */
-export const isStill = () => paused || REDUCED.matches;
-
-/** Stops and starts the sun and the sky. With reduced motion there is nothing to stop. */
-export function pauseButton() {
-  const label = () => (paused ? 'Play animation' : 'Pause animation');
-  const button = h('button', { type: 'button', class: 'button text', hidden: REDUCED.matches, onclick: () => {
-    paused = !paused;
-    button.textContent = label();
-    try {
-      localStorage.setItem(PAUSED, paused ? 'yes' : 'no');
-    } catch {
-      // See above.
-    }
-  } }, label());
-  return button;
 }
 
 /* The photograph */

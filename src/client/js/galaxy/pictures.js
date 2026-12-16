@@ -1,8 +1,8 @@
 import * as Y from 'yjs';
+import { PICTURE_TYPES } from '../../../shared/picture-files.js';
 import { api } from '../api.js';
 import { toast } from '../ui.js';
 
-export const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const MAX_PICTURE = 5 * 1024 * 1024;
 
 /** Whether a paste or a drop holds pictures. */

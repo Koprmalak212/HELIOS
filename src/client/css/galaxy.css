@@ -309,7 +309,7 @@ a.last-change:hover { color: var(--ink); text-decoration: underline; text-underl
 .mention-list { position: absolute; top: calc(100% + 0.25rem); left: 0; z-index: 5; min-width: 12rem; padding: 0.3rem; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--raised); box-shadow: var(--shadow); }
 .mention-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.55rem; border-radius: var(--radius-xs); color: var(--ink); cursor: pointer; }
 .mention-list li[aria-selected="true"], .mention-list li:hover { background: var(--fill-strong); }
-.mention-list i, .comment-who i { flex: none; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--ink-3); }
+:is(.mention-list, .comment-who) .avatar { width: 1.5rem; height: 1.5rem; font-size: 0.5625rem; }
 /* The piece of the note a comment is about, as a quote. */
 .comment-about, .thread-about { color: var(--ink-2); font-size: 0.8125rem; }
 .comment-about { display: flex; align-items: center; gap: 0.25rem; margin: 0; padding: 0 0 0 0.65rem; border-radius: var(--radius-xs); background: var(--match); color: var(--ink); }
@@ -494,8 +494,8 @@ button.star-link:hover { color: var(--ink); }
 .crew-name > .quiet { font-size: 0.8125rem; }
 /* Where there is room and somebody can be removed, roles share one column: a row without "Remove", like your own, keeps that place empty. */
 @media (min-width: 35.01rem) {
-  .crew:has(> li > .avatar + * + * + *) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 0.85rem; }
-  .crew:has(> li > .avatar + * + * + *) > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .crew:has(> li > :is(.avatar, .avatar-button) + * + * + *) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 0.85rem; }
+  .crew:has(> li > :is(.avatar, .avatar-button) + * + * + *) > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 }
 .invite-form { grid-template-columns: minmax(0, 1fr) 15rem; margin-top: 1rem; }
 .invite-form > .form-error, .invite-form > .form-actions { grid-column: 1 / -1; }

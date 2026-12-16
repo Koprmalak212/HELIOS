@@ -401,7 +401,28 @@ form.in-line > .form-actions { margin-top: 1.7125rem; }
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
+  position: relative;
 }
+/* A picture lies over the initials, with the person's colour around it: others know their cursor by that colour. */
+.avatar > img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); border-radius: 50%; object-fit: cover; opacity: 0; }
+.avatar.pictured { color: transparent; }
+.avatar.pictured > img { opacity: 1; }
+.avatar-button { flex: none; padding: 0; border: 0; border-radius: 50%; background: none; font: inherit; line-height: 0; cursor: zoom-in; }
+.avatar-button > .avatar { line-height: normal; transition: filter 150ms; }
+.avatar-button:hover > .avatar { filter: brightness(1.12); }
+
+.picture-row { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.75rem; }
+.picture-row > div:not(.picture-face) { min-width: 0; }
+.picture-face { flex: none; line-height: 0; }
+.picture-face .avatar { width: 6rem; height: 6rem; font-size: 2rem; line-height: normal; }
+.picture-face .avatar > img { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); }
+.picture-row .hint { max-width: 56ch; margin-top: 0.6rem; }
+
+.picture-window { max-width: none; padding: 0; overflow: hidden; }
+.picture-window > img { display: block; min-width: 12rem; min-height: 8rem; max-width: calc(100vw - 2rem); max-height: calc(100dvh - 6.5rem); object-fit: contain; }
+.picture-window > p { padding: 2rem 1.5rem 1rem; color: var(--ink-2); }
+.picture-window > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.75rem 0.6rem 1.25rem; }
+.picture-window strong { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
 
 /* Galaxies */
 

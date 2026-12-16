@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { mayEdit, needs } from '../access.js';
+import { pictureOf } from '../profile-pictures.js';
 import { check, HttpError, id, optional, text } from '../validate.js';
 
 export const MAX_COMMENT = 4000;
@@ -19,7 +20,7 @@ function mentioned(body, crew, authorId) {
 export function commentRoutes({ db, tree, live, now }) {
   const router = Router({ mergeParams: true });
   const shape = `c.id, c.parent_id AS parentId, c.body, c.quote, c.heading, c.author_id AS authorId, u.display_name AS authorName,
-    u.color AS authorColor, c.created_at AS createdAt, c.edited_at AS editedAt, c.resolved_at AS resolvedAt, r.display_name AS resolvedBy`;
+    u.color AS authorColor, ${pictureOf('u')} AS authorPicture, c.created_at AS createdAt, c.edited_at AS editedAt, c.resolved_at AS resolvedAt, r.display_name AS resolvedBy`;
   const ofStar = db.prepare(`SELECT ${shape} FROM comments c LEFT JOIN users u ON u.id = c.author_id LEFT JOIN users r ON r.id = c.resolved_by
     WHERE c.star_id = ? AND c.galaxy_id = ? ORDER BY c.id`);
   const one = db.prepare(`SELECT ${shape}, c.star_id AS starId FROM comments c LEFT JOIN users u ON u.id = c.author_id
@@ -37,20 +38,23 @@ export function commentRoutes({ db, tree, live, now }) {
   const prune = db.prepare(`DELETE FROM notifications WHERE user_id = ? AND id NOT IN
     (SELECT id FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT ${KEEP_NOTIFICATIONS})`);
 
-  const person = (row) => (row.authorId === null ? null : { id: row.authorId, name: row.authorName, color: row.authorColor });
-  const reply = (row, userId) => ({ id: row.id, body: row.body, author: person(row), isYours: row.authorId === userId, createdAt: row.createdAt, editedAt: row.editedAt });
-  const thread = (row, userId) => ({
-    ...reply(row, userId), quote: row.quote, heading: row.heading, resolvedAt: row.resolvedAt, resolvedBy: row.resolvedBy, replies: [],
+  // Somebody who left the galaxy has their initials: their picture is only for people who are somewhere together with them.
+  const person = (row, here) => (row.authorId === null ? null : { id: row.authorId, name: row.authorName, color: row.authorColor, picture: here.has(row.authorId) ? row.authorPicture : null });
+  const reply = (row, userId, here) => ({ id: row.id, body: row.body, author: person(row, here), isYours: row.authorId === userId, createdAt: row.createdAt, editedAt: row.editedAt });
+  const thread = (row, userId, here) => ({
+    ...reply(row, userId, here), quote: row.quote, heading: row.heading, resolvedAt: row.resolvedAt, resolvedBy: row.resolvedBy, replies: [],
   });
+  const idsIn = (galaxyId) => new Set(crewOf.all(galaxyId).map((member) => member.id));
   const comment = (req) => one.get(check(req.params, { comment: id }).comment, req.galaxy.id) ?? (() => { throw new HttpError(404, GONE); })();
   const changed = (galaxyId, star) => live.tell(galaxyId, { type: 'comments', star });
 
   router.get('/stars/:id/comments', (req, res) => {
     const star = tree.getStar(req.galaxy.id, check(req.params, { id }).id).id;
     const threads = new Map();
+    const here = idsIn(req.galaxy.id);
     for (const row of ofStar.all(star, req.galaxy.id)) {
-      if (row.parentId === null) threads.set(row.id, thread(row, req.user.id));
-      else threads.get(row.parentId)?.replies.push(reply(row, req.user.id));
+      if (row.parentId === null) threads.set(row.id, thread(row, req.user.id, here));
+      else threads.get(row.parentId)?.replies.push(reply(row, req.user.id, here));
     }
     res.json({ threads: [...threads.values()] });
   });
@@ -87,7 +91,7 @@ export function commentRoutes({ db, tree, live, now }) {
     })();
     changed(req.galaxy.id, star);
     made.told.forEach((userId) => live.tellUser(userId, { type: 'inbox' }));
-    res.status(201).json({ comment: reply(one.get(made.commentId, req.galaxy.id), req.user.id) });
+    res.status(201).json({ comment: reply(one.get(made.commentId, req.galaxy.id), req.user.id, idsIn(req.galaxy.id)) });
   });
 
   router.put('/comments/:comment', needs('editor'), (req, res) => {
@@ -96,7 +100,7 @@ export function commentRoutes({ db, tree, live, now }) {
     const { body } = check(req.body, { body: text({ max: MAX_COMMENT, multiline: true, required: 'Write a comment.' }) });
     update.run(body, now().toISOString(), found.id);
     changed(req.galaxy.id, found.starId);
-    res.json({ comment: reply(one.get(found.id, req.galaxy.id), req.user.id) });
+    res.json({ comment: reply(one.get(found.id, req.galaxy.id), req.user.id, idsIn(req.galaxy.id)) });
   });
 
   router.delete('/comments/:comment', (req, res) => {
@@ -114,7 +118,7 @@ export function commentRoutes({ db, tree, live, now }) {
       if (found.parentId !== null) throw new HttpError(400, 'A thread is resolved as a whole.');
       resolve.run(isResolved ? now().toISOString() : null, isResolved ? req.user.id : null, found.id);
       changed(req.galaxy.id, found.starId);
-      res.json({ comment: thread(one.get(found.id, req.galaxy.id), req.user.id) });
+      res.json({ comment: thread(one.get(found.id, req.galaxy.id), req.user.id, idsIn(req.galaxy.id)) });
     });
   }
 

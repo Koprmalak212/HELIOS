@@ -19,6 +19,7 @@ import { exploreRoutes } from './routes/explore.js';
 import { clusterRoutes } from './routes/clusters.js';
 import { galaxyRoutes } from './routes/galaxies.js';
 import { pictureRoutes } from './routes/pictures.js';
+import { profilePictureRoutes } from './routes/profile-pictures.js';
 import { constellationRoutes, mapViewRoutes } from './routes/map-views.js';
 import { dailyRoutes, templateRoutes } from './routes/daily.js';
 import { pluginFrame } from './plugins.js';
@@ -47,6 +48,7 @@ import { HttpError } from './validate.js';
 import { galaxyWreckage } from './wreckage.js';
 import { periodStars } from './period-stars.js';
 import { galaxyPictures } from './pictures.js';
+import { profilePictures as peoplePictures } from './profile-pictures.js';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -138,9 +140,10 @@ export function createHelios({
     if (isChanged) webhooks.note(galaxyId, 'star.changed', [{ id: starId }], room.lastEditor);
   });
   const pictures = galaxyPictures({ db, dir: picturesDir, now });
+  const profilePictures = peoplePictures({ db, dir: picturesDir });
   const periods = periodStars({ db, docs, index, tree, now });
   const reminders = taskReminders({ db, access, tasks, now });
-  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, pictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
+  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, pictures, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
   // What has been in Wreckage for 30 days goes for good. Every hour, so a computer that slept catches up.
   // A purge that fails waits for the next hour; it does not stop the server.
   const purgeWreckage = () => {
@@ -160,6 +163,7 @@ export function createHelios({
   const tidy = () => {
     purgeWreckage();
     cleanPictures();
+    profilePictures.clean();
   };
   tidy();
   const purging = setInterval(tidy, 60 * 60_000).unref();
@@ -186,6 +190,7 @@ export function createHelios({
   api.use(requireUser(db));
   api.use(settingsRoutes(context));
   api.use(accountRoutes(context));
+  api.use(profilePictureRoutes(context));
   api.use(tokenRoutes(context));
   api.use(inboxRoutes(context));
   api.use(clusterRoutes(context));

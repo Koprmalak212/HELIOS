@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { needs, ROLE_AT, ROLES } from '../access.js';
+import { pictureOf } from '../profile-pictures.js';
 import { check, email, HttpError, id, oneOf, optional, text } from '../validate.js';
 
 const INVITE_DAYS = 7;
@@ -31,7 +32,7 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
   const countInCluster = db.prepare('SELECT count(*) FROM galaxies WHERE cluster_id = ?').pluck();
   const setCluster = db.prepare('UPDATE galaxies SET cluster_id = @clusterId, open_to = @openTo, cluster_role = @clusterRole WHERE id = @galaxyId');
   const clusterSettings = db.prepare('SELECT cluster_id AS clusterId, open_to AS openTo, cluster_role AS clusterRole FROM galaxies WHERE id = ?');
-  const throughCluster = db.prepare(`SELECT u.id, u.display_name AS name, u.email, u.color, r.rank, r.cluster_rank AS clusterRank
+  const throughCluster = db.prepare(`SELECT u.id, u.display_name AS name, u.email, u.color, ${pictureOf('u')} AS picture, r.rank, r.cluster_rank AS clusterRank
     FROM reach r JOIN users u ON u.id = r.user_id WHERE r.galaxy_id = ? AND r.cluster_rank IS NOT NULL`);
   // Up to 300 stars are enough for the picture of a galaxy in the list.
   const starGroups = db.prepare(`SELECT s.sector_id AS sectorId, (SELECT count(*) FROM star_links WHERE to_id = s.id) AS links
@@ -41,7 +42,7 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
   const rename = db.prepare('UPDATE galaxies SET name = ? WHERE id = ?');
   const removeGalaxy = db.prepare('DELETE FROM galaxies WHERE id = ?');
 
-  const crewOf = db.prepare(`SELECT u.id, u.display_name AS name, u.email, u.color, c.role FROM crew c JOIN users u ON u.id = c.user_id
+  const crewOf = db.prepare(`SELECT u.id, u.display_name AS name, u.email, u.color, ${pictureOf('u')} AS picture, c.role FROM crew c JOIN users u ON u.id = c.user_id
     WHERE c.galaxy_id = ? ORDER BY CASE c.role WHEN 'owner' THEN 1 WHEN 'editor' THEN 2 ELSE 3 END, u.display_name COLLATE NOCASE, u.id`);
   const roleOf = db.prepare('SELECT role FROM crew WHERE galaxy_id = ? AND user_id = ?').pluck();
   const addMember = db.prepare('INSERT INTO crew (galaxy_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)');

@@ -206,7 +206,8 @@ twenty-fifth group is `group-none`, never a new colour. Filters do not change a 
 Colour is never the only sign: sectors have their name on the map, and there is a legend.
 
 **The Person Rule.** A person has one colour, from Settings, for their cursor, initials, dot in the tree and pulse on the map.
-It always comes with their name, or with their initials and a label.
+It always comes with their name, or with their initials and a label. A profile picture lies over the initials and leaves a ring of the colour
+around it, so that a face and a cursor still belong together.
 
 ## Typography
 
@@ -387,6 +388,12 @@ One primary button per form. Controls are 2.25rem high, and 2.75rem under a fing
 the heading is pressed, and opens above the list. Somebody without galaxies or clusters has it from the start. Deleting a star or sector asks in a dialog that says where it goes: "It moves to Wreckage, where editors can
 restore it for 30 days." On a page the question takes the place of the button, as "Delete forever" does in Wreckage. Every field has a label, and errors say what to do.
 
+### People
+A person is a circle: their picture, or their initials on their colour (`avatar()` in `src/client/js/avatar.js`). 2rem in a list, 1.75rem in the
+bar, 1.5rem in comments, 6rem in Settings. When the picture cannot be loaded, the initials are there. In a list a picture is a button that opens
+it whole, in a window with the name under it; initials are not a button. The small one is a file of its own, so that a picture in HD is only
+loaded when somebody asks to see it.
+
 ### Themes
 Eight themes come with HELIOS (`src/shared/themes.js`, `src/client/css/themes.css`). Each is something in the sky with a light of its own, and
 gives a value to every name that a theme changes: five surfaces from far to near, three inks, an accent (`gold`), a second one for tags
@@ -424,11 +431,12 @@ Changes of state take 150 to 250ms. Menus and dialogs fade in over a few pixels,
 page and the list of galaxies, and stands still in a galaxy. On the Star Map the stars twinkle and the corona turns slowly; from close by,
 where the orbits hold still, they hold still too.
 
-**The Quiet Editor Rule.** Nothing moves around the text, except what other people type and the initials of somebody who is writing.
+**The Quiet Editor Rule.** Nothing moves around the text, except what other people type and the initials of somebody who is writing. A profile
+picture that is a GIF moves in the bar at the top, because its owner chose that, and stands still in the comments next to the text.
 
 **The Solar Wave Rule.** The wave of sun belongs to signing in, creating an account and signing out, and to nothing else.
 
-"Pause animation" stops the sky, the sun and the map, with its twinkling, corona, light along links and warp. With reduced motion nothing
+"Pause animation" stops moving profile pictures, the sky, the sun and the map, with its twinkling, corona, light along links and warp. With reduced motion nothing
 moves, and the map appears in its final form.
 
 ## Do's and Don'ts

@@ -12,7 +12,7 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 ![Express 5](https://img.shields.io/badge/Express-5-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![Yjs](https://img.shields.io/badge/live-Yjs%20over%20WebSockets-ffbe3d?style=flat-square&labelColor=0f1a3d)
-![Tests](https://img.shields.io/badge/tests-361%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
+![Tests](https://img.shields.io/badge/tests-368%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-cdd8f6?style=flat-square&labelColor=0f1a3d)
 
 [Math](#math-that-draws-itself) · [Obsidian](#works-with-obsidian) · [Huge galaxies](#room-for-a-whole-wiki) · [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun of today](#the-sun-of-today) · [How it is built](#how-it-is-built) · [License](#license)
@@ -250,6 +250,8 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
   [Works with Obsidian](#works-with-obsidian).
 - **Webhooks**: owners get a signed POST when stars are created, changed, deleted or restored (titles, never text);
   local addresses only when the server allows them.
+- **Profile pictures**: a photo or a moving GIF in place of your initials, kept in HD. The people you share a galaxy or a cluster
+  with see it next to your name, in your comments and in the bar, and a click shows it large.
 - **Your account**: change your password or email address, or delete the account. Each asks for the password again,
   and a new password signs you out everywhere else. See where you are signed in, and sign out one browser or all
   others.
@@ -329,7 +331,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 361 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 368 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 

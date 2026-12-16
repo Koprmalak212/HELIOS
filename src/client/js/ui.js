@@ -72,15 +72,6 @@ export function field(label, control, { hint, optional } = {}) {
     hint && h('p', { class: 'hint', id: hintId }, hint));
 }
 
-/** A person's initials on their colour. */
-export function avatar({ name, color }, props = {}) {
-  const words = name.trim().split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word[0]));
-  const initials = (words.length > 1 ? words[0][0] + words.at(-1)[0] : [...name.trim()].slice(0, 2).join('')).toUpperCase();
-  const node = h('span', { class: 'avatar', 'aria-hidden': 'true', ...props }, initials);
-  node.style.backgroundColor = color;
-  return node;
-}
-
 export async function copy(text, done) {
   try {
     await navigator.clipboard.writeText(text);

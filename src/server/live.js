@@ -4,6 +4,7 @@ import * as Y from 'yjs';
 import { ANSWER, ASK, CHANGE, frame, NOT_IN_CREW, readFrame, SIGNED_OUT } from '../shared/frames.js';
 import { mayEdit } from './access.js';
 import { MAX_TEXT } from './docs.js';
+import { pictureOf } from './profile-pictures.js';
 
 // A change can be a whole star pasted at once: up to 3 bytes for each character of the text.
 const MAX_MESSAGE = MAX_TEXT * 3 + 1024 * 1024;
@@ -20,7 +21,7 @@ export function liveGalaxies({ db, server, sessions, access, docs, isSameOrigin 
   const connections = new Set();
   const announcing = new Set();
   let lastId = 0;
-  const userById = db.prepare('SELECT id, display_name AS name, color FROM users WHERE id = ?');
+  const userById = db.prepare(`SELECT id, display_name AS name, color, ${pictureOf('users')} AS picture FROM users WHERE id = ?`);
   const sessionLives = db.prepare('SELECT 1 FROM sessions WHERE sid = ? AND expires > ?').pluck();
   const starsOf = db.prepare('SELECT id FROM stars WHERE galaxy_id = ?').pluck();
   const madeAt = db.prepare('SELECT created_at FROM stars WHERE id = ?').pluck();
@@ -50,7 +51,7 @@ export function liveGalaxies({ db, server, sessions, access, docs, isSameOrigin 
     announcing.add(galaxyId);
     setImmediate(() => {
       announcing.delete(galaxyId);
-      const people = inGalaxy(galaxyId).map(({ id, user, star, isEditing }) => ({ id, userId: user.id, name: user.name, color: user.color, star, isEditing }));
+      const people = inGalaxy(galaxyId).map(({ id, user, star, isEditing }) => ({ id, userId: user.id, name: user.name, color: user.color, picture: user.picture, star, isEditing }));
       tell(galaxyId, { type: 'people', people });
     });
   }

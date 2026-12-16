@@ -1,8 +1,8 @@
 HELIOS - FEATURES
 =================
 
-Written on 14 December 2026, from the code as it is now (branch next-features, not yet committed).
-The full tour of every page, rule and limit is in HELIOS-overview.txt (11 December).
+Written on 14 December 2026, and brought up to date on 16 December. The full tour of every page, rule and
+limit is in HELIOS-overview.txt.
 
 
 WHAT HELIOS IS
@@ -194,6 +194,8 @@ Scripts
     (titles only, never the text).
 
 Your account
+  - A profile picture, also a GIF that moves, kept in HD. The people you share a galaxy or a cluster with see
+    it, and a click shows it large. Without one there are your initials in your colour.
   - Change name, colour, place, timezone, email and password; delete the account.
   - See where you are signed in and sign out one browser or all others.
   - A new password signs you out everywhere else.
@@ -215,7 +217,7 @@ App and offline
   - Browsers only allow this on https addresses and on localhost, not on http://192.168.x.x.
   - The sign-in page and galaxy list show the real sky for your place and time, with the sun of
     today.
-  - Pause animation for the sky, sun and map; with reduced motion nothing moves.
+  - Pause animation for the sky, sun, map and moving profile pictures; with reduced motion nothing moves.
   - Works on phones: the menu moves to the bottom, the sidebar becomes a drawer.
   - Keyboard access throughout, including the tree and the map.
 
@@ -229,7 +231,7 @@ FOR WHOEVER RUNS IT
                                    charts and diagrams), with two demo logins
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
-  npm test                         361 automated tests
+  npm test                         368 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

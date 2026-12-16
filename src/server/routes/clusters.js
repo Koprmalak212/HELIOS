@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import { RANKS, ROLE_AT } from '../access.js';
 import { clusterPluginRoutes } from './plugins.js';
+import { pictureOf } from '../profile-pictures.js';
 import { sharedTopics } from '../shared-topics.js';
 import { THEME_KEYS } from '../../shared/themes.js';
 import { check, email, HttpError, id, oneOf, optional, text } from '../validate.js';
@@ -57,7 +58,7 @@ export function clusterRoutes({ db, access, live, webhooks, now }) {
   const countOpen = db.prepare(`SELECT count(*) FROM galaxies g WHERE g.cluster_id = @clusterId
     AND EXISTS (SELECT 1 FROM reach r WHERE r.galaxy_id = g.id AND r.user_id = @userId)`).pluck();
 
-  const membersOf = db.prepare(`SELECT u.id, u.display_name AS name, u.email, u.color, m.rank, m.joined_at AS joinedAt
+  const membersOf = db.prepare(`SELECT u.id, u.display_name AS name, u.email, u.color, ${pictureOf('u')} AS picture, m.rank, m.joined_at AS joinedAt
     FROM cluster_members m JOIN users u ON u.id = m.user_id WHERE m.cluster_id = ?
     ORDER BY CASE m.rank WHEN 'owner' THEN 1 WHEN 'manager' THEN 2 ELSE 3 END, u.display_name COLLATE NOCASE, u.id`);
   const rankOf = db.prepare('SELECT rank FROM cluster_members WHERE cluster_id = ? AND user_id = ?').pluck();

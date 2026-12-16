@@ -1,5 +1,6 @@
+import { avatar, showPicture } from '../avatar.js';
 import { h } from '../dom.js';
-import { avatar, icon, openMenu } from '../ui.js';
+import { icon, openMenu } from '../ui.js';
 
 const MOST = 5;
 
@@ -31,6 +32,7 @@ function chip(space, person) {
     onclick: () => openMenu(node, [
       star && [`Go to “${star.title}”`, () => space.app.go(space.starPath(star.id))],
       isFollowed ? [`Stop following ${person.name}`, () => space.unfollowPerson()] : [`Follow ${person.name}`, () => space.followPerson(person.userId)],
+      person.picture && ['Show the picture', () => showPicture(person)],
     ], { back: node }),
   }, content);
   node.style.setProperty('--person', person.color);

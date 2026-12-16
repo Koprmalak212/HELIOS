@@ -1,6 +1,7 @@
 import { drawn, h } from './dom.js';
 import { placeOf } from './places.js';
-import { isStill, isWave } from './sun-show.js';
+import { isStill } from './motion.js';
+import { isWave } from './sun-show.js';
 import { onTheme, themeColors } from './theme.js';
 
 // The real stars over the reader. The strip above a page places them by hour angle (how long ago a

@@ -1,7 +1,8 @@
 import { api } from '../api.js';
+import { avatarButton } from '../avatar.js';
 import { h } from '../dom.js';
 import { RANK, ROLE, until } from '../format.js';
-import { actionSelect, avatar, clusterName, confirmButton, copy, field, form, toast } from '../ui.js';
+import { actionSelect, clusterName, confirmButton, copy, field, form, toast } from '../ui.js';
 
 const linkFor = (token) => `${location.origin}/join/${token}`;
 
@@ -27,7 +28,7 @@ function memberRow(space, member, reload) {
       })
     : h('span', { class: 'quiet' }, ROLE[member.role]);
   return h('li', {},
-    avatar(member),
+    avatarButton(member),
     h('span', { class: 'crew-name' }, h('strong', {}, member.name, member.isYou && h('span', { class: 'quiet' }, ' (you)')), member.email && h('span', { class: 'quiet' }, member.email), through),
     role,
     space.isOwner && !member.isYou && !isThrough && confirmButton('Remove', `Remove ${member.name}?`, async () => {
