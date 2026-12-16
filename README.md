@@ -103,8 +103,8 @@ supported, and how to write a plugin; [examples/plugins/reading-time](examples/p
 
 ![The Star Map of a galaxy with 14,402 stars and 189,940 links: a white disc of thousands of stars around the sun, with the largest sectors as round clusters in orbit around it](docs/screenshots/wiki.webp)
 
-This is one galaxy: the Minecraft Wiki, with **14,402 stars and 189,940 links** between them. It turns, zooms and drags like a
-small one, and pointing at a star lights up its own links. A galaxy holds up to 20,000 stars.
+This is one galaxy: the Minecraft Wiki, with **14,402 stars and 189,940 links** between them. The map
+still turns, zooms and drags, and pointing at a star lights up its own links. A galaxy holds up to 20,000 stars.
 
 Measured with this galaxy on an old office PC (a Core i5-4690 from 2014, without a separate graphics card):
 
