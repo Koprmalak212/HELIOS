@@ -645,7 +645,7 @@ The orbit view (/g/<id>?orbit=<star id>):
       "... at the top, because its sector is gone.";
     - links in it lead to the same stars as before, and links elsewhere that pointed at it point at
       it again, unless somebody changed them in the meantime;
-    - a restore that would put the galaxy over 10,000 stars is refused with a message.
+    - a restore that would put the galaxy over 20,000 stars is refused with a message.
 - "Delete forever" asks in place, "Delete “Titan” forever?", and then it is gone for good.
 - Two people who restore or delete the same thing at once: the first one wins, and the other gets
   "This is not in Wreckage any more. Somebody restored it or deleted it for good."
@@ -870,7 +870,7 @@ exist.
   Password                                8 to 72 characters
   Text of one star                        400,000 characters
   Sectors inside each other               12 deep
-  Stars in one galaxy                     10,000
+  Stars in one galaxy                     20,000
   Galaxies one person owns                100
   Open invites in one galaxy              100
   An invite link                          works once, for 7 days

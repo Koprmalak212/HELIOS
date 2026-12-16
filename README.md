@@ -15,7 +15,7 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 ![Tests](https://img.shields.io/badge/tests-355%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-cdd8f6?style=flat-square&labelColor=0f1a3d)
 
-[Math](#math-that-draws-itself) · [Obsidian](#works-with-obsidian) · [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun of today](#the-sun-of-today) · [How it is built](#how-it-is-built) · [License](#license)
+[Math](#math-that-draws-itself) · [Obsidian](#works-with-obsidian) · [Huge galaxies](#room-for-a-whole-wiki) · [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun of today](#the-sun-of-today) · [How it is built](#how-it-is-built) · [License](#license)
 
 </div>
 
@@ -99,6 +99,32 @@ What does not work: plugins that change the editor itself (CodeMirror), show a f
 the large ones do one of these, so several of those HELIOS replaces by reading their notes itself. [docs/PLUGINS.md](docs/PLUGINS.md) has the whole API, what is not
 supported, and how to write a plugin; [examples/plugins/reading-time](examples/plugins/reading-time) is a complete one.
 
+## Room for a whole wiki
+
+![The Star Map of a galaxy with 14,402 stars and 189,940 links: a white disc of thousands of stars around the sun, with the largest sectors as round clusters in orbit around it](docs/screenshots/wiki.webp)
+
+This is one galaxy: the Minecraft Wiki, with **14,402 stars and 189,940 links** between them. It turns, zooms and drags like a
+small one, and pointing at a star lights up its own links. A galaxy holds up to 20,000 stars.
+
+Measured with this galaxy on an old office PC (a Core i5-4690 from 2014, without a separate graphics card):
+
+| What | How fast |
+|---|---|
+| The Star Map while it turns | 30 pictures per second |
+| The Star Map while you drag, zoom or point | 20 pictures per second |
+| Searching the text of all 14,402 stars | 40 to 80 milliseconds |
+| Opening the galaxy, until its map is there | 4 to 5 seconds |
+
+- **The map draws what you can see.** Stars outside the window are skipped, small ones are painted together as dots, and only
+  the 1,500 stars with the most links glow. Names appear where there is room for them.
+- **An even share of the links**, about 6,000, stands for all of them. The star you point at shows every link it has.
+- **It draws only when something moves.** With the animation paused, the map costs no work until you touch it.
+- **Search** asks an index in SQLite instead of reading the notes.
+- **It stays that way**: `npm run map-speed` opens a galaxy of 14,400 stars in a real browser, and fails when the map gets slow.
+
+Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. The pages are by the editors of the
+[Minecraft Wiki](https://minecraft.wiki), under CC BY-NC-SA 3.0; HELIOS is not connected to the wiki, Mojang or Microsoft.
+
 ## Words
 
 | Word | Means |
@@ -174,7 +200,7 @@ supported, and how to write a plugin; [examples/plugins/reading-time](examples/p
   pulses in their colour.
 - **Timelapse** of how the galaxy grew, **saved views** by name, and named **constellations** drawn through stars for
   the whole crew.
-- **Fast**: tested with 14,400 stars and 178,000 links.
+- **Fast**: also with 14,402 stars and 189,940 links. See [Room for a whole wiki](#room-for-a-whole-wiki).
 
 ### 🛰️ Teams and sharing
 
@@ -288,7 +314,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 287 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 355 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 
