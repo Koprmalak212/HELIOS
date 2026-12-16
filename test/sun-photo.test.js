@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import sharp from 'sharp';
-import { develop, refreshSunPhoto, takenAt } from '../src/sun-photo.js';
-import { BUNDLED_SUN_DIR } from '../src/config.js';
+import { develop, refreshSunPhoto, takenAt } from '../src/server/sun-photo.js';
+import { BUNDLED_SUN_DIR } from '../src/server/config.js';
 import { client, startApp } from './helpers.js';
 
 const TAKEN = new Date('2026-12-11T06:00:10Z');

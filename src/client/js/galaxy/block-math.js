@@ -5,7 +5,7 @@ import { copyButton, problem } from './blocks.js';
 
 // The letters of KaTeX. The content policy of HELIOS takes fonts from Google Fonts only, and that stays so: these are
 // read as files and handed to the browser, which needs no address. vite.config.js takes them out of KaTeX's own styles.
-const FONTS = import.meta.glob('../../../node_modules/katex/dist/fonts/*.woff2', { query: '?url&no-inline', import: 'default', eager: true });
+const FONTS = import.meta.glob('../../../../node_modules/katex/dist/fonts/*.woff2', { query: '?url&no-inline', import: 'default', eager: true });
 async function addFonts() {
   await Promise.all(Object.entries(FONTS).map(async ([path, address]) => {
     const [, family, style] = /(KaTeX_\w+)-(\w+)\.woff2$/.exec(path);

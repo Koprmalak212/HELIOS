@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import zlib from 'node:zlib';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import sharp from 'sharp';
-import { MAX_TEXT } from '../src/docs.js';
-import { MAX_FILES, readVault } from '../src/vault.js';
+import { MAX_TEXT } from '../src/server/docs.js';
+import { MAX_FILES, readVault } from '../src/server/vault.js';
 import { crewed } from './helpers.js';
 
 const pack = (files) => zipSync(Object.fromEntries(Object.entries(files).map(([path, body]) => [path, typeof body === 'string' ? strToU8(body) : body])));

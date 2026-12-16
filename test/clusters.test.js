@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { NOT_IN_CREW } from '../shared/frames.js';
+import { NOT_IN_CREW } from '../src/shared/frames.js';
 import { join, signUp, startApp } from './helpers.js';
 import { connect } from './live-client.js';
 

@@ -1,5 +1,5 @@
 import { createHelios } from './app.js';
-import { BUNDLED_SUN_DIR, DB_FILE, PICTURES_DIR, sessionSecret, SUN_DIR } from './config.js';
+import { BUNDLED_SUN_DIR, CLIENT, DB_FILE, PICTURES_DIR, sessionSecret, SUN_DIR } from './config.js';
 import { openDb } from './db.js';
 import { keepSunPhoto } from './sun-photo.js';
 
@@ -11,7 +11,7 @@ const db = openDb(DB_FILE);
 let vite;
 if (process.argv.includes('--dev')) {
   const { createServer } = await import('vite');
-  vite = (await createServer({ server: { middlewareMode: true, ws: { port: port + 20_000 } } })).middlewares;
+  vite = (await createServer({ root: CLIENT, server: { middlewareMode: true, ws: { port: port + 20_000 } } })).middlewares;
 }
 
 // Webhooks to this computer or the local network only when whoever runs HELIOS allows it.

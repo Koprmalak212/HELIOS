@@ -3,7 +3,4 @@ node_modules/
 /dist/
 .env
 *.log
-.impeccable/review/
-.impeccable/mocks/
-.impeccable/questions/
-.impeccable/config.local.json
+.impeccable/

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { test } from 'node:test';
-import { readHosts, readManifest } from '../shared/plugins.js';
-import { packageHash, requestFor } from '../src/plugins.js';
+import { readHosts, readManifest } from '../src/shared/plugins.js';
+import { packageHash, requestFor } from '../src/server/plugins.js';
 import { client, crewed } from './helpers.js';
 
 const TYPE = { 'Content-Type': 'application/vnd.helios.plugin' };
@@ -125,7 +125,7 @@ test('a request of a plugin stays on the sites it has, over https, and never on 
   await refused({ url: 'https://api.example.com/', method: 'CONNECT' }, ['api.example.com'], /can use GET/);
   await refused({ url: 'nothing' }, ['api.example.com'], /not a web address/);
   // A name that leads to this computer.
-  const lookup = (await import('../src/webhooks.js')).safeLookup({ resolve: (host, options, done) => done(null, [{ address: '127.0.0.1', family: 4 }]) });
+  const lookup = (await import('../src/server/webhooks.js')).safeLookup({ resolve: (host, options, done) => done(null, [{ address: '127.0.0.1', family: 4 }]) });
   await refused({ url: 'https://api.example.com/' }, ['api.example.com'], /local network/, { lookup });
 
   const heard = [];
@@ -158,7 +158,7 @@ test('the frame of plugins is a page without a site, and may load nothing at all
 
 test('the example plugin can be installed as it is', async (t) => {
   const { owner, at } = await crewed(t);
-  const read = (name) => fs.readFileSync(new URL(`../examples/plugins/reading-time/${name}`, import.meta.url), 'utf8');
+  const read = (name) => fs.readFileSync(new URL(`../docs/examples/plugins/reading-time/${name}`, import.meta.url), 'utf8');
   const about = readManifest(read('manifest.json'));
   const { status, body } = await owner.post(`${at}/plugins`, JSON.stringify({ manifest: read('manifest.json'), code: read('main.js'), permissions: about.permissions }), TYPE);
   assert.equal(status, 201);

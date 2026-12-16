@@ -93,7 +93,7 @@ const DRAWN = new Map([['mermaid', 'mermaid'], ['graph', 'graph'], ['plot', 'gra
 /** A formula can also stand on a line of its own: "graph: y = sin(x), x from -10 to 10". */
 const GRAPH_LINE = /^graph:\s*(?=(?:y|\p{L}[\p{L}\p{N}_]*\s*\(\s*x\s*\))\s*=)/iu;
 
-/** A picture of the galaxy itself, as HELIOS names them. See src/pictures.js. */
+/** A picture of the galaxy itself, as HELIOS names them. See src/server/pictures.js. */
 const PICTURE = /^pictures\/([0-9a-f]{16}\.(?:png|jpg|gif|webp))$/;
 
 const TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'em', 'strong', 's',

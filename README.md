@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="client/public/favicon.svg" width="76" alt="">
+<img src="src/client/public/favicon.svg" width="76" alt="">
 
 # HELIOS
 
@@ -97,7 +97,7 @@ Bring your vault, and keep writing the way you are used to.
 
 What does not work: plugins that change the editor itself (CodeMirror), show a file in a view of their own, or use Node. Most of
 the large ones do one of these, so several of those HELIOS replaces by reading their notes itself. [docs/PLUGINS.md](docs/PLUGINS.md) has the whole API, what is not
-supported, and how to write a plugin; [examples/plugins/reading-time](examples/plugins/reading-time) is a complete one.
+supported, and how to write a plugin; [docs/examples/plugins/reading-time](docs/examples/plugins/reading-time) is a complete one.
 
 ## Room for a whole wiki
 
@@ -337,22 +337,22 @@ flowchart LR
 
 | Folder | Holds |
 | --- | --- |
-| `client/` | the front end: pages, the editor and the Star Map |
-| `src/` | the server: routes, live editing, the database |
-| `shared/` | code both use: markdown, links, colours |
+| `src/client/` | the front end: pages, the editor and the Star Map |
+| `src/server/` | the server: routes, live editing, the database |
+| `src/shared/` | code both use: markdown, links, colours |
 | `scripts/` | the demo galaxy, the stress test galaxy, password links, the speed check of the map |
 | `test/` | the automated tests |
-| `docs/` | the plan, how plugins work, and the screenshots |
-| `examples/` | an example plugin |
+| `docs/` | the full tour, the plan, the design, how plugins work with an example, and the screenshots |
 
 The data model, the file structure and the reasons behind the main choices are in [docs/PLAN.md](docs/PLAN.md), and
-the design in [DESIGN.md](DESIGN.md).
+the design in [docs/DESIGN.md](docs/DESIGN.md). Every page, rule and limit is in
+[docs/HELIOS-overview.txt](docs/HELIOS-overview.txt).
 
 ## Credits
 
-- Sun photographs: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams (`client/public/img/CREDITS.txt`)
+- Sun photographs: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams (`src/client/public/img/CREDITS.txt`)
 - Stars and constellations: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn
-  (`client/public/data/LICENSE.txt`)
+  (`src/client/public/data/LICENSE.txt`)
 - The text of the stress test galaxy: the editors of the [Minecraft Wiki](https://minecraft.wiki),
   [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) (`scripts/stress/README.md`)
 - Fonts: [Sora](https://fonts.google.com/specimen/Sora), [Inter](https://fonts.google.com/specimen/Inter) and

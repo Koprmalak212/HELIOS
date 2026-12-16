@@ -53,7 +53,7 @@ TIER 2: STRONG VALUE
          document, so History and open tabs keep working.
        - Offer a small compatibility layer for the easiest Obsidian plugins (those that only
          register commands, code blocks or post-processors) and document what is not supported.
-       DECIDED: Galaxy settings > Plugins. The shape is Obsidian's: manifest.json, main.js and require('obsidian'). docs/PLUGINS.md has the API and what does not work; examples/plugins/reading-time uses every part.
+       DECIDED: Galaxy settings > Plugins. The shape is Obsidian's: manifest.json, main.js and require('obsidian'). docs/PLUGINS.md has the API and what does not work; docs/examples/plugins/reading-time uses every part.
        DECIDED: editor extensions are suggestions while typing and commands that edit. Extensions of CodeMirror itself cannot run in a sandbox, so they are left out.
     c̶)̶ ̶S̶a̶f̶e̶ ̶r̶u̶n̶n̶i̶n̶g̶ ̶o̶f̶ ̶p̶l̶u̶g̶i̶n̶ ̶c̶o̶d̶e̶  (done 2026-12-16)
        - Plugins run in a sandbox (a sandboxed iframe or Web Worker), never in the main page,

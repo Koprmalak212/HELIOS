@@ -617,7 +617,7 @@ The orbit view (/g/<id>?orbit=<star id>):
   can add commands to "Warp to...", blocks in notes (```name), changes to the page of a note, suggestions
   while you type, panels next to a star, settings, messages, windows, and layers on the Star Map. A
   small plugin made for Obsidian can run as it is; large ones usually cannot. docs/PLUGINS.md has the API
-  and what does not work, and examples/plugins/reading-time is a plugin that uses every part.
+  and what does not work, and docs/examples/plugins/reading-time is a plugin that uses every part.
 - "Install a plugin..." asks for both files, and then shows what the plugin may do: read stars, change
   stars, reach other sites (only those named), add to the page. The owner can take permissions away.
 - Owners of a galaxy install for that galaxy, owners of a cluster for all its galaxies. The plugin of a
@@ -970,7 +970,7 @@ exist.
 - Webhooks cannot be used to reach the server's own computer or network: see 4.18. The secret of a
   webhook is kept as it is, because HELIOS needs it to sign; Settings shows it only once.
 - Themes and snippets did not change the policy either: HELIOS serves them itself, after it took the file
-  apart and kept only the rules it knows how to place (src/theme-css.js). Only owners add them, and a
+  apart and kept only the rules it knows how to place (src/server/theme-css.js). Only owners add them, and a
   token for scripts cannot.
 - The code of a plugin never runs in the page. It runs in a Web Worker in a frame without a site of its
   own (/plugin-frame, sandbox), with a policy that allows no connection at all. So it cannot reach the
@@ -1004,7 +1004,7 @@ exist.
   "X-Robots-Tag: noindex, nofollow, noarchive", "Referrer-Policy: no-referrer" and "no-store".
   The code in the link is 24 random bytes. A picture is only sent when a shared star shows it.
 - Before putting HELIOS on the internet, it has to run behind a proxy with HTTPS that passes on
-  WebSockets, with Express's "trust proxy" set in src/app.js. Without that the session cookie is
+  WebSockets, with Express's "trust proxy" set in src/server/app.js. Without that the session cookie is
   not marked secure, and the sign-in limit counts all visitors as one.
 - Read-only links need that proxy even more: HELIOS itself only listens on this computer, so a
   link only works for others when the proxy makes HELIOS reachable, and the link is copied with the
@@ -1039,39 +1039,41 @@ fflate for zip files; sharp for the sun photograph.
 Files:
 
   src/
-    server.js        starts everything on localhost:3000
-    app.js           the web server, the API and the live connections (also used by the tests)
-    db.js            opens SQLite and creates the tables
-    access.js        who may do what in which galaxy
-    docs.js          the live documents of the stars: loading, editing, saving, versions
-    note-index.js    links, tags and where each [[link]] goes
-    tree.js          creating, renaming, moving, deleting and restoring sectors and stars
-    accounts.js      reset links and the sessions of one person
-    pictures.js      checking, remaking, keeping and cleaning up pictures
-    wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
-    live.js          the WebSocket: writing together and who is online
-    vault.js         zip files in and out
-    sun-photo.js     the daily photograph of the sun
-    session-store.js sessions in SQLite
-    theme-css.js     what is served of a theme or a snippet
-    plugins.js       the frame plugins run in, their hash, and their requests to other sites
-    plugin/          what runs in that frame: frame.js, and runtime.js with the API of plugins
-    validate.js      checking input
-    time.js          dates in the user's timezone
-    routes/          the API, one file per subject
-  shared/            used by the server and the browser: the grammar of links and tags, which star
-                     a link leads to, markdown, colours, and the messages of the live connection
-  client/            the front end, built by Vite into dist/
-    js/views/        sign in, galaxies, settings, joining, the inbox
-    js/galaxy/       everything inside a galaxy: tree, editor, live connection, Star Map, history,
-                     crew, search, Warp
-    public/          the star catalogue, timezone places and the sun photograph that comes with it
+    server/
+      server.js        starts everything on localhost:3000
+      app.js           the web server, the API and the live connections (also used by the tests)
+      db.js            opens SQLite and creates the tables
+      access.js        who may do what in which galaxy
+      docs.js          the live documents of the stars: loading, editing, saving, versions
+      note-index.js    links, tags and where each [[link]] goes
+      tree.js          creating, renaming, moving, deleting and restoring sectors and stars
+      accounts.js      reset links and the sessions of one person
+      pictures.js      checking, remaking, keeping and cleaning up pictures
+      wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
+      live.js          the WebSocket: writing together and who is online
+      vault.js         zip files in and out
+      sun-photo.js     the daily photograph of the sun
+      session-store.js sessions in SQLite
+      theme-css.js     what is served of a theme or a snippet
+      plugins.js       the frame plugins run in, their hash, and their requests to other sites
+      plugin/          what runs in that frame: frame.js, and runtime.js with the API of plugins
+      validate.js      checking input
+      time.js          dates in the user's timezone
+      routes/          the API, one file per subject
+    shared/            used by the server and the browser: the grammar of links and tags, which star
+                       a link leads to, markdown, colours, and the messages of the live connection
+    client/            the front end, built by Vite into dist/
+      js/views/        sign in, galaxies, settings, joining, the inbox
+      js/galaxy/       everything inside a galaxy: tree, editor, live connection, Star Map, history,
+                       crew, search, Warp
+      public/          the star catalogue, timezone places and the sun photograph that comes with it
   scripts/seed.js    the demo users and the demo galaxy
   scripts/reset-link.js  makes a link to choose a new password
   test/              the automated tests
   docs/PLAN.md       the data model, the build order and the reasons behind the main choices
-  DESIGN.md          the design system
-  PRODUCT.md         who the app is for and what it promises
+  docs/DESIGN.md     the design system
+  docs/PRODUCT.md    who the app is for and what it promises
+  docs/PLUGINS.md    the API of plugins, with an example in docs/examples
 
 Data model (SQLite):
 

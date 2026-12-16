@@ -14,11 +14,10 @@ const withoutKatexFonts = {
 const isExtra = (name) => /^(block-|katex|KaTeX_|chart)/.test(name);
 
 export default defineConfig({
-  root: 'client',
   plugins: [withoutKatexFonts],
   // The editor is one large part of its own, loaded when a star is opened.
   build: {
-    outDir: '../dist',
+    outDir: '../../dist',
     emptyOutDir: true,
     target: 'es2023',
     chunkSizeWarningLimit: 700,

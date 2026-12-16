@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CREW_COLORS } from '../shared/colors.js';
+import { CREW_COLORS } from '../src/shared/colors.js';
 import { client, signUp, startApp } from './helpers.js';
 
 const account = { email: 'Ada@Example.com', password: 'correct horse', displayName: 'Ada', timezone: 'Europe/London' };

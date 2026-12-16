@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EditorSelection, EditorState } from '@codemirror/state';
-import { readChart, seriesOf } from '../shared/chart.js';
-import { readGraph } from '../shared/graph.js';
-import { render } from '../shared/markdown.js';
-import { readQuery } from '../shared/query.js';
-import { insertBlock, insertText, nextHeading, setDue, setRepeat, slashItems, slashMatch, toggleLines, toggleWrap } from '../client/js/galaxy/editor-format.js';
+import { readChart, seriesOf } from '../src/shared/chart.js';
+import { readGraph } from '../src/shared/graph.js';
+import { render } from '../src/shared/markdown.js';
+import { readQuery } from '../src/shared/query.js';
+import { insertBlock, insertText, nextHeading, setDue, setRepeat, slashItems, slashMatch, toggleLines, toggleWrap } from '../src/client/js/galaxy/editor-format.js';
 
 /** A text with | where the cursor is, or { and } around the selection. */
 function stateOf(marked) {

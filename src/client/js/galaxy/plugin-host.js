@@ -6,7 +6,7 @@ import { ask, openDialog, toast } from '../ui.js';
 import { showMarkdown } from './markdown-view.js';
 import { pluginView, readPage } from './plugin-view.js';
 
-/* One plugin that runs. Its code is in a worker, in a frame without a site (src/plugins.js), and the only way out is the
+/* One plugin that runs. Its code is in a worker, in a frame without a site (src/server/plugins.js), and the only way out is the
    port that is made here. A plugin can send anything over it, so every question is checked: whether the owner allowed
    it, and whether it makes sense. What somebody may do themselves is checked by the server, as always. */
 

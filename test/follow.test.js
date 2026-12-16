@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { follower } from '../client/js/galaxy/follow.js';
+import { follower } from '../src/client/js/galaxy/follow.js';
 
 /** A follower with fake people, pages and timers, and what it did. */
 function setUp(options = {}) {

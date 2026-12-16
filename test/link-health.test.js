@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_HEALTH } from '../src/routes/link-health.js';
+import { MAX_HEALTH } from '../src/server/routes/link-health.js';
 import { client, crewed } from './helpers.js';
 
 const ownerOf = (crew) => crew.db.prepare("SELECT id FROM users WHERE email = 'owner@example.com'").pluck().get();

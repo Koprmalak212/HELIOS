@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { routeFor, shellFiles } from '../src/offline.js';
+import { routeFor, shellFiles } from '../src/server/offline.js';
 import { client, startApp } from './helpers.js';
 
 /** A built front end in a folder of its own. */

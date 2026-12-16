@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isPropertyName, lanesOf, MAX_LANES, propertyChange } from '../shared/properties.js';
-import { fieldsOf, propertiesOf } from '../shared/syntax.js';
+import { isPropertyName, lanesOf, MAX_LANES, propertyChange } from '../src/shared/properties.js';
+import { fieldsOf, propertiesOf } from '../src/shared/syntax.js';
 import { crewed } from './helpers.js';
 
 test('the properties at the top of a note, as Obsidian writes them', () => {

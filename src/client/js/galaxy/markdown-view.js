@@ -161,7 +161,7 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
  */
 export const showMarkdown = (space, star, text, options) => showNodes(space, star, render(text), options);
 
-/** The same for nodes that shared/markdown.js made already. */
+/** The same for nodes that src/shared/markdown.js made already. */
 export const showNodes = (space, star, nodes, options) => nodes.map(builder(space, star, options)).flat(Infinity);
 
 /** A few words on one line, with their links, tags and marks. */

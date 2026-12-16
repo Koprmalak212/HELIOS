@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { render } from '../shared/markdown.js';
-import { findLinks, nameProblem, retarget, tagsOf, targetKey } from '../shared/syntax.js';
+import { render } from '../src/shared/markdown.js';
+import { findLinks, nameProblem, retarget, tagsOf, targetKey } from '../src/shared/syntax.js';
 
 const targets = (text) => findLinks(text).map((link) => link.target);
 

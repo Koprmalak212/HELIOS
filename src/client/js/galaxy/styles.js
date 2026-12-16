@@ -4,7 +4,7 @@ import { emitter } from '../emitter.js';
 import { moment } from '../format.js';
 import { confirmButton, field, form, toast } from '../ui.js';
 
-/* Themes and css snippets that the owners gave a galaxy. The server goes over the css, see src/theme-css.js. */
+/* Themes and css snippets that the owners gave a galaxy. The server goes over the css, see src/server/theme-css.js. */
 
 const PLAIN = 'helios.plain';
 /** Whether this device shows galaxies as HELIOS made them, whatever their owners chose. */

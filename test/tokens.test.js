@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import WebSocket from 'ws';
-import { makeResetLink } from '../src/accounts.js';
-import { MAX_TEXT } from '../src/docs.js';
+import { makeResetLink } from '../src/server/accounts.js';
+import { MAX_TEXT } from '../src/server/docs.js';
 import { client, crewed } from './helpers.js';
 import { connect } from './live-client.js';
 

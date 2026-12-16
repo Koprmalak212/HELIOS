@@ -178,8 +178,8 @@ elsewhere the header is the sky, with the edge of a planet right under it. Insid
 surface, and the tree and the bar lie on space around it. The text is what matters there. The Star Map is where the theme is strongest,
 and it is made of the user's own notes.
 
-The colours up to `match` are custom properties in `client/css/app.css`, under the same names. The `group` colours are in
-`shared/colors.js`, with the colours of people. The canvas code in `sky.js` and `map-canvas.js` repeats some values.
+The colours up to `match` are custom properties in `src/client/css/app.css`, under the same names. The `group` colours are in
+`src/shared/colors.js`, with the colours of people. The canvas code in `sky.js` and `map-canvas.js` repeats some values.
 
 ## Colors
 
@@ -209,7 +209,7 @@ It always comes with their name, or with their initials and a label.
 
 ## Typography
 
-Sora for titles, Inter for the interface and Newsreader for the text of notes, loaded from Google Fonts in `client/index.html`. Use the
+Sora for titles, Inter for the interface and Newsreader for the text of notes, loaded from Google Fonts in `src/client/index.html`. Use the
 variables `--font-heading`, `--font-ui`, `--font-note` and `--font-code`.
 
 **The Own Words Rule.** Newsreader is for what people write in a star, while typing and afterwards, and for excerpts in search. Nothing the
@@ -253,7 +253,7 @@ a shadow: menus, dialogs, the toast and the links panel on a narrow screen. Glow
 ## Shapes
 
 The page, lists and dialogs have 12px corners, everything you press or type in has 8px, and rows in a menu have 5px. Only people,
-counts and colours are round. Icons are in `client/js/ui.js`, on a 24px grid with a 1.75
+counts and colours are round. Icons are in `src/client/js/ui.js`, on a 24px grid with a 1.75
 stroke. A star is a four-pointed shape with curved sides. It is filled gold when it is the one you are in, and an outline where nothing is yet.
 Wreckage is the same star, broken in two by a jagged line.
 
@@ -383,7 +383,7 @@ the heading is pressed, and opens above the list. Somebody without galaxies or c
 restore it for 30 days." On a page the question takes the place of the button, as "Delete forever" does in Wreckage. Every field has a label, and errors say what to do.
 
 ### Themes
-A theme that an owner adds gives values to the names in `app.css` (see `BRIDGE` in `src/theme-css.js`), and nothing else outside the
+A theme that an owner adds gives values to the names in `app.css` (see `BRIDGE` in `src/server/theme-css.js`), and nothing else outside the
 text of a note. So every colour and font in the interface comes from a name, never from a fixed value: one that is fixed stays dark navy on
 a brown theme. The layers are `names`, then `theme`, then everything of HELIOS, then snippets. Galaxy settings, the Star Map's sky and
 every page outside a galaxy keep their own look.

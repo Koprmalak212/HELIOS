@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as Y from 'yjs';
-import { ANSWER, ASK, CHANGE, frame, NOT_IN_CREW, SIGNED_OUT } from '../shared/frames.js';
-import { MAX_TEXT } from '../src/docs.js';
+import { ANSWER, ASK, CHANGE, frame, NOT_IN_CREW, SIGNED_OUT } from '../src/shared/frames.js';
+import { MAX_TEXT } from '../src/server/docs.js';
 import { client, crewed } from './helpers.js';
 import { connect } from './live-client.js';
 

@@ -9,9 +9,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "vite build --logLevel warn && node src/server.js",
-    "dev": "node src/server.js --dev",
-    "build": "vite build",
+    "start": "vite build src/client --logLevel warn && node src/server/server.js",
+    "dev": "node src/server/server.js --dev",
+    "build": "vite build src/client",
     "seed": "node scripts/seed.js",
     "seed-stress": "node scripts/seed-stress.js",
     "reset-link": "node scripts/reset-link.js",

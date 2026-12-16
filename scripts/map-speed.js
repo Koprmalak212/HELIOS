@@ -16,9 +16,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import bcrypt from 'bcrypt';
-import { createHelios } from '../src/app.js';
-import { DIST } from '../src/config.js';
-import { openDb } from '../src/db.js';
+import { createHelios } from '../src/server/app.js';
+import { DIST } from '../src/server/config.js';
+import { openDb } from '../src/server/db.js';
 
 const option = (name, fallback) => {
   const given = process.argv.find((arg) => arg.startsWith(`--${name}=`));

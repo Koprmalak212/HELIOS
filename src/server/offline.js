@@ -1,6 +1,6 @@
 // Installing HELIOS and opening it without a connection. The service worker keeps the page shell and its files,
 // never a note: everything from /api goes to the server. Notes only stay on a device when somebody asks for that, and
-// then the page itself keeps them: see client/js/device.
+// then the page itself keeps them: see src/client/js/device.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

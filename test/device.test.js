@@ -52,11 +52,11 @@ const restore = () => {
   device.connected(false);
 };
 
-const { openDevice } = await import('../client/js/device/device.js');
-const { mark, isLocal } = await import('../client/js/device/mark.js');
-const { api } = await import('../client/js/api.js');
-const { connect } = await import('../client/js/galaxy/live.js');
-const { got, read } = await import('../client/js/device/store.js');
+const { openDevice } = await import('../src/client/js/device/device.js');
+const { mark, isLocal } = await import('../src/client/js/device/mark.js');
+const { api } = await import('../src/client/js/api.js');
+const { connect } = await import('../src/client/js/galaxy/live.js');
+const { got, read } = await import('../src/client/js/device/store.js');
 const device = openDevice();
 
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });

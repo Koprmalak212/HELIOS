@@ -64,7 +64,7 @@ export function periodOf(name) {
 
 const links = (names, after = () => '') => names.map((name) => `- [[${name}]]${after(name)}\n`).join('');
 
-/** The words a template can use for the star with this name, besides the ones for any star. See shared/templates.js. */
+/** The words a template can use for the star with this name, besides the ones for any star. See src/shared/templates.js. */
 export function periodWords(name) {
   const period = periodOf(name);
   if (period === 'week') {

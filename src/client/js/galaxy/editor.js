@@ -125,7 +125,7 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
         markdown({
           base: markdownLanguage,
           completeHTMLTags: false,
-          // The page does not read these either. See shared/markdown.js.
+          // The page does not read these either. See src/shared/markdown.js.
           extensions: [starSyntax, { remove: ['IndentedCode', 'HTMLBlock', 'HTMLTag'] }],
         }),
         drawn.extension,

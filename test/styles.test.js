@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cssClassesOf } from '../shared/syntax.js';
-import { isCss, snippetCss, themeCss } from '../src/theme-css.js';
+import { cssClassesOf } from '../src/shared/syntax.js';
+import { isCss, snippetCss, themeCss } from '../src/server/theme-css.js';
 import { crewed } from './helpers.js';
 
 const THEME = '@import url("https://evil.example/a.css");\n/* Night { */\n.theme-dark { --background-primary: #123; color: red; --logo: url(https://evil.example/x.png) }\nbutton { display: none }\n.markdown-preview-view h1 { color: gold }';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findMentions } from '../shared/syntax.js';
+import { findMentions } from '../src/shared/syntax.js';
 import { crewed } from './helpers.js';
 
 const at = (text, mentions) => mentions.map(({ from, to }) => text.slice(from, to));

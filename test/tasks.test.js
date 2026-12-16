@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dueOf, lineOf, nextTask, repeatIn, tasksOf, tickEdits } from '../shared/tasks.js';
+import { dueOf, lineOf, nextTask, repeatIn, tasksOf, tickEdits } from '../src/shared/tasks.js';
 import { crewed } from './helpers.js';
 import { connect } from './live-client.js';
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bookmarklet, clippedText, markdownOf, pageAddress, readClip, titleOf } from '../client/js/clip.js';
-import { findLinks, propertiesOf, tagsOf } from '../shared/syntax.js';
+import { bookmarklet, clippedText, markdownOf, pageAddress, readClip, titleOf } from '../src/client/js/clip.js';
+import { findLinks, propertiesOf, tagsOf } from '../src/shared/syntax.js';
 
 /** A part of a page, as far as the clipper looks at it. */
 function el(name, attributes, ...children) {

@@ -2,7 +2,7 @@
 // a title, the sectors it sits in, and markdown that HELIOS can show. Good enough to read, not a whole
 // MediaWiki: templates it does not know and all pictures are left out.
 
-import { MAX_NAME, nameKey, nameProblem } from '../shared/syntax.js';
+import { MAX_NAME, nameKey, nameProblem } from '../src/shared/syntax.js';
 
 /** Sectors can be at most this deep, as in the tree. */
 const MAX_DEPTH = 12;

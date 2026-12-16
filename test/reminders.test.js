@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { matchReminders } from '../src/reminders.js';
-import { dueChange, dueOf, withDue } from '../shared/tasks.js';
+import { matchReminders } from '../src/server/reminders.js';
+import { dueChange, dueOf, withDue } from '../src/shared/tasks.js';
 import { crewed } from './helpers.js';
 
 const started = async (t, day = '2026-12-16') => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lineDiff } from '../client/js/galaxy/diff.js';
+import { lineDiff } from '../src/client/js/galaxy/diff.js';
 import { crewed } from './helpers.js';
 import { connect } from './live-client.js';
 

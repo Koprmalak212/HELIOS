@@ -45,7 +45,7 @@ export function drawingKey(kind, { line, first, end, given = [], ...what }) {
 
 /**
  * The element for a drawn block of a note. It is kept as long as its source stays the same, so typing elsewhere in the
- * note does not draw it again: its update(attrs) gets what is new. `attrs` is what shared/markdown.js made of it, and
+ * note does not draw it again: its update(attrs) gets what is new. `attrs` is what src/shared/markdown.js made of it, and
  * setNumber() writes another number in the note. `ready` of the element is a promise for when there is something to see.
  */
 export function drawnBlock(kind, attrs, { space, star, memory, setNumber }) {

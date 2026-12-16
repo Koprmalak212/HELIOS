@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readChart, readCsv, readNumber, seriesOf, starRows, tableFor } from '../shared/chart.js';
-import { drawChart, hitAt } from '../shared/chart-draw.js';
-import { constant, formula, SourceError } from '../shared/formula.js';
-import { graphSvg, heightFor, readGraph } from '../shared/graph.js';
-import { embedState, render, sectionOf } from '../shared/markdown.js';
-import { toHtml } from '../shared/plot.js';
-import { findLinks, tagsOf } from '../shared/syntax.js';
-import { mathHtml } from '../src/math-html.js';
-import { noteHtml } from '../src/public-page.js';
+import { readChart, readCsv, readNumber, seriesOf, starRows, tableFor } from '../src/shared/chart.js';
+import { drawChart, hitAt } from '../src/shared/chart-draw.js';
+import { constant, formula, SourceError } from '../src/shared/formula.js';
+import { graphSvg, heightFor, readGraph } from '../src/shared/graph.js';
+import { embedState, render, sectionOf } from '../src/shared/markdown.js';
+import { toHtml } from '../src/shared/plot.js';
+import { findLinks, tagsOf } from '../src/shared/syntax.js';
+import { mathHtml } from '../src/server/math-html.js';
+import { noteHtml } from '../src/server/public-page.js';
 import { crewed, startApp } from './helpers.js';
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

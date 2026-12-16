@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { daysOfWeek, monthAfter, periodOf, weekAfter, weekOf, weeksOfMonth } from '../shared/periods.js';
-import { fillTemplate, formatted } from '../shared/templates.js';
+import { daysOfWeek, monthAfter, periodOf, weekAfter, weekOf, weeksOfMonth } from '../src/shared/periods.js';
+import { fillTemplate, formatted } from '../src/shared/templates.js';
 import { crewed } from './helpers.js';
 
 // Noon in Amsterdam, where the people of the tests live: Friday 11 December 2026, in week 50.

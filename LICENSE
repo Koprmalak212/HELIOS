@@ -15,11 +15,11 @@ permission to do any of the above.
 Material by others in this repository keeps its own licence and is not covered
 by this notice:
 
-  - The star and constellation data in client/public/data, reduced from
+  - The star and constellation data in src/client/public/data, reduced from
     d3-celestial by Olaf Frohn, under the licence in
-    client/public/data/LICENSE.txt.
+    src/client/public/data/LICENSE.txt.
   - The photographs of the sun, courtesy of NASA/SDO and the AIA, EVE, and HMI
-    science teams (client/public/img/CREDITS.txt), also where they appear in
+    science teams (src/client/public/img/CREDITS.txt), also where they appear in
     the screenshots in docs/screenshots.
   - The copy of the Minecraft Wiki in scripts/stress, and the stars made from
     it, by the editors of https://minecraft.wiki, under CC BY-NC-SA 3.0

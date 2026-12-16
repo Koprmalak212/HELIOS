@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeNumber, numberFor, withoutNumbers } from '../shared/calc.js';
-import { compile, formula, SourceError } from '../shared/formula.js';
-import { readGraph } from '../shared/graph.js';
-import { render } from '../shared/markdown.js';
-import { noteHtml } from '../src/public-page.js';
+import { changeNumber, numberFor, withoutNumbers } from '../src/shared/calc.js';
+import { compile, formula, SourceError } from '../src/shared/formula.js';
+import { readGraph } from '../src/shared/graph.js';
+import { render } from '../src/shared/markdown.js';
+import { noteHtml } from '../src/server/public-page.js';
 
 /** Every node of this kind in a text, in order. */
 function all(text, tag) {

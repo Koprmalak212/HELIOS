@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clusterLayout, DRAWN_EACH, drawnPairs, NAME_HEIGHT, radiusOf } from '../client/js/cluster-layout.js';
+import { clusterLayout, DRAWN_EACH, drawnPairs, NAME_HEIGHT, radiusOf } from '../src/client/js/cluster-layout.js';
 
 const galaxies = (...stars) => stars.map((count, i) => ({ id: i + 1, stars: count }));
 const gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);

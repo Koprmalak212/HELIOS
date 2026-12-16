@@ -5,7 +5,7 @@ import sharp from 'sharp';
 
 // A new photograph of the sun every day, from NASA's Solar Dynamics Observatory. Nothing about the
 // user is sent. While a download fails, the last photograph stays, and before the first one the
-// copy in client/public/img is used.
+// copy in src/client/public/img is used.
 
 const SOURCE = 'https://sdo.gsfc.nasa.gov/assets/img/latest/';
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -14,7 +14,7 @@ const HOUR = 60 * 60 * 1000;
 const SIDE = 2048;
 // Radius of the bright edge in the source when the sun is at its mean distance. It changes by 3% over a year.
 const EDGE = 809.3;
-// The same share of the picture in every result, which client/js/sun-show.js relies on.
+// The same share of the picture in every result, which src/client/js/sun-show.js relies on.
 const EDGE_SHARE = 822 / 2048;
 
 const RAMP = [[58, 14, 0], [178, 78, 6], [240, 148, 26], [255, 200, 88], [255, 244, 212]];

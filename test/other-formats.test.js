@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { render, sectionOf } from '../shared/markdown.js';
+import { render, sectionOf } from '../src/shared/markdown.js';
 import { crewed } from './helpers.js';
 
 /* What plugins of Obsidian write in a note: fields of Dataview, boards of Kanban, and drawings of Excalidraw. */

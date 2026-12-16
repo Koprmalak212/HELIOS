@@ -1,4 +1,4 @@
-// Runs in the frame of src/diagrams.js: a page of its own, that can reach nothing of HELIOS. It gets the source of a
+// Runs in the frame of src/server/diagrams.js: a page of its own, that can reach nothing of HELIOS. It gets the source of a
 // diagram, and gives back a picture. Mermaid writes styles into the page, which the content policy of HELIOS itself
 // does not allow; here it can, because there is nothing here.
 import mermaid from './mermaid.esm.min.mjs';
@@ -74,7 +74,7 @@ mermaid.initialize({
     dropShadow: 'none',
     git0: '#33406b',
     gitBranchLabel0: INK,
-    // The colours of charts (see shared/plot.js), with dark words on them.
+    // The colours of charts (see src/shared/plot.js), with dark words on them.
     ...Object.fromEntries(['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'].map((color, i) => [`pie${i + 1}`, color])),
     pieSectionTextColor: '#05070f',
     pieStrokeColor: GROUND,

@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
-import { drawnIn } from '../client/js/galaxy/drawn-in.js';
-import { drawings, hiddenMarks } from '../client/js/galaxy/editor-marks.js';
-import { starSyntax } from '../client/js/galaxy/editor-links.js';
+import { drawnIn } from '../src/client/js/galaxy/drawn-in.js';
+import { drawings, hiddenMarks } from '../src/client/js/galaxy/editor-marks.js';
+import { starSyntax } from '../src/client/js/galaxy/editor-links.js';
 
 /** What is drawn, as "kind first-last", with a + when the drawing takes the place of its source. */
 const seen = (text) => drawnIn(text).blocks.map(({ kind, line, end, canHide }) => `${kind} ${line}-${end}${canHide ? ' +' : ''}`);

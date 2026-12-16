@@ -5,7 +5,7 @@ import { h } from './dom.js';
 // appears behind the wave. Without WebGL the photograph stays still and the pages fade over.
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
-// The sun's radius as a share of the picture's width, as src/sun-photo.js makes it.
+// The sun's radius as a share of the picture's width, as src/server/sun-photo.js makes it.
 export const EDGE = 822 / 2048;
 const WAVE = 1440;
 // In pixels drawn. Beyond this, a large or dense screen gains nothing but heat.
@@ -29,7 +29,7 @@ float noise(vec3 p) {
     mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 float layers(vec3 p) { return (noise(p) * 4. + noise(p * 2.1 + 7.) * 2. + noise(p * 4.3 + 19.)) / 7.; }
-// The colours of src/sun-photo.js, from ember to almost white, and back from such a colour to its heat.
+// The colours of src/server/sun-photo.js, from ember to almost white, and back from such a colour to its heat.
 // Heating through these keeps the gas golden, where plain brightening would turn it lemon or grey.
 vec3 glow(float heat) {
   vec3 c = mix(vec3(.227, .055, 0), vec3(.698, .306, .024), clamp(heat * 4., 0., 1.));

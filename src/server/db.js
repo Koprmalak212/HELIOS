@@ -305,7 +305,7 @@ CREATE TABLE IF NOT EXISTS daily_settings (
   updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   updated_at TEXT
 );
--- The same for the stars of weeks and months. Without a row they start as in shared/periods.js.
+-- The same for the stars of weeks and months. Without a row they start as in src/shared/periods.js.
 CREATE TABLE IF NOT EXISTS period_templates (
   galaxy_id  INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
   period     TEXT NOT NULL CHECK (period IN ('week', 'month')),

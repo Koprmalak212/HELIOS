@@ -8,9 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
-import { createHelios } from '../src/app.js';
-import { DB_FILE } from '../src/config.js';
-import { openDb } from '../src/db.js';
+import { createHelios } from '../src/server/app.js';
+import { DB_FILE } from '../src/server/config.js';
+import { openDb } from '../src/server/db.js';
 import { DEMO, demoUsers } from './seed.js';
 import { starText, wikiStars } from './wikitext.js';
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cursorToShow } from '../client/js/galaxy/editor-cursors.js';
+import { cursorToShow } from '../src/client/js/galaxy/editor-cursors.js';
 
 test('the cursor of the person you follow is brought into sight, also far down, but not while you type', () => {
   const cursors = new Map([[7, { anchor: 'a7', head: 'h7' }], [8, { anchor: 'a8', head: 'h8' }]]);

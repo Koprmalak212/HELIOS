@@ -443,7 +443,7 @@ mark { border-radius: 3px; background: var(--match); color: var(--gold-light); }
 .note h5 { font-size: var(--note-h5); }
 .note h6 { color: var(--ink-2); font-size: var(--note-h6); }
 /* Names that themes for Obsidian use in a note. Without a theme they say nothing. The rules of a theme are in the layer
-   after this one, see src/theme-css.js, and those of HELIOS come after both. */
+   after this one, see src/server/theme-css.js, and those of HELIOS come after both. */
 @layer names, theme;
 @layer names {
   .note h1 { color: var(--h1-color, inherit); }

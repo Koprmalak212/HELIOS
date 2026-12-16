@@ -1,8 +1,8 @@
 // Makes a link to choose a new password: npm run reset-link -- name@example.com
 // HELIOS sends no email, so the person who runs it hands the link on. It works once, for an hour.
-import { RESET_MINUTES, makeResetLink } from '../src/accounts.js';
-import { DB_FILE } from '../src/config.js';
-import { openDb } from '../src/db.js';
+import { RESET_MINUTES, makeResetLink } from '../src/server/accounts.js';
+import { DB_FILE } from '../src/server/config.js';
+import { openDb } from '../src/server/db.js';
 
 const email = process.argv[2];
 if (!email) {

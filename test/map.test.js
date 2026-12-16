@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arrange, formSectors, formSectorsSoon, orbitLayout, ringsAround, SUN } from '../client/js/galaxy/map-layout.js';
-import { pathBetween, starsByTag, suggestionsFor } from '../client/js/galaxy/map-links.js';
+import { arrange, formSectors, formSectorsSoon, orbitLayout, ringsAround, SUN } from '../src/client/js/galaxy/map-layout.js';
+import { pathBetween, starsByTag, suggestionsFor } from '../src/client/js/galaxy/map-links.js';
 import { crewed } from './helpers.js';
 
 test('the map has every link once, the tags in order, and only for the crew', async (t) => {

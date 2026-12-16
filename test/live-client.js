@@ -1,6 +1,6 @@
 import WebSocket from 'ws';
 import * as Y from 'yjs';
-import { ANSWER, ASK, CHANGE, frame, readFrame } from '../shared/frames.js';
+import { ANSWER, ASK, CHANGE, frame, readFrame } from '../src/shared/frames.js';
 
 /** A tab in a test: one live connection with its own copy of the documents it opens. */
 export async function connect(base, user, galaxy, { origin = base } = {}) {

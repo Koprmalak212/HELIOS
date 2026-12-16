@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
-import { starSyntax } from '../client/js/galaxy/editor-links.js';
-import { hiddenMarks } from '../client/js/galaxy/editor-marks.js';
+import { starSyntax } from '../src/client/js/galaxy/editor-links.js';
+import { hiddenMarks } from '../src/client/js/galaxy/editor-marks.js';
 
 /** What you see of a text while writing. A | is the cursor; without one the cursor is not in the text. */
 function seen(marked) {

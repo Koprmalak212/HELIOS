@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEMO, GALAXIES, seed } from '../scripts/seed.js';
-import { readChart, seriesOf, starRows, tableFor } from '../shared/chart.js';
-import { readGraph } from '../shared/graph.js';
-import { render } from '../shared/markdown.js';
-import { mathTree } from '../shared/math.js';
-import { propertiesOf, tagsOf } from '../shared/syntax.js';
+import { readChart, seriesOf, starRows, tableFor } from '../src/shared/chart.js';
+import { readGraph } from '../src/shared/graph.js';
+import { render } from '../src/shared/markdown.js';
+import { mathTree } from '../src/shared/math.js';
+import { propertiesOf, tagsOf } from '../src/shared/syntax.js';
 import { client, signUp, startApp } from './helpers.js';
 
 test('the demo has two users who share galaxies of linked stars', async (t) => {

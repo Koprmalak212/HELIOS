@@ -6,10 +6,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcrypt';
-import { CREW_COLORS } from '../shared/colors.js';
-import { createHelios } from '../src/app.js';
-import { DB_FILE } from '../src/config.js';
-import { openDb } from '../src/db.js';
+import { CREW_COLORS } from '../src/shared/colors.js';
+import { createHelios } from '../src/server/app.js';
+import { DB_FILE } from '../src/server/config.js';
+import { openDb } from '../src/server/db.js';
 import { NOTES } from './seed-notes.js';
 
 // Easy to type and easy to guess, so only for a copy that nobody else can reach. Nobody can

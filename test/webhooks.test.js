@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import http from 'node:http';
 import { test } from 'node:test';
-import { checkUrl, deliver, isLocalAddress, safeLookup } from '../src/webhooks.js';
+import { checkUrl, deliver, isLocalAddress, safeLookup } from '../src/server/webhooks.js';
 import { crewed } from './helpers.js';
 
 /** A place on this computer that a webhook can send to, and what it got. */

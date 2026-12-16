@@ -7,7 +7,7 @@ import zlib from 'node:zlib';
 import { seedStress, STRESS_GALAXY, WIKI_FILE } from '../scripts/seed-stress.js';
 import { DEMO } from '../scripts/seed.js';
 import { cleanName, starText, titlePath, wikiPages, wikiStars } from '../scripts/wikitext.js';
-import { MAX_NAME, nameKey, nameProblem, tagsOf } from '../shared/syntax.js';
+import { MAX_NAME, nameKey, nameProblem, tagsOf } from '../src/shared/syntax.js';
 import { client, startApp } from './helpers.js';
 
 const dump = (...pages) => `# Minecraft Wiki (offline copy)\n\nSource: https://minecraft.wiki - CC BY-NC-SA 3.0\nPages: ${pages.length}\n${

@@ -65,32 +65,33 @@ star's own galaxy, and the database enforces that. The tables of the journal (`e
 
 ```
 src/
-  server.js          starts everything on localhost:3000
-  app.js             createHelios(): web server, API and live connections (used by tests)
-  db.js              opens SQLite and creates the schema
-  access.js          who may do what in which galaxy, for the API and for live connections
-  docs.js            the Yjs documents: loading, editing, saving, snapshots
-  note-index.js      links, tags and where each [[link]] goes
-  tree.js            creating, renaming, moving and deleting sectors and stars
-  live.js            the WebSocket: editing together and who is online
-  vault.js           zip files in and out
-  routes/            the API, one file per subject
-shared/              used by the server and the browser
-  syntax.js          the grammar of [[links]], #tags and titles
-  resolver.js        which star a [[link]] leads to
-  frames.js          the binary messages of the live connection
-  colors.js          colours of people and of groups on the map
-  markdown.js        markdown to a tree of allowed elements
-  formula.js         reads formulas into functions, without running anything that was typed
-  calc.js, sums.js   the calculator in a note: names, functions and answers, from its first line to its last
-  graph.js, chart.js what a graph and a chart are made of
-client/              built by Vite into dist/
-  index.html, css/
-  public/            star catalogue, timezone places, sun photograph
-  js/                router, API client, sky and sun
-  js/views/          sign in, galaxies, settings, joining
-  js/galaxy/         everything inside a galaxy: tree, editor, live connection, Star Map
-  js/device/         galaxies that are kept on a device, for working offline; only loaded when somebody asked for that
+  server/
+    server.js          starts everything on localhost:3000
+    app.js             createHelios(): web server, API and live connections (used by tests)
+    db.js              opens SQLite and creates the schema
+    access.js          who may do what in which galaxy, for the API and for live connections
+    docs.js            the Yjs documents: loading, editing, saving, snapshots
+    note-index.js      links, tags and where each [[link]] goes
+    tree.js            creating, renaming, moving and deleting sectors and stars
+    live.js            the WebSocket: editing together and who is online
+    vault.js           zip files in and out
+    routes/            the API, one file per subject
+  shared/              used by the server and the browser
+    syntax.js          the grammar of [[links]], #tags and titles
+    resolver.js        which star a [[link]] leads to
+    frames.js          the binary messages of the live connection
+    colors.js          colours of people and of groups on the map
+    markdown.js        markdown to a tree of allowed elements
+    formula.js         reads formulas into functions, without running anything that was typed
+    calc.js, sums.js   the calculator in a note: names, functions and answers, from its first line to its last
+    graph.js, chart.js what a graph and a chart are made of
+  client/              built by Vite into dist/
+    index.html, css/
+    public/            star catalogue, timezone places, sun photograph
+    js/                router, API client, sky and sun
+    js/views/          sign in, galaxies, settings, joining
+    js/galaxy/         everything inside a galaxy: tree, editor, live connection, Star Map
+    js/device/         galaxies that are kept on a device, for working offline; only loaded when somebody asked for that
 scripts/seed.js      two demo users who share the galaxies Solar System (seed-notes.js) and Math Display (math-display/)
 scripts/seed-stress.js  a galaxy of 14,401 stars from the Minecraft Wiki, for trying HELIOS under load
 scripts/wikitext.js  turns MediaWiki markup into markdown, for the galaxy above

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import sharp from 'sharp';
-import { render } from '../shared/markdown.js';
+import { render } from '../src/shared/markdown.js';
 import { crewed } from './helpers.js';
 
 const png = (background = '#f80', width = 40, height = 30) => sharp({ create: { width, height, channels: 3, background } }).png().toBuffer();

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import Database from 'better-sqlite3';
-import { openDb } from '../src/db.js';
+import { openDb } from '../src/server/db.js';
 import { client, crewed, join, signUp } from './helpers.js';
 
 test('whoever creates a galaxy owns it, and only their own galaxies are listed', async (t) => {

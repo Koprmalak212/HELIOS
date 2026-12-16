@@ -27,7 +27,7 @@ function namesGiven(file) {
 }
 
 test('the workspace gives each of its functions one name, so a later one cannot replace an earlier one', () => {
-  const names = namesGiven('client/js/galaxy/workspace.js');
+  const names = namesGiven('src/client/js/galaxy/workspace.js');
   assert.ok(names.length > 20, `only found ${names.length}`);
   const twice = names.filter((name, i) => names.indexOf(name) !== i);
   assert.deepEqual(twice, []);

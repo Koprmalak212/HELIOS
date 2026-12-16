@@ -4,7 +4,7 @@ A plugin is a small JavaScript program that adds something to a galaxy: a comman
 the Star Map. The API has the shape of Obsidian's, so a small plugin made for Obsidian can run as it is. A large one
 usually cannot: see [What does not work](#what-does-not-work).
 
-A complete example that uses every part is in [`examples/plugins/reading-time`](../examples/plugins/reading-time).
+A complete example that uses every part is in [`docs/examples/plugins/reading-time`](examples/plugins/reading-time).
 
 ## Installing one
 
@@ -155,9 +155,9 @@ Kanban, daily, weekly and monthly stars, and templates.
 
 - The code runs in a Web Worker, in a frame that has no site of its own (`sandbox="allow-scripts"`) and a content policy
   that allows no connection at all. It cannot reach the page, the session, the storage of the browser or the network.
-- It talks to HELIOS through messages only. `client/js/galaxy/plugin-host.js` checks the permission of each, and the server checks
+- It talks to HELIOS through messages only. `src/client/js/galaxy/plugin-host.js` checks the permission of each, and the server checks
   what the person may do, as for any other change.
-- What it shows is built by HELIOS from a list of allowed elements, attributes and styles (`client/js/galaxy/plugin-view.js`),
+- What it shows is built by HELIOS from a list of allowed elements, attributes and styles (`src/client/js/galaxy/plugin-view.js`),
   and stays within its own box.
 - A plugin that does not answer for a while, sends too much, or shows more than 5,000 elements is stopped. The page goes on.
 - HELIOS keeps a SHA-256 hash of each package, and shows the start of it in the settings. A package that no longer matches is

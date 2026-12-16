@@ -14,7 +14,7 @@ const EDITING_FOR = 12_000;
 
 const isPosition = (value) => typeof value === 'string' && /^[\w+/=-]{1,200}$/.test(value);
 
-/** The live connections: one WebSocket per tab, for one galaxy. shared/frames.js describes the messages. */
+/** The live connections: one WebSocket per tab, for one galaxy. src/shared/frames.js describes the messages. */
 export function liveGalaxies({ db, server, sessions, access, docs, isSameOrigin }) {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE });
   const connections = new Set();

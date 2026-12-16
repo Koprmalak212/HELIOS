@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { makeResetLink } from '../src/accounts.js';
+import { makeResetLink } from '../src/server/accounts.js';
 import { client, crewed, signUp, startApp } from './helpers.js';
 import { connect } from './live-client.js';
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SourceError } from '../shared/formula.js';
-import { asText, readQuery, runQuery } from '../shared/query.js';
+import { SourceError } from '../src/shared/formula.js';
+import { asText, readQuery, runQuery } from '../src/shared/query.js';
 
 const STARS = [
   { id: 1, title: 'Clients', path: ['Clients'], tags: [], properties: {}, createdAt: '2026-01-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z' },
