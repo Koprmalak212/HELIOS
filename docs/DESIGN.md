@@ -213,6 +213,10 @@ It always comes with their name, or with their initials and a label.
 Sora for titles, Inter for the interface and Newsreader for the text of notes, loaded from Google Fonts in `src/client/index.html`. Use the
 variables `--font-heading`, `--font-ui`, `--font-note` and `--font-code`.
 
+Six themes have one family of their own for titles and notes, loaded when the theme is shown (`fonts` in `src/shared/themes.js`): Bitter
+for Mars, Atkinson Hyperlegible Next for Europa, Literata for Neptune, Vollkorn for Orion, Schibsted Grotesk for Aurora and Courier Prime for
+Moon. Eclipse has those of HELIOS. The interface is in Inter in every theme, and the name HELIOS in Sora.
+
 **The Own Words Rule.** Newsreader is for what people write in a star, while typing and afterwards, and for excerpts in search. Nothing the
 app says is in Newsreader. A title is a heading, so it is in Sora.
 
@@ -392,7 +396,7 @@ colours are made for that. `test/themes.test.js` measures them: 4.5:1 or more fo
 The sun, the brand and the colours of groups and people are the same in every theme. The theme on the page is `data-theme` on `<html>`,
 and the same attribute on a sample in the list gives it the colours of its own theme. What counts first: a CSS file of the galaxy, the theme
 of the galaxy, of its cluster, of the account, HELIOS. What you choose is on the page at once. The one that is on has a check mark, not only
-a colour. Where the accent is as light as the text, as in Moon, a link in a note has a line under it in the editor too.
+a colour. The light in a sample is the edge of the planet as `sky.js` draws it, only smaller; nothing else in the interface glows. Where the accent is as light as the text, as in Moon, a link in a note has a line under it in the editor too.
 
 A CSS file that an owner adds gives values to the names in `app.css` (see `BRIDGE` in `src/server/theme-css.js`), and nothing else outside the
 text of a note. So every colour and font in the interface comes from a name, never from a fixed value: one that is fixed stays dark navy on
