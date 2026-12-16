@@ -12,7 +12,7 @@
   background: var(--space);
 }
 /* The sky is only in the bar: in the seams around the page its stars would be specks. */
-.in-galaxy .band.whole { clip-path: inset(0 0 calc(100% - var(--bar))); }
+.in-galaxy .band.whole { bottom: auto; height: var(--bar); }
 .in-galaxy #nav { grid-area: 1 / 1 / auto / -1; min-width: 0; }
 .in-galaxy #side { grid-area: 2 / 1; min-height: 0; }
 .in-galaxy main {

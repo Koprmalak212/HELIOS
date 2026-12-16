@@ -420,15 +420,21 @@ An unlit star, a short heading, one sentence that teaches, and the next step as 
 as a galaxy without stars, has it in the upper middle of the page rather than against the top.
 
 ### Sky and sun
-The stars behind the pages come from a catalogue of real ones (`sky.js`, `dome.js`), for the user's place and time. Only the far stars, the
-Milky Way and the gas behind the Star Map are made up (`map-sky.js`), because that sky is the user's own. They are seeded, so a galaxy looks the
-same every time. No stars or lines are drawn behind text: new text on the sky goes in the list in `textBoxes`.
+The sky behind the pages is real, for the user's place and time: 18,850 stars, the Milky Way and 90 clouds of gas, from NASA's star
+catalogues (`scripts/make-sky.js`, `stars.js`, `sky.js`, `dome.js`). It looks like the Star Map, because it is drawn with the same light: the same
+stars with halos and rays, the same gas, and a Milky Way from the lower left to the upper right. Where things are and how bright is never made
+up. Only what is too small to measure is: the folds in the Milky Way, the shape of a cloud, and the faintest stars, of which there are more where
+NASA counted more. The window looks at the brightest part of the Milky Way that is high in the sky at that moment.
+The far stars, the Milky Way and the gas behind the Star Map are made up (`map-sky.js`), because that sky is the user's own. They are seeded, so a
+galaxy looks the same every time.
+No stars or lines are drawn behind text, and the light of the Milky Way fades to a third there: new text on the sky goes in the list in `textBoxes`.
 The credit to NASA/SDO and the AIA, EVE, and HMI science teams stays next to the photograph and in the README.
 
 ## Motion
 
-Changes of state take 150 to 250ms. Menus and dialogs fade in over a few pixels, and go at once. The warp to a star is the one longer move, 520ms; its page waits 200ms for it at most. The sky turns on the sign-in
-page and the list of galaxies, and stands still in a galaxy. On the Star Map the stars twinkle and the corona turns slowly; from close by,
+Changes of state take 150 to 250ms. Menus and dialogs fade in over a few pixels, and go at once. The warp to a star is the one longer move, 520ms; its page waits 200ms for it at most. The sky behind
+the pages stands still, also while the list of galaxies scrolls over it. On the sign-in page and that list its brightest stars twinkle, each in
+two to seven seconds, and in a galaxy they do not. On the Star Map the stars twinkle and the corona turns slowly; from close by,
 where the orbits hold still, they hold still too.
 
 **The Quiet Editor Rule.** Nothing moves around the text, except what other people type and the initials of somebody who is writing. A profile

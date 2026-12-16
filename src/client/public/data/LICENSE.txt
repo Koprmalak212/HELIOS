@@ -1,5 +1,17 @@
-sky.json holds the stars up to magnitude 5 and the constellation lines, reduced from the data files of
-d3-celestial (https://github.com/ofrohn/d3-celestial).
+stars.bin, milky-way.webp and the clouds in sky.json are made by scripts/make-sky.js from star catalogues in the
+archive of NASA's High Energy Astrophysics Science Archive Research Center (HEASARC, https://heasarc.gsfc.nasa.gov),
+a service of the Astrophysics Science Division at NASA's Goddard Space Flight Center. The catalogues are:
+
+- the Hipparcos Main Catalog and the Tycho-2 Catalog, from the Hipparcos satellite of ESA
+  (ESA 1997, ESA SP-1200; Hog et al. 2000, A&A 355, L27)
+- the Catalog of HII Regions (Sharpless 1959, ApJS 4, 257)
+- Lynds' Catalog of Bright Nebulae (Lynds 1965, ApJS 12, 163)
+- NGC 2000.0 (Sinnott 1988, Sky Publishing Corporation and Cambridge University Press)
+
+---
+
+The lines of the constellations in sky.json are reduced from the data files of d3-celestial
+(https://github.com/ofrohn/d3-celestial).
 
 Copyright (c) 2015, Olaf Frohn
 All rights reserved.

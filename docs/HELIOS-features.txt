@@ -216,7 +216,7 @@ App and offline
   - Signing out removes the copies, and asks first when something was not sent yet.
   - Browsers only allow this on https addresses and on localhost, not on http://192.168.x.x.
   - The sign-in page and galaxy list show the real sky for your place and time, with the sun of
-    today.
+    today: the stars, the Milky Way and the clouds of gas from NASA's star catalogues.
   - Pause animation for the sky, sun, map and moving profile pictures; with reduced motion nothing moves.
   - Works on phones: the menu moves to the bottom, the sidebar becomes a drawer.
   - Keyboard access throughout, including the tree and the map.
@@ -231,7 +231,7 @@ FOR WHOEVER RUNS IT
                                    charts and diagrams), with two demo logins
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
-  npm test                         368 automated tests
+  npm test                         374 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

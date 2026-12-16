@@ -98,7 +98,7 @@ body {
 .band { position: absolute; inset: 0 0 auto; z-index: -1; overflow: hidden; background: var(--space); }
 .band.whole { position: fixed; bottom: 0; }
 .band canvas { display: block; }
-.band.whole canvas { width: 100%; height: 100%; }
+.band.whole canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 ::selection { background: var(--gold); color: var(--on-gold); }
 
@@ -544,7 +544,7 @@ form.in-line > .form-actions { margin-top: 1.7125rem; }
 .wordmark { font-size: 2.5rem; line-height: 1; }
 .welcome-intro { margin: 1rem 0 2.5rem; color: var(--ink-2); font-size: 1.0625rem; }
 /* The form lies on space itself, next to the sun. */
-.welcome .card { padding: 0; border: 0; background: var(--space); }
+.welcome .card { padding: 0; border: 0; }
 .welcome h1 { margin-bottom: 1.25rem; font-size: 1.25rem; }
 .welcome :is(input:not([type="radio"], [type="checkbox"]), .button.primary) { min-height: 2.75rem; }
 .welcome form .button.primary { width: 100%; font-size: 0.9375rem; }

@@ -16,7 +16,8 @@
     "seed-stress": "node scripts/seed-stress.js",
     "reset-link": "node scripts/reset-link.js",
     "test": "node --test \"test/*.test.js\"",
-    "map-speed": "node scripts/map-speed.js"
+    "map-speed": "node scripts/map-speed.js",
+    "make-sky": "node scripts/make-sky.js"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

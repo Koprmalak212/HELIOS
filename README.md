@@ -12,10 +12,10 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 ![Express 5](https://img.shields.io/badge/Express-5-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![Yjs](https://img.shields.io/badge/live-Yjs%20over%20WebSockets-ffbe3d?style=flat-square&labelColor=0f1a3d)
-![Tests](https://img.shields.io/badge/tests-368%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
+![Tests](https://img.shields.io/badge/tests-374%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-cdd8f6?style=flat-square&labelColor=0f1a3d)
 
-[Math](#math-that-draws-itself) · [Obsidian](#works-with-obsidian) · [Huge galaxies](#room-for-a-whole-wiki) · [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun of today](#the-sun-of-today) · [How it is built](#how-it-is-built) · [License](#license)
+[Math](#math-that-draws-itself) · [Obsidian](#works-with-obsidian) · [Huge galaxies](#room-for-a-whole-wiki) · [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun and the sky](#the-sun-and-the-sky) · [How it is built](#how-it-is-built) · [License](#license)
 
 </div>
 
@@ -318,20 +318,26 @@ On a read-only page, answers, equations, graphs and charts are made by the serve
 
 The rest is ordinary markdown. HTML shows as text.
 
-## The sun of today
+## The sun and the sky
 
-<img src="docs/screenshots/signin.webp" alt="The sign-in page: the photograph of the sun of today next to the sign-in form, in front of a field of stars" width="100%">
+<img src="docs/screenshots/signin.webp" alt="The sign-in page: the photograph of the sun of today next to the sign-in form, in front of the real sky: the Milky Way with its dark rift, clouds of gas and bright stars" width="100%">
 
 Once a day HELIOS fetches a photograph of the sun from NASA's Solar Dynamics Observatory, for the sign-in page, the
 list of galaxies and the middle of every Star Map. It sends nothing about you. Without internet the last photograph
 stays.
+
+![The list of galaxies in front of the real sky: the Milky Way from the lower left to the sun on the right, with pink clouds of gas, bright stars with rays and the lines of the constellations](docs/screenshots/sky.webp)
+
+The sky behind those pages is the real one over your timezone at this moment: 18,850 stars and 90 clouds of gas from NASA's
+star catalogues, and a Milky Way made from 2.5 million counted stars. It is drawn with the light of the Star Map. The
+catalogues come with HELIOS, so nobody's browser asks NASA for them.
 
 HELIOS sends no email: invites, mentions and answers are links and messages inside the app.
 
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 368 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 374 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 
@@ -357,7 +363,7 @@ flowchart LR
 | `src/client/` | the front end: pages, the editor and the Star Map |
 | `src/server/` | the server: routes, live editing, the database |
 | `src/shared/` | code both use: markdown, links, colours |
-| `scripts/` | the demo galaxy, the stress test galaxy, password links, the speed check of the map |
+| `scripts/` | the demo galaxy, the stress test galaxy, password links, the speed check of the map, the sky from NASA's catalogues |
 | `test/` | the automated tests |
 | `docs/` | the full tour, the plan, the design, how plugins work with an example, and the screenshots |
 
@@ -368,8 +374,9 @@ the design in [docs/DESIGN.md](docs/DESIGN.md). Every page, rule and limit is in
 ## Credits
 
 - Sun photographs: courtesy of NASA/SDO and the AIA, EVE, and HMI science teams (`src/client/public/img/CREDITS.txt`)
-- Stars and constellations: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn
-  (`src/client/public/data/LICENSE.txt`)
+- Stars, gas and the Milky Way: the catalogues Hipparcos and Tycho-2 of ESA, Sharpless, Lynds and NGC 2000.0, from
+  NASA's archive [HEASARC](https://heasarc.gsfc.nasa.gov) (`src/client/public/data/LICENSE.txt`)
+- Lines of the constellations: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn (the same file)
 - The text of the stress test galaxy: the editors of the [Minecraft Wiki](https://minecraft.wiki),
   [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/) (`scripts/stress/README.md`)
 - Fonts: [Sora](https://fonts.google.com/specimen/Sora), [Inter](https://fonts.google.com/specimen/Inter) and

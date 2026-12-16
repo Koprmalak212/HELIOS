@@ -1,11 +1,10 @@
 import { drawn, h } from './dom.js';
 import { placeOf } from './places.js';
-import { isStill } from './motion.js';
-import { isWave } from './sun-show.js';
+import { bestPlace, cross, dot, drawTwinkling, GALAXY, isLoaded, loaded, mix, paintSky, placeAt, showSky, unit } from './stars.js';
 import { onTheme, themeColors } from './theme.js';
 
-// The real stars over the reader. The strip above a page places them by hour angle (how long ago a
-// star stood at its highest) and altitude (degrees above the horizon). Angles are in degrees.
+// Which part of the real sky is over the reader, and the strip of it above every page that does not have its own. What
+// is in the sky and how it is drawn is in stars.js. Angles are in degrees.
 
 const RAD = Math.PI / 180;
 const sin = (angle) => Math.sin(angle * RAD);
@@ -13,37 +12,73 @@ const cos = (angle) => Math.cos(angle * RAD);
 const turn = (angle) => ((angle % 360) + 360) % 360;
 const daysSince2000 = (time) => time / 86_400_000 - 10_957.5;
 /** The right ascension that is highest in the sky at a moment. */
-export const siderealTime = (time, lon) => turn(280.4606 + 360.98564737 * daysSince2000(time) + lon);
+const siderealTime = (time, lon) => turn(280.4606 + 360.98564737 * daysSince2000(time) + lon);
 
-const STAR_COLORS = ['#ff9b7a', '#ffc08a', '#ffe6bd', '#fbf8f2', '#c6daff'];
-/** While a sky turns, a day passes in four minutes. */
-export const PACE = 360;
-// Degrees of its path that a star then leaves behind it.
-const TAIL = 5;
-
-export let catalogue = { stars: [], lines: [] };
-// Without the file the sky stays empty. Nothing else depends on it.
-export const loaded = fetch('/data/sky.json').then((response) => response.json())
-  .then((data) => { catalogue = data; }).catch(() => {});
-
-/** Right ascension and declination of the sun at noon on a date, to about a hundredth of a degree. */
+/** The place of the sun among the stars at noon on a date, to about a hundredth of a degree. */
 function sunAmongStars(date) {
   const days = daysSince2000(Date.parse(`${date}T12:00:00Z`));
   const anomaly = 357.529 + 0.98560028 * days;
   const longitude = 280.459 + 0.98564736 * days + 1.915 * sin(anomaly) + 0.02 * sin(2 * anomaly);
-  return {
-    ra: turn(Math.atan2(cos(23.437) * sin(longitude), cos(longitude)) / RAD),
-    dec: Math.asin(sin(23.437) * sin(longitude)) / RAD,
-  };
+  return [cos(longitude), cos(23.437) * sin(longitude), sin(23.437) * sin(longitude)];
 }
 
-const altitude = (lat, dec, hourAngle) => Math.asin(sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(hourAngle)) / RAD;
+/** Straight up, north and east from a place on earth at a moment. */
+function standingAt({ lat, lon }, time) {
+  const sidereal = siderealTime(time, lon);
+  return { zenith: placeAt(sidereal, lat), north: placeAt(sidereal, lat + 90), east: placeAt(sidereal + 90, 0) };
+}
+
+/** How many degrees of the sky fit along the longer side of the window. */
+const ACROSS = 104;
+/** How steep the Milky Way runs, from the lower left to the upper right, as on the Star Map. */
+const SLANT = 24;
+/** The middle of the window is at least this high above the horizon. */
+const LOWEST = 42;
+
+/**
+ * Looking out of the window at the part of the sky where the Milky Way is at its best now, as a view for stars.js. This
+ * projection keeps the shape of a constellation, wherever it is.
+ */
+export function lookUp(place, time, width, height) {
+  const { zenith } = standingAt(place, time);
+  const best = bestPlace(zenith);
+  // Towards the top of the sky, until it is high enough.
+  const up = Math.asin(dot(best, zenith)) / RAD;
+  const centre = up < LOWEST ? unit(mix([best, cos(LOWEST - up)], [unit(mix([zenith, 1], [best, -dot(zenith, best)])), sin(LOWEST - up)])) : best;
+  // Along the Milky Way. Both ways are as good, and the one that has the horizon below is taken.
+  const along = unit(cross(GALAXY[2], centre));
+  const over = cross(along, centre);
+  const [right, above] = [1, -1].map((way) => {
+    const [a, b] = [mix([along, way]), mix([over, way])];
+    return [mix([a, cos(SLANT)], [b, -sin(SLANT)]), mix([a, sin(SLANT)], [b, cos(SLANT)])];
+  }).sort((one, other) => dot(other[1], zenith) - dot(one[1], zenith))[0];
+  const scale = Math.max(width, height) / 4 / Math.tan((ACROSS / 4) * RAD);
+  return {
+    key: [place.lat, place.lon, time, width, height].join(' '),
+    width,
+    height,
+    degree: scale * RAD,
+    spot(x, y, z) {
+      const depth = 1 + x * centre[0] + y * centre[1] + z * centre[2];
+      if (depth < 0.4) return null;
+      const size = (2 * scale) / depth;
+      return [width / 2 + (x * right[0] + y * right[1] + z * right[2]) * size, height / 2 - (x * above[0] + y * above[1] + z * above[2]) * size];
+    },
+    from(x, y) {
+      const [a, b] = [(x - width / 2) / (2 * scale), (height / 2 - y) / (2 * scale)];
+      const far = a * a + b * b;
+      // Written out, because the Milky Way asks this a hundred thousand times.
+      const [i, j, k] = [(2 * a) / (1 + far), (2 * b) / (1 + far), (1 - far) / (1 + far)];
+      return [right[0] * i + above[0] * j + centre[0] * k, right[1] * i + above[1] * j + centre[1] * k, right[2] * i + above[2] * j + centre[2] * k];
+    },
+  };
+}
 
 /** The planet's edge: highest in the middle, lower towards both sides. */
 const edge = (width, horizon, sag) => (x) => horizon + sag * (x / (width / 2) - 1) ** 2;
 
 /** The places of the headings, the navigation and other text on the sky, with a margin. */
-export const textBoxes = () => [...document.querySelectorAll('.bar > *, main h1, .wordmark, .welcome-intro, .portrait figcaption, .galaxies-of h2, .tabs')].map((node) => {
+export const textBoxes = () => [...document.querySelectorAll('.bar > *, main h1, .wordmark, .welcome-intro, .welcome .card, .home-note, .portrait figcaption, .galaxies-of h2, .tabs')].map((node) => {
   const { left, right, top, bottom } = node.getBoundingClientRect();
   return { left: left - 10, right: right + 10, top: top - 6, bottom: bottom + 6 };
 });
@@ -60,67 +95,15 @@ export function clearOf(boxes) {
   };
 }
 
-/**
- * Draws star number i: larger when it is brighter, and with rays for the few brightest. `up` is the
- * sine of its altitude and `clear` how visible it may be. While the sky turns it twinkles, and it
- * leaves a trail through the places that before(degrees) gives.
- */
-export function drawStar(c, i, [x, y], { up, clear, turned, speed, before }) {
-  const [, , magnitude, color] = catalogue.stars[i];
-  // Low stars twinkle most, because their light comes through more air.
-  const twinkle = 1 - speed * (0.15 + 0.5 * (1 - up) ** 2) * (0.5 + 0.5 * Math.sin(turned * (3 + (i % 7)) + i * 2.4));
-  const alpha = Math.min(1, 1.35 - 0.14 * magnitude) * twinkle * clear;
-  if (alpha <= 0.02) return;
-  c.fillStyle = STAR_COLORS[color];
-  const half = speed > 0.02 && before((TAIL * speed) / 2);
-  const end = half && before(TAIL * speed);
-  if (end) {
-    c.strokeStyle = STAR_COLORS[color];
-    c.lineCap = 'round';
-    c.lineWidth = Math.max(0.7, 1.9 - 0.25 * magnitude);
-    c.globalAlpha = alpha * 0.28;
-    c.beginPath();
-    c.moveTo(end[0], end[1]);
-    c.quadraticCurveTo(2 * half[0] - (x + end[0]) / 2, 2 * half[1] - (y + end[1]) / 2, x, y);
-    c.stroke();
-    c.globalAlpha = alpha * 0.4;
-    c.beginPath();
-    c.moveTo(half[0], half[1]);
-    c.lineTo(x, y);
-    c.stroke();
-  }
-  const size = Math.max(0.7, 2.9 - 0.47 * magnitude);
-  c.globalAlpha = alpha;
-  c.beginPath();
-  c.arc(x, y, size, 0, 7);
-  if (magnitude < 0.7) {
-    const ray = size * 3.6;
-    c.moveTo(x, y - ray);
-    for (const [px, py] of [[ray, 0], [0, ray], [-ray, 0], [0, -ray]]) c.quadraticCurveTo(x, y, x + px, y + py);
-  }
-  c.fill();
-}
-
-/**
- * Keeps a sky turning for as long as `node` is on the page: sky.turned counts the seconds, and
- * sky.speed goes from 0 to 1. It waits while it is out of view or behind the solar wave.
- */
-export async function keepTurning(node, sky, draw) {
-  await loaded;
-  draw();
-  let last = performance.now();
-  const next = (now) => {
-    if (!node.isConnected) return;
-    requestAnimationFrame(next);
-    const passed = Math.min(0.1, Math.max(0, now - last) / 1000);
-    last = now;
-    if (isWave() || (isStill() && !sky.speed) || node.getBoundingClientRect().bottom < 0) return;
-    // Starts slowly, and stops soon after "Pause".
-    sky.speed = isStill() ? Math.max(0, sky.speed - passed / 0.4) : Math.min(1, sky.speed + passed / 2.5);
-    sky.turned += passed * sky.speed ** 2;
-    draw();
+/** The same for the soft light of the Milky Way. It is thin, so some of it stays, and it fades so slowly that no edge shows. */
+export function dimAround(boxes) {
+  return (x, y) => {
+    let least = 1;
+    for (const { left, right, top, bottom } of boxes) {
+      least = Math.min(least, Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom)) / 150);
+    }
+    return 0.3 + 0.7 * least * least * (3 - 2 * least);
   };
-  requestAnimationFrame(next);
 }
 
 function prepare(canvas, width, height) {
@@ -166,16 +149,40 @@ function drawGround(c, width, height, limb, light) {
   c.stroke();
 }
 
+/**
+ * The sky just above the horizon, as a view for stars.js, with the planet's edge for a horizon. In the middle is where the
+ * Milky Way stands highest, so that it comes down on both sides.
+ */
+function lookOut({ zenith, north, east }, width, height, limb) {
+  const best = bestPlace(zenith);
+  const middle = Math.atan2(dot(best, east), dot(best, north)) / RAD;
+  const scale = Math.max(6, width / 240);
+  return {
+    width,
+    height,
+    degree: scale,
+    spot(...place) {
+      const up = Math.asin(Math.min(1, Math.max(-1, dot(place, zenith)))) / RAD;
+      if (up < 0) return null;
+      const x = width / 2 + (turn(Math.atan2(dot(place, east), dot(place, north)) / RAD - middle + 180) - 180) * scale;
+      return [x, limb(x) - up * scale];
+    },
+    from(x, y) {
+      const up = (limb(x) - y) / scale;
+      if (up < 0) return null;
+      const way = middle + (x - width / 2) / scale;
+      return mix([north, cos(up) * cos(way)], [east, cos(up) * sin(way)], [zenith, sin(up)]);
+    },
+  };
+}
+
 /** The strip of sky above every page that does not have its own. Without a location it is the sky of the timezone. */
 export function band(user) {
-  const { lat, lon } = user.lat != null ? user : placeOf(user.timezone);
-  const sidereal = siderealTime(Date.now(), lon);
-  const sun = sunAmongStars(new Date().toISOString().slice(0, 10));
-  const isDay = altitude(lat, sun.dec, sidereal - sun.ra) > -0.83;
+  const here = standingAt(user.lat != null ? user : placeOf(user.timezone), Date.now());
+  const isDay = dot(here.zenith, sunAmongStars(new Date().toISOString().slice(0, 10))) > sin(-0.83);
   return drawn('band', (width) => {
     const height = 130;
     const small = width < 560;
-    const scale = Math.max(5, width / 285);
     // Just under the header, so that the header is the sky and the page is the planet.
     const limb = edge(width, small ? 57 : 58, small ? 6 : 12);
     const canvas = h('canvas', { 'aria-hidden': 'true' });
@@ -184,22 +191,16 @@ export function band(user) {
       const clear = clearOf(textBoxes().map((box) => ({
         left: box.left + scrollX, right: box.right + scrollX, top: box.top + scrollY, bottom: box.bottom + scrollY,
       })));
+      const sky = paintSky(lookOut(here, width, small ? 64 : 72, limb), { ratio: Math.min(devicePixelRatio || 1, 2), changed: draw });
       c.clearRect(0, 0, width, height);
-      catalogue.stars.forEach(([ra, dec], i) => {
-        const hourAngle = sidereal - ra;
-        const x = turn(hourAngle + width / 2 / scale) * scale;
-        const alt = altitude(lat, dec, hourAngle);
-        if (x > width || alt < 0) return;
-        const y = limb(x) - alt * scale;
-        drawStar(c, i, [x, y], { up: sin(alt), clear: clear(x, y), turned: 0, speed: 0 });
-      });
-      c.globalAlpha = 1;
+      showSky(c, sky, { clear, dim: clear });
+      drawTwinkling(c, sky);
       const { limb: day, 'limb-night': night, 'limb-edge': ends } = themeColors();
       drawGround(c, width, height, limb, [[0, ends], [0.5, isDay ? day : night], [1, ends]]);
     };
     draw();
     const off = onTheme(() => (canvas.isConnected ? draw() : off()));
-    if (!catalogue.stars.length) loaded.then(draw);
+    if (!isLoaded()) loaded.then(draw);
     return canvas;
   });
 }
