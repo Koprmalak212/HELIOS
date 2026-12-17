@@ -1,20 +1,7 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
-import { moment, plural } from '../format.js';
+import { goneIn, plural, when } from '../format.js';
 import { confirmButton, empty, emptyPage, icon, toast } from '../ui.js';
-
-const DAY = 86_400_000;
-
-/** "today 14:05", "yesterday 14:05" or "3 December 14:05". */
-function when(iso) {
-  const said = moment(iso);
-  return /^\d\d:\d\d$/.test(said) ? `today ${said}` : said;
-}
-
-function gone(expiresAt) {
-  const days = Math.ceil((Date.parse(expiresAt) - Date.now()) / DAY);
-  return days > 1 ? `Gone in ${days} days.` : 'Gone within a day.';
-}
 
 /** What the toast says after a restore. */
 function cameBack(wreck, { renamedTo, isAtTop }) {
@@ -57,7 +44,7 @@ export async function wreckageView(space) {
       h('span', { class: 'wreck-text' },
         h('strong', {}, wreck.name),
         h('span', { class: 'quiet' }, wreck.kind === 'sector' ? `${place} · ${plural(wreck.stars, 'star')}` : place),
-        h('span', { class: 'quiet' }, `Deleted${by ? ` by ${by},` : ''} ${when(wreck.deletedAt)}. ${gone(wreck.expiresAt)}`)),
+        h('span', { class: 'quiet' }, `Deleted${by ? ` by ${by},` : ''} ${when(wreck.deletedAt)}. ${goneIn(wreck.expiresAt)}`)),
       h('span', { class: 'wreck-actions' },
         restore,
         confirmButton('Delete forever', `Delete “${wreck.name}” forever?`, async () => {

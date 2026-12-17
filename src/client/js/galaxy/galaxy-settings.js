@@ -10,6 +10,8 @@ import { templatesCard } from './templates.js';
 import { vaultCard } from './vault-card.js';
 import { webhooksCard } from './webhooks-card.js';
 
+const DELETING = 'Deleting it closes it for everybody. An owner can restore it for 30 days, under Your galaxies. Its invites, read-only links, tokens for scripts and webhooks are gone at once.';
+
 export async function galaxySettingsView(space) {
   const { crew } = await api.get(`${space.path}/crew`).catch((error) => {
     if (error.status !== 0 || !space.app.device?.keeps(space.id)) throw error;
@@ -27,11 +29,20 @@ export async function galaxySettingsView(space) {
   const you = crew.find((member) => member.isYou);
   // Somebody who is here through the cluster leaves with the cluster.
   const isThrough = you.crewRole === null;
-  const leave = !isThrough && confirmButton('Leave galaxy', 'Leave this galaxy? You need a new invite to come back.', async () => {
-    await api.del(`${space.path}/crew/${you.id}`);
+  const leave = !isThrough && confirmButton('Leave galaxy', 'Leave this galaxy? You need a new invite to come back.',
+    () => goAway(`${space.path}/crew/${you.id}`, `You left ${space.galaxy.name}.`));
+  /** Ends it with a request, and says so. The live connection ends at the same moment, and would say something else. */
+  async function goAway(path, words) {
+    space.isLeaving = true;
+    try {
+      await api.del(path);
+    } catch (error) {
+      space.isLeaving = false;
+      throw error;
+    }
     space.app.go('/');
-    toast(`You left ${space.galaxy.name}.`);
-  });
+    toast(words);
+  }
   const styles = stylesCard(space);
   const plugins = pluginsCard({ path: space.path, isOwner: space.isOwner, plugins: space.plugins, cluster: space.galaxy.cluster });
   return {
@@ -65,16 +76,13 @@ export async function galaxySettingsView(space) {
         h('h2', { id: 'leave-title' }, space.isOwner ? 'Leave or delete' : 'Leave'),
         h('p', {}, isThrough
           ? ['You are here through ', h('a', { href: `/clusters/${space.galaxy.cluster.id}` }, space.galaxy.cluster.name), '. To leave the galaxy, leave the cluster, or ask an owner there.',
-            space.isOwner ? ' Deleting it removes all its stars for everybody, and cannot be undone.' : '']
+            space.isOwner ? ` ${DELETING}` : '']
           : space.isOwner
-            ? `${space.galaxy.cluster ? `You can leave: the owners of ${space.galaxy.cluster.name} keep it.` : 'You can only leave when the galaxy has another owner.'} Deleting it removes all its stars for everybody, and cannot be undone.`
+            ? `${space.galaxy.cluster ? `You can leave: the owners of ${space.galaxy.cluster.name} keep it.` : 'You can only leave when the galaxy has another owner.'} ${DELETING}`
             : 'The stars you wrote stay in the galaxy.'),
         h('div', { class: 'form-actions' }, leave,
-          space.isOwner && confirmButton('Delete galaxy', `Delete ${space.galaxy.name} and everything in it?`, async () => {
-            await api.del(space.path);
-            space.app.go('/');
-            toast(`${space.galaxy.name} is deleted.`);
-          })))),
+          space.isOwner && confirmButton('Delete galaxy', `Delete ${space.galaxy.name} and everything in it?`,
+            () => goAway(space.path, `${space.galaxy.name} is deleted. You can restore it for 30 days, under Your galaxies.`))))),
   };
 }
 

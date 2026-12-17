@@ -55,7 +55,7 @@ export function warp(space) {
     { label: 'Properties', name: 'table', run: go('/properties') },
     { label: 'Link health', name: 'link', run: go('/link-health') },
     { label: 'Crew', name: 'crew', run: go('/crew') },
-    ...space.mayEdit ? [{ label: 'Wreckage', name: 'wreckage', run: go('/wreckage') }] : [],
+    ...space.mayEdit ? [{ label: 'Wreckage', name: 'wreckage', run: go('/wreckage') }, { label: 'Backups', name: 'backup', run: go('/backups') }] : [],
     { label: 'Galaxy settings', name: 'settings', run: go('/settings') },
     ...space.plugins.commands(),
     { label: 'Your galaxies', name: 'open', run: () => space.app.go('/') },

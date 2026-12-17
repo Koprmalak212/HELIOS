@@ -43,10 +43,26 @@ export function moment(iso, now = new Date()) {
   return `${then.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: isThisYear ? undefined : 'numeric' })} ${time}`;
 }
 
+/** The same within a sentence: "today 14:05", "yesterday 14:05" or "3 December 14:05". */
+export function when(iso) {
+  const said = moment(iso);
+  return /^\d\d:\d\d$/.test(said) ? `today ${said}` : said;
+}
+
+/** Until something kept for a while goes: "Gone in 12 days." */
+export function goneIn(iso) {
+  const days = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
+  return days > 1 ? `Gone in ${days} days.` : 'Gone within a day.';
+}
+
 /** A moment in the coming days: "Thursday 14:05". */
 export const until = (iso) => new Date(iso).toLocaleString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' }).replace(/,| at/, '');
 
 export const plural = (count, one, many = `${one}s`) => `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
+
+/** "12 KB" or "3.4 MB". */
+export const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('en')} KB`
+  : `${(bytes / 1024 / 1024).toLocaleString('en', { maximumFractionDigits: 1 })} MB`);
 
 export const ROLE = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
 export const RANK = { owner: 'Owner', manager: 'Manager', member: 'Member' };

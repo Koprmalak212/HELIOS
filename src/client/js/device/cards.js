@@ -1,10 +1,8 @@
 import { api, ApiError } from '../api.js';
 import { h } from '../dom.js';
-import { moment, plural } from '../format.js';
+import { fileSize, moment, plural } from '../format.js';
 import { progressBar } from '../progress.js';
 import { ask, confirmButton, toast } from '../ui.js';
-
-const size = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('en')} KB` : `${(bytes / 1024 / 1024).toLocaleString('en', { maximumFractionDigits: 1 })} MB`);
 
 /** Why a text could not be sent, after its title. */
 const WHY = {
@@ -110,8 +108,8 @@ export function deviceCard(space) {
     const isOn = app.device?.keeps(space.id);
     const about = isOn ? await app.device.about(space.id) : null;
     const facts = h('p', { class: 'quiet' });
-    if (about) facts.textContent = `${plural(about.stars, 'star')}, ${size(about.bytes)}. ${about.syncedAt ? `Last updated ${moment(about.syncedAt)}.` : 'Not complete yet. The rest comes as soon as HELIOS can be reached.'}`;
-    else if (canKeep()) api.get(`${space.path}/copies/size`).then(({ stars, bytes }) => { facts.textContent = `${plural(stars, 'star')}, about ${size(bytes)}.`; }, () => {});
+    if (about) facts.textContent = `${plural(about.stars, 'star')}, ${fileSize(about.bytes)}. ${about.syncedAt ? `Last updated ${moment(about.syncedAt)}.` : 'Not complete yet. The rest comes as soon as HELIOS can be reached.'}`;
+    else if (canKeep()) api.get(`${space.path}/copies/size`).then(({ stars, bytes }) => { facts.textContent = `${plural(stars, 'star')}, about ${fileSize(bytes)}.`; }, () => {});
     const update = h('button', { type: 'button', class: 'button', onclick: async () => {
       const problem = await work(update, () => app.device.sync(space.id, onProgress));
       if (problem) toast(problem);

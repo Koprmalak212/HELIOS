@@ -61,6 +61,9 @@ test('comparing says what was added, deleted, changed, renamed and moved', async
   const found = await differences(id);
   assert.deepEqual(brief(found), [['Enceladus', 'deleted'], ['Rhea', 'added'], ['Saturn', 'changed'], ['Titan', 'renamed moved']]);
   assert.deepEqual(found.counts, { changed: 1, renamed: 1, moved: 1, deleted: 1, added: 1 });
+  const moved = (await editor.get(`${at}/backups/${id}?kind=moved`)).body;
+  assert.deepEqual([brief(moved), moved.counts, moved.total], [[['Titan', 'renamed moved']], found.counts, 4]);
+  assert.equal((await editor.get(`${at}/backups/${id}?kind=other`)).status, 400);
   assert.deepEqual(found.stars.find((star) => star.title === 'Titan'), {
     id: titan, kinds: ['renamed', 'moved'], title: 'Titan', sector: sectorId('Moons'), path: ['Moons'], now: { id: titan, title: 'Titan VI', path: [] },
   });

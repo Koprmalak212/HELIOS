@@ -27,6 +27,8 @@ import { linkHealthView } from './link-health.js';
 import { propertiesView } from './properties.js';
 import { tasksView } from './tasks.js';
 import { starTexts } from './texts.js';
+import { backupView } from './backup.js';
+import { backupsView } from './backups.js';
 import { wreckageView } from './wreckage.js';
 
 const VIEWS = [
@@ -38,6 +40,8 @@ const VIEWS = [
   [/^\/crew$/, crewView],
   [/^\/settings$/, galaxySettingsView],
   [/^\/wreckage$/, wreckageView],
+  [/^\/backups$/, backupsView],
+  [/^\/backups\/(\d+)$/, backupView],
   [/^\/since$/, sinceView],
   [/^\/daily$/, dailyView],
   [/^\/tasks$/, tasksView],
@@ -406,6 +410,8 @@ export async function openWorkspace(app, id) {
       if (await app.isStillSignedIn() && live.resume()) return;
       return app.sessionEnded();
     }
+    // Whoever left or deleted it here already hears about that.
+    if (space.isLeaving) return;
     const { name } = space.galaxy;
     app.leaveGalaxy();
     app.go('/', { replace: true });
@@ -547,4 +553,5 @@ const sidebar = (space) => h('div', { class: 'sidebar' },
   h('nav', { class: 'side-foot', 'aria-label': 'Crew and settings' },
     navLink(space, '/crew', 'Crew', 'crew'),
     navLink(space, '/settings', 'Settings', 'settings'),
-    space.mayEdit && navLink(space, '/wreckage', 'Wreckage', 'wreckage')));
+    space.mayEdit && navLink(space, '/wreckage', 'Wreckage', 'wreckage'),
+    space.mayEdit && navLink(space, '/backups', 'Backups', 'backup')));

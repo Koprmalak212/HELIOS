@@ -1,14 +1,12 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
-import { moment, plural } from '../format.js';
+import { moment } from '../format.js';
 import { empty, icon, toast } from '../ui.js';
-import { lineDiff } from './diff.js';
+import { changedLines } from './changed-lines.js';
 import { showMarkdown } from './markdown-view.js';
 
 const REASON = { manual: 'Kept on purpose', restore: 'Before a restore' };
 const names = new Intl.ListFormat('en-GB');
-/** Unchanged lines that stay around a change. */
-const AROUND = 2;
 
 /** Earlier versions of a star: a list, the text of one, and what would change if you restore it. */
 export async function historyView(space, { params: [param], query }) {
@@ -40,25 +38,13 @@ export async function historyView(space, { params: [param], query }) {
   }
 
   function changesPage({ isForward = false } = {}) {
-    const lines = isForward ? lineDiff(shown.body, now.body) : lineDiff(now.body, shown.body);
-    if (lines.every((line) => line.type === 'same')) return h('p', { class: 'version-note' }, 'This is the same as the star is now.');
-    const isNear = lines.map((_, i) => lines.slice(Math.max(0, i - AROUND), i + AROUND + 1).some((line) => line.type !== 'same'));
-    const rows = [];
-    for (let i = 0; i < lines.length; i += 1) {
-      const { type, text } = lines[i];
-      if (isNear[i]) rows.push(h(type === 'in' ? 'ins' : type === 'out' ? 'del' : 'span', {}, text || ' '));
-      else {
-        let end = i;
-        while (end < lines.length && !isNear[end]) end += 1;
-        rows.push(h('span', { class: 'skipped' }, `${plural(end - i, 'line')} the same`));
-        i = end - 1;
-      }
-    }
+    const changes = isForward ? changedLines(shown.body, now.body) : changedLines(now.body, shown.body);
+    if (!changes) return h('p', { class: 'version-note' }, 'This is the same as the star is now.');
     return [
       h('p', { class: 'version-note' }, isForward
         ? 'Since this version, the lines with + were added and the lines with − were taken out.'
         : 'Restoring brings back the lines with + and removes the lines with −.'),
-      h('div', { class: 'changes', role: 'group', 'aria-label': 'Changes' }, rows),
+      changes,
     ];
   }
 

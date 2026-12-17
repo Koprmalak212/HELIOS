@@ -106,7 +106,7 @@ body {
   outline: 2px solid var(--gold-light);
   outline-offset: 2px;
 }
-main:focus, .card:focus { outline: none; }
+main:focus, .card:focus, .card > h2:focus { outline: none; }
 
 h1, h2, h3, p, dl, dd, ul, ol, fieldset, legend { margin: 0; padding: 0; }
 h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; line-height: 1.25; text-wrap: balance; }
@@ -346,6 +346,12 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
 .form-actions > .confirm > .button:only-child { background: var(--fill); color: var(--ink); }
 .form-actions > .confirm > .button:only-child:hover { background: var(--fill-strong); }
 :is(.sessions, .crew, .wrecks) > li > :is(.button.text, .confirm):last-child { margin-right: -0.75rem; }
+
+/* Under the form for a new galaxy: from a backup. */
+.from-file { margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+.from-file > .button { margin-top: 0.75rem; }
+.deleted-card { margin-top: 2rem; }
+.deleted-card > .wrecks { margin-top: 1.25rem; }
 
 .empty { display: grid; justify-items: center; gap: 0.5rem; padding: 1.5rem 0; text-align: center; }
 .empty p { max-width: 44ch; color: var(--ink-2); }

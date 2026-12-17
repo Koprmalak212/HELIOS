@@ -1,15 +1,9 @@
 import { api } from '../api.js';
 import { h } from '../dom.js';
-import { moment } from '../format.js';
+import { when } from '../format.js';
 import { empty, icon, toast } from '../ui.js';
 
 const names = new Intl.ListFormat('en-GB');
-
-/** "today 14:05", "yesterday 14:05" or "3 December 14:05". */
-function when(iso) {
-  const said = moment(iso);
-  return /^\d\d:\d\d$/.test(said) ? `today ${said}` : said;
-}
 
 /** The stars that others changed or made since your last visit, and the way to see what changed. */
 export async function sinceView(space) {

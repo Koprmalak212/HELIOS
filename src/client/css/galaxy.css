@@ -93,6 +93,8 @@ kbd { padding: 0.05rem 0.35rem; border-radius: var(--radius-xs); background: var
 .sidebar nav a[aria-current] { background: var(--fill); color: var(--ink); }
 .sidebar nav a[aria-current] .icon { color: var(--gold); }
 .sidebar .side-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0; padding: 0.4rem; border-top: 1px solid var(--line); font-size: 0.8125rem; }
+/* Four of them do not fit next to each other. */
+.sidebar .side-foot:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
 .sidebar .side-foot > * { gap: 0.3rem; padding: 0 0.3rem; }
 .sidebar .side-foot .icon { width: 1rem; height: 1rem; }
 /* The keyboard shows its ring inside these rows, as the sidebar cuts off what is outside. */
@@ -505,12 +507,43 @@ button.star-link:hover { color: var(--ink); }
 /* Wreckage */
 
 .page-intro { max-width: 60ch; margin: -0.75rem 0 1.5rem; color: var(--ink-2); }
-.page-intro + .card { padding-top: 0; border-top: 0; }
+:is(.page-intro, .page-intro + .made-here) + .card { padding-top: 0; border-top: 0; }
 .wrecks > li > .icon { align-self: flex-start; margin-top: 0.15rem; color: var(--ink-3); }
 .wreck-text { display: grid; flex: 1 1 14rem; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
 .wreck-text strong { font-weight: 500; }
 .wreck-text > .quiet { font-size: 0.8125rem; }
 .wreck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-left: auto; }
+
+/* Backups. A row is one link, or one button that opens its lines, with its light a little wider than its text. */
+.backups > li + li { border-top: 1px solid var(--line); }
+.backup-row { display: flex; align-items: center; gap: 0.85rem; margin: 0 -0.75rem; padding: 0.7rem 0.75rem; border-radius: var(--radius-s); color: inherit; text-decoration: none; transition: background-color 150ms; }
+.backup-row:hover, .backup-star:hover { background: var(--hover); }
+.backup-row > .icon { color: var(--ink-3); }
+.backup-row .wreck-text { flex: 1; }
+.backups-more { margin: 0.5rem 0 0 -0.75rem; }
+.card > .backups-size { margin-top: 1.25rem; font-size: 0.8125rem; }
+.backup-page .page-head { justify-content: flex-start; gap: 0.5rem; margin-left: -0.5rem; }
+.backup-page .page-head h1 { min-width: 0; overflow-wrap: anywhere; }
+.backup-page > .made-here { margin: 1.25rem 0 0; }
+.made-here > p { margin: -0.5rem 0 1rem; color: var(--ink-2); }
+.backup-page > .card { margin-top: 2rem; }
+.backup-said:not(:empty) { margin-bottom: 1.25rem; }
+.backup-changes > .modes { flex-wrap: wrap; width: fit-content; max-width: 100%; margin-bottom: 1.25rem; }
+.backup-changes > .modes .quiet { margin-left: 0.15rem; font-variant-numeric: tabular-nums; font-weight: 400; }
+.backup-group + .backup-group { margin-top: 1.75rem; }
+.backup-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; min-height: var(--control); }
+.card .backup-group-head h3 { margin: 0; overflow-wrap: anywhere; }
+.backup-group-head > .quiet { font-size: 0.8125rem; }
+.backup-group-head > .button { margin: 0 -0.75rem 0 auto; }
+.backup-stars > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; padding: 0.15rem 0; border-top: 1px solid var(--line); }
+.backup-star { display: flex; flex: 1 1 12rem; align-items: center; gap: 0.75rem; min-width: 0; min-height: var(--control); margin-left: -0.75rem; padding: 0.5rem 0.75rem; border: 0; border-radius: var(--radius-s); background: none; color: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: background-color 150ms; }
+.backup-star > .icon { flex: none; margin-left: auto; color: var(--ink-3); transition: transform 150ms var(--ease); }
+.backup-star[aria-expanded="true"] > .icon { transform: rotate(90deg); }
+.backup-lines { flex: 1 0 100%; min-width: 0; padding: 0.5rem 0 1rem; }
+.backup-lines .quiet { margin-bottom: 0.75rem; font-size: 0.875rem; }
+.backup-lines .changes { max-height: 32rem; margin: 0; overflow: auto; }
+.backup-changes > .backup-group ~ p, .backup-changes > .backup-group ~ .button { margin-top: 1.5rem; }
+.backup-parts { max-width: 64ch; color: var(--ink-2); }
 
 
 /* How far an import is: the step and what is counted, over a bar that fills. While HELIOS adds the stars, light runs along it. */

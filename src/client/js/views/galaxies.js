@@ -4,6 +4,7 @@ import { moment, OPEN_TO, plural, ROLE } from '../format.js';
 import { galaxyPicture } from '../galaxy-picture.js';
 import { sunPortrait } from '../sun-portrait.js';
 import { clusterName, empty, field, form, icon, onDemand } from '../ui.js';
+import { deletedCard, fromFile } from './deleted.js';
 
 /** For a galaxy in a cluster that not everybody in it can open: who can. */
 const reach = (cluster) => cluster && cluster.openTo !== 'member' && h('span', { class: 'reach' }, icon('lock', 15), OPEN_TO[cluster.openTo]);
@@ -50,6 +51,7 @@ export async function galaxiesView(app) {
         lists(galaxies))),
     };
   }
+  const deleted = deletedCard(app, (await api.get('/galaxies/deleted')).galaxies);
   // Managers and owners of a cluster can make a galaxy in it.
   const fillable = clusters.filter((cluster) => cluster.rank !== 'member');
   const made = onDemand({ label: 'New galaxy', isPrimary: true, isOpen: !galaxies.length }, (close) => h('section', { class: 'card', 'aria-labelledby': 'new-galaxy' },
@@ -64,7 +66,8 @@ export async function galaxiesView(app) {
     fillable.length > 0 && field('Belongs to', h('select', { name: 'cluster' },
       h('option', { value: '' }, 'Only you'),
       fillable.map((cluster) => h('option', { value: cluster.id }, cluster.name))),
-    { hint: 'In a cluster it opens for everybody in it. Its settings can keep it for managers or owners.' }))));
+    { hint: 'In a cluster it opens for everybody in it. Its settings can keep it for managers or owners.' })),
+    fromFile(app)));
   return {
     title: 'Your galaxies',
     content: h('div', { class: 'home' },
@@ -75,6 +78,7 @@ export async function galaxiesView(app) {
           'A galaxy holds the notes of one project. Create your first one below, or open an invite link from somebody else.')),
         made.box,
         unsent,
-        lists(galaxies))),
+        lists(galaxies),
+        deleted)),
   };
 }

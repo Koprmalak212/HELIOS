@@ -20,8 +20,8 @@ export const historyPart = (number) => `history/${number}.json`;
 const readMe = (name, madeAt, stars) => `This is a backup of the galaxy "${name}" in HELIOS, made on ${madeAt.slice(0, 10)}. It has ${stars.toLocaleString('en')} ${stars === 1 ? 'star' : 'stars'}.
 
 To restore it
-  Sign in to HELIOS, on any server. Go to "Your galaxies", choose "Open a backup file", and choose this zip as it is.
-  You get a new galaxy. Nothing that is there already changes.
+  Sign in to HELIOS, on any server. Under "Your galaxies", press "New galaxy" and then "Open a backup file", and
+  choose this zip as it is. You get a new galaxy. Nothing that is there already changes.
 
 To read it without HELIOS
   notes      every star as a .md file, in the folders of its sectors

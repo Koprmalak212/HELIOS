@@ -45,14 +45,16 @@ export function backupRoutes({ db, access, backups, putBack, copies, pictures, l
     }
   }
 
-  /** What differs between a backup and now. */
+  /** What differs between a backup and now. With ?kind=, only the stars that differ in that way. */
   router.get('/backups/:backup', async (req, res) => {
+    const { kind } = check(req.query, { kind: optional(oneOf(KINDS, 'Choose what to show.')) });
     res.json(await withBoth(req, (then, now, backup) => {
       const { stars, ...rest } = compare(then, now);
       const place = (star) => star.path.join('\n');
       stars.sort((a, b) => place(a).localeCompare(place(b), 'en') || a.title.localeCompare(b.title, 'en'));
       const counts = Object.fromEntries(KINDS.map((kind) => [kind, stars.filter((star) => star.kinds.includes(kind)).length]));
-      return { backup, counts, total: stars.length, stars: stars.slice(0, MOST_STARS), ...rest };
+      const shown = kind ? stars.filter((star) => star.kinds.includes(kind)) : stars;
+      return { backup, counts, total: stars.length, stars: shown.slice(0, MOST_STARS), ...rest };
     }));
   });
 
