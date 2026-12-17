@@ -60,6 +60,23 @@ export function galaxyWreckage({ db, now }) {
   const versionsOf = db.prepare(`SELECT id, star_id AS starId, title, body, reason, edited_by AS editedBy, saved_at AS savedAt
     FROM wreck_versions WHERE wreck_id = ? ORDER BY id`);
   const drop = db.prepare('DELETE FROM wrecks WHERE id = ? AND galaxy_id = ?');
+  // For one star out of a wreck.
+  const wreckOfStar = db.prepare('SELECT s.wreck_id FROM wreck_stars s JOIN wrecks w ON w.id = s.wreck_id WHERE s.id = ? AND w.galaxy_id = ?').pluck();
+  const wreckOfSector = db.prepare('SELECT s.wreck_id FROM wrecks w JOIN wreck_sectors s ON s.wreck_id = w.id WHERE s.id = ? AND w.galaxy_id = ?').pluck();
+  const starIdsOf = db.prepare('SELECT id FROM wreck_stars WHERE wreck_id = ?').pluck();
+  const starInWreck = db.prepare(`SELECT id, doc, body, created_at AS createdAt, created_by AS createdBy, updated_at AS updatedAt, updated_by AS updatedBy
+    FROM wreck_stars WHERE wreck_id = ? AND id = ?`);
+  const putVersionsOf = db.prepare(`INSERT INTO star_versions (id, star_id, title, body, reason, edited_by, saved_at)
+    SELECT id, star_id, title, body, reason, edited_by, saved_at FROM wreck_versions WHERE wreck_id = ? AND star_id = ? ORDER BY id`);
+  const putLinksToStar = db.prepare(`UPDATE star_links SET to_id = w.to_id FROM wreck_links w
+    WHERE w.wreck_id = ? AND w.kind = 'in' AND w.to_id = ? AND star_links.from_id = w.from_id AND star_links.target = w.target
+    AND star_links.to_id IS w.after_id`);
+  const takeOut = [
+    "DELETE FROM wreck_links WHERE wreck_id = @wreck AND (from_id = @star AND kind = 'out' OR to_id = @star AND kind = 'in')",
+    'DELETE FROM wreck_versions WHERE wreck_id = @wreck AND star_id = @star',
+    'DELETE FROM wreck_stars WHERE wreck_id = @wreck AND id = @star',
+    'UPDATE wrecks SET stars = (SELECT count(*) FROM wreck_stars WHERE wreck_id = @wreck AND id <> @star) WHERE id = @wreck',
+  ].map((sql) => db.prepare(sql));
   const dropOld = db.prepare('DELETE FROM wrecks WHERE deleted_at < ?');
 
   /** The names of the sectors from the top down to this one. */
@@ -142,6 +159,27 @@ export function galaxyWreckage({ db, now }) {
       putLinksTo.run(wreckId);
       drop.run(wreckId, galaxyId);
     },
+    /**
+     * Which of these stars and sectors are here: Map(id → wreck). `whole` are the wrecks that hold nothing else, so
+     * they go when all of these come back.
+     */
+    look(galaxyId, starIds, sectorIds) {
+      const here = (ids, wreckOf) => new Map(ids.map((id) => [id, wreckOf.get(id, galaxyId)]).filter(([, wreckId]) => wreckId !== undefined));
+      const stars = here(starIds, wreckOfStar);
+      const sectors = here(sectorIds, wreckOfSector);
+      const whole = [...new Set([...stars.values(), ...sectors.values()])]
+        .filter((wreckId) => starIdsOf.all(wreckId).every((id) => stars.has(id)) && sectorsOf.all(wreckId).every(({ id }) => sectors.has(id)));
+      return { galaxyId, stars, sectors, whole: new Set(whole) };
+    },
+    /** One star comes out of its wreck, to another place and name, with its number, document, history and links. */
+    takeStar(galaxyId, wreckId, starId, { sectorId, title, key }) {
+      putStar.run({ ...starInWreck.get(wreckId, starId), galaxyId, sectorId, title, titleKey: key });
+      putVersionsOf.run(wreckId, starId);
+      putLinksToStar.run(wreckId, starId);
+      for (const statement of takeOut) statement.run({ wreck: wreckId, star: starId });
+    },
+    /** After that: the wrecks that are empty now. `held` is what look() gave. */
+    tidyUp: ({ galaxyId, whole }) => whole.forEach((wreckId) => drop.run(wreckId, galaxyId)),
     drop: (galaxyId, wreckId) => db.transaction(() => {
       const isDropped = drop.run(wreckId, galaxyId).changes > 0;
       forgetGone();

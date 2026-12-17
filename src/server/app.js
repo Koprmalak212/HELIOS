@@ -51,6 +51,7 @@ import { HttpError } from './validate.js';
 import { galaxyWreckage } from './wreckage.js';
 import { periodStars } from './period-stars.js';
 import { galaxyPictures } from './pictures.js';
+import { galaxyPutBack } from './put-back.js';
 import { profilePictures as peoplePictures } from './profile-pictures.js';
 
 const SECURITY_HEADERS = {
@@ -151,7 +152,10 @@ export function createHelios({
   const reminders = taskReminders({ db, access, tasks, now });
   const deleted = deletedGalaxies({ db, docs, live, webhooks, now });
   const backups = galaxyBackups({ db, docs, now });
-  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, backups, pictures, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
+  const putBack = galaxyPutBack({
+    db, index, docs, live, wreckage, backups, now, maxStars, changed: treeChanged, removed: live.starsRemoved, noted: webhooks.note,
+  });
+  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, backups, putBack, pictures, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
   // What has been in Wreckage for 30 days goes for good, and so do deleted galaxies. Every hour, so a computer that
   // slept catches up. A purge that fails waits for the next hour; it does not stop the server.
   const purging = (what, purge) => () => {

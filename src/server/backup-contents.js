@@ -76,8 +76,8 @@ export function galaxyContents({ db }) {
         templates: templates.all(galaxyId).map(({ name, body }) => ({ name, text: keep(body) })),
         constellations: constellations.all(galaxyId).map(({ name, stars }) => ({ name, stars: JSON.parse(stars) })),
         styles: styles.all(galaxyId).map(({ css, isOn, ...style }) => ({ ...style, css: keep(css), isOn: Boolean(isOn) })),
-        plugins: plugins.all(galaxyId).map(({ permissions, hosts, manifest, code, ...plugin }) => ({
-          ...plugin, permissions: JSON.parse(permissions), hosts: JSON.parse(hosts), manifest: JSON.parse(manifest), code: keep(code),
+        plugins: plugins.all(galaxyId).map(({ permissions, hosts, code, ...plugin }) => ({
+          ...plugin, permissions: JSON.parse(permissions), hosts: JSON.parse(hosts), code: keep(code),
         })),
       };
     },

@@ -75,5 +75,14 @@ export function noteIndex(db) {
     return { result, rewrites };
   }
 
-  return { read, keepLinks, resolverFor, sameNames };
+  /** Points every link of a galaxy at the star its text leads to now. For when all texts and names were put back. */
+  function pointAll(galaxyId) {
+    const now = resolverFor(galaxyId);
+    for (const { from_id: from, target, to_id: to } of galaxyLinks.all(galaxyId)) {
+      const found = now.resolve(target, now.star(from).sectorId);
+      if (found !== to) point.run(found, from, target);
+    }
+  }
+
+  return { read, keepLinks, pointAll, resolverFor, sameNames };
 }

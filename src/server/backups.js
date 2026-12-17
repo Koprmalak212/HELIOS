@@ -195,11 +195,11 @@ export function galaxyBackups({ db, docs, now }) {
     const last = kind === 'auto' && lastDaily.get(galaxyId);
     if (last && last.contents === hash) {
       seen.run(at, last.id);
-      return { id: last.id, isNew: false };
+      return { id: last.id, isNew: false, contents: hash };
     }
     const id = Number(add.run({ galaxyId, kind, name, contents: hash, stars: top.stars, at, userId }).lastInsertRowid);
     for (const picture of top.pictures) needPicture.run(galaxyId, picture, id);
-    return { id, isNew: true };
+    return { id, isNew: true, contents: hash };
   }
 
   const makeNow = (galaxyId, options) => capture(galaxyId, onDisk(galaxyId), (top, hash) => record(galaxyId, options, top, hash));
@@ -274,7 +274,10 @@ export function galaxyBackups({ db, docs, now }) {
     find: (galaxyId, id) => find.get(id, galaxyId) ?? (() => { throw new HttpError(404, BACKUP_GONE); })(),
     open,
 
-    /** Makes a backup: kind 'manual' or 'before'. Resolves in the same moment, before anybody can change anything. */
+    /**
+     * Makes a backup: kind 'manual' or 'before'. Whoever waits for it goes on in the same moment, before anybody can
+     * change anything: between the backup and what follows there are only promises.
+     */
     make: (galaxyId, options) => inTurn(galaxyId, () => {
       if (options.kind === 'manual' && countManual.get(galaxyId) >= MAX_MANUAL) {
         throw new HttpError(400, `A galaxy can have at most ${MAX_MANUAL} backups made by hand. An owner can delete one first.`);
@@ -294,6 +297,9 @@ export function galaxyBackups({ db, docs, now }) {
       held.get(galaxyId).add(opened);
       return { ...opened, release: () => held.get(galaxyId).delete(opened) };
     }),
+
+    /** One that was made for nothing. Its pieces are those of now, so the next backup has them. */
+    forget: (galaxyId, id) => remove.run(id, galaxyId),
 
     remove: (galaxyId, id) => inTurn(galaxyId, async () => {
       if (!remove.run(id, galaxyId).changes) throw new HttpError(404, BACKUP_GONE);

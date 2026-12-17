@@ -2,9 +2,9 @@ import { MAX_NAME, nameKey, nameProblem, targetKey } from '../shared/syntax.js';
 import { HttpError } from './validate.js';
 import { WRECK_GONE } from './wreckage.js';
 
-const MAX_DEPTH = 12;
+export const MAX_DEPTH = 12;
 // Room for a large reference, such as a whole wiki.
-const MAX_STARS = 20_000;
+export const MAX_STARS = 20_000;
 
 /** How many levels deep a list of sectors goes, parents first, as in a wreck. */
 function depthWithin(sectors) {
