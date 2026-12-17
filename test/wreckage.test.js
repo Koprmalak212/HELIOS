@@ -144,6 +144,7 @@ test('deleting the galaxy removes its wreckage', async (t) => {
   assert.equal(db.prepare('SELECT count(*) FROM wrecks').pluck().get(), 1);
 
   assert.equal((await owner.del(at)).status, 204);
+  assert.equal((await owner.del(at.replace('galaxies', 'galaxies/deleted'))).status, 204);
   assert.equal(db.prepare('SELECT count(*) FROM wrecks').pluck().get(), 0);
   assert.equal(db.prepare('SELECT count(*) FROM wreck_stars').pluck().get(), 0);
 });

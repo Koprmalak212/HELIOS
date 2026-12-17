@@ -107,7 +107,7 @@ the other parts that differ: sectors, templates, constellations and looks.
 | | Star | Sector | Whole galaxy |
 |---|---|---|---|
 | Who | editors, owners | editors, owners | owners |
-| First | its text goes into its History | a backup of now | a backup of now |
+| First | a backup of now, and its text goes into its History | the same | the same |
 | Text, name and place | as in the backup | of every star that was in it | of every star |
 | Made since | – | stays | goes to Wreckage |
 | Comments | come along when the star itself was gone | the same | those that were deleted come back, newer ones stay |

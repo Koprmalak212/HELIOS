@@ -40,7 +40,7 @@ export function resetRoutes({ db, live, bcryptRounds, loginLimit, now }) {
 }
 
 /** Password, email and deleting the account. Each asks for the password again. */
-export function accountRoutes({ db, live, webhooks, profilePictures, bcryptRounds, loginLimit }) {
+export function accountRoutes({ db, live, webhooks, deleted, profilePictures, bcryptRounds, loginLimit }) {
   const router = Router();
   const sessions = userSessions(db);
   const hashOf = db.prepare('SELECT password_hash FROM users WHERE id = ?').pluck();
@@ -55,13 +55,13 @@ export function accountRoutes({ db, live, webhooks, profilePictures, bcryptRound
   // Galaxies the account would leave without an owner, while others are still in them.
   // A galaxy in a cluster has the owners of the cluster.
   const lastOwnerOf = db.prepare(`SELECT g.name FROM crew c JOIN galaxies g ON g.id = c.galaxy_id
-    WHERE c.user_id = @userId AND c.role = 'owner' AND g.cluster_id IS NULL
+    WHERE c.user_id = @userId AND c.role = 'owner' AND g.cluster_id IS NULL AND g.deleted_at IS NULL
       AND NOT EXISTS (SELECT 1 FROM crew o WHERE o.galaxy_id = c.galaxy_id AND o.role = 'owner' AND o.user_id <> @userId)
       AND EXISTS (SELECT 1 FROM crew o WHERE o.galaxy_id = c.galaxy_id AND o.user_id <> @userId)
     ORDER BY g.name COLLATE NOCASE`).pluck();
   const galaxiesOf = db.prepare(`SELECT c.galaxy_id AS id, (SELECT count(*) FROM crew o WHERE o.galaxy_id = c.galaxy_id) AS crew,
       g.cluster_id AS clusterId
-    FROM crew c JOIN galaxies g ON g.id = c.galaxy_id WHERE c.user_id = ?`);
+    FROM crew c JOIN galaxies g ON g.id = c.galaxy_id WHERE c.user_id = ? AND g.deleted_at IS NULL`);
   // Clusters the account would leave without an owner, while others are still in them.
   const lastClusterOwnerOf = db.prepare(`SELECT cl.name FROM cluster_members m JOIN clusters cl ON cl.id = m.cluster_id
     WHERE m.user_id = @userId AND m.rank = 'owner'
@@ -69,7 +69,7 @@ export function accountRoutes({ db, live, webhooks, profilePictures, bcryptRound
       AND EXISTS (SELECT 1 FROM cluster_members o WHERE o.cluster_id = m.cluster_id AND o.user_id <> @userId)
     ORDER BY cl.name COLLATE NOCASE`).pluck();
   // Clusters with only this person in them. Empty ones go along; ones with galaxies wait for those to go first.
-  const aloneIn = db.prepare(`SELECT cl.id, cl.name, (SELECT count(*) FROM galaxies g WHERE g.cluster_id = cl.id) AS galaxies
+  const aloneIn = db.prepare(`SELECT cl.id, cl.name, (SELECT count(*) FROM galaxies g WHERE g.cluster_id = cl.id AND g.deleted_at IS NULL) AS galaxies
     FROM cluster_members m JOIN clusters cl ON cl.id = m.cluster_id
     WHERE m.user_id = ? AND NOT EXISTS (SELECT 1 FROM cluster_members o WHERE o.cluster_id = m.cluster_id AND o.user_id <> m.user_id)
     ORDER BY cl.name COLLATE NOCASE`);
@@ -158,12 +158,15 @@ export function accountRoutes({ db, live, webhooks, profilePictures, bcryptRound
       else live.removeMember(galaxy.id, userId);
     }
     db.transaction(() => {
+      const waiting = deleted.ownedBy(userId);
       // A galaxy that nobody else is in would have no crew at all.
       for (const galaxy of galaxies.filter((one) => one.crew === 1)) removeGalaxy.run(galaxy.id);
       // Webhooks this person added would go on telling them about galaxies they left.
       forgetWebhooks.run(userId);
+      for (const cluster of alone) deleted.leaveCluster(cluster.id);
       removeUser.run(userId);
       for (const cluster of alone) removeCluster.run(cluster.id);
+      deleted.dropOwnerless(waiting);
     })();
     webhooks.changed();
     profilePictures.forget(userId);

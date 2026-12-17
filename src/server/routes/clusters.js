@@ -20,7 +20,7 @@ const NOT_FOUND = 'This cluster could not be found. It may be deleted, or you ar
  * Clusters: a group of people with galaxies of their own, as an organization on GitHub. Owners run it and own
  * all its galaxies. Managers invite people and add galaxies. Each galaxy says which ranks may open it.
  */
-export function clusterRoutes({ db, access, live, webhooks, now }) {
+export function clusterRoutes({ db, access, live, webhooks, deleted, now }) {
   const router = Router();
   const at = () => now().toISOString();
 
@@ -47,7 +47,7 @@ export function clusterRoutes({ db, access, live, webhooks, now }) {
   const openTo = db.prepare(`SELECT DISTINCT g.id FROM galaxies g JOIN reach r ON r.galaxy_id = g.id AND r.user_id = @userId
     WHERE g.cluster_id = @clusterId ORDER BY g.id`).pluck();
   const sharedBy = sharedTopics({ db });
-  const allGalaxies = db.prepare('SELECT id FROM galaxies WHERE cluster_id = ?').pluck();
+  const allGalaxies = db.prepare('SELECT id FROM galaxies WHERE cluster_id = ? AND deleted_at IS NULL').pluck();
   const starGroups = db.prepare(`SELECT s.sector_id AS sectorId, (SELECT count(*) FROM star_links WHERE to_id = s.id) AS links
     FROM stars s WHERE s.galaxy_id = ? ORDER BY s.id LIMIT 300`);
   // A few galaxies for the picture of a cluster in the list.
@@ -195,7 +195,10 @@ export function clusterRoutes({ db, access, live, webhooks, now }) {
     if (left) {
       throw new HttpError(409, `This cluster still has ${left === 1 ? 'a galaxy' : `${left} galaxies`}. Take ${left === 1 ? 'it' : 'them'} out of the cluster or delete ${left === 1 ? 'it' : 'them'} first.`);
     }
-    removeCluster.run(req.cluster.id);
+    db.transaction(() => {
+      deleted.leaveCluster(req.cluster.id);
+      removeCluster.run(req.cluster.id);
+    })();
     res.status(204).end();
   });
 

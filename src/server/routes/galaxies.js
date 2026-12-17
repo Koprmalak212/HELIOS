@@ -13,7 +13,7 @@ const clusterRole = oneOf(['editor', 'viewer'], 'Choose whether they can write i
 const CLUSTER_GALAXIES = 500;
 
 /** The user's galaxies, joining one, and the crew. Everything in a galaxy itself goes in `inside`. */
-export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
+export function galaxyRoutes({ db, access, live, webhooks, deleted, now }, inside) {
   const router = Router();
   // Everything this person can open: their own, the ones they were invited to, and those of their clusters.
   const mine = db.prepare(`SELECT g.id, g.name, max(r.rank) AS rank, g.cluster_id AS clusterId, cl.name AS clusterName,
@@ -26,10 +26,10 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
     ORDER BY coalesce(updatedAt, g.created_at) DESC, g.id DESC`);
   // Galaxies of a cluster count for the cluster, not for whoever made them.
   const countMine = db.prepare(`SELECT count(*) FROM crew c JOIN galaxies g ON g.id = c.galaxy_id
-    WHERE c.user_id = ? AND c.role = 'owner' AND g.cluster_id IS NULL`).pluck();
+    WHERE c.user_id = ? AND c.role = 'owner' AND g.cluster_id IS NULL AND g.deleted_at IS NULL`).pluck();
   const rankIn = db.prepare('SELECT rank FROM cluster_members WHERE cluster_id = ? AND user_id = ?').pluck();
   const clusterName = db.prepare('SELECT name FROM clusters WHERE id = ?').pluck();
-  const countInCluster = db.prepare('SELECT count(*) FROM galaxies WHERE cluster_id = ?').pluck();
+  const countInCluster = db.prepare('SELECT count(*) FROM galaxies WHERE cluster_id = ? AND deleted_at IS NULL').pluck();
   const setCluster = db.prepare('UPDATE galaxies SET cluster_id = @clusterId, open_to = @openTo, cluster_role = @clusterRole WHERE id = @galaxyId');
   const clusterSettings = db.prepare('SELECT cluster_id AS clusterId, open_to AS openTo, cluster_role AS clusterRole FROM galaxies WHERE id = ?');
   const throughCluster = db.prepare(`SELECT u.id, u.display_name AS name, u.email, u.color, ${pictureOf('u')} AS picture, r.rank, r.cluster_rank AS clusterRank
@@ -40,7 +40,6 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
   const addGalaxy = db.prepare(`INSERT INTO galaxies (name, created_at, cluster_id, open_to, cluster_role)
     VALUES (@name, @at, @cluster, @openTo, @clusterRole)`);
   const rename = db.prepare('UPDATE galaxies SET name = ? WHERE id = ?');
-  const removeGalaxy = db.prepare('DELETE FROM galaxies WHERE id = ?');
 
   const crewOf = db.prepare(`SELECT u.id, u.display_name AS name, u.email, u.color, ${pictureOf('u')} AS picture, c.role FROM crew c JOIN users u ON u.id = c.user_id
     WHERE c.galaxy_id = ? ORDER BY CASE c.role WHEN 'owner' THEN 1 WHEN 'editor' THEN 2 ELSE 3 END, u.display_name COLLATE NOCASE, u.id`);
@@ -93,6 +92,22 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
     res.status(201).json({ galaxy: access.galaxyFor(galaxyId, req.user.id) });
   });
 
+  /* Deleted galaxies. Before the routes of one galaxy, which would take "deleted" for its number. */
+
+  router.get('/galaxies/deleted', (req, res) => res.json({ galaxies: deleted.list(req.user.id) }));
+
+  router.post('/galaxies/deleted/:galaxy/restore', (req, res) => {
+    const { galaxy } = check(req.params, { galaxy: id });
+    deleted.restore(galaxy, req.user.id);
+    res.json({ galaxy: access.galaxyFor(galaxy, req.user.id) });
+  });
+
+  router.delete('/galaxies/deleted/:galaxy', (req, res) => {
+    const { galaxy } = check(req.params, { galaxy: id });
+    deleted.drop(galaxy, req.user.id);
+    res.status(204).end();
+  });
+
   /* Joining. The link is all that is needed, besides an account. */
 
   function invite(token) {
@@ -133,8 +148,7 @@ export function galaxyRoutes({ db, access, live, webhooks, now }, inside) {
   });
 
   one.delete('/', needs('owner'), (req, res) => {
-    live.endGalaxy(req.galaxy.id);
-    removeGalaxy.run(req.galaxy.id);
+    deleted.remove(req.galaxy.id, req.user.id);
     res.status(204).end();
   });
 

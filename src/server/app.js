@@ -8,6 +8,7 @@ import { galaxyAccess } from './access.js';
 import { DIST, PICTURES_DIR } from './config.js';
 import { manifest, shellFiles, workerSource } from './offline.js';
 import { diagramFrame } from './diagrams.js';
+import { deletedGalaxies } from './deleted-galaxies.js';
 import { starDocs } from './docs.js';
 import { liveGalaxies } from './live.js';
 import { noteIndex } from './note-index.js';
@@ -143,17 +144,20 @@ export function createHelios({
   const profilePictures = peoplePictures({ db, dir: picturesDir });
   const periods = periodStars({ db, docs, index, tree, now });
   const reminders = taskReminders({ db, access, tasks, now });
-  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, pictures, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
-  // What has been in Wreckage for 30 days goes for good. Every hour, so a computer that slept catches up.
-  // A purge that fails waits for the next hour; it does not stop the server.
-  const purgeWreckage = () => {
+  const deleted = deletedGalaxies({ db, docs, live, webhooks, now });
+  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, pictures, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
+  // What has been in Wreckage for 30 days goes for good, and so do deleted galaxies. Every hour, so a computer that
+  // slept catches up. A purge that fails waits for the next hour; it does not stop the server.
+  const purging = (what, purge) => () => {
     try {
-      return wreckage.purge();
+      return purge();
     } catch (error) {
-      console.warn(`Wreckage was not purged: ${error.message}. It is tried again in an hour.`);
+      console.warn(`${what} not purged: ${error.message}. It is tried again in an hour.`);
       return 0;
     }
   };
+  const purgeWreckage = purging('Wreckage was', wreckage.purge);
+  const purgeDeleted = purging('Deleted galaxies were', deleted.purge);
   // Pictures that nobody uses any more go too, after Wreckage: a picture in a wreck is still in use.
   const cleanPictures = () => pictures.clean().catch((error) => {
     if (!db.open) return 0; // A script, such as the seed, that is done already.
@@ -162,11 +166,12 @@ export function createHelios({
   });
   const tidy = () => {
     purgeWreckage();
+    purgeDeleted();
     cleanPictures();
     profilePictures.clean();
   };
   tidy();
-  const purging = setInterval(tidy, 60 * 60_000).unref();
+  const tidying = setInterval(tidy, 60 * 60_000).unref();
 
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -242,9 +247,10 @@ export function createHelios({
     tree,
     docs,
     purgeWreckage,
+    purgeDeleted,
     cleanPictures,
     close() {
-      clearInterval(purging);
+      clearInterval(tidying);
       webhooks.close();
       live.close();
     },

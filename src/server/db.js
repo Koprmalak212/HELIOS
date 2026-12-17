@@ -495,16 +495,18 @@ END;
 
 /**
  * Everybody who can open a galaxy, with how far they may go: 3 owner, 2 editor, 1 viewer. A person can be in
- * it twice, in its crew and through its cluster; the highest counts. Made again each start, so it follows the code.
+ * it twice, in its crew and through its cluster; the highest counts. Nobody can open a galaxy that was deleted, see
+ * deleted-galaxies.js. Made again each start, so it follows the code.
  */
 const REACH = `
 DROP VIEW IF EXISTS reach;
 CREATE VIEW reach AS
-  SELECT galaxy_id, user_id, CASE role WHEN 'owner' THEN 3 WHEN 'editor' THEN 2 ELSE 1 END AS rank, NULL AS cluster_rank FROM crew
+  SELECT c.galaxy_id, c.user_id, CASE c.role WHEN 'owner' THEN 3 WHEN 'editor' THEN 2 ELSE 1 END AS rank, NULL AS cluster_rank
+  FROM crew c JOIN galaxies g ON g.id = c.galaxy_id WHERE g.deleted_at IS NULL
   UNION ALL
   SELECT g.id, m.user_id, CASE WHEN m.rank = 'owner' THEN 3 WHEN g.cluster_role = 'editor' THEN 2 ELSE 1 END, m.rank
   FROM galaxies g JOIN cluster_members m ON m.cluster_id = g.cluster_id
-  WHERE m.rank = 'owner' OR g.open_to = 'member' OR (g.open_to = 'manager' AND m.rank = 'manager');
+  WHERE g.deleted_at IS NULL AND (m.rank = 'owner' OR g.open_to = 'member' OR (g.open_to = 'manager' AND m.rank = 'manager'));
 CREATE INDEX IF NOT EXISTS galaxies_by_cluster ON galaxies(cluster_id);
 `;
 
@@ -521,6 +523,12 @@ export function openDb(file) {
         ALTER TABLE galaxies ADD COLUMN open_to TEXT NOT NULL DEFAULT 'member' CHECK (open_to IN ('member', 'manager', 'owner'));
         ALTER TABLE galaxies ADD COLUMN cluster_role TEXT NOT NULL DEFAULT 'editor' CHECK (cluster_role IN ('viewer', 'editor'));`);
     }
+    // Before the view, which asks for it.
+    const has = (table, name) => db.pragma(`table_info(${table})`).some((column) => column.name === name);
+    if (!has('galaxies', 'deleted_at')) db.exec('ALTER TABLE galaxies ADD COLUMN deleted_at TEXT');
+    if (!has('galaxies', 'deleted_by')) db.exec('ALTER TABLE galaxies ADD COLUMN deleted_by INTEGER REFERENCES users(id) ON DELETE SET NULL');
+    // Who wrote a comment that came from a backup of another galaxy, where they are not somebody to point at.
+    if (!has('comments', 'author_name')) db.exec('ALTER TABLE comments ADD COLUMN author_name TEXT');
     db.exec(REACH);
     // Accounts from the time of the journal have no colour yet.
     if (!db.pragma('table_info(users)').some((column) => column.name === 'color')) {

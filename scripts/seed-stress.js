@@ -30,7 +30,7 @@ export function seedStress(db, { source = WIKI_FILE, isReset = false, bcryptRoun
   const at = now().toISOString();
   const userIds = demoUsers(db, { bcryptRounds, at });
   const existing = db.prepare(`SELECT g.id FROM galaxies g JOIN crew c ON c.galaxy_id = g.id
-    WHERE g.name = ? AND c.user_id = ? AND c.role = 'owner' ORDER BY g.id`).pluck().get(STRESS_GALAXY, userIds[0]);
+    WHERE g.name = ? AND c.user_id = ? AND c.role = 'owner' AND g.deleted_at IS NULL ORDER BY g.id`).pluck().get(STRESS_GALAXY, userIds[0]);
   if (existing && !isReset) return 0;
 
   // Read only when there is something to add: the copy is 87 MB of text.

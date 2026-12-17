@@ -146,9 +146,14 @@ test('the cleanup lets other work go on, and a picture found in use is looked fo
 test('a deleted galaxy takes its pictures along', async (t) => {
   const crew = await crewed(t);
   await upload(crew, crew.editor, await png());
+  const folder = path.join(crew.picturesDir, String(crew.galaxy));
   assert.equal((await crew.owner.del(crew.at)).status, 204);
+  // It can still come back for 30 days.
   await crew.cleanPictures();
-  assert.equal(fs.existsSync(path.join(crew.picturesDir, String(crew.galaxy))), false);
+  assert.equal(fs.readdirSync(folder).length, 1);
+  assert.equal((await crew.owner.del(`/api/galaxies/deleted/${crew.galaxy}`)).status, 204);
+  await crew.cleanPictures();
+  assert.equal(fs.existsSync(folder), false);
 });
 
 test('an export holds the pictures, and an Obsidian vault brings its pictures along', async (t) => {
