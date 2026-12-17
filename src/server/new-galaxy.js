@@ -39,6 +39,7 @@ export function newGalaxies({ db, docs, index, pictures, discard, now, maxStars 
       sectors.set(id, Number(addSector.run(galaxyId, sectors.get(parent), name, nameKey(name)).lastInsertRowid));
     });
     await inTurns(db, source.stars(), (star) => {
+      if (!star) return; // only a pause
       const id = Number(addStar.run({
         galaxyId, sector: sectors.get(star.sector), title: star.title, key: nameKey(star.title), ...docs.newDoc(source.text(star.text)),
         createdAt: star.createdAt, createdBy: idOf(star.createdBy), updatedAt: star.updatedAt, updatedBy: idOf(star.updatedBy),

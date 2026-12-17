@@ -308,6 +308,12 @@ test('a small file made to keep the server busy does not', async (t) => {
   // The same first 114 letters, which is what stays when a number comes after it.
   const alike = Array.from({ length: 6000 }, (_, i) => starCalled(`${'b'.repeat(114)}${String(i >> 1).padStart(5, '0')}`, i));
   assert.equal((await upload(base, ada, fileWith({ stars: alike }, note))).status, 201);
+  // Far more older texts of one star than stay.
+  const older = `[${'{"star":1,"title":"a","text":""},'.repeat(150_000).slice(0, -1)}]`;
+  const long = await upload(base, ada, fileWith({ history: 1, stars: [starCalled('a', 0)] }, { ...note, 'history/1.json': strToU8(older) }));
+  assert.deepEqual([long.status, long.body.leftOut], [201, ['the oldest texts of “a”']]);
+  const talked = { ...starCalled('a', 0), comments: Array.from({ length: 100_000 }, () => ({ body: 'x', parent: null })) };
+  assert.equal((await upload(base, ada, fileWith({ stars: [talked] }, note))).status, 400);
   assert.ok(stop < 1500, `the server stood still for ${Math.round(stop)} ms`);
 
   const nested = Array.from({ length: 20_000 }, (_, i) => ({ id: i + 1, parent: i || null, name: 'a' }));

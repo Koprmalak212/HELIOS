@@ -7,7 +7,7 @@ import { DETAILS, FILE_FORMAT, FILE_VERSION, historyPart, MAX_DETAILS, MAX_UNPAC
 import { cleanText, MAX_TEXT } from './docs.js';
 import { MAX_PICTURE, PICTURE_NAME } from './pictures.js';
 import { packageHash } from './plugins.js';
-import { MAX_COMMENT, MAX_QUOTE } from './routes/comments.js';
+import { MAX_COMMENT, MAX_COMMENTS, MAX_QUOTE } from './routes/comments.js';
 import { MAX_CONSTELLATION_STARS, MAX_CONSTELLATIONS } from './routes/map-views.js';
 import { MAX_PLUGINS } from './routes/plugins.js';
 import { MAX_CSS, MAX_STYLES } from './routes/styles.js';
@@ -22,9 +22,13 @@ const MAX_HISTORY_PART = 64 * 1024 * 1024;
 const MAX_MADE = 8 * MAX_PICTURE;
 /** What somebody may type is less. But links that are written again can make a text longer, and it has to come back. */
 const MAX_FOUND = 4 * MAX_TEXT;
+/** More comments on one star than somebody may add: putting back can leave more. */
+const MAX_TALK = 20 * MAX_COMMENTS;
 /** The history of one star that is in memory at a time. A longer one loses its oldest texts. */
 const MAX_VERSIONS = 20_000;
 const MAX_HISTORY = 100_000_000;
+/** After this many older texts of one star others get a turn. */
+const PAUSE = 1000;
 /**
  * The most values in one list of a backup. Each of them takes memory, also an empty one of two characters, and those pack to
  * nearly nothing. HELIOS needs about 20 characters for each, so in what it writes there are never this many.
@@ -162,8 +166,7 @@ function contentsOf(zip, { userId, pictures, now, maxStars }) {
   function commentsOf(list) {
     const threads = new Set();
     const kept = [];
-    // More than somebody may add: putting back can leave more on a star.
-    listOf(list, Infinity).forEach((one, place) => {
+    listOf(list, MAX_TALK).forEach((one, place) => {
       const words = body(one.body, MAX_COMMENT);
       const isReply = one.parent !== null;
       // A reply to nothing goes with its thread.
@@ -244,6 +247,7 @@ function contentsOf(zip, { userId, pictures, now, maxStars }) {
     text: (words) => words,
     people: (name) => (typeof name === 'string' ? { name } : null),
 
+    /** Gives null now and then while it reads a long history, so that the server can do something else. */
     * stars() {
       const older = history();
       let next = older.next();
@@ -251,7 +255,9 @@ function contentsOf(zip, { userId, pictures, now, maxStars }) {
         const words = cleanText(wordsOf(zip.read(root + file, MAX_FOUND * 3)));
         must(words.length <= MAX_FOUND);
         const versions = [];
+        let first = 0; // the oldest one that stays
         let length = 0;
+        let count = 0;
         let isCut = false;
         for (; !next.done && next.value.star === star.id; next = older.next()) {
           const { title, reason, savedAt, editedBy, text: was } = next.value;
@@ -260,13 +266,22 @@ function contentsOf(zip, { userId, pictures, now, maxStars }) {
             title: line(title, MAX_NAME) ?? star.title, reason: REASONS.includes(reason) ? reason : 'auto', savedAt: moment(savedAt) ?? latest,
             editedBy: (Array.isArray(editedBy) ? editedBy : []).slice(0, 50).map((one) => line(one, 80)).filter(Boolean), text: cleanText(was),
           });
-          length += was.length;
+          length += versions.at(-1).text.length;
           // The oldest are first.
-          while (versions.length > MAX_VERSIONS || length > MAX_HISTORY) {
-            length -= versions.shift().text.length;
+          for (; versions.length - first > MAX_VERSIONS || length > MAX_HISTORY; first += 1) {
+            length -= versions[first].text.length;
+            versions[first] = null;
             isCut = true;
           }
+          // Many at a time: each time one goes from the front, all the others move.
+          if (first > MAX_VERSIONS) {
+            versions.splice(0, first);
+            first = 0;
+          }
+          count += 1;
+          if (count % PAUSE === 0) yield null;
         }
+        versions.splice(0, first);
         if (isCut) leftOut.push(`the oldest texts of “${star.title}”`);
         const made = moment(createdAt) ?? latest;
         yield {

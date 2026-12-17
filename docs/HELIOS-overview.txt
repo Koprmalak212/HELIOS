@@ -1009,7 +1009,8 @@ exist.
   Deleted galaxies                        30 days, then gone for good
   Automatic backups                       one a day, for 30 days; then one a week, for a year
   Backups made by hand                    50 per galaxy, until an owner removes them
-  A backup file to open                   1 GB, sent within an hour; 20,000 older texts of one star
+  A backup file to open                   1 GB, sent within an hour; 20,000 older texts and 10,000
+                                          comments of one star
   Backups in a folder on a device         the last 5 files, one for each day with changes
   Search results                          50
   Sign-in attempts                        10 failed attempts per 15 minutes per connection
