@@ -125,7 +125,7 @@ test('nobody owns more than 100 galaxies this way either, and a second one at th
 });
 
 test('when it fails halfway nothing stays, not in the list and not on the disk', async (t) => {
-  const { db, owner, open, docs, picturesDir, galaxy } = await started(t);
+  const { db, owner, open, docs, picturesDir, galaxy, purgeDeleted } = await started(t);
   const tables = ['galaxies', 'stars', 'sectors', 'comments', 'star_versions', 'pictures', 'crew'];
   const before = tables.map((table) => count(db, table));
   const { newDoc } = docs;
@@ -133,6 +133,7 @@ test('when it fails halfway nothing stays, not in the list and not on the disk',
   docs.newDoc = (text) => { if (text.startsWith('Orange')) throw new Error('The disk is full.'); return newDoc(text); };
   assert.equal((await open()).status, 500);
   docs.newDoc = newDoc;
+  await purgeDeleted();
   assert.deepEqual(tables.map((table) => count(db, table)), before);
   assert.deepEqual(fs.readdirSync(picturesDir).filter((name) => /^\d+$/.test(name)), [String(galaxy)]);
   assert.equal((await owner.get('/api/galaxies')).body.galaxies.length, 1);
@@ -140,11 +141,14 @@ test('when it fails halfway nothing stays, not in the list and not on the disk',
 });
 
 test('a galaxy that was being made when the server stopped is gone after a start', async (t) => {
-  const { db, owner, at, picturesDir } = await started(t);
-  db.prepare("INSERT INTO galaxies (name, created_at, deleted_at) VALUES ('Half', '2026-12-17T09:00:00Z', '2026-12-17T09:00:00Z')").run();
+  const { db, tree, owner, idOf, at, picturesDir } = await started(t);
+  const half = Number(db.prepare("INSERT INTO galaxies (name, created_at, deleted_at) VALUES ('Half', '2026-12-17T09:00:00Z', '2026-12-17T09:00:00Z')").run().lastInsertRowid);
+  tree.addAll(half, idOf('owner'), Array.from({ length: 2000 }, (_, i) => ({ path: [], title: `Star ${i}`, body: `Text ${i} `.repeat(200) })));
   await owner.del(at); // deleted by its owner: that one stays
   const before = count(db, 'galaxies');
-  const { close } = createHelios({ db, secret: 'test', picturesDir });
+  const { close, purgeDeleted } = createHelios({ db, secret: 'test', picturesDir });
+  assert.ok(db.prepare('SELECT count(*) FROM stars WHERE galaxy_id = ?').pluck().get(half) > 0, 'a large one does not keep people waiting for the start');
+  await purgeDeleted();
   close();
   assert.equal(count(db, 'galaxies'), before - 1);
   assert.equal((await owner.get('/api/galaxies/deleted')).body.galaxies.length, 1);

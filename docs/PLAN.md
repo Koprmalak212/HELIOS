@@ -34,7 +34,8 @@ galaxies     name
 crew         galaxy, user, role (owner | editor | viewer)
 invites      token, galaxy, email, role (editor | viewer), expires, used by
 sectors      galaxy, parent sector, name
-stars        galaxy, sector, title, doc (Yjs state), body (its text), updated by
+stars        galaxy, sector, title, doc (Yjs state), body (its text), updated by, origin (its first number, when a backup
+             brought it back under a new one)
 star_links   from star, target as written, to star (empty while there is none)
 star_tags    star, tag, position
 star_versions  star, title, body, saved at, edited by, reason
@@ -147,7 +148,8 @@ test/                node --test, each run on its own temporary database
 - **Putting back never loses anything.** There is always a backup of just before, and it goes through the same documents as
   typing, so whoever has a star open sees it. It is one step, so nobody sees half a galaxy; for 14,000 stars that stops the
   server for a second or more. A star that is in Wreckage comes back with its own document. One that is gone for good gets
-  a new number, so that a device that still has the old document cannot double its text.
+  a new number, so that a device that still has the old document cannot double its text. It remembers its first number, so
+  its backups know it again.
 - **A backup never gives access.** No crew, invites, tokens, webhooks, read-only links or settings of plugins, and plugins from a
   file are off. The file can come from anybody, so it makes a new galaxy and everything in it is checked.
 - **The folder on a device belongs to whoever chose it.** HELIOS remembers it in a database of its own in the browser, so signing out

@@ -1,6 +1,6 @@
 import { MAX_NAME, nameKey } from '../shared/syntax.js';
 import { hashOf } from './backup-contents.js';
-import { matching, parentsFirst } from './backup-compare.js';
+import { commentFinder, matching, parentsFirst } from './backup-compare.js';
 import { galaxyParts } from './galaxy-parts.js';
 import { MAX_DEPTH, MAX_STARS } from './tree.js';
 import { HttpError } from './validate.js';
@@ -25,11 +25,12 @@ export function galaxyPutBack({ db, index, docs, live, wreckage, backups, now, m
   const setStar = db.prepare('UPDATE stars SET title = @title, title_key = @key, sector_id = @sector WHERE id = @id AND galaxy_id = @galaxyId');
   const dropStar = db.prepare('DELETE FROM stars WHERE id = ? AND galaxy_id = ?');
   // Somebody who wrote the star can have left HELIOS since.
-  const addStar = db.prepare(`INSERT INTO stars (galaxy_id, sector_id, title, title_key, doc, body, created_at, created_by, updated_at, updated_by)
-    VALUES (@galaxyId, @sector, @title, @key, @doc, @body, @createdAt, (SELECT id FROM users WHERE id = @createdBy), @updatedAt, (SELECT id FROM users WHERE id = @updatedBy))`);
+  const addStar = db.prepare(`INSERT INTO stars (galaxy_id, sector_id, title, title_key, doc, body, created_at, created_by, updated_at, updated_by, origin)
+    VALUES (@galaxyId, @sector, @title, @key, @doc, @body, @createdAt, (SELECT id FROM users WHERE id = @createdBy), @updatedAt, (SELECT id FROM users WHERE id = @updatedBy), @origin)`);
   const addVersion = db.prepare('INSERT INTO star_versions (star_id, title, body, reason, edited_by, saved_at) VALUES (@star, @title, @body, @reason, @editedBy, @savedAt)');
   const bodyOf = db.prepare('SELECT body FROM stars WHERE id = ?').pluck();
   const hasComment = db.prepare('SELECT 1 FROM comments WHERE id = ?').pluck();
+  const commentsOn = db.prepare('SELECT id, body, created_at AS createdAt FROM comments WHERE star_id = ?');
   const addComment = db.prepare(`INSERT INTO comments (id, galaxy_id, star_id, parent_id, body, quote, heading, author_id, author_name, created_at, edited_at, resolved_at, resolved_by)
     VALUES (@id, @galaxyId, @star, @parent, @body, @quote, @heading, (SELECT id FROM users WHERE id = @author), @authorName, @createdAt, @editedAt, @resolvedAt,
     (SELECT id FROM users WHERE id = @resolvedBy))`);
@@ -159,7 +160,7 @@ export function galaxyPutBack({ db, index, docs, live, wreckage, backups, now, m
         let id = star.id;
         if (held.stars.has(star.id)) wreckage.takeStar(galaxyId, held.stars.get(star.id), star.id, { sectorId: sector, title, key: nameKey(title) });
         else {
-          id = Number(addStar.run({ ...star, ...docs.newDoc(then.text(star.text)), galaxyId, sector, title, key: nameKey(title) }).lastInsertRowid);
+          id = Number(addStar.run({ ...star, origin: star.origin ?? star.id, ...docs.newDoc(then.text(star.text)), galaxyId, sector, title, key: nameKey(title) }).lastInsertRowid);
           for (const version of star.versions) addVersion.run({ ...version, star: id, body: then.text(version.text), editedBy: JSON.stringify(version.editedBy) });
           if (putComments(galaxyId, star, id)) told.comments.add(id);
         }
@@ -251,12 +252,29 @@ export function galaxyPutBack({ db, index, docs, live, wreckage, backups, now, m
     return wrecks;
   }
 
-  /** The comments of a star that are not there any more. True when there were any. */
+  /**
+   * The comments of a star that are not on it any more. True when there were any. When the star was made again, the ones it
+   * had can wait in Wreckage with the old star. They stay there, and it gets its own, with other numbers.
+   */
   function putComments(galaxyId, star, starId) {
-    const gone = star.comments.filter(({ id }) => !hasComment.get(id));
+    if (!star.comments.length) return false;
+    const find = commentFinder(commentsOn.all(starId));
+    const numbers = new Map([[null, null]]); // comment then → comment now
+    let isAny = false;
     // A thread comes before its replies: it is older.
-    for (const comment of gone) addComment.run({ ...comment, galaxyId, star: starId });
-    return gone.length > 0;
+    for (const comment of star.comments) {
+      const its = find(comment);
+      if (its) {
+        numbers.set(comment.id, its.id);
+        continue;
+      }
+      const parent = numbers.get(comment.parent);
+      // A reply to a thread with a new number gets one too: everywhere comments are read by number, the thread first.
+      const id = hasComment.get(comment.id) || parent !== comment.parent ? null : comment.id;
+      numbers.set(comment.id, Number(addComment.run({ ...comment, id, parent, galaxyId, star: starId }).lastInsertRowid));
+      isAny = true;
+    }
+    return isAny;
   }
 
   /** Templates, constellations and looks as they were, and plugins that were removed. */

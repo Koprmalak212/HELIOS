@@ -196,6 +196,56 @@ test('a star that is gone for good gets a new number, its history and its commen
   assert.equal((await restore(id, { everything: true })).body.isChanged, false);
 });
 
+test('a star that could not get its name back is known again, and putting it back twice makes no second one', async (t) => {
+  const { db, editor, at, backup, restore, differences, titan, enceladus, sectorId, move, text, clock, purgeWreckage } = await started(t);
+  const id = await backup();
+  await editor.del(`${at}/stars/${titan}`);
+  clock.at += 31 * DAY;
+  assert.equal(purgeWreckage(), 1);
+  // Another star of the backup has its name now.
+  await move(enceladus, 'Titan', sectorId('Moons'));
+  const first = (await restore(id, { star: titan }, editor)).body;
+  assert.equal(first.renamedTo, 'Titan 2');
+  for (let i = 0; i < 2; i += 1) assert.equal((await restore(id, { star: titan }, editor)).body.star, first.star);
+  assert.equal(db.prepare('SELECT count(*) FROM stars').pluck().get(), 4);
+  assert.deepEqual(brief(await differences(id)), [['Enceladus', 'renamed'], ['Titan', 'renamed']]);
+
+  // Also after it went somewhere else, and through Wreckage.
+  await move(first.star, 'Elsewhere');
+  await editor.del(`${at}/stars/${first.star}`);
+  const [wreck] = (await editor.get(`${at}/wreckage`)).body.wrecks;
+  await editor.post(`${at}/wreckage/${wreck.id}/restore`);
+  assert.deepEqual(brief(await differences(id)), [['Enceladus', 'renamed'], ['Titan', 'renamed moved']]);
+  assert.equal((await restore(id, { everything: true })).body.isChanged, true);
+  assert.deepEqual(brief(await differences(id)), []);
+  assert.equal(text(first.star), 'Orange haze');
+});
+
+test('comments come back on a star that was made again, while the old one waits in Wreckage', async (t) => {
+  const { db, editor, owner, viewer, at, galaxy, backup, restore, differences, titan, add } = await started(t);
+  const threadsOf = async (star) => (await viewer.get(`${at}/stars/${star}/comments`)).body.threads.map(({ body, replies }) => [body, replies.map((reply) => reply.body)]);
+  const thread = (await editor.post(`${at}/stars/${titan}/comments`, { body: 'Why orange?' })).body.comment;
+  const reply = (await owner.post(`${at}/stars/${titan}/comments`, { body: 'Tholins', parentId: thread.id })).body.comment;
+  await editor.post(`${at}/stars/${titan}/comments`, { body: 'Nice' });
+  const id = await backup();
+  // The reply is gone for good, the threads wait with the star.
+  await owner.del(`${at}/comments/${reply.id}`);
+  await editor.del(`${at}/stars/${titan}`);
+  const [again] = add([{ path: ['Moons'], title: 'Titan', body: 'Orange haze' }]);
+  assert.deepEqual((await differences(id)).parts, ['comments']);
+
+  assert.equal((await restore(id, { everything: true })).body.isChanged, true);
+  const all = [['Why orange?', ['Tholins']], ['Nice', []]];
+  assert.deepEqual((await threadsOf(again)).sort(), all.toSorted());
+  assert.deepEqual((await differences(id)).parts, []);
+  assert.equal((await restore(id, { everything: true })).body.isChanged, false, 'and not once more');
+  // The old star still has its own.
+  const [wreck] = (await editor.get(`${at}/wreckage`)).body.wrecks;
+  assert.equal((await editor.post(`${at}/wreckage/${wreck.id}/restore`)).status, 200);
+  assert.deepEqual((await threadsOf(titan)).sort(), [['Why orange?', []], ['Nice', []]].toSorted());
+  assert.equal(db.prepare('SELECT count(*) FROM comments c JOIN comments p ON p.id = c.parent_id WHERE c.galaxy_id = ? AND c.star_id <> p.star_id').pluck().get(galaxy), 0);
+});
+
 test('a sector comes back with its stars, and what is newer stays', async (t) => {
   const { editor, at, backup, restore, titan, enceladus, saturn, sectorId, write, move, add, picture } = await started(t);
   const id = await backup();

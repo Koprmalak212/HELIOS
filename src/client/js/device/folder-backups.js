@@ -61,7 +61,7 @@ async function pour(body, handle) {
  * `person()` is the number of who is signed in.
  *
  * A row: { user, galaxy, chosenAt, handle: the folder, etag: what the last file holds, files: [{ name, base: the name
- * the server gave it, bytes }] from old to new, savedAt, checkedAt, problem }.
+ * the server gave it, bytes }] from old to new, savedAt, checkedAt, problem, begun: the name of a new file while it is made }.
  */
 export function folderBackups({ store, fetch, locks, now, pick, person }) {
   const { on, emit } = emitter();
@@ -92,32 +92,43 @@ export function folderBackups({ store, fetch, locks, now, pick, person }) {
 
   /** Where the file goes: over the one of today, and never over a file that was not made here. */
   async function placeFor(row, base) {
-    const today = row.files.find((file) => file.base === base);
+    const today = row.files.findLast((file) => file.base === base);
     const replaced = today && await own(row, today);
     if (replaced) return { name: today.name, file: replaced };
     let name = base;
     for (let n = 2; await isThere(row.handle, name); n += 1) name = base.replace(/(\.zip)?$/, ` (${n})$1`);
+    // The file is there before anything is in it. When the browser closes meanwhile, the next time finds it by this.
+    const latest = await store.get(row.user, row.galaxy);
+    if (latest?.chosenAt === row.chosenAt) await store.put({ ...latest, begun: name });
     return { name, file: await row.handle.getFileHandle(name, { create: true }), isNew: true };
   }
 
-  /** Removes what is older than the last files, as far as it was made here. Gives those that stay. */
+  /** Removes an empty file that was left when the browser closed while it was made. */
+  async function clearBegun(row) {
+    if (row.begun && await own(row, { name: row.begun, bytes: 0 })) await row.handle.removeEntry(row.begun);
+  }
+
+  /** Removes what is older than the last files that were made here. Gives those that stay. */
   async function prune(row, files) {
-    const old = files.slice(0, -KEPT);
+    // One that somebody changed or took away is not ours any more, and counts for none.
+    const mine = [];
+    for (const file of files) if (await own(row, file)) mine.push(file);
     const stuck = [];
-    for (const file of old) {
+    for (const file of mine.slice(0, -KEPT)) {
       try {
-        if (await own(row, file)) await row.handle.removeEntry(file.name);
+        await row.handle.removeEntry(file.name);
       } catch (error) {
         // Open in another program. The next time it goes.
         if (error.name !== 'NotFoundError') stuck.push(file);
       }
     }
-    return [...stuck, ...files.slice(-KEPT)];
+    return [...stuck, ...mine.slice(-KEPT)];
   }
 
   /** Asks the server for the galaxy as it is, and writes it when it changed. Gives what there is to remember. */
   async function save(row, isAsked) {
     if (await row.handle.queryPermission(MODE) !== 'granted') return { problem: 'permission' };
+    await clearBegun(row);
     const newest = row.files.at(-1);
     const isKept = Boolean(newest && await own(row, newest));
     if (isKept && !isAsked && now() - Date.parse(row.savedAt) < pauseAfter(newest.bytes)) return { problem: null };
@@ -141,7 +152,7 @@ export function folderBackups({ store, fetch, locks, now, pick, person }) {
       throw error;
     }
     const files = await prune(row, [...row.files.filter((file) => file.name !== place.name), { name: place.name, base, bytes }]);
-    return { files, etag: response.headers.get('ETag'), savedAt: moment(), checkedAt: moment(), problem: null };
+    return { files, etag: response.headers.get('ETag'), savedAt: moment(), checkedAt: moment(), problem: null, begun: null };
   }
 
   /**

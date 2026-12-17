@@ -19,7 +19,7 @@ export const picturesIn = (text) => (text.includes('pictures/') ? [...new Set([.
 export function galaxyContents({ db }) {
   const galaxyOf = db.prepare('SELECT name, theme FROM galaxies WHERE id = ?');
   const shelves = db.prepare(`SELECT DISTINCT id / ${SHELF} FROM stars WHERE galaxy_id = ? ORDER BY 1`).pluck();
-  const starsOn = db.prepare(`SELECT id, sector_id AS sector, title, body, created_at AS createdAt, created_by AS createdBy,
+  const starsOn = db.prepare(`SELECT id, origin, sector_id AS sector, title, body, created_at AS createdAt, created_by AS createdBy,
       updated_at AS updatedAt, updated_by AS updatedBy
     FROM stars WHERE galaxy_id = @galaxyId AND id >= @from AND id < @to ORDER BY id`);
   // Without the texts. Those are only read when their hash is not known yet: a version never changes.

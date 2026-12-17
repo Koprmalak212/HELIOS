@@ -47,9 +47,9 @@ export async function wreckageView(space) {
         h('span', { class: 'quiet' }, `Deleted${by ? ` by ${by},` : ''} ${when(wreck.deletedAt)}. ${goneIn(wreck.expiresAt)}`)),
       h('span', { class: 'wreck-actions' },
         restore,
-        confirmButton('Delete forever', `Delete “${wreck.name}” forever?`, async () => {
+        confirmButton('Delete forever', `Delete “${wreck.name}” forever? Only backups from before still have it.`, async () => {
           await api.del(`${path}/${wreck.id}`);
-          toast(`“${wreck.name}” is gone for good.`);
+          toast(`“${wreck.name}” is gone from Wreckage.`);
           await reload();
         })));
   }
@@ -101,7 +101,7 @@ export async function wreckageView(space) {
     title: `Wreckage of ${space.galaxy.name}`,
     content: h('div', { class: 'page' },
       h('div', { class: 'page-head' }, heading),
-      h('p', { class: 'page-intro' }, 'Deleted stars and sectors stay here for 30 days. After that they are gone for good.'),
+      h('p', { class: 'page-intro' }, 'Deleted stars and sectors stay here for 30 days. After that only the ', h('a', { href: `${space.base}/backups` }, 'backups'), ' from before still have them. An owner can remove a backup.'),
       box),
     leave() {
       isLeft = true;

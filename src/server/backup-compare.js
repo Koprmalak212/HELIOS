@@ -4,8 +4,13 @@ import { nameKey } from '../shared/syntax.js';
 export function parentsFirst(sectors) {
   const inside = Map.groupBy(sectors, (sector) => sector.parent);
   const ordered = [];
-  const add = (parent) => (inside.get(parent) ?? []).forEach((sector) => { ordered.push(sector); add(sector.id); });
-  add(null);
+  // Not with a function that calls itself: a file can have thousands of sectors in each other.
+  const next = (inside.get(null) ?? []).toReversed();
+  while (next.length) {
+    const sector = next.pop();
+    ordered.push(sector);
+    next.push(...(inside.get(sector.id) ?? []).toReversed());
+  }
   return ordered;
 }
 
@@ -18,7 +23,8 @@ export function pathsOf(sectors) {
 
 /**
  * What each sector and star of a backup is now: Map(number then → number now), without the ones that are gone. That is
- * the one with the same number. Something that came back with a new number is found by its place and its name.
+ * the one with the same number, or a star that was put back with a new number and says which one it had first
+ * (`origin`). What is left is found by its place and its name.
  */
 export function matching(then, now) {
   const sectors = new Map();
@@ -26,11 +32,19 @@ export function matching(then, now) {
   const match = (found, wanted, there, placeOf, nameOf) => {
     const known = new Set(wanted.map(({ id }) => id));
     const alive = new Set(there.map(({ id }) => id));
-    const byPlace = new Map(there.filter(({ id }) => !known.has(id)).map((one) => [`${placeOf(one)} ${nameKey(nameOf(one))}`, one.id]));
+    const others = there.filter(({ id }) => !known.has(id));
+    const byOrigin = new Map(others.filter(({ origin }) => origin).map(({ id, origin }) => [origin, id]));
+    const taken = new Set();
+    for (const { id, origin } of wanted) {
+      const its = alive.has(id) ? id : byOrigin.get(origin ?? id);
+      if (its === undefined || taken.has(its)) continue;
+      found.set(id, its);
+      taken.add(its);
+    }
+    const byPlace = new Map(others.filter(({ id }) => !taken.has(id)).map((one) => [`${placeOf(one)} ${nameKey(nameOf(one))}`, one.id]));
     for (const one of wanted) {
       const place = placeOf(one);
-      if (alive.has(one.id)) found.set(one.id, one.id);
-      else if (place === null || sectors.has(place)) {
+      if (!found.has(one.id) && (place === null || sectors.has(place))) {
         const id = byPlace.get(`${place === null ? null : sectors.get(place)} ${nameKey(nameOf(one))}`);
         if (id !== undefined) found.set(one.id, id);
       }
@@ -39,6 +53,17 @@ export function matching(then, now) {
   match(sectors, parentsFirst(then.sectors), now.sectors, (one) => one.parent, (one) => one.name);
   match(stars, then.stars, now.stars, (one) => one.sector, (one) => one.title);
   return { sectors, stars };
+}
+
+/**
+ * Looks on a star for a comment of a backup: the one with its number, or, when that number was taken when it was put
+ * back, the one that was written at the same moment and says the same.
+ */
+export function commentFinder(comments) {
+  const words = ({ createdAt, body }) => `${createdAt} ${body}`;
+  const byId = new Map(comments.map((comment) => [comment.id, comment]));
+  const byWords = new Map(comments.map((comment) => [words(comment), comment]));
+  return (comment) => byId.get(comment.id) ?? byWords.get(words(comment));
 }
 
 const same = (one, other) => JSON.stringify(one) === JSON.stringify(other);
@@ -85,13 +110,18 @@ export function compare(then, now) {
   const its = { then: then.top, now: now.top };
   const constellations = its.then.constellations.map(({ name, stars: ids }) => ({ name, stars: ids.map((id) => found.stars.get(id) ?? id) }));
   const keys = new Set(its.now.plugins.map(({ key }) => key));
-  const commentsNow = new Set(after.stars.flatMap((star) => star.comments.map(({ id }) => id)));
+  const lostComments = (star) => {
+    const its = star.comments.length > 0 && starNow.get(found.stars.get(star.id));
+    if (!its) return false;
+    const find = commentFinder(its.comments);
+    return star.comments.some((comment) => !find(comment));
+  };
   const parts = [
     ...['daily', 'periods', 'templates'].some((part) => !same(its.then[part], its.now[part])) ? ['templates'] : [],
     ...same(constellations, its.now.constellations) ? [] : ['constellations'],
     ...its.then.theme === its.now.theme && same(its.then.styles, its.now.styles) ? [] : ['looks'],
     ...its.then.plugins.some(({ key }) => !keys.has(key)) ? ['plugins'] : [],
-    ...before.stars.some((star) => found.stars.has(star.id) && star.comments.some(({ id }) => !commentsNow.has(id))) ? ['comments'] : [],
+    ...before.stars.some(lostComments) ? ['comments'] : [],
   ];
   return { stars, sectors, parts };
 }

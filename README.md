@@ -12,7 +12,7 @@ Every note is a star, every project is a galaxy, and the links between notes dra
 ![Express 5](https://img.shields.io/badge/Express-5-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![Yjs](https://img.shields.io/badge/live-Yjs%20over%20WebSockets-ffbe3d?style=flat-square&labelColor=0f1a3d)
-![Tests](https://img.shields.io/badge/tests-449%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
+![Tests](https://img.shields.io/badge/tests-456%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-cdd8f6?style=flat-square&labelColor=0f1a3d)
 
 [Math](#math-that-draws-itself) · [Obsidian](#works-with-obsidian) · [Huge galaxies](#room-for-a-whole-wiki) · [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun and the sky](#the-sun-and-the-sky) · [How it is built](#how-it-is-built) · [License](#license)
@@ -234,7 +234,8 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
 - **History**: a version is kept every five minutes while somebody writes, when they are done, and when you ask for
   it. Compare one with the text of now, or restore it.
 - **Wreckage**: a deleted star or sector waits here for 30 days. Editors and owners can restore it, with its text,
-  history and links, or delete it forever. A deleted galaxy waits 30 days too, for its owners.
+  history and links, or delete it forever; then only backups from before still have it. A deleted galaxy waits 30 days
+  too, for its owners.
 - **Backups**: HELIOS makes a backup of every galaxy on each day that something changed, and you make one whenever you like.
   See what changed since, and put back a star, a sector or the whole galaxy, or open a backup as a new galaxy. HELIOS backs
   up the galaxy first, so that can be undone. Daily backups stay 30 days and weekly ones a year. Yours stay until an owner

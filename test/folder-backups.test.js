@@ -169,6 +169,45 @@ test('the last five stay, and a file of somebody else is never removed or replac
   assert.deepEqual(here.folder.files.get('The Solar System backup 2026-12-18.zip'), own);
 });
 
+test('a file of today that somebody changed stays, and costs no older day', async () => {
+  const { backups, here, names, nextDay, server } = started();
+  await backups.choose(7);
+  for (const text of ['two', 'three', 'four', 'five']) {
+    nextDay(text);
+    await backups.runAll();
+  }
+  const own = Uint8Array.from([1, 2, 3]);
+  here.folder.files.set('The Solar System backup 2026-12-21.zip', own);
+  for (const text of ['six', 'seven', 'eight']) {
+    server.text = text;
+    await backups.runAll();
+  }
+  assert.deepEqual(names().sort(), ['17', '18', '19', '20', '21 (2)', '21'].map((day) => `The Solar System backup 2026-12-${day}.zip`));
+  assert.deepEqual(here.folder.files.get('The Solar System backup 2026-12-21 (2).zip'), zipOf('eight'));
+  assert.deepEqual(here.folder.files.get('The Solar System backup 2026-12-21.zip'), own);
+});
+
+test('an empty file that was left when the browser closed while saving goes the next time', async () => {
+  const { backups, here, names, nextDay, tab } = started();
+  await backups.choose(7);
+  nextDay('two');
+  // From here on nothing of this browser runs any more: the file is made, and what goes in it never comes.
+  const { getFileHandle } = here.folder;
+  here.folder.getFileHandle = async (file, options) => {
+    const handle = await getFileHandle(file, options);
+    return options?.create ? { ...handle, createWritable: () => new Promise(() => {}) } : handle;
+  };
+  backups.run(7);
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  assert.equal(here.folder.files.get('The Solar System backup 2026-12-18.zip').length, 0);
+  here.folder.getFileHandle = getFileHandle;
+  here.locks = locksInMemory();
+  nextDay('three');
+  here.folder.files.set('empty.txt', new Uint8Array());
+  await tab().run(7);
+  assert.deepEqual(names().sort(), ['The Solar System backup 2026-12-17.zip', 'The Solar System backup 2026-12-19.zip', 'empty.txt']);
+});
+
 test('a file that was removed from the folder is made again, also when nothing changed', async () => {
   const { backups, here, names } = started();
   await backups.choose(7);

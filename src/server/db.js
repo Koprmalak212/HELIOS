@@ -558,6 +558,8 @@ export function openDb(file) {
     const has = (table, name) => db.pragma(`table_info(${table})`).some((column) => column.name === name);
     if (!has('galaxies', 'deleted_at')) db.exec('ALTER TABLE galaxies ADD COLUMN deleted_at TEXT');
     if (!has('galaxies', 'deleted_by')) db.exec('ALTER TABLE galaxies ADD COLUMN deleted_by INTEGER REFERENCES users(id) ON DELETE SET NULL');
+    // The first number of a star that was put back from a backup with a new one, so that its backups know it again.
+    for (const table of ['stars', 'wreck_stars']) if (!has(table, 'origin')) db.exec(`ALTER TABLE ${table} ADD COLUMN origin INTEGER`);
     // Who wrote a comment that came from a backup of another galaxy, where they are not somebody to point at.
     if (!has('comments', 'author_name')) db.exec('ALTER TABLE comments ADD COLUMN author_name TEXT');
     db.exec(REACH);

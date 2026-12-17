@@ -13,9 +13,9 @@ const MAX_OWNED = 100;
  *
  * `source` is what backups.hold() gives, with people(value), which says who a writer is as { id } or { name }, and
  * addPictures(galaxyId). A large one takes a while, so it is written in turns. Until it is whole it is a deleted galaxy
- * without an owner, which nobody can see or bring back.
+ * without an owner, which nobody can see or bring back. When it fails, `discard(galaxyId)` removes what is there.
  */
-export function newGalaxies({ db, docs, index, pictures, now, maxStars = MAX_STARS }) {
+export function newGalaxies({ db, docs, index, pictures, discard, now, maxStars = MAX_STARS }) {
   const countMine = db.prepare(`SELECT count(*) FROM crew c JOIN galaxies g ON g.id = c.galaxy_id
     WHERE c.user_id = ? AND c.role = 'owner' AND g.cluster_id IS NULL AND g.deleted_at IS NULL`).pluck();
   const addGalaxy = db.prepare('INSERT INTO galaxies (name, theme, created_at, deleted_at) VALUES (@name, @theme, @at, @at)');
@@ -27,9 +27,6 @@ export function newGalaxies({ db, docs, index, pictures, now, maxStars = MAX_STA
     VALUES (@galaxyId, @star, @parent, @body, @quote, @heading, @author, @authorName, @createdAt, @editedAt, @resolvedAt, @resolvedBy)`);
   const addOwner = db.prepare("INSERT INTO crew (galaxy_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)");
   const show = db.prepare('UPDATE galaxies SET deleted_at = NULL WHERE id = ?');
-  const drop = db.prepare('DELETE FROM galaxies WHERE id = ?');
-  const dropHalf = db.prepare(`DELETE FROM galaxies WHERE deleted_at IS NOT NULL AND cluster_id IS NULL
-    AND NOT EXISTS (SELECT 1 FROM crew WHERE galaxy_id = galaxies.id AND role = 'owner')`);
   const addParts = galaxyParts({ db, now });
   const busy = new Set(); // people whose galaxy is being made
 
@@ -92,7 +89,7 @@ export function newGalaxies({ db, docs, index, pictures, now, maxStars = MAX_STA
         return galaxyId;
       } catch (error) {
         if (galaxyId !== null && db.open) {
-          drop.run(galaxyId);
+          discard(galaxyId);
           pictures.dropAll(galaxyId);
         }
         throw error;
@@ -101,8 +98,5 @@ export function newGalaxies({ db, docs, index, pictures, now, maxStars = MAX_STA
         busy.delete(userId);
       }
     },
-
-    /** Galaxies that were being made when the server stopped. At the start, when nobody is making one. */
-    dropHalf: () => dropHalf.run().changes,
   };
 }

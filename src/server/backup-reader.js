@@ -7,7 +7,7 @@ import { DETAILS, FILE_FORMAT, FILE_VERSION, historyPart, MAX_DETAILS, MAX_UNPAC
 import { cleanText, MAX_TEXT } from './docs.js';
 import { MAX_PICTURE, PICTURE_NAME } from './pictures.js';
 import { packageHash } from './plugins.js';
-import { MAX_COMMENT, MAX_COMMENTS, MAX_QUOTE } from './routes/comments.js';
+import { MAX_COMMENT, MAX_QUOTE } from './routes/comments.js';
 import { MAX_CONSTELLATION_STARS, MAX_CONSTELLATIONS } from './routes/map-views.js';
 import { MAX_PLUGINS } from './routes/plugins.js';
 import { MAX_CSS, MAX_STYLES } from './routes/styles.js';
@@ -20,10 +20,20 @@ import { openZip } from './zip-reader.js';
 const MAX_HISTORY_PART = 64 * 1024 * 1024;
 /** A picture that HELIOS made again can be larger than the 5 MB that somebody sent. */
 const MAX_MADE = 8 * MAX_PICTURE;
-const MAX_VERSIONS = 5000;
+/** What somebody may type is less. But links that are written again can make a text longer, and it has to come back. */
+const MAX_FOUND = 4 * MAX_TEXT;
+/** The history of one star that is in memory at a time. A longer one loses its oldest texts. */
+const MAX_VERSIONS = 20_000;
+const MAX_HISTORY = 100_000_000;
+/**
+ * The most values in one list of a backup. Each of them takes memory, also an empty one of two characters, and those pack to
+ * nearly nothing. HELIOS needs about 20 characters for each, so in what it writes there are never this many.
+ */
+const MAX_VALUES = 6_000_000;
 const REASONS = ['auto', 'manual', 'restore'];
 const OTHER = 'This is not a backup of HELIOS. To bring in notes from another program, open a galaxy and choose Import in its settings.';
 const NEWER = 'This backup was made by a newer version of HELIOS. Update this one first.';
+const TOO_MUCH = 'This file has more in it than a backup of HELIOS can have.';
 const damaged = () => new HttpError(400, 'This backup is damaged or was changed, so it cannot be restored. Try an earlier one.');
 /** Goes on only when it is so. */
 const must = (isSo) => { if (!isSo) throw damaged(); };
@@ -36,7 +46,22 @@ const wordsOf = (bytes) => {
     throw damaged();
   }
 };
+/** How many values there are in JSON, about: what comes after a comma or a bracket, outside of texts. */
+function valuesIn(bytes) {
+  let count = 0;
+  let isText = false;
+  for (let i = 0; i < bytes.length; i += 1) {
+    const byte = bytes[i];
+    if (isText) {
+      if (byte === 0x5c) i += 1; // a backslash
+      else if (byte === 0x22) isText = false;
+    } else if (byte === 0x22) isText = true;
+    else if (byte === 0x2c || byte === 0x5b || byte === 0x7b) count += 1;
+  }
+  return count;
+}
 const json = (bytes) => {
+  if (valuesIn(bytes) > MAX_VALUES) throw new HttpError(400, TOO_MUCH);
   try {
     return JSON.parse(wordsOf(bytes));
   } catch {
@@ -52,13 +77,24 @@ const number = (value) => { must(Number.isSafeInteger(value) && value > 0); retu
 const line = (value, max) => (typeof value === 'string' ? cleanText(value).replace(/\s+/g, ' ').trim().slice(0, max) || null : null);
 const body = (value, max) => (typeof value === 'string' ? cleanText(value).trim().slice(0, max) || null : null);
 
-/** A name that nothing else in `taken` has. Names that HELIOS wrote stay as they are. */
-function freeName(value, taken) {
-  const name = usable(typeof value === 'string' ? value : '');
-  let free = name;
-  for (let n = 2; taken.has(nameKey(free)); n += 1) free = `${name.slice(0, MAX_NAME - 6)} ${n}`;
-  taken.add(nameKey(free));
-  return free;
+/** Gives names that are still free in one place. Names that HELIOS wrote stay as they are. */
+function freeNames() {
+  const taken = new Set();
+  // Where counting goes on. Thousands with one name would otherwise each count from the start.
+  const nextOf = new Map();
+  return (value) => {
+    const name = usable(typeof value === 'string' ? value : '');
+    let free = name;
+    if (taken.has(nameKey(name))) {
+      const start = name.slice(0, MAX_NAME - 6);
+      let n = nextOf.get(nameKey(start)) ?? 2;
+      while (taken.has(nameKey(`${start} ${n}`))) n += 1;
+      free = `${start} ${n}`;
+      nextOf.set(nameKey(start), n + 1);
+    }
+    taken.add(nameKey(free));
+    return free;
+  };
 }
 
 /**
@@ -97,28 +133,28 @@ function contentsOf(zip, { userId, pictures, now, maxStars }) {
 
   /* Sectors */
 
-  const inSector = new Map([[null, new Set()]]); // sector → the names of the sectors in it
+  const inSector = new Map([[null, freeNames()]]); // sector → names for the sectors in it
   const depths = new Map([[null, 0]]);
   const asFound = listOf(found.sectors, MAX_STARS).map(({ id, parent, name }) => ({ id: number(id), parent: parent === null ? null : number(parent), name }));
   must(new Set(asFound.map(({ id }) => id)).size === asFound.length);
   const sectors = parentsFirst(asFound).map((sector) => {
-    inSector.set(sector.id, new Set());
+    inSector.set(sector.id, freeNames());
     depths.set(sector.id, depths.get(sector.parent) + 1);
     must(depths.get(sector.id) <= MAX_DEPTH);
-    return { ...sector, name: freeName(sector.name, inSector.get(sector.parent)) };
+    return { ...sector, name: inSector.get(sector.parent)(sector.name) };
   });
   // One that is missing here is in a circle, or in a sector that is not there.
   must(sectors.length === asFound.length);
 
   /* Stars. Their texts are read when they are needed. */
 
-  const starNames = new Map([[null, new Set()]]);
+  const starNames = new Map(); // sector → names for the stars in it
   if (Array.isArray(found.stars) && found.stars.length > maxStars) throw new HttpError(400, `A galaxy holds at most ${maxStars.toLocaleString('en')} stars.`);
   const stars = listOf(found.stars, maxStars).map((star) => {
     const sector = star.sector === null ? null : number(star.sector);
     must(inSector.has(sector) && typeof star.file === 'string' && zip.has(root + star.file));
-    if (!starNames.has(sector)) starNames.set(sector, new Set());
-    return { ...star, id: number(star.id), sector, title: freeName(star.title, starNames.get(sector)) };
+    if (!starNames.has(sector)) starNames.set(sector, freeNames());
+    return { ...star, id: number(star.id), sector, title: starNames.get(sector)(star.title) };
   });
   const starIds = new Set(stars.map(({ id }) => id));
   must(starIds.size === stars.length);
@@ -126,7 +162,8 @@ function contentsOf(zip, { userId, pictures, now, maxStars }) {
   function commentsOf(list) {
     const threads = new Set();
     const kept = [];
-    listOf(list, MAX_COMMENTS).forEach((one, place) => {
+    // More than somebody may add: putting back can leave more on a star.
+    listOf(list, Infinity).forEach((one, place) => {
       const words = body(one.body, MAX_COMMENT);
       const isReply = one.parent !== null;
       // A reply to nothing goes with its thread.
@@ -211,17 +248,26 @@ function contentsOf(zip, { userId, pictures, now, maxStars }) {
       const older = history();
       let next = older.next();
       for (const { file, comments, createdAt, createdBy, updatedAt, updatedBy, ...star } of stars) {
-        const words = cleanText(wordsOf(zip.read(root + file, MAX_TEXT * 4)));
-        must(words.length <= MAX_TEXT);
+        const words = cleanText(wordsOf(zip.read(root + file, MAX_FOUND * 3)));
+        must(words.length <= MAX_FOUND);
         const versions = [];
+        let length = 0;
+        let isCut = false;
         for (; !next.done && next.value.star === star.id; next = older.next()) {
           const { title, reason, savedAt, editedBy, text: was } = next.value;
-          must(typeof was === 'string' && was.length <= MAX_TEXT && versions.length < MAX_VERSIONS);
+          must(typeof was === 'string' && was.length <= MAX_FOUND);
           versions.push({
             title: line(title, MAX_NAME) ?? star.title, reason: REASONS.includes(reason) ? reason : 'auto', savedAt: moment(savedAt) ?? latest,
             editedBy: (Array.isArray(editedBy) ? editedBy : []).slice(0, 50).map((one) => line(one, 80)).filter(Boolean), text: cleanText(was),
           });
+          length += was.length;
+          // The oldest are first.
+          while (versions.length > MAX_VERSIONS || length > MAX_HISTORY) {
+            length -= versions.shift().text.length;
+            isCut = true;
+          }
         }
+        if (isCut) leftOut.push(`the oldest texts of “${star.title}”`);
         const made = moment(createdAt) ?? latest;
         yield {
           id: star.id, sector: star.sector, title: star.title, text: words, versions, comments: commentsOf(comments),

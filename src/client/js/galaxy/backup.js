@@ -151,14 +151,14 @@ export async function backupView(space, { params: [param], query }) {
     const under = h('div', { class: 'backup-lines', id: `lines-${star.id}`, hidden: !isOpen }, opened.get(star.id) ?? null);
     const button = hasText && h('button', { type: 'button', class: 'backup-star', 'aria-expanded': String(isOpen), 'aria-controls': under.id, onclick: () => open(star, button, under) },
       h('span', { class: 'wreck-text' }, text), icon('open', 18));
-    const back = h('button', { type: 'button', class: 'button', 'data-back': star.id, 'aria-label': `Put “${star.title}” back`, onclick: () => putBack({ star: star.id }, back, `“${star.title}” is as it was.`) }, 'Put back');
+    const back = h('button', { type: 'button', class: 'button', 'data-back': star.id, 'aria-label': `Put back “${star.title}”`, onclick: () => putBack({ star: star.id }, back, `“${star.title}” is as it was.`) }, 'Put back');
     return h('li', {}, button || h('a', { class: 'backup-star', href: space.starPath(star.now.id) }, h('span', { class: 'wreck-text' }, text)), back, hasText && under);
   }
 
   function groupPart(group, stars) {
     // Only new stars: there is nothing to put back in it.
     const mayGoBack = group.id && (group.sector || group.stars.some((star) => star.id) || found.stars.some((star) => star.id && starts(star.path, group.path)));
-    const back = mayGoBack && h('button', { type: 'button', class: 'button text', 'aria-label': `Put the sector “${group.path.at(-1)}” back`, onclick: () => putSectorBack(group, back) }, 'Put the sector back');
+    const back = mayGoBack && h('button', { type: 'button', class: 'button text', 'aria-label': `Put the sector back: “${group.path.at(-1)}”`, onclick: () => putSectorBack(group, back) }, 'Put the sector back');
     return h('section', { class: 'backup-group' },
       h('div', { class: 'backup-group-head' },
         h('h3', {}, place(group.path)),

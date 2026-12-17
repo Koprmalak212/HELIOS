@@ -160,8 +160,14 @@ export function createHelios({
   const putBack = galaxyPutBack({
     db, index, docs, live, wreckage, backups, now, maxStars, changed: treeChanged, removed: live.starsRemoved, noted: webhooks.note,
   });
-  const copies = newGalaxies({ db, docs, index, pictures, now, maxStars });
-  copies.dropHalf();
+  const copies = newGalaxies({
+    db, docs, index, pictures, now, maxStars,
+    discard(galaxyId) {
+      deleted.giveUp(galaxyId);
+      purgeDeleted();
+    },
+  });
+  deleted.giveUpHalf();
   // What has been in Wreckage for 30 days goes for good, and so do deleted galaxies. Every hour, so a computer that
   // slept catches up. A purge that fails waits for the next hour; it does not stop the server.
   const purging = (what, purge) => () => {

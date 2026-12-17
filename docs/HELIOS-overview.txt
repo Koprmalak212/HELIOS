@@ -53,7 +53,7 @@ stayed. The journal itself was removed: an old database keeps its entries, but n
   Warp to...     the quick switcher (Ctrl+K)
   Light          create a star ("Light the first star", "Light a new star")
   Today's star   the note for today's date
-  Wreckage       where deleted stars and sectors wait 30 days before they are gone for good
+  Wreckage       where deleted stars and sectors wait 30 days. After that only backups still have them
   Backup         a whole galaxy as it was at one moment
 
 
@@ -677,7 +677,8 @@ CSS files, for a look that is not in the list (a galaxy only):
 
 4.15 Wreckage  (/g/<id>/wreckage, editors and owners)
 
-- A deleted star or sector waits here for 30 days. After that it is gone for good. HELIOS checks
+- A deleted star or sector waits here for 30 days. After that only backups from before still have it, until
+  those go too. To be rid of a text sooner, an owner removes the backups it is in (4.15.1). HELIOS checks
   this when it starts and every hour. A check that fails is logged and tried again an hour later.
 - The newest is at the top. Each row has the star or sector icon, the name, where it was ("in
   Planets / Saturn" or "at the top"), for a sector how many stars it holds, who deleted it and when,
@@ -691,7 +692,7 @@ CSS files, for a look that is not in the list (a galaxy only):
     - links in it lead to the same stars as before, and links elsewhere that pointed at it point at
       it again, unless somebody changed them in the meantime;
     - a restore that would put the galaxy over 20,000 stars is refused with a message.
-- "Delete forever" asks in place, "Delete “Titan” forever?", and then it is gone for good.
+- "Delete forever" asks in place: "Delete “Titan” forever? Only backups from before still have it."
 - Two people who restore or delete the same thing at once: the first one wins, and the other gets
   "This is not in Wreckage any more. Somebody restored it or deleted it for good."
 - The list follows changes by others while it is open. After a restore or delete the keyboard focus
@@ -729,6 +730,8 @@ CSS files, for a look that is not in the list (a galaxy only):
 - "Open as a new galaxy" makes a galaxy of your own from a backup. Nobody else is in it, and the first one stays as it is.
   The names of others stay with their comments and in the history, as plain text.
 - "Download" gives the backup as a file (4.15.2). "Remove" (owners) asks in place.
+- A text that was deleted stays in the backups from before, where every editor can read it. An automatic backup goes
+  after a year at most, and an owner can remove one sooner.
 - A viewer who opens the address gets "Backups are for editors".
 
 4.15.2 Backups on your own device  ("On this device" on the Backups page)
@@ -1002,11 +1005,11 @@ exist.
                                           a day later, so a picture taken out of every text goes
                                           within one to two days
   Automatic versions kept per star        the last 100
-  Deleted stars and sectors in Wreckage   30 days, then gone for good
+  Deleted stars and sectors in Wreckage   30 days, and then only in backups from before
   Deleted galaxies                        30 days, then gone for good
   Automatic backups                       one a day, for 30 days; then one a week, for a year
   Backups made by hand                    50 per galaxy, until an owner removes them
-  A backup file to open                   1 GB
+  A backup file to open                   1 GB, sent within an hour; 20,000 older texts of one star
   Backups in a folder on a device         the last 5 files, one for each day with changes
   Search results                          50
   Sign-in attempts                        10 failed attempts per 15 minutes per connection
@@ -1241,7 +1244,8 @@ Data model (SQLite):
   crew           galaxy, user, role (owner, editor or viewer)
   invites        code, galaxy, email, role, who invited, when it expires
   sectors        galaxy, parent sector, name
-  stars          galaxy, sector, title, the live document, its text, who changed it last and when
+  stars          galaxy, sector, title, the live document, its text, who changed it last and when, and the number
+                 it had first, when a backup brought it back under a new one
   star_links     from star, the target as written, to star (empty while that star does not exist)
   star_tags      star, tag, position
   star_versions  star, title, text, why it was kept, who wrote it, when
@@ -1513,7 +1517,7 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-449 tests in 59 files, run with "npm test". Each runs on its own temporary database. They cover
+456 tests in 59 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,

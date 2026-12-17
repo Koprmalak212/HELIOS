@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
-import { test } from 'node:test';
+import path from 'node:path';
+import { after, test } from 'node:test';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import sharp from 'sharp';
 import { crewed, signUp, startApp } from './helpers.js';
@@ -57,6 +58,10 @@ function changed(zip, change) {
   files['backup.json'] = typeof result === 'string' ? strToU8(result) : strToU8(JSON.stringify(result));
   return zipSync(files, { level: 1 });
 }
+// A folder of its own: other tests run at the same time, and have files of backups on their way too.
+process.env.TEMP = fs.mkdtempSync(path.join(os.tmpdir(), 'helios-files-'));
+process.env.TMPDIR = process.env.TEMP;
+after(() => fs.rmSync(process.env.TEMP, { recursive: true, force: true }));
 const temporary = () => fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith('helios-backup-'));
 const tables = ['galaxies', 'stars', 'sectors', 'comments', 'star_versions', 'pictures', 'crew', 'templates', 'styles', 'plugins'];
 const counts = (db) => tables.map((table) => db.prepare(`SELECT count(*) FROM ${table}`).pluck().get());
@@ -277,6 +282,72 @@ test('somebody who goes away while sending leaves nothing behind, and can try ag
   assert.deepEqual(counts(db), before);
   assert.equal(console.error.mock.callCount(), 0, 'nothing went wrong here');
   assert.equal((await upload(base, owner, zip)).status, 201);
+});
+
+/** A backup file with only what has to be in one. */
+const fileWith = (details, files = {}) => zipSync({
+  'backup.json': strToU8(JSON.stringify({
+    format: 'helios-backup', version: 1, name: 'Made by hand', madeAt: '2026-12-17T09:00:00.000Z', theme: null, sectors: [], daily: null, periods: [],
+    templates: [], constellations: [], styles: [], plugins: [], history: 0, pictures: [], stars: [], ...details,
+  })),
+  ...files,
+}, { level: 1 });
+const starCalled = (title, i) => ({ id: i + 1, sector: null, title, file: 'notes/a.md', createdAt: null, createdBy: null, updatedAt: null, updatedBy: null, comments: [] });
+
+test('a small file made to keep the server busy does not', async (t) => {
+  const { base } = await startApp(t);
+  const ada = await signUp(base, 'ada');
+  let last = performance.now();
+  let stop = 0;
+  const timer = setInterval(() => { stop = Math.max(stop, performance.now() - last); last = performance.now(); }, 5);
+  t.after(() => clearInterval(timer));
+  const note = { 'notes/a.md': strToU8('') };
+
+  const sameName = await upload(base, ada, fileWith({ stars: Array.from({ length: 6000 }, (_, i) => starCalled('a', i)) }, note));
+  assert.equal(sameName.status, 201, JSON.stringify(sameName.body));
+  // The same first 114 letters, which is what stays when a number comes after it.
+  const alike = Array.from({ length: 6000 }, (_, i) => starCalled(`${'b'.repeat(114)}${String(i >> 1).padStart(5, '0')}`, i));
+  assert.equal((await upload(base, ada, fileWith({ stars: alike }, note))).status, 201);
+  assert.ok(stop < 1500, `the server stood still for ${Math.round(stop)} ms`);
+
+  const nested = Array.from({ length: 20_000 }, (_, i) => ({ id: i + 1, parent: i || null, name: 'a' }));
+  const deep = await upload(base, ada, fileWith({ sectors: nested }));
+  assert.deepEqual([deep.status, /damaged/.test(deep.body.error)], [400, true], JSON.stringify(deep.body));
+  // Thousands of times as much memory as the file is large.
+  const empties = zipSync({ 'backup.json': strToU8(`{"format":"helios-backup","version":1,"x":[${'{},'.repeat(8_000_000)}{}]}`) }, { level: 1 });
+  const bomb = await upload(base, ada, empties);
+  assert.deepEqual([bomb.status, /more in it/.test(bomb.body.error)], [400, true], JSON.stringify(bomb.body));
+});
+
+test('what HELIOS can hold it can take back: many comments, a very long text and a long history', async (t) => {
+  const crew = await started(t);
+  const { base, db, owner, galaxy, saturn, titan } = crew;
+  const at = '2026-12-01T09:00:00.000Z';
+  const comment = db.prepare('INSERT INTO comments (galaxy_id, star_id, body, created_at) VALUES (?, ?, ?, ?)');
+  const version = db.prepare("INSERT INTO star_versions (star_id, title, body, reason, edited_by, saved_at) VALUES (?, 'Titan', ?, 'manual', '[]', ?)");
+  db.transaction(() => {
+    // More than somebody may add, as putting back can leave it.
+    for (let i = 0; i < 620; i += 1) comment.run(galaxy, titan, `Comment ${i}`, at);
+    for (let i = 0; i < 5200; i += 1) version.run(titan, `Text ${i}`, at);
+    // Links that were written again can make a text longer than somebody may type.
+    db.prepare('UPDATE stars SET body = body || ? WHERE id = ?').run('é'.repeat(2_100_000), saturn);
+    version.run(saturn, 'é'.repeat(2_100_000), at);
+  })();
+  const { zip } = await download(crew, owner);
+  const { status, body } = await upload(base, owner, zip);
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.deepEqual(body.leftOut, []);
+  assert.deepEqual(inWords(db, body.galaxy.id), inWords(db, galaxy));
+});
+
+test('a history that is absurd loses its oldest part, and that is said', async (t) => {
+  const { base, db } = await startApp(t);
+  const ada = await signUp(base, 'ada');
+  const history = Array.from({ length: 20_050 }, (_, i) => ({ star: 1, title: 'a', reason: 'manual', savedAt: null, editedBy: [], text: `Text ${i}` }));
+  const { status, body } = await upload(base, ada, fileWith({ history: 1, stars: [starCalled('a', 0)] }, { 'notes/a.md': strToU8(''), 'history/1.json': strToU8(JSON.stringify(history)) }));
+  assert.equal(status, 201, JSON.stringify(body));
+  assert.deepEqual(body.leftOut, ['the oldest texts of “a”']);
+  assert.deepEqual(db.prepare('SELECT count(*), min(id), body FROM star_versions').raw().get().toSpliced(1, 1), [20_000, 'Text 50']);
 });
 
 test('a file with more stars than fit in a galaxy is refused', async (t) => {

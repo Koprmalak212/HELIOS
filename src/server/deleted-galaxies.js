@@ -43,6 +43,8 @@ export function deletedGalaxies({ db, docs, live, webhooks, now }) {
     SELECT @galaxyId, user_id, 'owner', @at FROM cluster_members WHERE cluster_id = @clusterId AND rank = 'owner'
     ON CONFLICT (galaxy_id, user_id) DO UPDATE SET role = 'owner'`);
   const outOfCluster = db.prepare('UPDATE galaxies SET cluster_id = NULL WHERE id = ?');
+  const withoutOwner = db.prepare(`SELECT id FROM galaxies g WHERE deleted_at IS NOT NULL AND cluster_id IS NULL
+    AND NOT EXISTS (SELECT 1 FROM crew WHERE galaxy_id = g.id AND role = 'owner')`).pluck();
   const isOwnerless = db.prepare(`SELECT 1 FROM galaxies g WHERE g.id = ? AND g.deleted_at IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM crew WHERE galaxy_id = g.id AND role = 'owner')
     AND NOT EXISTS (SELECT 1 FROM cluster_members WHERE cluster_id = g.cluster_id AND rank = 'owner')`).pluck();
@@ -74,6 +76,10 @@ export function deletedGalaxies({ db, docs, live, webhooks, now }) {
   }
 
   return {
+    giveUp,
+    /** Galaxies that were being made from a backup when the server stopped. Only at the start, when nobody is making one. */
+    giveUpHalf: () => withoutOwner.all().forEach((galaxyId) => giveUp(galaxyId)),
+
     remove(galaxyId, userId) {
       // Saved before anybody is sent away: what was typed in the last moment comes back too.
       docs.settle(galaxyId);

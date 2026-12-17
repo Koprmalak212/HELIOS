@@ -12,8 +12,9 @@ export const FILE_VERSION = 1;
 export const MAX_BACKUP = 1024 * 1024 * 1024;
 export const MAX_DETAILS = 100 * 1024 * 1024;
 export const MAX_UNPACKED = 2 * 1024 * 1024 * 1024;
-/** Characters of older texts in one file. */
+/** Characters of older texts in one file, with what is said about each of them. */
 const HISTORY_PART = 4_000_000;
+const ABOUT_ONE = 200;
 export const DETAILS = 'backup.json';
 export const historyPart = (number) => `history/${number}.json`;
 
@@ -42,13 +43,13 @@ export async function writeBackup(opened, out, { madeAt, person, pictures }) {
   const zip = zipTo(out, { max: MAX_BACKUP });
   const paths = pathsOf(top.sectors);
   let unpacked = 0;
-  const put = async (name, words) => {
-    const bytes = strToU8(words);
+  const add = async (name, bytes, how) => {
     unpacked += bytes.length;
     // What could not be restored is not a backup.
     if (unpacked > MAX_UNPACKED) throw new Error('This galaxy is too large for one file.');
-    await zip.add(name, bytes);
+    await zip.add(name, bytes, how);
   };
+  const put = (name, words) => add(name, strToU8(words));
   await put('READ ME.txt', readMe(top.name, madeAt, top.stars));
 
   let parts = 0;
@@ -68,7 +69,7 @@ export async function writeBackup(opened, out, { madeAt, person, pictures }) {
     for (const { title: called, reason, savedAt, editedBy, text: was } of versions) {
       const words = text(was);
       older.push({ star: id, title: called, reason, savedAt, editedBy: editedBy.map(person), text: words });
-      length += words.length;
+      length += words.length + ABOUT_ONE;
       if (length > HISTORY_PART) await putHistory();
     }
     const places = new Map(comments.map((comment, place) => [comment.id, place]));
@@ -86,7 +87,7 @@ export async function writeBackup(opened, out, { madeAt, person, pictures }) {
   for (const name of top.pictures) {
     const bytes = pictures.has(name) ? await fs.promises.readFile(pictures.get(name)).catch(() => null) : null;
     if (!bytes) continue;
-    await zip.add(`pictures/${name}`, bytes, { isPacked: true });
+    await add(`pictures/${name}`, bytes, { isPacked: true });
     shown.push(name);
   }
 

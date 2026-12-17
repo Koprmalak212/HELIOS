@@ -17,8 +17,8 @@ export function galaxyWreckage({ db, now }) {
     VALUES (@galaxyId, @kind, @name, @placeId, @path, @stars, @at, @userId)`);
   const copySector = db.prepare(`INSERT INTO wreck_sectors (wreck_id, id, parent_id, name, name_key)
     SELECT ?, id, parent_id, name, name_key FROM sectors WHERE id = ?`);
-  const copyStar = db.prepare(`INSERT INTO wreck_stars (wreck_id, id, sector_id, title, title_key, doc, body, created_at, created_by, updated_at, updated_by)
-    SELECT ?, id, sector_id, title, title_key, doc, body, created_at, created_by, updated_at, updated_by FROM stars WHERE id = ?`);
+  const copyStar = db.prepare(`INSERT INTO wreck_stars (wreck_id, id, sector_id, title, title_key, doc, body, created_at, created_by, updated_at, updated_by, origin)
+    SELECT ?, id, sector_id, title, title_key, doc, body, created_at, created_by, updated_at, updated_by, origin FROM stars WHERE id = ?`);
   const copyVersions = db.prepare(`INSERT INTO wreck_versions (wreck_id, id, star_id, title, body, reason, edited_by, saved_at)
     SELECT ?, id, star_id, title, body, reason, edited_by, saved_at FROM star_versions WHERE star_id = ?`);
   const starsIn = db.prepare('SELECT id FROM stars WHERE galaxy_id = ? AND sector_id = ?').pluck();
@@ -38,9 +38,9 @@ export function galaxyWreckage({ db, now }) {
 
   const putSector = db.prepare('INSERT INTO sectors (id, galaxy_id, parent_id, name, name_key) VALUES (@id, @galaxyId, @parentId, @name, @nameKey)');
   // Somebody who wrote the star can have left HELIOS since.
-  const putStar = db.prepare(`INSERT INTO stars (id, galaxy_id, sector_id, title, title_key, doc, body, created_at, created_by, updated_at, updated_by)
+  const putStar = db.prepare(`INSERT INTO stars (id, galaxy_id, sector_id, title, title_key, doc, body, created_at, created_by, updated_at, updated_by, origin)
     VALUES (@id, @galaxyId, @sectorId, @title, @titleKey, @doc, @body, @createdAt, (SELECT id FROM users WHERE id = @createdBy),
-    @updatedAt, (SELECT id FROM users WHERE id = @updatedBy))`);
+    @updatedAt, (SELECT id FROM users WHERE id = @updatedBy), @origin)`);
   const putVersions = db.prepare(`INSERT INTO star_versions (id, star_id, title, body, reason, edited_by, saved_at)
     SELECT id, star_id, title, body, reason, edited_by, saved_at FROM wreck_versions WHERE wreck_id = ? ORDER BY id`);
   // The links of the stars that come back. A star they led to that is gone now makes them missing links.
@@ -56,7 +56,7 @@ export function galaxyWreckage({ db, now }) {
   const find = db.prepare('SELECT id, kind, name, place_id AS placeId FROM wrecks WHERE id = ? AND galaxy_id = ?');
   const sectorsOf = db.prepare('SELECT id, parent_id AS parentId, name, name_key AS nameKey FROM wreck_sectors WHERE wreck_id = ?');
   const starsOf = db.prepare(`SELECT id, sector_id AS sectorId, title, title_key AS titleKey, doc, body, created_at AS createdAt,
-    created_by AS createdBy, updated_at AS updatedAt, updated_by AS updatedBy FROM wreck_stars WHERE wreck_id = ? ORDER BY id`);
+    created_by AS createdBy, updated_at AS updatedAt, updated_by AS updatedBy, origin FROM wreck_stars WHERE wreck_id = ? ORDER BY id`);
   const versionsOf = db.prepare(`SELECT id, star_id AS starId, title, body, reason, edited_by AS editedBy, saved_at AS savedAt
     FROM wreck_versions WHERE wreck_id = ? ORDER BY id`);
   const drop = db.prepare('DELETE FROM wrecks WHERE id = ? AND galaxy_id = ?');
@@ -64,7 +64,7 @@ export function galaxyWreckage({ db, now }) {
   const wreckOfStar = db.prepare('SELECT s.wreck_id FROM wreck_stars s JOIN wrecks w ON w.id = s.wreck_id WHERE s.id = ? AND w.galaxy_id = ?').pluck();
   const wreckOfSector = db.prepare('SELECT s.wreck_id FROM wrecks w JOIN wreck_sectors s ON s.wreck_id = w.id WHERE s.id = ? AND w.galaxy_id = ?').pluck();
   const starIdsOf = db.prepare('SELECT id FROM wreck_stars WHERE wreck_id = ?').pluck();
-  const starInWreck = db.prepare(`SELECT id, doc, body, created_at AS createdAt, created_by AS createdBy, updated_at AS updatedAt, updated_by AS updatedBy
+  const starInWreck = db.prepare(`SELECT id, doc, body, created_at AS createdAt, created_by AS createdBy, updated_at AS updatedAt, updated_by AS updatedBy, origin
     FROM wreck_stars WHERE wreck_id = ? AND id = ?`);
   const putVersionsOf = db.prepare(`INSERT INTO star_versions (id, star_id, title, body, reason, edited_by, saved_at)
     SELECT id, star_id, title, body, reason, edited_by, saved_at FROM wreck_versions WHERE wreck_id = ? AND star_id = ? ORDER BY id`);
