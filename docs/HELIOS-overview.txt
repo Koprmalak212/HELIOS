@@ -312,7 +312,7 @@ when the disk breaks. For that, keep a backup on another device (4.15.2), or sto
   Move... and Delete... Viewers get History and Pin.
 - Saving is automatic, a moment after you stop typing. Changes made while offline are kept as long
   as the tab stays open, and sent when the connection is back.
-- A star holds at most 400,000 characters. A change beyond that is refused with a message.
+- A star holds at most 2 million characters. A change beyond that is refused with a message.
 - When somebody else deletes the star you have open, a message says it was moved to Wreckage, and
   the Star Map opens. If you were offline and typed in it, the message says that what you typed
   since then could not be kept: it never reached the server, so it is not in Wreckage either.
@@ -805,7 +805,7 @@ CSS files, for a look that is not in the list (a galaxy only):
     - POST /api/galaxies/<g>/stars/<id>/text   the body, sent as text/plain, is added at the end,
                                                 on a line of its own
   These go through the live document, so people who have the star open see the change at once,
-  and it is in History like any change. Line ends become \n. Up to the 400,000 characters of a
+  and it is in History like any change. Line ends become \n. Up to the 2 million characters of a
   star; more is refused with 413. Other requests are the same as the app's own (section 11).
 - Example, adding a line to today's star with curl:
       curl -X POST -H "Authorization: Bearer helios_..." http://localhost:3000/api/galaxies/1/today
@@ -987,13 +987,13 @@ exist.
   Name of a galaxy                        80 characters
   Display name                            60 characters
   Password                                8 to 72 characters
-  Text of one star                        400,000 characters
+  Text of one star                        2 million characters
   Sectors inside each other               12 deep
   Stars in one galaxy                     20,000
   Galaxies one person owns                100
   Open invites in one galaxy              100
   An invite link                          works once, for 7 days
-  One import                              a zip of 100 MB, at most 5,000 notes and 60 MB of text,
+  One import                              a zip of 100 MB, at most 20,000 notes and 100 MB of text,
                                           and 1,000 pictures and 200 MB of pictures
   A picture                               PNG, JPEG, GIF or WebP, 5 MB, 40 million pixels
                                           (all frames together)
@@ -1049,7 +1049,7 @@ exist.
                                           or never
   Web clipper                             200,000 characters of HTML from a page; the rest is
                                           left out, and the page says so
-  Text sent by a script                   the 400,000 characters of a star with PUT or POST
+  Text sent by a script                   the 2 million characters of a star with PUT or POST
                                           .../text; 100 KB of JSON when making a star
   CSS files (themes and snippets)         20 per galaxy; 600,000 characters of CSS each
   Plugins                                 20 per galaxy and 20 per cluster; a main.js of 2 MB;
