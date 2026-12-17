@@ -18,6 +18,8 @@ export const PICTURE_FILE = /\.(png|jpe?g|gif|webp)$/i;
 export const TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 export const NOT_A_PICTURE = 'This is not a PNG, JPEG, GIF or WebP picture, or it is damaged.';
 
+const FULL = `The pictures of a galaxy can take at most ${GALAXY_PICTURES / 1024 / 1024} MB. Remove pictures that are no longer used, or start another galaxy. Pictures in its backups count too.`;
+
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 
 /** What a file really is, from its first bytes. What it calls itself does not count. */
@@ -133,6 +135,16 @@ export function galaxyPictures({ db, dir, now }) {
     return count;
   }
 
+  function write({ galaxyId, userId, name, hash, sourceHash, kind, data, width, height }) {
+    const file = fileOf(galaxyId, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    // Written under another name first, so that a half-written file never has the real one.
+    const part = `${file}.${crypto.randomBytes(4).toString('hex')}.part`;
+    fs.writeFileSync(part, data);
+    fs.renameSync(part, file);
+    insert.run({ galaxyId, name, hash, sourceHash, type: TYPES[kind], bytes: data.length, width, height, userId, at: now().toISOString() });
+  }
+
   const ofNames = db.prepare('SELECT * FROM pictures WHERE galaxy_id = ? AND name IN (SELECT value FROM json_each(?))');
 
   return {
@@ -174,16 +186,22 @@ export function galaxyPictures({ db, dir, now }) {
       const same = known.get(galaxyId, name, hash);
       if (same) return again(same);
       if (used.get(galaxyId) + data.length > GALAXY_PICTURES) {
-        throw new HttpError(400, `The pictures of a galaxy can take at most ${GALAXY_PICTURES / 1024 / 1024} MB. Remove pictures that are no longer used, or start another galaxy. Pictures in its backups count too.`);
+        throw new HttpError(400, FULL);
       }
-      const file = fileOf(galaxyId, name);
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      // Written under another name first, so that a half-written file never has the real one.
-      const part = `${file}.${crypto.randomBytes(4).toString('hex')}.part`;
-      fs.writeFileSync(part, data);
-      fs.renameSync(part, file);
-      insert.run({ galaxyId, name, hash, sourceHash, type: TYPES[kind], bytes: data.length, width, height, userId, at: now().toISOString() });
+      write({ galaxyId, userId, name, hash, sourceHash, kind, data, width, height });
       return { name, width, height };
+    },
+
+    /**
+     * Puts a picture from a backup back under the name it has in the texts. It is made again like any other: the file
+     * can come from anybody, whatever the name says.
+     */
+    async restore(galaxyId, userId, name, bytes) {
+      const kind = kindOf(bytes);
+      if (!PICTURE_NAME.test(name) || !kind || !name.endsWith(`.${kind}`)) throw new HttpError(400, NOT_A_PICTURE);
+      const { data, width, height } = await remake(bytes, kind);
+      if (used.get(galaxyId) + data.length > GALAXY_PICTURES) throw new HttpError(400, FULL);
+      write({ galaxyId, userId, name, hash: sha256(data), sourceHash: sha256(bytes), kind, data, width, height });
     },
 
     /** The file and type of a picture, or null. */

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { needs } from '../access.js';
 import { compare, matching, pathsOf } from '../backup-compare.js';
+import { FILE_VERSION, writeBackup } from '../backup-file.js';
 import { check, HttpError, id, oneOf, optional, text } from '../validate.js';
 
 const name = text({ max: 80 });
@@ -10,9 +11,11 @@ const MOST_STARS = 1000;
 const KINDS = ['changed', 'renamed', 'moved', 'deleted', 'added'];
 
 /** Backups of a whole galaxy: for those who may change it. Removing one, and putting everything back, is for owners. */
-export function backupRoutes({ db, access, backups, putBack, copies, pictures, live }) {
+export function backupRoutes({ db, access, backups, putBack, copies, pictures, live, now }) {
   const router = Router({ mergeParams: true });
   const personOf = db.prepare('SELECT display_name FROM users WHERE id = ?').pluck();
+  /** Somebody's number, or already a name: as in a galaxy that was made from a backup. Null when they have no account any more. */
+  const writer = (one) => (typeof one === 'string' ? one : personOf.get(one) ?? null);
   const bodyOf = db.prepare('SELECT body FROM stars WHERE id = ?').pluck();
   router.use('/backups', needs('editor'));
   const only = (req) => check(req.params, { backup: id }).backup;
@@ -89,23 +92,52 @@ export function backupRoutes({ db, access, backups, putBack, copies, pictures, l
   router.post('/backups/:backup/galaxy', async (req, res) => {
     if (req.token) throw new HttpError(403, 'A token for scripts cannot make a galaxy.');
     const { name: called } = check(req.body, { name: galaxyName });
-    const { contents } = backups.find(req.galaxy.id, only(req));
-    const source = backups.hold(req.galaxy.id, contents);
-    try {
-      const galaxyId = await copies.make(req.user.id, called, {
-        ...source,
-        // A number is somebody with an account here. Only the maker is in the new galaxy; the others are names.
-        people(one) {
-          if (one === req.user.id) return { id: one };
-          const named = typeof one === 'string' ? one : personOf.get(one);
-          return named ? { name: named } : null;
+    const galaxyId = await copies.make(req.user.id, () => {
+      const held = backups.hold(req.galaxy.id, backups.find(req.galaxy.id, only(req)).contents);
+      return {
+        name: called,
+        source: {
+          ...held,
+          // Only the maker is in the new galaxy as a person; the others are names.
+          people: (one) => (one === req.user.id ? { id: one } : writer(one) && { name: writer(one) }),
+          addPictures: (to) => pictures.copy(req.galaxy.id, to, req.user.id, held.top.pictures),
         },
-        addPictures: (to) => pictures.copy(req.galaxy.id, to, req.user.id, source.top.pictures),
-      });
-      res.status(201).json({ galaxy: access.galaxyFor(galaxyId, req.user.id) });
+      };
+    });
+    res.status(201).json({ galaxy: access.galaxyFor(galaxyId, req.user.id) });
+  });
+
+  /** Sends a backup as a file, while it is made. */
+  async function send(req, res, opened, madeAt) {
+    const called = req.galaxy.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-');
+    res.attachment(`${called} backup ${madeAt.slice(0, 10)}.zip`).type('application/zip');
+    try {
+      await writeBackup(opened, res, { madeAt, person: writer, pictures: new Map(pictures.all(req.galaxy.id).map(({ name: picture, file }) => [picture, file])) });
+      res.end();
+    } catch (error) {
+      if (!res.destroyed) console.warn(`A backup of galaxy ${req.galaxy.id} was not sent: ${error.message}`);
+      // Half a zip is no zip: the download fails instead of looking complete.
+      res.destroy(error);
     } finally {
-      source.release();
+      opened.release();
     }
+  }
+
+  /** The galaxy as it is, for who keeps a backup elsewhere. With the ETag of the last one it answers 304 when nothing changed. */
+  router.get('/backups/now/file', async (req, res) => {
+    const opened = await backups.present(req.galaxy.id);
+    const tag = `"${FILE_VERSION}-${opened.hash}"`;
+    res.set('ETag', tag);
+    if (req.get('if-none-match')?.includes(tag)) {
+      opened.release();
+      return res.status(304).end();
+    }
+    await send(req, res, opened, now().toISOString());
+  });
+
+  router.get('/backups/:backup/file', async (req, res) => {
+    const { contents, seenAt } = backups.find(req.galaxy.id, only(req));
+    await send(req, res, backups.hold(req.galaxy.id, contents), seenAt);
   });
 
   router.delete('/backups/:backup', needs('owner'), async (req, res) => {

@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { once } from 'node:events';
-import { strFromU8, strToU8, unzipSync, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
+import { strFromU8, strToU8, unzipSync } from 'fflate';
 import { MAX_PICTURE, PICTURE_FILE } from './pictures.js';
 import { MAX_NAME, nameKey, nameProblem } from '../shared/syntax.js';
 import { cleanText, MAX_TEXT } from './docs.js';
 import { HttpError } from './validate.js';
+import { zipTo } from './zip-writer.js';
 
 // A galaxy as a folder of .md files, the way Obsidian keeps its vaults: sectors are folders, stars are files.
 
@@ -29,7 +29,7 @@ const nameFrom = (bytes) => {
 };
 
 /** A file or folder name that works as the name of a star or a sector. */
-function usable(name) {
+export function usable(name) {
   let cleaned = name.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/:*?"<>|#^[\]]/g, '-').replace(/\s+/g, ' ')
     .slice(0, MAX_NAME).replace(/^[\s.]+|[\s.]+$/g, '') || 'Untitled';
   // What is left are names that Windows keeps for itself.
@@ -180,22 +180,9 @@ export function galaxyVault({ db, docs, index, tree, pictures }) {
       const notes = starsOf.all(galaxyId).map((star) => [[...pathOf(star.sectorId), `${star.title}.md`].join('/'), star.body]);
       const shown = pictures.all(galaxyId);
 
-      let failed = null;
-      const zip = new Zip((error, chunk) => {
-        if (error) failed = error;
-        else out.write(chunk);
-      });
-      const put = async (File, name, data) => {
-        const file = new File(name);
-        zip.add(file);
-        file.push(data, true);
-        if (failed) throw failed;
-        // Waits while it is full, unless the one downloading went away.
-        if (out.writableNeedDrain && !out.destroyed) await Promise.race([once(out, 'drain'), once(out, 'close')]);
-        if (out.destroyed) throw new Error('The download stopped.');
-      };
-      for (const name of sectors) await put(ZipPassThrough, name, new Uint8Array());
-      for (const [name, body] of notes) await put(ZipDeflate, name, strToU8(body));
+      const zip = zipTo(out);
+      for (const name of sectors) await zip.add(name, new Uint8Array(), { isPacked: true });
+      for (const [name, body] of notes) await zip.add(name, strToU8(body));
       // Notes point at them as pictures/<name>, and Obsidian finds them there too.
       for (const { name, file } of shown) {
         let data;
@@ -204,10 +191,9 @@ export function galaxyVault({ db, docs, index, tree, pictures }) {
         } catch {
           continue; // removed meanwhile
         }
-        await put(ZipPassThrough, `pictures/${name}`, data);
+        await zip.add(`pictures/${name}`, data, { isPacked: true });
       }
       zip.end();
-      if (failed) throw failed;
     },
 
     /** Adds the notes of a zip. Nothing that is there changes: a note with a name that is taken gets a number. */

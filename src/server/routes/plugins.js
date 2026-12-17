@@ -3,7 +3,7 @@ import { MAX_CODE, MAX_SETTINGS, PERMISSIONS, readHosts, readManifest } from '..
 import { packageHash, requestFor } from '../plugins.js';
 import { check, HttpError, id, oneOf } from '../validate.js';
 
-const MAX_PLUGINS = 20;
+export const MAX_PLUGINS = 20;
 const GONE = 'This plugin was removed already.';
 const OWNERS = 'Only an owner can do that.';
 /** Requests to other sites that one person's plugin can make in a minute. */

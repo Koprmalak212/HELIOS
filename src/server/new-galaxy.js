@@ -12,7 +12,7 @@ const TURN = 40;
  * Makes a new galaxy from a backup of this server, or from a file. Everything gets new numbers, so nothing in it can
  * meet the galaxy it came from. It belongs to one person: nobody else of the old crew is in it.
  *
- * `source` is what backups.open() gives, with people(value), which says who a writer is as { id } or { name }, and
+ * `source` is what backups.hold() gives, with people(value), which says who a writer is as { id } or { name }, and
  * addPictures(galaxyId). A large one takes a while, so it is written in turns. Until it is whole it is a deleted galaxy
  * without an owner, which nobody can see or bring back.
  */
@@ -90,14 +90,21 @@ export function newGalaxies({ db, docs, index, pictures, now, maxStars = MAX_STA
   }
 
   return {
-    /** Resolves to the number of the new galaxy, when all of it is there. */
-    async make(userId, name, source) {
+    /**
+     * Resolves to the number of the new galaxy, when all of it is there. prepare() gives { name, source }. It is only
+     * asked when this person may have another galaxy, and source.release() is called at the end.
+     */
+    async make(userId, prepare) {
       if (busy.has(userId)) throw new HttpError(409, 'Another galaxy of yours is being made from a backup. Wait until it is there.');
       if (countMine.get(userId) >= MAX_OWNED) throw new HttpError(400, `You already own ${MAX_OWNED} galaxies. Delete one first.`);
-      if (source.top.stars > maxStars) throw new HttpError(400, `A galaxy holds at most ${maxStars.toLocaleString('en')} stars.`);
       busy.add(userId);
       let galaxyId = null;
+      let source = null;
       try {
+        const prepared = await prepare();
+        source = prepared.source;
+        if (source.top.stars > maxStars) throw new HttpError(400, `A galaxy holds at most ${maxStars.toLocaleString('en')} stars.`);
+        const { name } = prepared;
         galaxyId = Number(addGalaxy.run({ name: name.slice(0, MAX_NAME), theme: source.top.theme, at: now().toISOString() }).lastInsertRowid);
         await fill(galaxyId, userId, source);
         return galaxyId;
@@ -108,6 +115,7 @@ export function newGalaxies({ db, docs, index, pictures, now, maxStars = MAX_STA
         }
         throw error;
       } finally {
+        source?.release();
         busy.delete(userId);
       }
     },

@@ -17,6 +17,7 @@ import { SESSION_DAYS } from './accounts.js';
 import { accountRoutes, resetRoutes } from './routes/account.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
 import { backupRoutes } from './routes/backups.js';
+import { backupFileRoutes } from './routes/backup-files.js';
 import { commentRoutes, inboxRoutes } from './routes/comments.js';
 import { exploreRoutes } from './routes/explore.js';
 import { clusterRoutes } from './routes/clusters.js';
@@ -109,6 +110,7 @@ export function createHelios({
   registerLimit = 20,
   publicLimit,
   maxStars,
+  maxBackup,
   tokenLimit,
   webhooks: webhookOptions = {},
   pluginRequest,
@@ -120,6 +122,8 @@ export function createHelios({
 }) {
   const app = express();
   const server = http.createServer(app);
+  // The file of a backup can be large, and a connection slow. Node allows five minutes for a whole request.
+  server.requestTimeout = 60 * 60_000;
   const sessions = session({
     name: 'helios.sid',
     secret,
@@ -158,7 +162,7 @@ export function createHelios({
   });
   const copies = newGalaxies({ db, docs, index, pictures, now, maxStars });
   copies.dropHalf();
-  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, backups, putBack, copies, pictures, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
+  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, backups, putBack, copies, pictures, maxStars, maxBackup, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
   // What has been in Wreckage for 30 days goes for good, and so do deleted galaxies. Every hour, so a computer that
   // slept catches up. A purge that fails waits for the next hour; it does not stop the server.
   const purging = (what, purge) => () => {
@@ -217,6 +221,8 @@ export function createHelios({
   api.use(tokenRoutes(context));
   api.use(inboxRoutes(context));
   api.use(clusterRoutes(context));
+  // Before the routes of one galaxy, which would take "from-file" for its number.
+  api.use(backupFileRoutes(context));
   api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), backupRoutes(context), pinRoutes(context), copyRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), templateRoutes(context), taskRoutes(context), propertyRoutes(context), mentionRoutes(context), linkHealthRoutes(context), webhookRoutes(context), styleRoutes(context), pluginRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 

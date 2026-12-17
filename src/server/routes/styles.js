@@ -5,7 +5,7 @@ import { isCss, snippetCss, themeCss } from '../theme-css.js';
 import { THEME_KEYS } from '../../shared/themes.js';
 import { check, HttpError, id, oneOf, optional, text } from '../validate.js';
 
-const MAX_STYLES = 20;
+export const MAX_STYLES = 20;
 export const MAX_CSS = 600_000;
 const MADE_KEPT = 20;
 const GONE = 'This theme or snippet was removed already.';
