@@ -1,7 +1,7 @@
 import { accountMenu } from './account.js';
 import { api } from './api.js';
 import { h } from './dom.js';
-import { isMarked } from './device/mark.js';
+import { hasFolders, isMarked } from './device/mark.js';
 import { dome } from './dome.js';
 import { placesReady, rememberTimezone } from './places.js';
 import { band } from './sky.js';
@@ -43,7 +43,10 @@ const app = {
   /** What this device keeps, for somebody who asked for that. Null for everybody else: see device/mark.js. */
   device: null,
   openDevice,
+  openFolders,
 };
+// Backups in folders of this device, for somebody who chose one: see device/folder-backups.js.
+let folders = null;
 // A sign-out that did not reach the server, because there was no connection. It is done at the next start.
 const SIGN_OUT = 'helios.sign-out';
 let visit = 0;
@@ -74,6 +77,12 @@ async function openDevice() {
   if (import.meta.env.PROD) keepExtras();
   return app.device;
 }
+async function openFolders() {
+  folders ??= import('./device/folder-backups.js').then(({ openFolders: open }) => open(() => app.user?.id));
+  folders.catch(() => { folders = null; });
+  return folders;
+}
+
 /** Sends what was written here without a connection, also in galaxies that are not open. */
 const deliver = () => app.device?.deliver().catch((error) => { if (error.status === undefined) console.warn(error); });
 
@@ -305,6 +314,7 @@ try {
   // For the wave when signing out, which is possible on every page. Later, because it takes a moment
   // and would hold up the page itself.
   setTimeout(() => prepareSun(), 2500);
+  if (hasFolders()) openFolders().catch((error) => console.warn(error));
 } catch (error) {
   const isOffline = error.status === 0;
   main.replaceChildren(isOffline

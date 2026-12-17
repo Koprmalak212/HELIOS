@@ -29,3 +29,11 @@ export function newLocalId() {
   last = Math.max(last + 1, FIRST_LOCAL + Date.now() * 1000 + Math.floor(Math.random() * 1000));
   return last;
 }
+
+/** Whether galaxies have a folder for their backups in this browser, of anybody. Signing out leaves it. */
+const FOLDERS = 'helios.folders';
+export const hasFolders = () => localStorage.getItem(FOLDERS) !== null;
+export function setFolders(isAny) {
+  if (isAny) localStorage.setItem(FOLDERS, '1');
+  else localStorage.removeItem(FOLDERS);
+}

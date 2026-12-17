@@ -245,6 +245,7 @@ main[aria-busy] > :not(.welcome) { opacity: 0.6; transition: opacity 200ms 150ms
   .sections > .card > h2 { grid-area: 1 / 1 / span 12; margin: 0; }
 }
 .card > p { max-width: 64ch; color: var(--ink-2); }
+.card > .form-error { color: var(--danger); }
 .device-card > p + p { margin-top: 0.75rem; }
 .device-card > .quiet { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 

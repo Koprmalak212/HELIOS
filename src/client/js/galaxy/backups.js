@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { folderCard } from '../device/folder-card.js';
 import { h } from '../dom.js';
 import { fileSize, plural, when } from '../format.js';
 import { empty, emptyPage, field, form, icon, onDemand, toast } from '../ui.js';
@@ -101,20 +102,20 @@ export async function backupsView(space) {
 
   draw();
   const off = space.live.on('backups', reload);
+  const device = folderCard(space);
   return {
     title: `Backups of ${space.galaxy.name}`,
     content: h('div', { class: 'page' },
       h('div', { class: 'page-head' }, h('h1', {}, 'Backups'), made.button),
-      h('p', { class: 'page-intro' }, 'HELIOS makes a backup every day that something changed. It keeps those of the last 30 days, and then one a week for a year. The ones you make stay until an owner removes them. Open a backup to see what changed since, and to put something back.'),
+      h('p', { class: 'page-intro' }, 'HELIOS makes a backup every day that something changed. It keeps those of the last 30 days, and then one a week for a year. The ones you make stay until an owner removes them. Open a backup to see what changed since, and to put something back. ',
+        'You can also ', h('a', { href: '#folder-title' }, 'keep one on this device'), '.'),
       made.box,
       box,
-      h('section', { class: 'card', 'aria-labelledby': 'backup-device' },
-        h('h2', { id: 'backup-device' }, 'On this device'),
-        h('p', {}, 'These backups are on the same disk as HELIOS. Download one, and you still have your galaxy when that disk breaks. You can open the file on any HELIOS server, and read the notes in it without one.'),
-        h('div', { class: 'form-actions' }, h('a', { class: 'button', href: `/api${path}/now/file`, download: '' }, 'Download a backup')))),
+      device.element),
     leave() {
       isLeft = true;
       off();
+      device.leave();
     },
   };
 }

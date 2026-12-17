@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { hasFolders } from '../device/mark.js';
 import { h } from '../dom.js';
 import { moment, OPEN_TO, plural, ROLE } from '../format.js';
 import { galaxyPicture } from '../galaxy-picture.js';
@@ -51,6 +52,8 @@ export async function galaxiesView(app) {
         lists(galaxies))),
     };
   }
+  // A folder that cannot be looked at is no reason to show no galaxies.
+  const folders = hasFolders() && await import('../device/folder-card.js').then(({ waitingCard }) => waitingCard(app, galaxies)).catch((error) => console.warn(error));
   const deleted = deletedCard(app, (await api.get('/galaxies/deleted')).galaxies);
   // Managers and owners of a cluster can make a galaxy in it.
   const fillable = clusters.filter((cluster) => cluster.rank !== 'member');
@@ -78,6 +81,7 @@ export async function galaxiesView(app) {
           'A galaxy holds the notes of one project. Create your first one below, or open an invite link from somebody else.')),
         made.box,
         unsent,
+        folders,
         lists(galaxies),
         deleted)),
   };
