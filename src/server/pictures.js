@@ -67,9 +67,11 @@ export function galaxyPictures({ db, dir, now }) {
   const insert = db.prepare(`INSERT INTO pictures (galaxy_id, name, hash, source_hash, type, bytes, width, height, added_by, added_at)
     VALUES (@galaxyId, @name, @hash, @sourceHash, @type, @bytes, @width, @height, @userId, @at) ON CONFLICT DO NOTHING`);
   const namesOf = db.prepare('SELECT name FROM pictures WHERE galaxy_id = ?').pluck();
-  const old = db.prepare('SELECT galaxy_id AS galaxyId, name FROM pictures WHERE added_at < ? ORDER BY galaxy_id');
+  // A backup can need a picture that no star uses any more.
+  const IN_NO_BACKUP = 'NOT EXISTS (SELECT 1 FROM backup_pictures b WHERE b.galaxy_id = pictures.galaxy_id AND b.name = pictures.name)';
+  const old = db.prepare(`SELECT galaxy_id AS galaxyId, name FROM pictures WHERE added_at < ? AND ${IN_NO_BACKUP} ORDER BY galaxy_id`);
   // Not when it was added again meanwhile: the text that uses it may not be saved yet.
-  const remove = db.prepare('DELETE FROM pictures WHERE galaxy_id = ? AND name = ? AND added_at < ?');
+  const remove = db.prepare(`DELETE FROM pictures WHERE galaxy_id = ? AND name = ? AND added_at < ? AND ${IN_NO_BACKUP}`);
   const addedAgain = db.prepare('UPDATE pictures SET added_at = ? WHERE galaxy_id = ? AND name = ?');
   const galaxies = db.prepare('SELECT id FROM galaxies').pluck();
   // Everything a picture can be used in: the text of a star, its history, and both of those in Wreckage. Read a
@@ -154,7 +156,7 @@ export function galaxyPictures({ db, dir, now }) {
       const same = known.get(galaxyId, name, hash);
       if (same) return again(same);
       if (used.get(galaxyId) + data.length > GALAXY_PICTURES) {
-        throw new HttpError(400, `The pictures of a galaxy can take at most ${GALAXY_PICTURES / 1024 / 1024} MB. Remove pictures that are no longer used, or start another galaxy.`);
+        throw new HttpError(400, `The pictures of a galaxy can take at most ${GALAXY_PICTURES / 1024 / 1024} MB. Remove pictures that are no longer used, or start another galaxy. Pictures in its backups count too.`);
       }
       const file = fileOf(galaxyId, name);
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -178,7 +180,7 @@ export function galaxyPictures({ db, dir, now }) {
     },
 
     /**
-     * Removes pictures that no text uses, not in history and not in Wreckage either, once they are a day old,
+     * Removes pictures that no text uses, not in history, in Wreckage or in a backup either, once they are a day old,
      * and the folders of galaxies that are gone. A picture found in use is looked for again a day later. Resolves
      * to how many pictures went; a second call while one runs gets the same answer.
      */

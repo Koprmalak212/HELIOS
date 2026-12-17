@@ -89,6 +89,9 @@ In two rounds, so that the server keeps answering: the first round stores the pi
 between. The second runs at once, in one transaction, and only has to store what changed meanwhile. So a backup is one
 moment. What was typed in the last moment is saved first. One thing at a time happens with the backups of a galaxy.
 
+Shelves are remembered until something on them changes. SQLite says when, with a trigger for this connection on the three
+tables a shelf is made of. So looking whether a galaxy changed costs next to nothing, also every half hour for a device.
+
 Every hour, and a minute after the start, each galaxy with stars that has no automatic backup for this day (UTC) is looked
 at. When its contents are the same as in the last automatic backup, that one gets a new `seen_at` and no new one is made.
 

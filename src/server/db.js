@@ -478,6 +478,37 @@ CREATE TABLE IF NOT EXISTS plugins (
 CREATE UNIQUE INDEX IF NOT EXISTS plugins_by_galaxy ON plugins(galaxy_id, key) WHERE galaxy_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS plugins_by_cluster ON plugins(cluster_id, key) WHERE cluster_id IS NOT NULL;
 
+-- Backups of a whole galaxy: see backups.js. "contents" is the hash of the piece that lists everything in it. seen_at is
+-- until when nothing had changed: a day without changes moves it, and makes no new backup.
+CREATE TABLE IF NOT EXISTS backups (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  kind      TEXT NOT NULL CHECK (kind IN ('auto', 'manual', 'before')),
+  name      TEXT,
+  contents  TEXT NOT NULL,
+  stars     INTEGER NOT NULL,
+  made_at   TEXT NOT NULL,
+  made_by   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  seen_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS backups_by_galaxy ON backups(galaxy_id, id);
+-- Texts, shelves of stars and contents, deflated, each once under its hash.
+CREATE TABLE IF NOT EXISTS backup_pieces (
+  id        INTEGER PRIMARY KEY,
+  galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
+  hash      TEXT NOT NULL,
+  data      BLOB NOT NULL,
+  UNIQUE (galaxy_id, hash)
+);
+-- The pictures a backup needs. Their files stay where they are, also when no star uses them any more.
+CREATE TABLE IF NOT EXISTS backup_pictures (
+  galaxy_id INTEGER NOT NULL,
+  name      TEXT NOT NULL,
+  backup_id INTEGER NOT NULL REFERENCES backups(id) ON DELETE CASCADE,
+  PRIMARY KEY (galaxy_id, name, backup_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS backup_pictures_by_backup ON backup_pictures(backup_id);
+
 CREATE VIRTUAL TABLE IF NOT EXISTS star_search USING fts5(
   title, body, content='stars', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
 );

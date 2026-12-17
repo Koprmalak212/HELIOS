@@ -5,6 +5,7 @@ import path from 'node:path';
 import express from 'express';
 import session from 'express-session';
 import { galaxyAccess } from './access.js';
+import { galaxyBackups } from './backups.js';
 import { DIST, PICTURES_DIR } from './config.js';
 import { manifest, shellFiles, workerSource } from './offline.js';
 import { diagramFrame } from './diagrams.js';
@@ -15,6 +16,7 @@ import { noteIndex } from './note-index.js';
 import { SESSION_DAYS } from './accounts.js';
 import { accountRoutes, resetRoutes } from './routes/account.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
+import { backupRoutes } from './routes/backups.js';
 import { commentRoutes, inboxRoutes } from './routes/comments.js';
 import { exploreRoutes } from './routes/explore.js';
 import { clusterRoutes } from './routes/clusters.js';
@@ -61,6 +63,9 @@ const SECURITY_HEADERS = {
 /** The editor adds its own style sheet, which the browser only accepts with the nonce. */
 const contentPolicy = (nonce) => `default-src 'self'; img-src 'self' data:; style-src 'self' ${nonce ? `'nonce-${nonce}' ` : ''}https://fonts.googleapis.com; `
   + "font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+/** How long after a start the backups of today are made, in milliseconds. */
+const FIRST_BACKUPS = 60_000;
 
 /** Whether a request comes from this site itself. Browsers always send the origin with a write and a WebSocket. */
 function isSameOrigin({ headers: { origin, host } }) {
@@ -145,7 +150,8 @@ export function createHelios({
   const periods = periodStars({ db, docs, index, tree, now });
   const reminders = taskReminders({ db, access, tasks, now });
   const deleted = deletedGalaxies({ db, docs, live, webhooks, now });
-  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, pictures, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
+  const backups = galaxyBackups({ db, docs, now });
+  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, backups, pictures, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
   // What has been in Wreckage for 30 days goes for good, and so do deleted galaxies. Every hour, so a computer that
   // slept catches up. A purge that fails waits for the next hour; it does not stop the server.
   const purging = (what, purge) => () => {
@@ -171,7 +177,12 @@ export function createHelios({
     profilePictures.clean();
   };
   tidy();
-  const tidying = setInterval(tidy, 60 * 60_000).unref();
+  const tidying = setInterval(() => {
+    tidy();
+    backups.daily();
+  }, 60 * 60_000).unref();
+  // Not right away: first the people who were waiting for the server.
+  const firstBackups = setTimeout(backups.daily, FIRST_BACKUPS).unref();
 
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -199,7 +210,7 @@ export function createHelios({
   api.use(tokenRoutes(context));
   api.use(inboxRoutes(context));
   api.use(clusterRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), pinRoutes(context), copyRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), templateRoutes(context), taskRoutes(context), propertyRoutes(context), mentionRoutes(context), linkHealthRoutes(context), webhookRoutes(context), styleRoutes(context), pluginRoutes(context)]));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), backupRoutes(context), pinRoutes(context), copyRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), templateRoutes(context), taskRoutes(context), propertyRoutes(context), mentionRoutes(context), linkHealthRoutes(context), webhookRoutes(context), styleRoutes(context), pluginRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);
@@ -249,8 +260,10 @@ export function createHelios({
     purgeWreckage,
     purgeDeleted,
     cleanPictures,
+    makeBackups: backups.daily,
     close() {
       clearInterval(tidying);
+      clearTimeout(firstBackups);
       webhooks.close();
       live.close();
     },
