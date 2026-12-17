@@ -42,6 +42,10 @@ star_search  full-text index (FTS5) on title and body
 wrecks       galaxy, kind (star | sector), name, place, path, stars, deleted at, deleted by
 wreck_sectors, wreck_stars, wreck_links, wreck_versions
              the rows of a deleted star or sector, as they were, until it is restored or purged
+backups      galaxy, kind (auto | manual | before), name, contents (hash), stars, made at, made by, seen at (until when
+             nothing had changed)
+backup_pieces  galaxy, hash, data: texts, shelves of 128 stars, and contents, each once
+backup_pictures  galaxy, picture, backup: so that a picture a backup needs stays
 password_resets  hash of a reset link, user, expires (made with npm run reset-link)
 pins         user, galaxy, star, pinned at
 pictures     galaxy, file name (hash), type, size, added by (the files are in data/pictures)
@@ -75,6 +79,9 @@ src/
     tree.js            creating, renaming, moving and deleting sectors and stars
     live.js            the WebSocket: editing together and who is online
     vault.js           zip files in and out
+    wreckage.js, deleted-galaxies.js  what was deleted, until it is restored or gone for good
+    backups.js, backup-*.js  backups of a whole galaxy: what is in them, comparing, and as a file
+    put-back.js, new-galaxy.js  putting a backup back, or opening it as a new galaxy
     routes/            the API, one file per subject
   shared/              used by the server and the browser
     syntax.js          the grammar of [[links]], #tags and titles
@@ -91,7 +98,8 @@ src/
     js/                router, API client, sky and sun
     js/views/          sign in, galaxies, settings, joining
     js/galaxy/         everything inside a galaxy: tree, editor, live connection, Star Map
-    js/device/         galaxies that are kept on a device, for working offline; only loaded when somebody asked for that
+    js/device/         galaxies that are kept on a device, for working offline, and backups in a folder; only loaded when
+                       somebody asked for that
 scripts/seed.js      two demo users who share the galaxies Solar System (seed-notes.js) and Math Display (math-display/)
 scripts/seed-stress.js  a galaxy of 14,401 stars from the Minecraft Wiki, for trying HELIOS under load
 scripts/wikitext.js  turns MediaWiki markup into markdown, for the galaxy above
@@ -129,7 +137,22 @@ test/                node --test, each run on its own temporary database
 - **A delete moves to Wreckage for 30 days.** Deleting a sector takes what is in it along, after a question that
   says how many stars that is. The rows move to their own tables, so the tables of the live galaxy, the search and
   the Star Map never have to leave deleted rows out. A restore puts them back with their old ids, and links come
-  back only where nothing else took their place in the meantime. Deleting a galaxy is still final.
+  back only where nothing else took their place in the meantime.
+- **A deleted galaxy is only marked, for 30 days.** Everybody reaches a galaxy through one view, `reach`, which leaves marked
+  galaxies out, so one line hides it everywhere. What gives others access goes at once: invites, read-only links, tokens for
+  scripts and webhooks. Removing it for good goes in turns, because a large galaxy would stop the server for seconds.
+- **A backup is a list of hashes.** Texts and shelves of 128 stars are stored once per galaxy, under the hash of what is in them.
+  So a day with one changed star costs a few kilobytes, and comparing with now is comparing hashes. They are in the same
+  database, so there is nothing new to copy, and they do not help when that disk breaks: the file on a device does.
+- **Putting back never loses anything.** There is always a backup of just before, and it goes through the same documents as
+  typing, so whoever has a star open sees it. It is one step, so nobody sees half a galaxy; for 14,000 stars that stops the
+  server for a second or more. A star that is in Wreckage comes back with its own document. One that is gone for good gets
+  a new number, so that a device that still has the old document cannot double its text.
+- **A backup never gives access.** No crew, invites, tokens, webhooks, read-only links or settings of plugins, and plugins from a
+  file are off. The file can come from anybody, so it makes a new galaxy and everything in it is checked.
+- **The folder on a device belongs to whoever chose it.** HELIOS remembers it in a database of its own in the browser, so signing out
+  does not wipe the backups with the copies for offline. It only replaces and removes files it made itself, and never puts
+  half a file over a whole one.
 - **Pictures are made again, then kept as files.** sharp writes every picture anew, which leaves out what a camera or
   program wrote in it and anything that is not pixels. Files are named by their hash, in a folder per galaxy, so the
   same picture is kept once and every name works on Windows. Only the crew gets them, from HELIOS itself, so the

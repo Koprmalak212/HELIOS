@@ -8,11 +8,11 @@
 
 Every note is a star, every project is a galaxy, and the links between notes draw the constellations.
 
-![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-ffbe3d?style=flat-square&labelColor=0f1a3d)
+![Node.js 22.2+](https://img.shields.io/badge/Node.js-22.2%2B-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![Express 5](https://img.shields.io/badge/Express-5-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-ffbe3d?style=flat-square&labelColor=0f1a3d)
 ![Yjs](https://img.shields.io/badge/live-Yjs%20over%20WebSockets-ffbe3d?style=flat-square&labelColor=0f1a3d)
-![Tests](https://img.shields.io/badge/tests-374%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
+![Tests](https://img.shields.io/badge/tests-449%20passing-62b5ff?style=flat-square&labelColor=0f1a3d)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-cdd8f6?style=flat-square&labelColor=0f1a3d)
 
 [Math](#math-that-draws-itself) · [Obsidian](#works-with-obsidian) · [Huge galaxies](#room-for-a-whole-wiki) · [Words](#words) · [What it does](#what-it-does) · [What you can type](#what-you-can-type) · [The sun and the sky](#the-sun-and-the-sky) · [How it is built](#how-it-is-built) · [License](#license)
@@ -234,7 +234,14 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
 - **History**: a version is kept every five minutes while somebody writes, when they are done, and when you ask for
   it. Compare one with the text of now, or restore it.
 - **Wreckage**: a deleted star or sector waits here for 30 days. Editors and owners can restore it, with its text,
-  history and links, or delete it forever.
+  history and links, or delete it forever. A deleted galaxy waits 30 days too, for its owners.
+- **Backups**: HELIOS makes a backup of every galaxy on each day that something changed, and you make one whenever you like.
+  See what changed since, and put back a star, a sector or the whole galaxy, or open a backup as a new galaxy. HELIOS backs
+  up the galaxy first, so that can be undone. Daily backups stay 30 days and weekly ones a year. Yours stay until an owner
+  removes them.
+- **Backups on your own device**: a file with the stars, their history, comments and pictures. You can open it on any HELIOS
+  server, and read the notes in it without one. Choose a folder, and Chrome or Edge on a computer keeps it up to date while
+  HELIOS is open. It is off until you turn it on, per galaxy; every browser can download the file.
 - **Import and export**: on the Settings page of a galaxy. A zip or folder of `.md` files, like an Obsidian vault,
   becomes sectors and stars, with the pictures its notes use. The export is such a zip again, with the pictures in a
   folder `pictures`.

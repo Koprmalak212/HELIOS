@@ -261,7 +261,7 @@ a shadow: menus, dialogs, the toast and the links panel on a narrow screen. Glow
 The page, lists and dialogs have 12px corners, everything you press or type in has 8px, and rows in a menu have 5px. Only people,
 counts and colours are round. Icons are in `src/client/js/ui.js`, on a 24px grid with a 1.75
 stroke. A star is a four-pointed shape with curved sides. It is filled gold when it is the one you are in, and an outline where nothing is yet.
-Wreckage is the same star, broken in two by a jagged line.
+Wreckage is the same star, broken in two by a jagged line. A backup is a box with a lid, as for papers that are kept.
 
 ## Components
 
@@ -387,6 +387,14 @@ the keyboard and for a screen reader; the canvas is only a picture. Choosing a g
 One primary button per form. Controls are 2.25rem high, and 2.75rem under a finger. A form for something new stays away until its button in
 the heading is pressed, and opens above the list. Somebody without galaxies or clusters has it from the start. Deleting a star or sector asks in a dialog that says where it goes: "It moves to Wreckage, where editors can
 restore it for 30 days." On a page the question takes the place of the button, as "Delete forever" does in Wreckage. Every field has a label, and errors say what to do.
+
+### Backups
+One list in one card, with lines between the rows, and "Make a backup" as the gold button. A backup is called by the name somebody gave it, or
+by its moment. Its page starts with what can be done with all of it, in quiet buttons, and then what changed since, by sector. Each row says
+in words what is different ("Text changed, now in Planets"); colour only marks the lines that putting back adds and removes. Putting back one star
+happens at once, because it can be undone; a sector and the whole galaxy ask first and say in numbers what will change. Afterwards a line says
+what happened, with a link to the backup from just before. What waits for a permission of the browser is a fact and no alarm. Only a folder that
+is gone or a disk that is full is said in `danger`.
 
 ### People
 A person is a circle: their picture, or their initials on their colour (`avatar()` in `src/client/js/avatar.js`). 2rem in a list, 1.75rem in the

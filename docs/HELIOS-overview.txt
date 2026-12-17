@@ -54,12 +54,13 @@ stayed. The journal itself was removed: an old database keeps its entries, but n
   Light          create a star ("Light the first star", "Light a new star")
   Today's star   the note for today's date
   Wreckage       where deleted stars and sectors wait 30 days before they are gone for good
+  Backup         a whole galaxy as it was at one moment
 
 
 3. RUNNING IT
 -------------
 
-You need Node.js 22 or newer.
+You need Node.js 22.2 or newer.
 
   npm install                 installs the packages
   npm run seed                adds two demo users and the demo galaxy "Solar System"
@@ -99,7 +100,8 @@ Settings for the server, all optional environment variables:
 When the port is taken, the server stops with a message that says so and how to pick another port.
 
 Everything is stored in the data folder: the database, the session secret, the pictures in notes
-(data/pictures, a folder per galaxy), the profile pictures (data/pictures/people) and the daily photograph of the sun. To back up, stop the app and copy that folder.
+(data/pictures, a folder per galaxy), the profile pictures (data/pictures/people) and the daily photograph of the sun. The backups that HELIOS makes of each galaxy (4.15.1) are in that same database, so they do not help
+when the disk breaks. For that, keep a backup on another device (4.15.2), or stop the app and copy the folder.
 
 
 4. PAGES AND WHAT YOU CAN DO ON THEM
@@ -126,6 +128,10 @@ Everything is stored in the data folder: the database, the session secret, the p
   it last changed.
 - "New galaxy": give it a name of up to 80 characters and create it. You become its owner. One
   person can own at most 100 galaxies.
+- "Open a backup file..." is in the same form: it makes a new galaxy from a backup that was downloaded,
+  from this HELIOS or another one (4.15.2).
+- "Deleted galaxies" is at the bottom, for owners, when there are any: see 4.15.3.
+- When backups on this device wait for something, a card above the list says so (4.15.2).
 - Today's sun is on the right, with the real sky behind it.
 
 4.3 Settings of your account  (/settings)
@@ -210,7 +216,7 @@ Everything is stored in the data folder: the database, the session secret, the p
   viewers too. Nothing about it goes to the server: the others do not see who follows them.
 - The sidebar on the left has "Warp to..." with its shortcut, then Star Map, Today's star, Daily stars, Tags, Properties and
   Search, then Pinned and Recent, then the tree of sectors and stars, and at the bottom Crew and Settings, and for editors and
-  owners Wreckage.
+  owners Wreckage and Backups.
 - On a narrow screen the sidebar is a drawer that opens with a menu button. Escape closes it.
 
 4.5.1 Pinned and Recent  (in the sidebar)
@@ -415,7 +421,7 @@ and come out of an export the same; only the address of a picture changes.
 
 - Warp to... (Ctrl+K, or Cmd+K on a Mac). With nothing typed it lists the stars you opened lately
   first. When you type, it lists the matching stars and places (Star Map, Today's star, Tags, Crew,
-  Wreckage for editors and owners, Galaxy settings, Your galaxies), "Search the text of all stars
+  Wreckage and Backups for editors and owners, Galaxy settings, Your galaxies), "Search the text of all stars
   for ...", and "Light a new star
   ..." when no star has that title yet. Arrow keys, Page Up, Page Down and Enter work.
 - Search (/search): searches the titles and text of all stars in the galaxy. Every word has to
@@ -587,8 +593,8 @@ The orbit view (/g/<id>?orbit=<star id>):
 - Plugins: see 4.14.3.
 - Webhooks (owners): see 4.18.
 - Leave galaxy. You need a new invite to come back. The only owner cannot leave.
-- Delete galaxy (owners). This removes all its stars for everybody, and cannot be undone. Its
-  Wreckage goes with it.
+- Delete galaxy (owners). It is gone for everybody at once. For 30 days an owner can bring it back from
+  Your galaxies, with its crew, Wreckage and backups (4.15.3).
 
 4.14.1 Read-only links  (owners; the page itself is /p/<code>)
 
@@ -693,6 +699,68 @@ CSS files, for a look that is not in the list (a galaxy only):
 - Warp to... has a place "Wreckage" for editors and owners. A viewer who opens the address gets
   "Wreckage is for editors".
 
+4.15.1 Backups  (/g/<id>/backups, editors and owners)
+
+- HELIOS makes a backup of every galaxy with stars on each day (UTC) that something in it changed. It
+  looks a minute after it starts, and every hour. On a day without changes the last backup says "the same
+  until" that day, and no new one is made.
+- "Make a backup" makes one now, with a name if you like. What was typed a moment ago is in it.
+- How long they stay: automatic ones 30 days, and after that the last one of each week until it is a year
+  old. The newest always stays. The ones you make stay until an owner removes them, at most 50 per galaxy.
+- What is in it: the stars with their history and comments, sectors, pictures, templates, the settings of daily,
+  weekly and monthly stars, constellations, the theme and CSS, and plugins. Never in it: the crew, invites, tokens for
+  scripts, webhooks, read-only links and the settings of plugins, because a backup must never give anybody access. Not
+  in it either: Wreckage, pins, reminders, saved views and the inbox.
+- A text is stored once, however many backups it is in, so a backup of a galaxy where one star changed is small.
+  The page says how much they take together. Pictures that a backup needs stay, and count for the 500 MB of the galaxy.
+- A backup has its own page (/g/<id>/backups/<backup>), with what changed since, by the sector it was in: text changed,
+  renamed, moved, deleted since and new since, with a button for each kind. A star that changed opens to show the
+  lines that putting it back would add and remove.
+- Putting back:
+    - "Put back" next to a star, and "Put the sector back": its text, name and place become as they were. A star that is
+      gone comes back, out of Wreckage when it is there, with its history and comments. Newer stars in a sector stay.
+    - "Put everything back" (owners): every star and sector, the templates, the constellations, the theme and the CSS.
+      Newer stars move to Wreckage. Comments and plugins that were removed come back, the plugins turned off. Newer
+      comments stay.
+    - HELIOS makes a backup first, and links to it, so it can be undone. That one stays 30 days. The text of now also
+      goes into the History of each star that changes.
+    - Links keep leading to the same stars. When the name is taken, what comes back gets a number after it.
+    - Everybody who has a star open sees it change at once.
+- "Open as a new galaxy" makes a galaxy of your own from a backup. Nobody else is in it, and the first one stays as it is.
+  The names of others stay with their comments and in the history, as plain text.
+- "Download" gives the backup as a file (4.15.2). "Remove" (owners) asks in place.
+- A viewer who opens the address gets "Backups are for editors".
+
+4.15.2 Backups on your own device  ("On this device" on the Backups page)
+
+- "Download a backup" gives the galaxy as it is now in one zip, in every browser:
+      READ ME.txt        what it is, and how to open it again
+      notes/             every star as a .md file, in folders for the sectors
+      pictures/          the pictures
+      history/           the older texts
+      backup.json        everything else
+  The notes can be read without HELIOS. There are no email addresses in it.
+- "Choose a folder..." (Chrome and Edge on a computer, over https or on localhost): HELIOS keeps a file in that folder while
+  it is open in that browser. It is off until you do this, for each galaxy and each browser. A few seconds after HELIOS opens
+  and every half hour it asks whether the galaxy changed, and only then writes: one file for each day with changes, and
+  the last five of them. A file of more than 30 MB is written at most once in as many minutes as it has megabytes.
+- It only replaces and removes files that it made itself, and a file only once the new one is whole.
+- The files stay when you sign out, when you turn it off with "Stop", and when the server breaks. Whoever can
+  open the folder can read them.
+- After a restart the browser can ask again whether HELIOS may write in the folder. Until you press "Allow it again", on the
+  Backups page or on Your galaxies, no backup is made there.
+- "Open a backup file..." under "New galaxy" on Your galaxies makes a new galaxy of it, on this HELIOS or on another one,
+  up to 1 GB. It never changes a galaxy that is there. Everything in the file is checked like an import, and each picture is made
+  again. What is damaged or not allowed is left out, and named. Plugins are off.
+
+4.15.3 Deleted galaxies  (at the bottom of Your galaxies, for owners)
+
+- A deleted galaxy waits here for 30 days: its name, how many stars, who deleted it and when, and how many days are left.
+- "Restore" brings it back as it was, with its crew, its cluster, its Wreckage and its backups. Its invites, read-only
+  links, tokens for scripts and webhooks were removed when it was deleted, and do not come back.
+- "Delete forever" asks in place. Then it is gone, with its backups.
+- A galaxy that nobody owns any more, because its last owner deleted their account, is removed at once.
+
 4.16 Installing HELIOS and opening it offline
 
 - HELIOS can be installed as an app (from the browser's menu, "Install HELIOS"): its own window,
@@ -703,9 +771,10 @@ CSS files, for a look that is not in the list (a galaxy only):
   galaxies are kept on the server, so HELIOS needs a connection to show them." It tries again by
   itself every 15 seconds and when the browser is back online, and opens as soon as the server
   answers.
-- Notes are never kept on the device: nothing from /api, no pictures of galaxies, no read-only
-  pages. So a shared computer holds nothing of anybody's galaxies, and signing out leaves nothing
-  behind.
+- Notes are never kept on the device, unless you ask for it: nothing from /api, no pictures of galaxies, no
+  read-only pages. So a shared computer holds nothing of anybody's galaxies, and signing out leaves nothing
+  behind. What you can ask for is "Keep it on this device" in the settings of a galaxy, which signing out
+  removes, and backups in a folder (4.15.2), which stay.
 - A new version of HELIOS waits until it is asked for: a note at the bottom says "A new version of
   HELIOS is ready" with "Reload" and "Later". Pages that are open keep working with the version
   they started with. Nothing reloads by itself.
@@ -837,6 +906,10 @@ CSS files, for a look that is not in the list (a galaxy only):
   and sectors                                  -       yes      yes
   keep and restore versions                    -       yes      yes
   see Wreckage, restore, delete forever        -       yes      yes
+  make, compare and download backups           -       yes      yes
+  put back a star or a sector                  -       yes      yes
+  open a backup as a new galaxy                -       yes      yes
+  put back the whole galaxy, remove a backup   -        -       yes
   import notes                                 -       yes      yes
   add pictures                                 -       yes      yes
   see pictures                                yes      yes      yes
@@ -879,6 +952,7 @@ CSS files, for a look that is not in the list (a galaxy only):
   see the email addresses of the crew          -        -       yes
   invite, change roles, remove people          -        -       yes
   rename or delete the galaxy                  -        -       yes
+  restore a deleted galaxy                     -        -       yes
 
 Somebody outside a galaxy's crew gets "not found", the same answer as for a galaxy that does not
 exist.
@@ -929,6 +1003,11 @@ exist.
                                           within one to two days
   Automatic versions kept per star        the last 100
   Deleted stars and sectors in Wreckage   30 days, then gone for good
+  Deleted galaxies                        30 days, then gone for good
+  Automatic backups                       one a day, for 30 days; then one a week, for a year
+  Backups made by hand                    50 per galaxy, until an owner removes them
+  A backup file to open                   1 GB
+  Backups in a folder on a device         the last 5 files, one for each day with changes
   Search results                          50
   Sign-in attempts                        10 failed attempts per 15 minutes per connection
   Pinned stars                            50 per person per galaxy
@@ -1049,6 +1128,10 @@ exist.
 - A profile picture is only sent to its owner and to people who are in a galaxy or a cluster with them,
   with the same protective headers. A browser may keep it for a day, as the same few faces are on every
   page; a new picture has a new address. It is deleted with the account.
+- A backup never holds anything that gives access, see 4.15.1. A galaxy made from one starts with only its maker in it. A
+  backup file can come from anybody, so it is read as if it was typed: sizes before unpacking, names, CSS and manifests
+  are checked, pictures are made again, and plugins are off until an owner turns them on.
+- Backup files on a device are not encrypted: whoever can open the folder can read the galaxy. The page says so.
 - The server checks all input, and the live connection checks every message again: that the
   session is valid, that the person is in the crew, that the star is in that galaxy, and for a
   change, that they may edit. Names and colours come from the account, not from the message.
@@ -1106,6 +1189,17 @@ Files:
       pictures.js      checking, remaking, keeping and cleaning up pictures
       profile-pictures.js  the pictures of people: making the versions, who may see them, cleaning up
       wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
+      deleted-galaxies.js  deleted galaxies: listing, restoring, removing for good
+      backups.js       backups: making them every day and by hand, opening, tidying up
+      backup-contents.js  what a backup holds
+      backup-compare.js   what differs between a backup and now
+      put-back.js      putting back a star, a sector or a whole galaxy
+      new-galaxy.js    a new galaxy from a backup or a file
+      galaxy-parts.js  putting in what is not on a star: templates, looks, plugins
+      backup-file.js   a backup as a file
+      backup-reader.js reading such a file, and checking everything in it
+      zip-reader.js, zip-writer.js  large zip files, without having them in memory
+      turns.js         doing something large in turns, so that others go in between
       live.js          the WebSocket: writing together and who is online
       vault.js         zip files in and out
       sun-photo.js     the daily photograph of the sun
@@ -1122,7 +1216,8 @@ Files:
     client/            the front end, built by Vite into dist/
       js/views/        sign in, galaxies, settings, joining, the inbox
       js/galaxy/       everything inside a galaxy: tree, editor, live connection, Star Map, history,
-                       crew, search, Warp
+                       crew, search, Warp, backups
+      js/device/       what is kept on a device: galaxies for working offline, and backups in a folder
       css/             app.css and galaxy.css, and themes.css with the colours of each theme
       public/          the star catalogue, timezone places and the sun photograph that comes with it
   scripts/seed.js    the demo users and the demo galaxy
@@ -1141,7 +1236,7 @@ Data model (SQLite):
                  as WebP, and of a moving one both of them standing still too
   sessions       the sign-in sessions, with when each started and in which browser
   password_resets a hash of a reset link, whose account, when it was made and when it expires
-  galaxies       name, theme, and its cluster with who there can open it
+  galaxies       name, theme, its cluster with who there can open it, and when it was deleted and by whom
   clusters       name, what it is about, theme
   crew           galaxy, user, role (owner, editor or viewer)
   invites        code, galaxy, email, role, who invited, when it expires
@@ -1156,6 +1251,11 @@ Data model (SQLite):
   wreck_stars    the stars of a wreck: id, sector, title, the live document, text, who and when
   wreck_links    the links from its stars, and the links from other stars that led to them
   wreck_versions the history of its stars
+  backups        galaxy, kind (automatic, by hand, or before something was put back), name, the hash of its
+                 contents, how many stars, when it was made and by whom, until when nothing had changed
+  backup_pieces  texts, the stars by groups of 128, and the contents that list them, compressed, each once
+                 per galaxy under its hash
+  backup_pictures which pictures a backup needs
   pictures       the pictures of a galaxy: name, hash of the file and of what was sent, type, size,
                  width and height, who added it and when. The files are in data/pictures/<galaxy>
   pins           who pinned which star in which galaxy, and when. The star has no foreign key, so a
@@ -1227,7 +1327,11 @@ The API (everything under /api; everything except signing in needs a session, or
     GET    /galaxies                          your galaxies
     POST   /galaxies                          new galaxy
     PUT    /galaxies/:g                       rename (owner)
-    DELETE /galaxies/:g                       delete (owner)
+    DELETE /galaxies/:g                       delete (owner), for 30 days
+    GET    /galaxies/deleted                  the deleted galaxies you own
+    POST   /galaxies/deleted/:g/restore       restore one
+    DELETE /galaxies/deleted/:g               delete one forever
+    POST   /galaxies/from-file                a new galaxy from a backup file, sent as it is
     GET    /galaxies/:g/crew                  crew and open invites
     PUT    /galaxies/:g/crew/:user            change a role (owner)
     DELETE /galaxies/:g/crew/:user            remove somebody (owner), or leave
@@ -1334,6 +1438,18 @@ The API (everything under /api; everything except signing in needs a session, or
     POST   /galaxies/:g/wreckage/:w/restore   restore one
     DELETE /galaxies/:g/wreckage/:w           delete one forever
 
+  Backups (editors and owners; also with a token that writes, except for a new galaxy)
+    GET    /galaxies/:g/backups               the backups, newest first, and the bytes they take
+    POST   /galaxies/:g/backups               make one: {name}
+    GET    /galaxies/:g/backups/:b            what differs from now; ?kind= for one kind
+    GET    /galaxies/:g/backups/:b/stars/:s   one star as it was, and as it is
+    POST   /galaxies/:g/backups/:b/restore    put back: {star}, {sector}, or {everything: true} (owner)
+    POST   /galaxies/:g/backups/:b/galaxy     open it as a new galaxy: {name}
+    GET    /galaxies/:g/backups/:b/file       download it
+    GET    /galaxies/:g/backups/now/file      the galaxy as it is now; has an ETag, so If-None-Match gets a
+                                              304 when nothing changed
+    DELETE /galaxies/:g/backups/:b            remove it (owner)
+
   Clusters (your own)
     GET    /clusters                          your clusters; POST makes one
     GET    /clusters/:c                       the galaxies in it that you can open; also PUT, DELETE
@@ -1397,10 +1513,11 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-374 tests in 52 files, run with "npm test". Each runs on its own temporary database. They cover
+449 tests in 59 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
-links and tags, import and export, the history, Wreckage, account management, sessions, pins, pictures, profile pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
+links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,
+files out and in, damaged files, the folder on a device), deleted galaxies, account management, sessions, pins, pictures, profile pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and

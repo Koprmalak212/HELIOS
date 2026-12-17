@@ -161,6 +161,15 @@ Safety nets
     Compare with now, or restore.
   - Wreckage: deleted stars and sectors wait 30 days with their text, history and links, and can
     be restored.
+  - Backups of a whole galaxy: one on each day that something changed, kept for 30 days and then one
+    a week for a year. Make one yourself at any time, with a name.
+  - Compare a backup with now, and put back one star, a sector or the whole galaxy. HELIOS makes a
+    backup first, so you can undo it. Or open a backup as a new galaxy.
+  - Deleted galaxies: owners can restore them for 30 days, with their crew.
+  - Backups on your own device, if you choose so: a file in a folder that HELIOS keeps up to date while it
+    is open (Chrome and Edge on a computer), or a download in every browser. It opens on any HELIOS
+    server, and its notes can be read without one.
+  - A backup never holds access: no crew, invites, tokens, webhooks or read-only links.
 
 Import and export
   - Import a zip, a folder, or single .md files, like an Obsidian vault. Folders become sectors.

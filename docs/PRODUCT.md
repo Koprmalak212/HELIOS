@@ -59,7 +59,8 @@ None. The demo galaxies have invented users. Their notes are about the real Sola
 
 - Nobody reads or writes a galaxy they are not in, and viewers cannot edit
 - No heavy animation in the editor
-- Nothing typed gets lost: saving is automatic, and there is a history (inferred)
+- Nothing typed gets lost: saving is automatic, there is a history, and every galaxy is backed up on each day that it changes
+- A backup never gives anybody access, and leaves the server only when somebody asks for it
 - The notes belong to their writers, who can take them out at any time (inferred)
 
 ## Accessibility & Inclusion
