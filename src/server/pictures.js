@@ -133,7 +133,25 @@ export function galaxyPictures({ db, dir, now }) {
     return count;
   }
 
+  const ofNames = db.prepare('SELECT * FROM pictures WHERE galaxy_id = ? AND name IN (SELECT value FROM json_each(?))');
+
   return {
+    /** Gives another galaxy these pictures too. The files are shared where the disk can: they never change. */
+    async copy(fromId, toId, userId, names) {
+      fs.mkdirSync(path.dirname(fileOf(toId, 'x')), { recursive: true });
+      for (const { hash, source_hash: sourceHash, name, type, bytes, width, height } of ofNames.all(fromId, JSON.stringify(names))) {
+        try {
+          await fs.promises.link(fileOf(fromId, name), fileOf(toId, name)).catch(() => fs.promises.copyFile(fileOf(fromId, name), fileOf(toId, name)));
+        } catch {
+          continue; // The file is gone, as after somebody tidied the folder by hand.
+        }
+        insert.run({ galaxyId: toId, name, hash, sourceHash, type, bytes, width, height, userId, at: now().toISOString() });
+      }
+    },
+
+    /** Removes the files of a galaxy that is gone. The cleaning would do it too, within the hour. */
+    dropAll: (galaxyId) => fs.rmSync(path.join(dir, String(galaxyId)), { recursive: true, force: true }),
+
     /**
      * Keeps a picture. The same picture again gives the name it has already, and counts as added now: it is about to
      * be used, so the cleanup leaves it for another day.

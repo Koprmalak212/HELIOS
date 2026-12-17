@@ -67,7 +67,7 @@ export function galaxyBackups({ db, docs, now }) {
   const galaxies = db.prepare('SELECT g.id FROM galaxies g WHERE g.deleted_at IS NULL AND EXISTS (SELECT 1 FROM stars s WHERE s.galaxy_id = g.id) ORDER BY g.id').pluck();
 
   const queues = new Map(); // galaxy id → the promise of the last thing that was asked
-  const held = new Map(); // galaxy id → what something is still reading, each as open() gives it
+  const reading = new Map(); // galaxy id → what something is still reading, each as open() gives it
   const remembered = rememberedShelves(db);
 
   /** One thing at a time with the backups of a galaxy, so that nothing is tidied away while it is being written. */
@@ -131,6 +131,13 @@ export function galaxyBackups({ db, docs, now }) {
     };
   }
 
+  /** The same, for as long as it takes: what it reads is not tidied away before release(). */
+  function held(galaxyId, opened) {
+    if (!reading.has(galaxyId)) reading.set(galaxyId, new Set());
+    reading.get(galaxyId).add(opened);
+    return { ...opened, release: () => { reading.get(galaxyId).delete(opened); } };
+  }
+
   /** The hashes of old versions on a shelf, from the last backup. They are most of the text, and they never change. */
   function knownVersions(galaxyId) {
     const last = newest.get(galaxyId);
@@ -180,8 +187,8 @@ export function galaxyBackups({ db, docs, now }) {
   async function capture(galaxyId, pieces, finish) {
     if (!contents.exists(galaxyId)) throw new HttpError(404, GALAXY_GONE);
     const known = knownVersions(galaxyId);
-    const reading = readShelves(galaxyId, known, pieces);
-    while (!reading.next().done) await breathe();
+    const shelves = readShelves(galaxyId, known, pieces);
+    while (!shelves.next().done) await breathe();
     docs.settle(galaxyId);
     return db.transaction(() => {
       if (!contents.exists(galaxyId)) throw new HttpError(404, GALAXY_GONE);
@@ -207,7 +214,7 @@ export function galaxyBackups({ db, docs, now }) {
   /** Removes the pieces that no backup needs any more. */
   async function sweep(galaxyId) {
     const used = new Set();
-    for (const { hash, top, text: readPiece } of [...distinct.all(galaxyId).map((hash) => open(galaxyId, hash)), ...held.get(galaxyId) ?? []]) {
+    for (const { hash, top, text: readPiece } of [...distinct.all(galaxyId).map((hash) => open(galaxyId, hash)), ...reading.get(galaxyId) ?? []]) {
       used.add(hash);
       for (const text of [top.daily?.template, ...top.periods.map((one) => one.template), ...top.templates.map((one) => one.text), ...top.styles.map((one) => one.css), ...top.plugins.map((one) => one.code)]) used.add(text);
       for (const [, shelf] of top.shelves) {
@@ -274,6 +281,9 @@ export function galaxyBackups({ db, docs, now }) {
     find: (galaxyId, id) => find.get(id, galaxyId) ?? (() => { throw new HttpError(404, BACKUP_GONE); })(),
     open,
 
+    /** A backup to read from over a longer time. Call release() when done: until then its pieces stay. */
+    hold: (galaxyId, hash) => held(galaxyId, open(galaxyId, hash)),
+
     /**
      * Makes a backup: kind 'manual' or 'before'. Whoever waits for it goes on in the same moment, before anybody can
      * change anything: between the backup and what follows there are only promises.
@@ -292,10 +302,7 @@ export function galaxyBackups({ db, docs, now }) {
     present: (galaxyId) => inTurn(galaxyId, async () => {
       await daily(galaxyId);
       const pieces = inMemory(galaxyId);
-      const opened = open(galaxyId, await capture(galaxyId, pieces, (top, hash) => hash), pieces.read);
-      if (!held.has(galaxyId)) held.set(galaxyId, new Set());
-      held.get(galaxyId).add(opened);
-      return { ...opened, release: () => held.get(galaxyId).delete(opened) };
+      return held(galaxyId, open(galaxyId, await capture(galaxyId, pieces, (top, hash) => hash), pieces.read));
     }),
 
     /** One that was made for nothing. Its pieces are those of now, so the next backup has them. */

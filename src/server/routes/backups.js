@@ -4,12 +4,13 @@ import { compare, matching, pathsOf } from '../backup-compare.js';
 import { check, HttpError, id, oneOf, optional, text } from '../validate.js';
 
 const name = text({ max: 80 });
+const galaxyName = text({ max: 80, required: 'Give the galaxy a name.' });
 /** Differences in one answer. The numbers count all of them. */
 const MOST_STARS = 1000;
 const KINDS = ['changed', 'renamed', 'moved', 'deleted', 'added'];
 
 /** Backups of a whole galaxy: for those who may change it. Removing one, and putting everything back, is for owners. */
-export function backupRoutes({ db, backups, putBack, live }) {
+export function backupRoutes({ db, access, backups, putBack, copies, pictures, live }) {
   const router = Router({ mergeParams: true });
   const personOf = db.prepare('SELECT display_name FROM users WHERE id = ?').pluck();
   const bodyOf = db.prepare('SELECT body FROM stars WHERE id = ?').pluck();
@@ -82,6 +83,29 @@ export function backupRoutes({ db, backups, putBack, live }) {
     const done = await putBack(req.galaxy.id, req.user.id, only(req), { star, sector });
     told(req);
     res.json(done);
+  });
+
+  /** Opens a backup next to the galaxy it was made of, for whoever asks. */
+  router.post('/backups/:backup/galaxy', async (req, res) => {
+    if (req.token) throw new HttpError(403, 'A token for scripts cannot make a galaxy.');
+    const { name: called } = check(req.body, { name: galaxyName });
+    const { contents } = backups.find(req.galaxy.id, only(req));
+    const source = backups.hold(req.galaxy.id, contents);
+    try {
+      const galaxyId = await copies.make(req.user.id, called, {
+        ...source,
+        // A number is somebody with an account here. Only the maker is in the new galaxy; the others are names.
+        people(one) {
+          if (one === req.user.id) return { id: one };
+          const named = typeof one === 'string' ? one : personOf.get(one);
+          return named ? { name: named } : null;
+        },
+        addPictures: (to) => pictures.copy(req.galaxy.id, to, req.user.id, source.top.pictures),
+      });
+      res.status(201).json({ galaxy: access.galaxyFor(galaxyId, req.user.id) });
+    } finally {
+      source.release();
+    }
   });
 
   router.delete('/backups/:backup', needs('owner'), async (req, res) => {

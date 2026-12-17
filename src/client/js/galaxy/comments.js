@@ -121,10 +121,11 @@ export function commentsPanel(space, id, { about, show, onCount }) {
   }
 
   function writer(row) {
-    const author = row.author ?? { name: 'Former member', color: 'var(--ink-3)' };
+    const author = { name: 'Former member', ...row.author, color: row.author?.color ?? 'var(--ink-3)' };
     return h('div', { class: 'comment-who' },
       avatar(author, { isCalm: true }),
       h('strong', {}, author.name),
+      author.isFromBackup && h('span', { class: 'quiet' }, 'from a backup'),
       h('span', { class: 'quiet' }, `${moment(row.createdAt)}${row.editedAt ? ', changed' : ''}`));
   }
 

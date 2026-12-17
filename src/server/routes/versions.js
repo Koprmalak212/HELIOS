@@ -6,7 +6,8 @@ import { check, HttpError, id } from '../validate.js';
 export function versionRoutes({ db, docs, tree }) {
   const router = Router({ mergeParams: true });
   const COLUMNS = `v.id, v.title, v.reason, v.saved_at AS savedAt,
-    (SELECT json_group_array(coalesce(u.display_name, 'Former member')) FROM json_each(v.edited_by) e LEFT JOIN users u ON u.id = e.value) AS people`;
+    (SELECT json_group_array(CASE e.type WHEN 'text' THEN e.value || ' (from a backup)' ELSE coalesce(u.display_name, 'Former member') END)
+      FROM json_each(v.edited_by) e LEFT JOIN users u ON e.type = 'integer' AND u.id = e.value) AS people`;
   const list = db.prepare(`SELECT ${COLUMNS}, length(v.body) AS length FROM star_versions v WHERE v.star_id = ? ORDER BY v.id DESC`);
   const find = db.prepare(`SELECT ${COLUMNS}, v.body FROM star_versions v WHERE v.id = ? AND v.star_id = ?`);
   const withPeople = (version) => ({ ...version, people: JSON.parse(version.people) });

@@ -19,7 +19,7 @@ function mentioned(body, crew, authorId) {
 /** Comments on a star: threads with replies, about a heading or a piece of text. Editors write, the crew reads. */
 export function commentRoutes({ db, tree, live, now }) {
   const router = Router({ mergeParams: true });
-  const shape = `c.id, c.parent_id AS parentId, c.body, c.quote, c.heading, c.author_id AS authorId, u.display_name AS authorName,
+  const shape = `c.id, c.parent_id AS parentId, c.body, c.quote, c.heading, c.author_id AS authorId, u.display_name AS authorName, c.author_name AS nameThen,
     u.color AS authorColor, ${pictureOf('u')} AS authorPicture, c.created_at AS createdAt, c.edited_at AS editedAt, c.resolved_at AS resolvedAt, r.display_name AS resolvedBy`;
   const ofStar = db.prepare(`SELECT ${shape} FROM comments c LEFT JOIN users u ON u.id = c.author_id LEFT JOIN users r ON r.id = c.resolved_by
     WHERE c.star_id = ? AND c.galaxy_id = ? ORDER BY c.id`);
@@ -39,7 +39,8 @@ export function commentRoutes({ db, tree, live, now }) {
     (SELECT id FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT ${KEEP_NOTIFICATIONS})`);
 
   // Somebody who left the galaxy has their initials: their picture is only for people who are somewhere together with them.
-  const person = (row, here) => (row.authorId === null ? null : { id: row.authorId, name: row.authorName, color: row.authorColor, picture: here.has(row.authorId) ? row.authorPicture : null });
+  // Somebody who wrote in the galaxy this one was made from, by a backup, is only a name.
+  const person = (row, here) => (row.authorId === null ? row.nameThen && { id: null, name: row.nameThen, color: null, picture: null, isFromBackup: true } : { id: row.authorId, name: row.authorName, color: row.authorColor, picture: here.has(row.authorId) ? row.authorPicture : null });
   const reply = (row, userId, here) => ({ id: row.id, body: row.body, author: person(row, here), isYours: row.authorId === userId, createdAt: row.createdAt, editedAt: row.editedAt });
   const thread = (row, userId, here) => ({
     ...reply(row, userId, here), quote: row.quote, heading: row.heading, resolvedAt: row.resolvedAt, resolvedBy: row.resolvedBy, replies: [],
