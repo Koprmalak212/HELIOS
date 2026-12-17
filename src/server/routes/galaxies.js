@@ -13,7 +13,7 @@ const clusterRole = oneOf(['editor', 'viewer'], 'Choose whether they can write i
 const CLUSTER_GALAXIES = 500;
 
 /** The user's galaxies, joining one, and the crew. Everything in a galaxy itself goes in `inside`. */
-export function galaxyRoutes({ db, access, live, webhooks, deleted, now }, inside) {
+export function galaxyRoutes({ db, access, live, webhooks, deleted, purgeDeleted, now }, inside) {
   const router = Router();
   // Everything this person can open: their own, the ones they were invited to, and those of their clusters.
   const mine = db.prepare(`SELECT g.id, g.name, max(r.rank) AS rank, g.cluster_id AS clusterId, cl.name AS clusterName,
@@ -105,6 +105,7 @@ export function galaxyRoutes({ db, access, live, webhooks, deleted, now }, insid
   router.delete('/galaxies/deleted/:galaxy', (req, res) => {
     const { galaxy } = check(req.params, { galaxy: id });
     deleted.drop(galaxy, req.user.id);
+    purgeDeleted();
     res.status(204).end();
   });
 

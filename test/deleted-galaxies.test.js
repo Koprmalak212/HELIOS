@@ -112,9 +112,9 @@ test('after 30 days, or when an owner says so, it is gone for good', async (t) =
   await owner.del(at);
   clock.at += 20 * DAY;
   await owner.del(`/api/galaxies/${second}`);
-  assert.equal(purgeDeleted(), 0);
+  assert.equal(await purgeDeleted(), 0);
   clock.at += 11 * DAY;
-  assert.equal(purgeDeleted(), 1);
+  assert.equal(await purgeDeleted(), 1);
   assert.deepEqual((await deletedOf(owner)).map((one) => one.name), ['Second']);
   assert.equal(db.prepare('SELECT count(*) FROM stars WHERE galaxy_id = ?').pluck().get(galaxy), 0);
 
@@ -122,6 +122,28 @@ test('after 30 days, or when an owner says so, it is gone for good', async (t) =
   assert.deepEqual(await deletedOf(owner), []);
   assert.equal((await owner.del(`/api/galaxies/deleted/${second}`)).status, 404);
   assert.equal(db.prepare('SELECT count(*) FROM galaxies WHERE id IN (?, ?)').pluck().get(galaxy, second), 0);
+});
+
+test('a large one goes in turns, and from the first on nobody can bring it back', async (t) => {
+  const { db, tree, galaxy, at, owner, clock, idOf, purgeDeleted, makeBackups } = await started(t);
+  tree.addAll(galaxy, idOf('owner'), Array.from({ length: 3000 }, (_, i) => ({ path: [`Part ${i % 20}`], title: `Star ${i}`, body: `Text ${i} `.repeat(200) })));
+  await makeBackups();
+  await owner.del(at);
+  clock.at += 31 * DAY;
+  let turns = 0;
+  const others = setInterval(() => { turns += 1; }, 1);
+  t.after(() => clearInterval(others));
+  const going = purgeDeleted();
+  const left = db.prepare('SELECT count(*) FROM stars WHERE galaxy_id = ?').pluck();
+  assert.ok(left.get(galaxy) > 0, 'not all of it in one go');
+  assert.deepEqual(await deletedOf(owner), []);
+  assert.equal((await owner.post(`/api/galaxies/deleted/${galaxy}/restore`)).status, 404);
+  assert.equal(await going, 1);
+  assert.ok(turns > 2, `others had ${turns} turns`);
+  for (const table of ['stars', 'sectors', 'backups', 'backup_pieces', 'crew']) {
+    assert.equal(db.prepare(`SELECT count(*) FROM ${table} WHERE galaxy_id = ?`).pluck().get(galaxy), 0, table);
+  }
+  assert.equal(db.prepare('SELECT count(*) FROM galaxies WHERE id = ?').pluck().get(galaxy), 0);
 });
 
 test('a galaxy that was not deleted cannot be reached through the deleted ones', async (t) => {

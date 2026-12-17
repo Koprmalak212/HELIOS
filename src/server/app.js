@@ -162,7 +162,6 @@ export function createHelios({
   });
   const copies = newGalaxies({ db, docs, index, pictures, now, maxStars });
   copies.dropHalf();
-  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, backups, putBack, copies, pictures, maxStars, maxBackup, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
   // What has been in Wreckage for 30 days goes for good, and so do deleted galaxies. Every hour, so a computer that
   // slept catches up. A purge that fails waits for the next hour; it does not stop the server.
   const purging = (what, purge) => () => {
@@ -174,17 +173,18 @@ export function createHelios({
     }
   };
   const purgeWreckage = purging('Wreckage was', wreckage.purge);
-  const purgeDeleted = purging('Deleted galaxies were', deleted.purge);
-  // Pictures that nobody uses any more go too, after Wreckage: a picture in a wreck is still in use.
-  const cleanPictures = () => pictures.clean().catch((error) => {
+  /** The same for what goes in turns. */
+  const clearing = (what, clear) => () => clear().catch((error) => {
     if (!db.open) return 0; // A script, such as the seed, that is done already.
-    console.warn(`Unused pictures were not removed: ${error.message}. It is tried again in an hour.`);
+    console.warn(`${what} not removed: ${error.message}. It is tried again in an hour.`);
     return 0;
   });
+  const purgeDeleted = clearing('Deleted galaxies were', async () => deleted.purge());
+  // Pictures that nobody uses any more go too, after Wreckage: a picture in a wreck is still in use.
+  const cleanPictures = clearing('Unused pictures were', pictures.clean);
   const tidy = () => {
     purgeWreckage();
-    purgeDeleted();
-    cleanPictures();
+    purgeDeleted().then(cleanPictures);
     profilePictures.clean();
   };
   tidy();
@@ -194,6 +194,8 @@ export function createHelios({
   }, 60 * 60_000).unref();
   // Not right away: first the people who were waiting for the server.
   const firstBackups = setTimeout(backups.daily, FIRST_BACKUPS).unref();
+
+  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, purgeDeleted, backups, putBack, copies, pictures, maxStars, maxBackup, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
 
   app.disable('x-powered-by');
   app.use((req, res, next) => {

@@ -2,11 +2,10 @@ import { MAX_NAME, nameKey } from '../shared/syntax.js';
 import { parentsFirst } from './backup-compare.js';
 import { galaxyParts } from './galaxy-parts.js';
 import { MAX_STARS } from './tree.js';
+import { inTurns } from './turns.js';
 import { HttpError } from './validate.js';
 
 const MAX_OWNED = 100;
-/** How long the server works on it before others get a turn, in milliseconds. */
-const TURN = 40;
 
 /**
  * Makes a new galaxy from a backup of this server, or from a file. Everything gets new numbers, so nothing in it can
@@ -34,32 +33,15 @@ export function newGalaxies({ db, docs, index, pictures, now, maxStars = MAX_STA
   const addParts = galaxyParts({ db, now });
   const busy = new Set(); // people whose galaxy is being made
 
-  /** Does work(one) for each, in turns: others go in between. */
-  async function inTurns(all, work) {
-    const each = all[Symbol.iterator]();
-    const some = db.transaction(() => {
-      for (const until = performance.now() + TURN; performance.now() < until;) {
-        const step = each.next();
-        if (step.done) return true;
-        work(step.value);
-      }
-      return false;
-    });
-    while (!some()) {
-      await new Promise((resolve) => { setImmediate(resolve); });
-      if (!db.open) throw new Error('HELIOS stopped.');
-    }
-  }
-
   async function fill(galaxyId, userId, source) {
     await source.addPictures(galaxyId);
     const idOf = (value) => source.people(value)?.id ?? null;
     const sectors = new Map([[null, null]]); // number in the backup → number here
     const stars = new Map();
-    await inTurns(parentsFirst(source.top.sectors), ({ id, parent, name }) => {
+    await inTurns(db, parentsFirst(source.top.sectors), ({ id, parent, name }) => {
       sectors.set(id, Number(addSector.run(galaxyId, sectors.get(parent), name, nameKey(name)).lastInsertRowid));
     });
-    await inTurns(source.stars(), (star) => {
+    await inTurns(db, source.stars(), (star) => {
       const id = Number(addStar.run({
         galaxyId, sector: sectors.get(star.sector), title: star.title, key: nameKey(star.title), ...docs.newDoc(source.text(star.text)),
         createdAt: star.createdAt, createdBy: idOf(star.createdBy), updatedAt: star.updatedAt, updatedBy: idOf(star.updatedBy),
@@ -79,7 +61,7 @@ export function newGalaxies({ db, docs, index, pictures, now, maxStars = MAX_STA
     });
     // All names are there now, so each link finds its star.
     const known = index.resolverFor(galaxyId);
-    await inTurns(stars.values(), (id) => index.read(id, known));
+    await inTurns(db, stars.values(), (id) => index.read(id, known));
     const { top } = source;
     const constellations = top.constellations.map(({ name, stars: ids }) => ({ name, stars: ids.map((id) => stars.get(id)).filter(Boolean) }));
     db.transaction(() => {

@@ -1,8 +1,11 @@
+import { inTurns } from './turns.js';
 import { HttpError } from './validate.js';
 
 export const DELETED_DAYS = 30;
 const DAY = 86_400_000;
 const MAX_OWNED = 100;
+/** Deleted at: the mark of a galaxy that goes for good. It sorts before every date. */
+const FOR_GOOD = '0';
 const GONE = 'This galaxy is not there any more. Somebody may have restored it, or it was deleted for good.';
 
 /** Its owners: those of its crew, and those of the cluster it is in. */
@@ -26,8 +29,15 @@ export function deletedGalaxies({ db, docs, live, webhooks, now }) {
   const countMine = db.prepare(`SELECT count(*) FROM crew c JOIN galaxies g ON g.id = c.galaxy_id
     WHERE c.user_id = ? AND c.role = 'owner' AND g.cluster_id IS NULL AND g.deleted_at IS NULL`).pluck();
   const unmark = db.prepare('UPDATE galaxies SET deleted_at = NULL, deleted_by = NULL WHERE id = ?');
-  const remove = db.prepare('DELETE FROM galaxies WHERE id = ? AND deleted_at IS NOT NULL');
-  const removeOld = db.prepare('DELETE FROM galaxies WHERE deleted_at < ?');
+  const old = db.prepare('SELECT id FROM galaxies WHERE deleted_at < ?').pluck();
+  const markForGood = db.prepare('UPDATE galaxies SET deleted_at = ?, cluster_id = NULL WHERE id = ? AND deleted_at IS NOT NULL');
+  const forgetCrew = db.prepare('DELETE FROM crew WHERE galaxy_id = ?');
+  const nextToGo = db.prepare('SELECT id FROM galaxies WHERE deleted_at = ? ORDER BY id').pluck();
+  const starsOf = db.prepare('SELECT id FROM stars WHERE galaxy_id = ?').pluck();
+  const removeStar = db.prepare('DELETE FROM stars WHERE id = ?');
+  const piecesOf = db.prepare('SELECT id FROM backup_pieces WHERE galaxy_id = ?').pluck();
+  const removePiece = db.prepare('DELETE FROM backup_pieces WHERE id = ?');
+  const remove = db.prepare('DELETE FROM galaxies WHERE id = ?');
   const markedIn = db.prepare('SELECT id FROM galaxies WHERE cluster_id = ? AND deleted_at IS NOT NULL').pluck();
   const ownersIntoCrew = db.prepare(`INSERT INTO crew (galaxy_id, user_id, role, joined_at)
     SELECT @galaxyId, user_id, 'owner', @at FROM cluster_members WHERE cluster_id = @clusterId AND rank = 'owner'
@@ -38,6 +48,30 @@ export function deletedGalaxies({ db, docs, live, webhooks, now }) {
     AND NOT EXISTS (SELECT 1 FROM cluster_members WHERE cluster_id = g.cluster_id AND rank = 'owner')`).pluck();
 
   const own = (galaxyId, userId) => isOwned.get({ galaxyId, userId }) ?? (() => { throw new HttpError(404, GONE); })();
+
+  /** From here on it has no owner, so nobody can bring back what may be half gone already. */
+  const giveUp = db.transaction((galaxyId) => {
+    markForGood.run(FOR_GOOD, galaxyId);
+    forgetCrew.run(galaxyId);
+  });
+
+  /** Removes what was given up. A large galaxy takes seconds, so it goes in turns. A stop halfway is no harm: it goes on at the next start. */
+  async function removeAll() {
+    let count = 0;
+    for (let galaxyId = nextToGo.get(FOR_GOOD); galaxyId !== undefined; galaxyId = nextToGo.get(FOR_GOOD)) {
+      // These are nearly all of it. The rest goes with the galaxy itself.
+      await inTurns(db, starsOf.all(galaxyId), (id) => removeStar.run(id));
+      await inTurns(db, piecesOf.all(galaxyId), (id) => removePiece.run(id));
+      remove.run(galaxyId);
+      count += 1;
+    }
+    return count;
+  }
+  let removing = null;
+  function sweep() {
+    removing ??= removeAll().finally(() => { removing = null; });
+    return removing;
+  }
 
   return {
     remove(galaxyId, userId) {
@@ -63,13 +97,17 @@ export function deletedGalaxies({ db, docs, live, webhooks, now }) {
       unmark.run(galaxyId);
     }),
 
-    /** For good, with everything in it. Its pictures go with the next cleaning. */
+    /** For good, with everything in it. purge() removes it, and its pictures go with the next cleaning. */
     drop(galaxyId, userId) {
       own(galaxyId, userId);
-      remove.run(galaxyId);
+      giveUp(galaxyId);
     },
 
-    purge: () => removeOld.run(new Date(now().getTime() - DELETED_DAYS * DAY).toISOString()).changes,
+    /** Removes what nobody can bring back any more. Resolves to how many galaxies that were. */
+    purge() {
+      for (const galaxyId of old.all(new Date(now().getTime() - DELETED_DAYS * DAY).toISOString())) giveUp(galaxyId);
+      return sweep();
+    },
 
     /** Before a cluster goes: its deleted galaxies stay with the people who own the cluster. */
     leaveCluster(clusterId) {
@@ -82,7 +120,7 @@ export function deletedGalaxies({ db, docs, live, webhooks, now }) {
     ownedBy: (userId) => owned.all({ userId }).map(({ id }) => id),
     /** After an account went: the ones it owned that nobody can bring back any more. */
     dropOwnerless(galaxyIds) {
-      for (const galaxyId of galaxyIds) if (isOwnerless.get(galaxyId)) remove.run(galaxyId);
+      for (const galaxyId of galaxyIds) if (isOwnerless.get(galaxyId)) giveUp(galaxyId);
     },
   };
 }
