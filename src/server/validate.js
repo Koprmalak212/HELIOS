@@ -76,6 +76,14 @@ export const email = (value) => {
     ? cleaned : fail('Enter an email address like name@example.com.');
 };
 
+/** What a super admin gives somebody to sign in with: an email address, or a username such as "sam". */
+export const signInName = (value) => {
+  const cleaned = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (cleaned.includes('@')) return email(cleaned);
+  return /^[a-z0-9][a-z0-9._-]{1,59}$/.test(cleaned)
+    ? cleaned : fail('Use an email address, or a username of 2 to 60 letters, digits, dots, dashes and underscores, such as sam.');
+};
+
 export const newPassword = (value) => {
   if (typeof value !== 'string' || value.length < 8) fail('Use at least 8 characters.');
   // bcrypt ignores everything after 72 bytes, so a longer password would be weaker than it looks.

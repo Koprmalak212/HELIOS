@@ -1,15 +1,22 @@
+import crypto from 'node:crypto';
+import bcrypt from 'bcrypt';
 import { Router } from 'express';
+import { CREW_COLORS } from '../../shared/colors.js';
 import { governProblem, isAdmin, userSessions } from '../accounts.js';
 import { pictureAddress } from '../profile-pictures.js';
-import { check, HttpError, oneOf } from '../validate.js';
+import { check, HttpError, newPassword, oneOf, optional, password, signInName } from '../validate.js';
+import { displayName, limiter } from './auth.js';
 
 const ONLY_ADMINS = 'Only admins of HELIOS can open this page.';
+const ONLY_SUPER = 'Only a super admin can do this.';
+const NOT_YOURS = 'That is not your password.';
+const TAKEN = 'There is already an account with this email address or username.';
 
 /**
  * Every account, for admins and super admins: see ACCOUNT_TYPES in accounts.js. Only with a session, never with a token
  * for scripts. What an admin sees of somebody is what Settings shows of them, and how many galaxies they are in, never which.
  */
-export function adminRoutes({ db, live, now }) {
+export function adminRoutes({ db, live, now, bcryptRounds, loginLimit }) {
   const router = Router();
   const sessions = userSessions(db);
   const byId = db.prepare('SELECT id, email, display_name, color, picture, account_type, locked_at, created_at FROM users WHERE id = ?');
@@ -24,6 +31,15 @@ export function adminRoutes({ db, live, now }) {
     FROM sessions WHERE expires > ? GROUP BY 1`);
   const setType = db.prepare('UPDATE users SET account_type = ? WHERE id = ?');
   const setLocked = db.prepare('UPDATE users SET locked_at = ? WHERE id = ?');
+  const hashOf = db.prepare('SELECT password_hash FROM users WHERE id = ?').pluck();
+  const takenBy = db.prepare('SELECT id FROM users WHERE email = ? AND id <> ?').pluck();
+  const insert = db.prepare(`INSERT INTO users (email, password_hash, display_name, color, timezone, created_at, account_type)
+    VALUES (@email, @hash, @displayName, @color, @timezone, @createdAt, @accountType)`);
+  const setDetails = db.prepare('UPDATE users SET display_name = @displayName, email = @email WHERE id = @id');
+  const setHash = db.prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+  const forgetResets = db.prepare('DELETE FROM password_resets WHERE user_id = ?');
+  const forgetTokens = db.prepare('DELETE FROM api_tokens WHERE user_id = ?');
+  const tooMany = limiter(loginLimit, 'Too many wrong passwords. Wait 15 minutes, then try again.', { skipSuccessfulRequests: true });
 
   const shown = (actor, row, session = {}) => ({
     id: row.id,
@@ -40,6 +56,8 @@ export function adminRoutes({ db, live, now }) {
     // What the one who asks may do here. The routes below check it again.
     mayGovern: !governProblem(actor, row),
     mayChooseType: actor.account_type === 'superadmin' && !governProblem(actor, row),
+    // The name, what they sign in with, and the password.
+    mayEdit: actor.account_type === 'superadmin' && !governProblem(actor, row),
   });
 
   router.use('/admin', (req, res, next) => {
@@ -55,6 +73,25 @@ export function adminRoutes({ db, live, now }) {
     if (problem) throw new HttpError(403, problem);
     return row;
   };
+  const onlySuper = (req) => {
+    if (req.user.account_type !== 'superadmin') throw new HttpError(403, ONLY_SUPER);
+  };
+  // What would let somebody into an account asks for the super admin's own password, as tokens for scripts do: a
+  // browser's session alone, left open or taken, is not enough to take over accounts or to make new ones.
+  const confirm = async (req, given) => {
+    if (!given) throw new HttpError(400, 'Enter your password.', { password: 'Enter your password.' });
+    if (!await bcrypt.compare(given, hashOf.get(req.user.id))) throw new HttpError(400, NOT_YOURS, { password: NOT_YOURS });
+  };
+  const taken = () => new HttpError(409, TAKEN, { email: TAKEN });
+  const unique = (write) => {
+    try {
+      return write();
+    } catch (error) {
+      if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') throw taken();
+      throw error;
+    }
+  };
+
   const answer = (req, res, id) => {
     const session = signedIn.all(Date.now()).find((place) => place.userId === id);
     res.json({ account: shown(req.user, one.get(id), session) });
@@ -89,6 +126,60 @@ export function adminRoutes({ db, live, now }) {
   router.post('/admin/accounts/:id/sign-out', (req, res) => {
     const row = target(req);
     res.json({ ended: sessions.endAll(row.id, live) });
+  });
+
+  // A new account, made by a super admin, who hands on the password. It starts as a user or an admin, never a super admin,
+  // in the timezone of whoever made it until its owner chooses another in Settings.
+  router.post('/admin/accounts', tooMany, async (req, res) => {
+    onlySuper(req);
+    const input = check(req.body, {
+      displayName,
+      email: signInName,
+      newPassword,
+      accountType: oneOf(['user', 'admin'], 'Choose admin or user.'),
+      password,
+    });
+    await confirm(req, input.password);
+    if (takenBy.get(input.email, 0)) throw taken();
+    const hash = await bcrypt.hash(input.newPassword, bcryptRounds);
+    const { lastInsertRowid } = unique(() => insert.run({
+      email: input.email,
+      hash,
+      displayName: input.displayName,
+      color: CREW_COLORS[crypto.randomInt(CREW_COLORS.length)],
+      timezone: req.user.timezone || 'UTC',
+      createdAt: now().toISOString(),
+      accountType: input.accountType,
+    }));
+    answer(req, res.status(201), Number(lastInsertRowid));
+  });
+
+  // The name, what they sign in with, and a new password. A new password signs them out everywhere and revokes their
+  // tokens for scripts, as when they change it themselves; a new email address or username ends their reset links.
+  router.put('/admin/accounts/:id', tooMany, async (req, res) => {
+    onlySuper(req);
+    const row = target(req);
+    const input = check(req.body, {
+      displayName,
+      email: signInName,
+      newPassword: optional(newPassword),
+      password: optional(password),
+    });
+    const isNewEmail = input.email !== row.email;
+    if (isNewEmail || input.newPassword) await confirm(req, input.password);
+    if (isNewEmail && takenBy.get(input.email, row.id)) throw taken();
+    const hash = input.newPassword && await bcrypt.hash(input.newPassword, bcryptRounds);
+    unique(() => db.transaction(() => {
+      setDetails.run({ id: row.id, displayName: input.displayName, email: input.email });
+      if (isNewEmail || hash) forgetResets.run(row.id);
+      if (hash) {
+        setHash.run(hash, row.id);
+        forgetTokens.run(row.id);
+      }
+    })());
+    if (hash) sessions.endAll(row.id, live);
+    if (input.displayName !== row.display_name) live.profileChanged(row.id);
+    answer(req, res, row.id);
   });
 
   return router;

@@ -212,8 +212,10 @@ Your account
 
 Admins
   - Every account is a user, an admin or a super admin. Admins see every account on the admin page,
-    sign people out everywhere, and lock and unlock accounts. Super admins do that to admins too, and
-    choose who is admin.
+    sign people out everywhere, and lock and unlock accounts. Super admins do that to admins too,
+    choose who is admin, add accounts, and change names, email addresses or usernames, and passwords.
+  - An account that a super admin adds can sign in with a username, such as "sam", instead of an email
+    address.
   - Nobody governs a super admin or their own account there. A super admin is only made on the server.
   - Admins see accounts, never galaxies: how many galaxies somebody is in, not which.
 
@@ -249,7 +251,7 @@ FOR WHOEVER RUNS IT
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
   npm run account-type -- <email> <type>   user, admin or superadmin
-  npm test                         464 automated tests
+  npm test                         466 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

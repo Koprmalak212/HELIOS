@@ -114,7 +114,8 @@ when the disk breaks. For that, keep a backup on another device (4.15.2), or sto
 4.1 Sign in and create an account  (/login and /register)
 
 - A form next to a large, moving photograph of today's sun, with the real starry sky behind it.
-- Sign in with your email and password.
+- Sign in with your email address, or the username a super admin gave you (4.21), and your password.
+  Upper or lower case does not matter.
 - Create an account with a name, an email address and a password of 8 to 72 characters. The
   timezone of your browser is saved with the new account, and you get a random colour.
 - Enter moves on to the next field. In the password field it sends the form.
@@ -916,6 +917,16 @@ CSS files, for a look that is not in the list (a galaxy only):
 - Admins govern users. Super admins govern users and admins, and choose with a list in the row
   whether somebody is a user or an admin. Nobody governs a super admin or their own account here:
   their own account is in Settings.
+- "New account" (super admins) opens a form above the list: a name, an email address or a username,
+  a password of 8 to 72 characters, user or admin, and the super admin's own password. A username is
+  2 to 60 letters, digits, dots, dashes and underscores, such as "sam"; both are kept in lower case.
+  HELIOS sends no email, so the super admin hands the password on. The account gets a random colour
+  and the timezone of the super admin, and its owner changes both in Settings.
+- "Edit..." (super admins) opens a window with the name, the email address or username, and a new
+  password. A new name needs nothing more. A new email address, username or password needs the super
+  admin's own password. A new password signs the account out everywhere and revokes its tokens for
+  scripts; a new email address, username or password ends its reset links. An address or username
+  that another account has is refused.
 - "Sign out" ends every session of that account and closes its live connections. It is there while
   the account is signed in somewhere.
 - "Lock" asks first, then signs the account out everywhere and keeps it out: signing in, the
@@ -999,6 +1010,9 @@ Next to the roles in a galaxy, every account has a type, for HELIOS as a whole (
   sign out and lock users                      -       yes      yes
   sign out and lock admins                     -        -       yes
   make a user admin, or an admin user          -        -       yes
+  add accounts (users and admins)              -        -       yes
+  change the name, email or username and
+  password of users and admins                 -        -       yes
   make a super admin                        only on the server
   open a galaxy you are not in                 -        -        -
 
@@ -1143,7 +1157,8 @@ Nobody governs a super admin or their own account on the admin page.
   by somebody who can run commands on the server.
 - Admins and super admins (4.21) see accounts, never galaxies. The admin page only works with a session,
   never with a token for scripts, and the server checks for every change who may do it to whom. A super
-  admin can only be made on the server. A locked account loses its sessions and live connections at
+  admin can only be made on the server. Adding an account, or giving one a new email address, username or
+  password, asks for the super admin's own password, so a browser that was left open is not enough. A locked account loses its sessions and live connections at
   once, and its reset links and tokens stop working.
 - A token for scripts is 32 random bytes and kept only as a SHA-256 hash. Making one asks for the
   password again, so somebody who only has a browser's session cannot make one that outlives it.
@@ -1383,6 +1398,10 @@ The API (everything under /api; everything except signing in needs a session, or
     PUT    /admin/accounts/:id/type           {accountType}: "user" or "admin" (super admins)
     PUT    /admin/accounts/:id/lock           {isLocked}: locking signs the account out everywhere
     POST   /admin/accounts/:id/sign-out       end every session of the account
+    POST   /admin/accounts                    a new account (super admins): displayName, email (or a
+                                              username), newPassword, accountType, and password: your own
+    PUT    /admin/accounts/:id                displayName, email, newPassword (optional), password: your
+                                              own, needed for a new email or password (super admins)
 
   Galaxies and crew
     GET    /galaxies                          your galaxies
@@ -1574,7 +1593,7 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-464 tests in 60 files, run with "npm test". Each runs on its own temporary database. They cover
+466 tests in 60 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,

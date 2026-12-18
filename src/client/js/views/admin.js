@@ -2,11 +2,11 @@ import { api } from '../api.js';
 import { avatarButton } from '../avatar.js';
 import { h } from '../dom.js';
 import { ACCOUNT_TYPE, plainDate, plural } from '../format.js';
-import { actionSelect, confirmButton, icon, toast } from '../ui.js';
+import { actionSelect, confirmButton, field, form, icon, onDemand, openDialog, toast } from '../ui.js';
 
 /** What each type may do, said once below the list. */
 const MEANS = {
-  superadmin: 'Does what an admin does, to admins as well, and chooses who is admin. Made on the server with “npm run account-type”.',
+  superadmin: 'Does what an admin does, to admins as well. Chooses who is admin, adds accounts, and changes their names, usernames and passwords. Made on the server with “npm run account-type”.',
   admin: 'Sees every account here, signs people out, and locks and unlocks their accounts.',
   user: 'Has their own galaxies and clusters, as everybody does.',
 };
@@ -18,6 +18,58 @@ function facts(account) {
     account.galaxies ? `In ${plural(account.galaxies, 'galaxy', 'galaxies')}` : 'In no galaxies',
     account.sessions ? `signed in on ${plural(account.sessions, 'browser')}` : 'not signed in',
   ].join(', ');
+}
+
+/** What somebody signs in with, as a super admin gives it: an email address or a username. */
+const SIGN_IN_HINT = 'An email address, or a username such as sam. HELIOS sends no email, so you hand it on yourself.';
+const secret = (name, autocomplete, props = {}) => h('input', { name, type: 'password', autocomplete, ...props });
+const signInField = (value) => field('Email or username',
+  h('input', { name: 'email', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 254, required: true, value }),
+  { hint: SIGN_IN_HINT });
+
+/** The name, the email address or username, and the password of somebody else, in a window. */
+function editAccount(app, account) {
+  const { dialog } = openDialog({ class: 'ask account-edit', 'aria-labelledby': 'edit-account-title' },
+    h('h2', { id: 'edit-account-title' }, `Edit ${account.name}`),
+    form({
+      action: 'Save',
+      extra: h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Cancel'),
+      submit: async (values) => {
+        const { account: saved } = await api.put(`/admin/accounts/${account.id}`, values);
+        dialog.close();
+        toast(values.newPassword
+          ? `${saved.name} has a new password, and is signed out everywhere.`
+          : `${saved.name} is saved.`);
+        app.reload();
+      },
+    },
+    field('Name', h('input', { name: 'displayName', autocomplete: 'off', maxlength: 60, required: true, value: account.name, autofocus: true })),
+    signInField(account.email),
+    field('New password', secret('newPassword', 'new-password'), {
+      optional: true, hint: 'At least 8 characters. Leave it empty to keep the password. A new one signs them out everywhere.',
+    }),
+    field('Your password', secret('password', 'current-password'), { hint: 'Needed for a new email address, username or password.' })));
+}
+
+/** A new account, for a super admin: it signs in with what is given here. */
+function newAccount(app) {
+  return onDemand({ label: 'New account', isPrimary: true }, (close) => h('section', { class: 'made-here', 'aria-labelledby': 'new-account' },
+    h('h2', { id: 'new-account' }, 'New account'),
+    form({
+      action: 'Add account',
+      busy: 'Adding…',
+      extra: h('button', { type: 'button', class: 'button text', onclick: close }, 'Cancel'),
+      submit: async (values) => {
+        const { account } = await api.post('/admin/accounts', values);
+        toast(`${account.name} can sign in now, as ${account.email}.`);
+        app.reload();
+      },
+    },
+    field('Name', h('input', { name: 'displayName', autocomplete: 'off', maxlength: 60, required: true })),
+    signInField(''),
+    field('Password', secret('newPassword', 'new-password', { required: true }), { hint: 'At least 8 characters. They can change it in Settings.' }),
+    field('Type', h('select', { name: 'accountType' }, ['user', 'admin'].map((value) => h('option', { value }, ACCOUNT_TYPE[value])))),
+    field('Your password', secret('password', 'current-password', { required: true }), { hint: 'Your own, to be sure it is you.' }))));
 }
 
 function accountRow(app, account) {
@@ -40,6 +92,7 @@ function accountRow(app, account) {
   const lock = (isLocked) => () => change(() => api.put(`/admin/accounts/${account.id}/lock`, { isLocked }),
     isLocked ? `${name} is locked out, and signed out everywhere.` : `${name} can sign in again.`);
   const actions = account.mayGovern && h('span', { class: 'account-actions' },
+    account.mayEdit && h('button', { type: 'button', class: 'button text', onclick: () => editAccount(app, account) }, 'Edit…'),
     account.sessions > 0 && !account.lockedAt && confirmButton('Sign out', `Sign ${name} out everywhere?`,
       async () => change(() => api.post(`/admin/accounts/${account.id}/sign-out`), `${name} is signed out everywhere.`)),
     account.lockedAt
@@ -59,13 +112,15 @@ function accountRow(app, account) {
 export async function adminView(app) {
   const { accounts } = await api.get('/admin/accounts');
   const isSuper = app.user.accountType === 'superadmin';
+  const made = isSuper && newAccount(app);
   return {
     title: 'Admin',
     content: h('div', { class: 'column admin' },
-      h('div', { class: 'page-head' }, h('h1', {}, 'Admin')),
+      h('div', { class: 'page-head' }, h('h1', {}, 'Admin'), made && made.button),
       h('p', { class: 'page-intro' }, isSuper
-        ? 'Everybody with an account here. You choose who is admin. Locking an account signs it out everywhere until it is unlocked.'
+        ? 'Everybody with an account here. You choose who is admin, add accounts, and change names, usernames and passwords. Locking an account signs it out everywhere until it is unlocked.'
         : 'Everybody with an account here. Locking an account signs it out everywhere until it is unlocked. A super admin chooses who is admin.'),
+      made && made.box,
       h('section', { class: 'card', 'aria-labelledby': 'accounts-title' },
         h('h2', { id: 'accounts-title' }, plural(accounts.length, 'account')),
         h('ul', { class: 'crew accounts' }, accounts.map((account) => accountRow(app, account))),

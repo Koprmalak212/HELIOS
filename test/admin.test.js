@@ -148,6 +148,87 @@ test('the seed makes a super admin outside the demo galaxies, and gives the demo
   assert.equal(db.prepare('SELECT count(*) FROM users').pluck().get(), 3);
 });
 
+test('a super admin adds accounts, with an email address or a username, and asks for their own password to do it', async (t) => {
+  const { base, boss, admin, alice } = await people(t);
+  const sam = { displayName: 'Sam', email: '  Sam ', newPassword: 'sam password', accountType: 'user', password: PASSWORD };
+
+  assert.equal((await admin.post('/api/admin/accounts', sam)).status, 403);
+  assert.equal((await alice.post('/api/admin/accounts', sam)).status, 403);
+  const wrong = await boss.post('/api/admin/accounts', { ...sam, password: 'not mine' });
+  assert.equal(wrong.status, 400);
+  assert.ok(wrong.body.fields.password);
+  assert.equal((await boss.post('/api/admin/accounts', { ...sam, accountType: 'superadmin' })).status, 400);
+  assert.equal((await boss.post('/api/admin/accounts', { ...sam, email: 'two words' })).status, 400);
+  assert.equal((await boss.post('/api/admin/accounts', { ...sam, newPassword: 'short' })).status, 400);
+
+  const made = await boss.post('/api/admin/accounts', sam);
+  assert.equal(made.status, 201);
+  assert.deepEqual([made.body.account.name, made.body.account.email, made.body.account.accountType], ['Sam', 'sam', 'user']);
+  assert.ok(made.body.account.mayEdit);
+  // Upper case does not matter when signing in.
+  const signedIn = await client(base).post('/api/login', { email: 'SAM', password: 'sam password' });
+  assert.equal(signedIn.status, 200);
+  assert.equal(signedIn.body.user.timezone, (await boss.get('/api/me')).body.user.timezone);
+
+  const again = await boss.post('/api/admin/accounts', { ...sam, displayName: 'Another Sam' });
+  assert.equal(again.status, 409);
+  assert.ok(again.body.fields.email);
+  assert.equal((await boss.post('/api/admin/accounts', { ...sam, email: 'alice@example.com' })).status, 409);
+
+  const helper = await boss.post('/api/admin/accounts', { ...sam, displayName: 'Helper', email: 'helper@example.com', accountType: 'admin' });
+  assert.equal(helper.body.account.accountType, 'admin');
+  const asHelper = client(base);
+  await asHelper.post('/api/login', { email: 'helper@example.com', password: 'sam password' });
+  assert.equal((await asHelper.get('/api/admin/accounts')).status, 200);
+});
+
+test('a super admin changes the name, the sign-in name and the password of users and admins', async (t) => {
+  const { base, db, boss, admin, alice, idOf } = await people(t);
+  const at = (name) => `/api/admin/accounts/${name === 'alice' ? aliceId : idOf(name)}`;
+  const galaxy = (await alice.post('/api/galaxies', { name: 'Mine' })).body.galaxy.id;
+  const tab = await connect(base, alice, galaxy);
+  const token = (await alice.post('/api/tokens', { name: 'Script', galaxyId: galaxy, access: 'read', expiresInDays: 30, password: PASSWORD })).body.secret;
+  const link = makeResetLink({ db, email: 'alice@example.com' });
+  // Found by id: her email address changes on the way.
+  const aliceId = idOf('alice');
+
+  // Only super admins, and never for a super admin or themselves.
+  assert.equal((await admin.put(at('alice'), { displayName: 'Al', email: 'alice@example.com' })).status, 403);
+  assert.equal((await boss.put(at('boss'), { displayName: 'Boss', email: 'boss@example.com' })).status, 403);
+  assert.equal((await boss.put('/api/admin/accounts/9999', { displayName: 'Nobody', email: 'nobody' })).status, 404);
+
+  // A new name needs no password.
+  const renamed = await boss.put(at('alice'), { displayName: 'Alice Liddell', email: 'alice@example.com' });
+  assert.equal(renamed.status, 200);
+  assert.equal(renamed.body.account.name, 'Alice Liddell');
+  assert.equal((await alice.get('/api/me')).body.user.displayName, 'Alice Liddell');
+
+  // A new sign-in name does, and must be free.
+  assert.equal((await boss.put(at('alice'), { displayName: 'Alice Liddell', email: 'alice' })).status, 400);
+  assert.equal((await boss.put(at('alice'), { displayName: 'Alice Liddell', email: 'bob@example.com', password: PASSWORD })).status, 409);
+  const moved = await boss.put(at('alice'), { displayName: 'Alice Liddell', email: 'Alice', password: PASSWORD });
+  assert.equal(moved.body.account.email, 'alice');
+  assert.equal((await client(base).post(`/api/reset/${link.token}`, { password: 'battery staple' })).status, 404);
+  // Still signed in: a new sign-in name is not a new password.
+  assert.equal((await alice.get('/api/galaxies')).status, 200);
+
+  // A new password signs them out everywhere and ends their tokens.
+  assert.equal((await boss.put(at('alice'), { displayName: 'Alice Liddell', email: 'alice', newPassword: 'new secret' })).status, 400);
+  const reset = await boss.put(at('alice'), { displayName: 'Alice Liddell', email: 'alice', newPassword: 'new secret', password: PASSWORD });
+  assert.equal(reset.status, 200);
+  assert.equal(reset.body.account.sessions, 0);
+  await tab.closed();
+  assert.equal((await alice.get('/api/galaxies')).status, 401);
+  const withToken = await fetch(`${base}/api/galaxies/${galaxy}/`, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(withToken.status, 401);
+  assert.equal((await client(base).post('/api/login', { email: 'alice', password: PASSWORD })).status, 401);
+  assert.equal((await client(base).post('/api/login', { email: 'alice', password: 'new secret' })).status, 200);
+  assert.equal(db.prepare('SELECT id FROM users WHERE email = ?').pluck().get('alice'), aliceId);
+
+  // An admin's details too.
+  assert.equal((await boss.put(at('admin'), { displayName: 'Ada', email: 'admin@example.com' })).body.account.name, 'Ada');
+});
+
 test('the account type script names the types it knows', () => {
   assert.throws(() => setAccountType({ db: null, email: 'x', type: 'owner' }), /user, admin, superadmin/);
 });

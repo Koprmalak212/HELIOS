@@ -10,8 +10,9 @@ import { isTimezone } from '../time.js';
 import { check, email, HttpError, newPassword, number, oneOf, optional, password, text, timezone } from '../validate.js';
 
 // Looser than `email`, because the demo account signs in as "admin".
-const signInName = text({ max: 254, required: 'Enter your email address.' });
-const displayName = text({ max: 60, required: 'Enter the name you want to see here.' });
+// Email addresses and usernames are kept in lower case, so "Sam" signs in as sam.
+const whoSignsIn = (value) => text({ max: 254, required: 'Enter your email address or username.' })(value).toLowerCase();
+export const displayName = text({ max: 60, required: 'Enter the name you want to see here.' });
 
 export function publicUser(user) {
   return {
@@ -95,7 +96,7 @@ export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }
   });
 
   router.post('/login', tooManyLogins, async (req, res) => {
-    const input = check(req.body, { email: signInName, password });
+    const input = check(req.body, { email: whoSignsIn, password });
     const user = byEmail.get(input.email);
     const matches = await bcrypt.compare(input.password, user?.password_hash ?? decoyHash);
     if (!user || !matches) throw new HttpError(401, 'That email and password do not match. Try again.');

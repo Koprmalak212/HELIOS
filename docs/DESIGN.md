@@ -422,7 +422,9 @@ every page outside a galaxy never use the file.
 The admin page is an Operate page like Settings: one card with every account, in the rows of a crew (picture, name, email, and one quiet line
 of facts: how many galaxies, on how many browsers). The type is a list only where the one who looks may change it; otherwise it is a word,
 Super admin and Admin in ink, User quiet. "Sign out" and "Lock" are text buttons that ask first; "Unlock" does not, because it takes nothing
-away. A locked row says so with the lock and a date, and its name turns quiet; colour alone never says it. What each type may do is said once,
+away. For a super admin, "New account" is the gold button in the heading and opens its form above the list, and "Edit..." opens a window with
+the name, the email address or username, and a new password. What could let somebody into an account asks for their own password, in the
+last field. A locked row says so with the lock and a date, and its name turns quiet; colour alone never says it. What each type may do is said once,
 under the list, and so is that admins see accounts and never galaxies.
 
 ### Plugins

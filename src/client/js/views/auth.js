@@ -50,7 +50,8 @@ const withNext = (path, query) => (query.get('next') ? `${path}?next=${encodeURI
 
 export function loginView(app, { query }) {
   return page(app, 'Sign in', { send: (values) => api.post('/login', values), action: 'Sign in', busy: 'Signing in…' }, [
-    field('Email', email({ autofocus: true })),
+    // A super admin can give somebody a username instead of an email address.
+    field('Email or username', email({ type: 'text', inputmode: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', autofocus: true })),
     field('Password', h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true })),
   ], h('p', { class: 'switch' }, 'New here? ', h('a', { href: withNext('/register', query) }, 'Create an account')));
 }

@@ -667,6 +667,8 @@ dialog::backdrop { background: rgb(3 5 12 / 0.6); transition: opacity 150ms; }
 .ask h2 { margin-bottom: 0.5rem; font-size: 1.125rem; overflow-wrap: anywhere; }
 .ask p { color: var(--ink-2); }
 .ask > p { margin-bottom: 1.25rem; }
+/* An error in a form here is in danger, as everywhere. */
+.ask .form-error, .ask .field-error { color: var(--danger); }
 .ask > h2 + form { margin-top: 1rem; }
 .ask .form-actions { margin-top: 0.25rem; }
 
