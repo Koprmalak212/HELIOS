@@ -138,6 +138,34 @@ function accountRow(app, account) {
 
 const RANK_OF = { superadmin: 'an admiral', admin: 'a captain', user: 'an ensign' };
 const CHANGED = { name: 'the name', 'sign-in': 'the email address or username', password: 'the password' };
+const SIGNUPS_SAID = { open: 'let anybody create an account', invited: 'let only invited people create an account', closed: 'stopped new accounts' };
+
+/* Who can create an account on the sign-in page: see src/server/server-settings.js. */
+
+const SIGNUPS = [
+  ['open', 'Anybody', 'Whoever can open HELIOS creates an account on the sign-in page.'],
+  ['invited', 'Only with an invite link', 'Somebody with an invite link to a galaxy or a cluster that still works creates an account to accept it.'],
+  ['closed', 'Nobody', 'Only admirals add accounts, here.'],
+];
+
+function signupsCard(current) {
+  let saved = current;
+  const choose = async (input) => {
+    try {
+      ({ signups: saved } = await api.put('/admin/signups', { signups: input.value }));
+      toast({ open: 'Anybody can create an account now.', invited: 'Only invited people can create an account now.', closed: 'Nobody can create an account now.' }[saved]);
+    } catch (error) {
+      toast(error.message);
+      for (const one of choices.querySelectorAll('input')) one.checked = one.value === saved;
+    }
+  };
+  const choices = h('fieldset', { class: 'choice' },
+    h('legend', {}, 'Who can create an account on the sign-in page'),
+    SIGNUPS.map(([value, label, about]) => h('label', { class: 'check' },
+      h('input', { type: 'radio', name: 'signups', value, checked: value === current, onchange: (event) => choose(event.target) }),
+      h('span', {}, label, h('span', { class: 'quiet' }, ` ${about}`)))));
+  return h('section', { class: 'card', 'aria-labelledby': 'signups-title' }, h('h2', { id: 'signups-title' }, 'New accounts'), choices);
+}
 const listed = (parts) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]);
 
 /** One entry as a sentence, with "you" for whoever reads it. */
@@ -152,6 +180,7 @@ function said({ actor, action, target, detail }, me) {
     case 'create': return `${subject} added ${object} as ${RANK_OF[detail] ?? 'an ensign'}.`;
     case 'edit': return `${subject} changed ${listed(String(detail).split(',').map((part) => CHANGED[part] ?? part))} of ${object}.`;
     case 'delete': return `${subject} deleted the account of ${object}.`;
+    case 'signups': return `${subject} ${SIGNUPS_SAID[detail] ?? 'changed who can create an account'}.`;
     default: return `${subject} did something to ${object}.`;
   }
 }
@@ -183,8 +212,8 @@ function activity(app, first) {
 
 /** Every account, for admins and super admins. Nothing here opens a galaxy. */
 export async function adminView(app) {
-  const [{ accounts }, log] = await Promise.all([api.get('/admin/accounts'), api.get('/admin/log')]);
   const isSuper = app.user.accountType === 'superadmin';
+  const [{ accounts }, log, { signups }] = await Promise.all([api.get('/admin/accounts'), api.get('/admin/log'), isSuper ? api.get('/signups') : {}]);
   const made = isSuper && newAccount(app);
   return {
     title: 'Bridge',
@@ -199,6 +228,7 @@ export async function adminView(app) {
         h('ul', { class: 'crew accounts' }, accounts.map((account) => accountRow(app, account))),
         h('dl', { class: 'ranks' }, Object.entries(ACCOUNT_TYPE).map(([value, label]) => [h('dt', {}, label), h('dd', {}, MEANS[value])])),
         h('p', { class: 'hint admin-note' }, 'Nobody opens a galaxy from here. You see how many galaxies somebody is in, never which.')),
+      isSuper && signupsCard(signups),
       activity(app, log)),
   };
 }

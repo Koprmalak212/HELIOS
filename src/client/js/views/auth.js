@@ -11,7 +11,10 @@ async function wayIn(user) {
   return { through, home: '/admin' };
 }
 
-/** A page next to the sun. `send` gives the new session's user, who then enters on the sun's wave. */
+/**
+ * A page next to the sun. `send` gives the new session's user, who then enters on the sun's wave. Without `send` there
+ * is nothing to fill in, and `fields` only says something.
+ */
 export async function page(app, title, { send, action, busy }, fields, other) {
   const submit = async (values) => {
     gather(true);
@@ -31,7 +34,7 @@ export async function page(app, title, { send, action, busy }, fields, other) {
       h('div', { class: 'welcome-side' },
         h('p', { class: 'wordmark' }, 'HELIOS'),
         h('p', { class: 'welcome-intro' }, 'Write notes as stars, link them into constellations, and explore the map together with your crew.'),
-        h('section', { class: 'card' }, h('h1', {}, title), form({ action, busy, submit }, fields), other))),
+        h('section', { class: 'card' }, h('h1', {}, title), send ? form({ action, busy, submit }, fields) : fields, other))),
   };
 }
 
@@ -48,22 +51,40 @@ const movesOn = {
 const email = (props) => h('input', { name: 'email', type: 'email', autocomplete: 'email', required: true, ...movesOn, ...props });
 const withNext = (path, query) => (query.get('next') ? `${path}?next=${encodeURIComponent(query.get('next'))}` : path);
 
-export function loginView(app, { query }) {
+/** The code of an invite link that somebody came with, to a galaxy or a cluster, or ''. */
+const inviteIn = (query) => /^\/join(?:-cluster)?\/([\w-]+)$/.exec(query.get('next') ?? '')?.[1] ?? '';
+
+/** Who can create an account: see src/server/server-settings.js. Without a connection the page says nothing of it. */
+const signupsNow = () => api.get('/signups').then(({ signups }) => signups, () => 'open');
+
+/** Why somebody cannot create an account here, or null when they can. */
+function noAccount(signups, query) {
+  if (signups === 'closed') return 'HELIOS takes no new accounts. Ask an admiral of HELIOS to add one for you.';
+  if (signups === 'invited' && !inviteIn(query)) return 'New accounts come with an invite link. Ask somebody in a galaxy or a cluster to invite you.';
+  return null;
+}
+
+export async function loginView(app, { query }) {
+  const why = noAccount(await signupsNow(), query);
   return page(app, 'Sign in', { send: (values) => api.post('/login', values), action: 'Sign in', busy: 'Signing in…' }, [
     // A super admin can give somebody a username instead of an email address.
     field('Email or username', email({ type: 'text', inputmode: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', autofocus: true })),
     field('Password', h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true })),
-  ], h('p', { class: 'switch' }, 'New here? ', h('a', { href: withNext('/register', query) }, 'Create an account')));
+  ], h('p', { class: 'switch' }, 'New here? ', why ?? h('a', { href: withNext('/register', query) }, 'Create an account')));
 }
 
-export function registerView(app, { query }) {
+export async function registerView(app, { query }) {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const invite = inviteIn(query);
+  const signIn = h('p', { class: 'switch' }, 'Already have an account? ', h('a', { href: withNext('/login', query) }, 'Sign in'));
+  const why = noAccount(await signupsNow(), query);
+  if (why) return page(app, 'Create an account', {}, h('p', {}, why), signIn);
   return page(app, 'Create an account', {
-    send: (values) => api.post('/register', { ...values, timezone }), action: 'Create account', busy: 'Creating account…',
+    send: (values) => api.post('/register', { ...values, timezone, invite }), action: 'Create account', busy: 'Creating account…',
   }, [
     field('Name', h('input', { name: 'displayName', autocomplete: 'name', maxlength: 60, required: true, ...movesOn })),
     field('Email', email()),
     field('Password', h('input', { name: 'password', type: 'password', autocomplete: 'new-password', required: true }),
       { hint: 'At least 8 characters.' }),
-  ], h('p', { class: 'switch' }, 'Already have an account? ', h('a', { href: withNext('/login', query) }, 'Sign in')));
+  ], signIn);
 }

@@ -6,6 +6,7 @@ import { governProblem, isAdmin, userSessions } from '../accounts.js';
 import { adminLog } from '../admin-log.js';
 import { pictureAddress } from '../profile-pictures.js';
 import { accountRemover } from '../remove-account.js';
+import { serverSettings, SIGNUPS } from '../server-settings.js';
 import { check, HttpError, newPassword, oneOf, optional, password, signInName } from '../validate.js';
 import { displayName, limiter } from './auth.js';
 
@@ -49,6 +50,7 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
   const tooMany = limiter(loginLimit, 'Too many wrong passwords. Wait 15 minutes, then try again.', { skipSuccessfulRequests: true });
   const removal = accountRemover({ db, live, webhooks, deleted, purgeDeleted, profilePictures });
   const log = adminLog(db, now);
+  const settings = serverSettings(db);
 
   const shown = (actor, row, session = {}) => ({
     id: row.id,
@@ -226,6 +228,17 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
     removal.remove(row.id);
     log.add({ actor: req.user, action: 'delete', target: { display_name: name } });
     res.status(204).end();
+  });
+
+  // Who can create an account on the sign-in page. Admirals add accounts here whatever it is.
+  router.put('/admin/signups', (req, res) => {
+    onlySuper(req);
+    const { signups } = check(req.body, { signups: oneOf(SIGNUPS, 'Choose who can create an account.') });
+    if (signups !== settings.signups()) {
+      settings.setSignups(signups);
+      log.add({ actor: req.user, action: 'signups', detail: signups });
+    }
+    res.json({ signups });
   });
 
   // What was done here, newest first, 50 at a time: ?before= the oldest entry shown so far.

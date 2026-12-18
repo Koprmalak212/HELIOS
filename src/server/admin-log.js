@@ -15,6 +15,7 @@ export const ACTIONS = {
   create: 'user or admin',
   edit: 'what changed, of name, sign-in and password, with commas',
   delete: '',
+  signups: 'open, invited or closed: who can create an account now',
 };
 
 export function adminLog(db, now = () => new Date()) {

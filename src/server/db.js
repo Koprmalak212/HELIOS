@@ -408,6 +408,12 @@ CREATE TABLE IF NOT EXISTS password_resets (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS password_resets_by_user ON password_resets(user_id);
 
+-- Choices for HELIOS as a whole, which admirals make on the Bridge: see server-settings.js.
+CREATE TABLE IF NOT EXISTS server_settings (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+) WITHOUT ROWID;
+
 -- What captains and admirals did on the Bridge, and admirals to HELIOS itself. The names are kept as they were, so an
 -- entry still says who it was about once the account is gone. Never a password, a code or a link.
 CREATE TABLE IF NOT EXISTS admin_log (

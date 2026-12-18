@@ -304,6 +304,38 @@ test('the Bridge keeps a log of what captains and admirals did, with the names a
   assert.deepEqual([older.entries.length, older.hasMore], [6, false]);
 });
 
+test('an admiral chooses who can create an account: anybody, only with an invite link, or nobody', async (t) => {
+  const { base, boss, admin, alice, idOf } = await people(t);
+  const register = (name, invite) => client(base).post('/api/register', { email: `${name}@example.com`, password: PASSWORD, displayName: name, invite });
+  assert.equal((await client(base).get('/api/signups')).body.signups, 'open');
+  assert.equal((await admin.put('/api/admin/signups', { signups: 'closed' })).status, 403);
+  assert.equal((await boss.put('/api/admin/signups', { signups: 'everybody' })).status, 400);
+
+  assert.equal((await boss.put('/api/admin/signups', { signups: 'closed' })).status, 200);
+  assert.equal((await client(base).get('/api/signups')).body.signups, 'closed');
+  const closed = await register('carol');
+  assert.deepEqual([closed.status, closed.body.error], [403, 'HELIOS takes no new accounts. Ask an admiral of HELIOS to add one for you.']);
+  // Admirals still add accounts, and everybody who has one still signs in.
+  assert.equal((await boss.post('/api/admin/accounts', { displayName: 'Carol', email: 'carol', newPassword: 'carol secret', accountType: 'user', password: PASSWORD })).status, 201);
+  assert.equal((await signIn(base, 'alice')).status, 200);
+
+  await boss.put('/api/admin/signups', { signups: 'invited' });
+  assert.equal((await register('dave')).status, 403);
+  assert.equal((await register('dave', 'not-a-code')).status, 403);
+  const galaxy = (await alice.post('/api/galaxies', { name: 'Moons' })).body.galaxy.id;
+  const { token } = (await alice.post(`/api/galaxies/${galaxy}/invites`, { email: 'dave@example.com', role: 'editor' })).body.invite;
+  assert.equal((await register('dave', token)).status, 201);
+  const cluster = (await alice.post('/api/clusters', { name: 'Crew' })).body.cluster.id;
+  const clusterInvite = (await alice.post(`/api/clusters/${cluster}/invites`, { email: 'erin@example.com', rank: 'member' })).body.invite.token;
+  assert.equal((await register('erin', clusterInvite)).status, 201);
+
+  await boss.put('/api/admin/signups', { signups: 'open' });
+  assert.equal((await register('frank')).status, 201);
+  const { entries } = (await boss.get('/api/admin/log')).body;
+  assert.deepEqual(entries.filter((one) => one.action === 'signups').map((one) => one.detail), ['open', 'invited', 'closed']);
+  assert.ok(idOf('frank'));
+});
+
 test('the account type script names the types it knows', () => {
   assert.throws(() => setAccountType({ db: null, email: 'x', type: 'owner' }), /user, admin, superadmin/);
 });

@@ -6,8 +6,12 @@ import { CREW_COLORS } from '../../shared/colors.js';
 import { THEME_KEYS } from '../../shared/themes.js';
 import { describeAgent, LOCKED } from '../accounts.js';
 import { pictureAddress } from '../profile-pictures.js';
+import { serverSettings } from '../server-settings.js';
 import { isTimezone } from '../time.js';
 import { check, email, HttpError, newPassword, number, oneOf, optional, password, text, timezone } from '../validate.js';
+
+export const SIGNUPS_CLOSED = 'HELIOS takes no new accounts. Ask an admiral of HELIOS to add one for you.';
+export const ONLY_INVITED = 'HELIOS only takes new accounts that come with an invite link. Ask somebody in a galaxy or a cluster to invite you.';
 
 // Looser than `email`, because the demo account signs in as "admin".
 // Email addresses and usernames are kept in lower case, so "Sam" signs in as sam.
@@ -56,6 +60,10 @@ export const limiter = (limit, message, options = {}) => rateLimit({
 
 export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }) {
   const router = Router();
+  const settings = serverSettings(db);
+  // An invite to a galaxy or a cluster that still works, for when only invited people may create an account.
+  const isInvite = db.prepare(`SELECT 1 FROM invites WHERE token = @token AND expires_at > @now
+    UNION ALL SELECT 1 FROM cluster_invites WHERE token = @token AND expires_at > @now`).pluck();
   const byEmail = db.prepare('SELECT * FROM users WHERE email = ?');
   const byId = db.prepare('SELECT * FROM users WHERE id = ?');
   const insert = db.prepare(`INSERT INTO users (email, password_hash, display_name, color, timezone, created_at)
@@ -68,7 +76,18 @@ export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }
   const tooManyAccounts = limiter(registerLimit,
     'Too many sign-ups from this connection. Wait 15 minutes, then try again.');
 
+  /** Who can create an account: see server-settings.js. The sign-in page asks, before anybody is signed in. */
+  router.get('/signups', (req, res) => {
+    res.json({ signups: settings.signups() });
+  });
+
   router.post('/register', tooManyAccounts, async (req, res) => {
+    const signups = settings.signups();
+    if (signups === 'closed') throw new HttpError(403, SIGNUPS_CLOSED);
+    const invite = typeof req.body?.invite === 'string' ? req.body.invite.slice(0, 100) : '';
+    if (signups === 'invited' && !(invite && isInvite.get({ token: invite, now: new Date().toISOString() }))) {
+      throw new HttpError(403, ONLY_INVITED);
+    }
     const input = check(req.body, { email, password: newPassword, displayName });
     const taken = () => new HttpError(409, 'There is already an account with this email. Sign in instead.',
       { email: 'There is already an account with this email.' });
