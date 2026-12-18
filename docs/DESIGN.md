@@ -434,6 +434,8 @@ asks for their own password, in the last field. A locked row says so with the lo
 under the list, and so is that admins see accounts and never galaxies. For admirals, "New accounts" is a card with three radio buttons, each with a quiet line on what it means; a choice is saved at once, with a
 toast. A reset link is made from the Edit window, from a link-styled button in the hint under the new password, and shown once in the same
 `token-row` as a new token, with Copy. On the sign-in page, "Forgot your password?" is a link-styled button that shows its answer under it.
+"Server backups" lists the backups as the tokens in Settings are listed, the time in full in `ink`, size and counts quiet under it, and
+Delete asks in place; "Make a backup now" says "Making a backup…" while it works.
 "Activity" follows as its own card: a column of times in `ink-3` with
 tabular figures, and a sentence for each entry, "You" for whoever reads it.
 

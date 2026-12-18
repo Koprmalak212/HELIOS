@@ -17,6 +17,8 @@ export const ACTIONS = {
   delete: '',
   signups: 'open, invited or closed: who can create an account now',
   'reset-link': '',
+  backup: 'when the backup of the server was made',
+  'backup-delete': 'when the backup of the server that was deleted had been made',
 };
 
 export function adminLog(db, now = () => new Date()) {

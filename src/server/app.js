@@ -6,7 +6,7 @@ import express from 'express';
 import session from 'express-session';
 import { galaxyAccess } from './access.js';
 import { galaxyBackups } from './backups.js';
-import { DIST, PICTURES_DIR } from './config.js';
+import { DIST, PICTURES_DIR, SERVER_BACKUPS_DIR } from './config.js';
 import { manifest, shellFiles, workerSource } from './offline.js';
 import { diagramFrame } from './diagrams.js';
 import { deletedGalaxies } from './deleted-galaxies.js';
@@ -56,6 +56,7 @@ import { galaxyPictures } from './pictures.js';
 import { galaxyPutBack } from './put-back.js';
 import { newGalaxies } from './new-galaxy.js';
 import { profilePictures as peoplePictures } from './profile-pictures.js';
+import { serverBackups as wholeBackups } from './server-backups.js';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -118,6 +119,7 @@ export function createHelios({
   now = () => new Date(),
   sunDir,
   picturesDir = PICTURES_DIR,
+  serverBackupsDir = SERVER_BACKUPS_DIR,
   dist = DIST,
   vite,
 }) {
@@ -154,6 +156,7 @@ export function createHelios({
   });
   const pictures = galaxyPictures({ db, dir: picturesDir, now });
   const profilePictures = peoplePictures({ db, dir: picturesDir });
+  const serverBackups = wholeBackups({ db, dir: serverBackupsDir, picturesDir, now });
   const periods = periodStars({ db, docs, index, tree, now });
   const reminders = taskReminders({ db, access, tasks, now });
   const deleted = deletedGalaxies({ db, docs, live, webhooks, now });
@@ -202,7 +205,7 @@ export function createHelios({
   // Not right away: first the people who were waiting for the server.
   const firstBackups = setTimeout(backups.daily, FIRST_BACKUPS).unref();
 
-  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, purgeDeleted, backups, putBack, copies, pictures, maxStars, maxBackup, profilePictures, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
+  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, purgeDeleted, backups, putBack, copies, pictures, maxStars, maxBackup, profilePictures, serverBackups, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
 
   app.disable('x-powered-by');
   app.use((req, res, next) => {

@@ -15,6 +15,9 @@ export const BUNDLED_SUN_DIR = path.join(CLIENT, 'public', 'img');
 /** Pictures in notes, a folder per galaxy. */
 export const PICTURES_DIR = path.join(path.dirname(DB_FILE), 'pictures');
 
+/** Copies of all of HELIOS that admirals make: see server-backups.js. */
+export const SERVER_BACKUPS_DIR = path.join(path.dirname(DB_FILE), 'server-backups');
+
 /** The front end, as Vite built it. */
 export const DIST = path.join(ROOT, 'dist');
 

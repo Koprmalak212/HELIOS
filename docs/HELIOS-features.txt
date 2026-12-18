@@ -225,6 +225,8 @@ Admins
   - Activity: what captains and admirals did on the Bridge, as sentences with the time, kept for a year.
   - New accounts: admirals choose who can create one on the sign-in page: anybody, only with an invite
     link, or nobody.
+  - Server backups: an admiral copies all of HELIOS, the database and the pictures, into a folder on the
+    server. The last 3 stay; README.md says how to put one back.
   - Reset links: an admiral makes a link for somebody to choose a new password, shown once. "Forgot your
     password?" on the sign-in page says to ask for one.
 
@@ -260,7 +262,7 @@ FOR WHOEVER RUNS IT
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
   npm run account-type -- <email> <type>   user, admin or superadmin
-  npm test                         472 automated tests
+  npm test                         474 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

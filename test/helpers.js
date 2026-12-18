@@ -8,7 +8,9 @@ import { openDb } from '../src/server/db.js';
 export async function startApp(t, options = {}) {
   const db = openDb(':memory:');
   const picturesDir = fs.mkdtempSync(path.join(os.tmpdir(), 'helios-pictures-'));
-  const { server, close, ...app } = createHelios({ db, secret: 'test', bcryptRounds: 4, loginLimit: 1000, registerLimit: 1000, picturesDir, ...options });
+  // Only made when a test makes a server backup.
+  const serverBackupsDir = `${picturesDir}-server-backups`;
+  const { server, close, ...app } = createHelios({ db, secret: 'test', bcryptRounds: 4, loginLimit: 1000, registerLimit: 1000, picturesDir, serverBackupsDir, ...options });
   // The tests and the server share one process. While a test builds a large zip, neither runs, and a connection that
   // was idle for the 5 seconds Node allows could be closed by the server just as the test sends on it again.
   server.keepAliveTimeout = 60_000;
@@ -19,8 +21,9 @@ export async function startApp(t, options = {}) {
     server.close();
     db.close();
     fs.rmSync(picturesDir, { recursive: true, force: true });
+    fs.rmSync(serverBackupsDir, { recursive: true, force: true });
   });
-  return { ...app, db, server, picturesDir, base: `http://127.0.0.1:${server.address().port}` };
+  return { ...app, db, server, picturesDir, serverBackupsDir, base: `http://127.0.0.1:${server.address().port}` };
 }
 
 /** A browser stand-in: remembers its cookie, sends and receives JSON. */

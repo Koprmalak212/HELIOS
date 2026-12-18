@@ -31,6 +31,10 @@ export function dateTimeIn(timezone) {
   return (iso) => formatter.format(new Date(iso)).replace(', ', ' ');
 }
 
+/** An instant in full, where this browser is: "18 December 2026, 15:44". */
+export const fullMoment = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  .replace(' at ', ', ');
+
 /** An instant in words: "just now", "14:05", "yesterday 14:05" or "3 December 14:05". */
 export function moment(iso, now = new Date()) {
   const then = new Date(iso);

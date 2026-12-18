@@ -107,6 +107,21 @@ Everything is stored in the data folder: the database, the session secret, the p
 (data/pictures, a folder per galaxy), the profile pictures (data/pictures/people) and the daily photograph of the sun. The backups that HELIOS makes of each galaxy (4.15.1) are in that same database, so they do not help
 when the disk breaks. For that, keep a backup on another device (4.15.2), or stop the app and copy the folder.
 
+Server backups. An admiral makes a copy of all of HELIOS on the Bridge (4.21): the database and
+the pictures, in data/server-backups/helios-<date>-<time>, with about.json saying when it was made
+and what is in it. HELIOS keeps the last 3, and never sends one to a browser: the database holds
+every password hash and session. A copy on the same disk does not help when the disk breaks, so
+copy the folder to another device too. To put one back:
+
+  1. Stop HELIOS.
+  2. Copy helios.db from the backup over data/helios.db, and delete data/helios.db-wal and
+     data/helios.db-shm if they are there. Those belong to the database that is replaced, and
+     SQLite would otherwise add them to the one put back.
+  3. Replace data/pictures with the folder pictures from the backup (a backup of a HELIOS without
+     pictures has none: then empty data/pictures).
+  4. Start HELIOS. Everybody is signed in as they were when the backup was made, and has the
+     password they had then.
+
 
 4. PAGES AND WHAT YOU CAN DO ON THEM
 ------------------------------------
@@ -968,11 +983,16 @@ CSS files, for a look that is not in the list (a galaxy only):
 - "New accounts" (admirals): who can create an account on the sign-in page (4.1). Anybody, only
   with an invite link to a galaxy or a cluster that still works, or nobody: then admirals add the
   accounts here. It is saved as soon as another is chosen, and the log says who changed it.
+- "Server backups" (admirals): a copy of all of HELIOS, kept on the server (3): every account,
+  galaxy, picture and setting. "Make a backup now" makes one; one is made at a time. Each is listed
+  with when it was made, its size, and how many accounts and galaxies it holds, with "Delete". The
+  last 3 stay, and making a fourth deletes the oldest. None is downloaded here.
 - "Activity", under the accounts, says what was done here, newest first, as a sentence with the time:
   "You locked Sam out.", "Denis made Sam a captain.", "The server made Jan an admiral." (with "npm
   run account-type"). Every captain and admiral sees it. It lists new ranks, locking and unlocking,
   signing out, new accounts, new names, sign-in names and passwords (that they changed, never what
-  to), deleted accounts, reset links (who made one for whom), and who can create an account, with the names as they were then. 50 at a time, "Show older" for more;
+  to), deleted accounts, reset links (who made one for whom), server backups made and deleted, and
+  who can create an account, with the names as they were then. 50 at a time, "Show older" for more;
   entries go after a year.
 
 
@@ -1295,6 +1315,7 @@ Files:
       remove-account.js  deleting an account, from Settings or the admin page: what keeps it, and taking it away
       admin-log.js     what captains and admirals did on the Bridge, for its Activity
       server-settings.js  choices for HELIOS as a whole: who can create an account
+      server-backups.js  copies of all of HELIOS, the database and the pictures, on the server
       pictures.js      checking, remaking, keeping and cleaning up pictures
       profile-pictures.js  the pictures of people: making the versions, who may see them, cleaning up
       wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
@@ -1452,6 +1473,9 @@ The API (everything under /api; everything except signing in needs a session, or
     POST   /admin/accounts/:id/delete         delete the account (super admins, asks for your password)
     GET    /admin/log                         what was done on the Bridge, 50 at a time (?before=id)
     PUT    /admin/signups                     {signups}: open, invited or closed (super admins)
+    GET    /admin/server-backups              the backups of the server, newest first (super admins)
+    POST   /admin/server-backups              make one; 409 while one is being made (super admins)
+    DELETE /admin/server-backups/:name        delete one (super admins)
     POST   /admin/accounts/:id/reset-link     a link to choose a new password, shown once (super
                                               admins, asks for your password)
 
@@ -1645,11 +1669,11 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-472 tests in 60 files, run with "npm test". Each runs on its own temporary database. They cover
+474 tests in 61 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,
-files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page, sessions, pins, pictures, profile pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
+files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page with its log, sign-ups, reset links and server backups, sessions, pins, pictures, profile pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and

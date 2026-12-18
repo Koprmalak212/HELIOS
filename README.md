@@ -267,7 +267,7 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
   the server with `npm run account-type -- name@example.com superadmin`. HELIOS shows the types as Star Trek ranks: Admiral,
   Captain and Ensign, on a page called the Bridge. Its Activity lists what captains and admirals did there,
   and admirals choose there who can create an account: anybody, only with an invite link, or nobody,
-  and make links for somebody to choose a new password.
+  and make links for somebody to choose a new password, and backups of the whole server.
 - **Your account**: change your password or email address, or delete the account. Each asks for the password again,
   and a new password signs you out everywhere else. See where you are signed in, and sign out one browser or all
   others.
@@ -353,7 +353,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 472 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 474 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 
@@ -382,6 +382,12 @@ flowchart LR
 | `scripts/` | the demo galaxy, the stress test galaxy, password links, account types, the speed check of the map, the sky from NASA's catalogues |
 | `test/` | the automated tests |
 | `docs/` | the full tour, the plan, the design, how plugins work with an example, and the screenshots |
+
+Everything is kept in the `data` folder: the database `helios.db`, the session secret and the pictures. An admiral makes
+a copy of all of it on the Bridge, in `data/server-backups`; HELIOS keeps the last 3 and never sends one to a browser.
+Copy them to another device too. To put one back: stop HELIOS, copy the backup's `helios.db` over `data/helios.db` and
+delete `data/helios.db-wal` and `data/helios.db-shm` if they are there, replace `data/pictures` with the backup's
+`pictures` folder, and start HELIOS again.
 
 The data model, the file structure and the reasons behind the main choices are in [docs/PLAN.md](docs/PLAN.md), and
 the design in [docs/DESIGN.md](docs/DESIGN.md). Every page, rule and limit is in

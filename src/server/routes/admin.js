@@ -6,6 +6,7 @@ import { governProblem, isAdmin, makeResetLink, userSessions } from '../accounts
 import { adminLog } from '../admin-log.js';
 import { pictureAddress } from '../profile-pictures.js';
 import { accountRemover } from '../remove-account.js';
+import { KEEP_SERVER_BACKUPS } from '../server-backups.js';
 import { serverSettings, SIGNUPS } from '../server-settings.js';
 import { check, HttpError, newPassword, oneOf, optional, password, signInName } from '../validate.js';
 import { displayName, limiter } from './auth.js';
@@ -21,7 +22,7 @@ const count = (n, one, many) => `${n === 1 ? 'one' : n} ${n === 1 ? one : many}`
  * Every account, for admins and super admins: see ACCOUNT_TYPES in accounts.js. Only with a session, never with a token
  * for scripts. What an admin sees of somebody is what Settings shows of them, and how many galaxies they are in, never which.
  */
-export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks, deleted, purgeDeleted, profilePictures }) {
+export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks, deleted, purgeDeleted, profilePictures, serverBackups }) {
   const router = Router();
   const sessions = userSessions(db);
   const byId = db.prepare('SELECT id, email, display_name, color, picture, account_type, locked_at, created_at FROM users WHERE id = ?');
@@ -240,6 +241,26 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
     const { token, expiresAt } = makeResetLink({ db, email: row.email, now: now() });
     log.add({ actor: req.user, action: 'reset-link', target: row });
     res.status(201).json({ token, expiresAt });
+  });
+
+  // Copies of all of HELIOS, kept on the server: see server-backups.js. Never sent to a browser.
+  router.get('/admin/server-backups', async (req, res) => {
+    onlySuper(req);
+    res.json({ backups: await serverBackups.list(), isRunning: serverBackups.isRunning, keep: KEEP_SERVER_BACKUPS });
+  });
+
+  router.post('/admin/server-backups', async (req, res) => {
+    onlySuper(req);
+    const backup = await serverBackups.make();
+    log.add({ actor: req.user, action: 'backup', detail: backup.at });
+    res.status(201).json({ backup });
+  });
+
+  router.delete('/admin/server-backups/:name', async (req, res) => {
+    onlySuper(req);
+    const backup = await serverBackups.remove(req.params.name);
+    log.add({ actor: req.user, action: 'backup-delete', detail: backup.at });
+    res.status(204).end();
   });
 
   // Who can create an account on the sign-in page. Admirals add accounts here whatever it is.
