@@ -954,6 +954,12 @@ CSS files, for a look that is not in the list (a galaxy only):
   the page is reloaded.
 - Nobody opens a galaxy from here, and nothing shows which galaxies somebody is in: only how many.
   Admins are people of HELIOS, not of its galaxies. To read a galaxy, they are invited as anybody is.
+- "Activity", under the accounts, says what was done here, newest first, as a sentence with the time:
+  "You locked Sam out.", "Denis made Sam a captain.", "The server made Jan an admiral." (with "npm
+  run account-type"). Every captain and admiral sees it. It lists new ranks, locking and unlocking,
+  signing out, new accounts, new names, sign-in names and passwords (that they changed, never what
+  to), and deleted accounts, with the names as they were then. 50 at a time, "Show older" for more;
+  entries go after a year.
 
 
 5. ROLES: WHO MAY DO WHAT
@@ -1272,6 +1278,7 @@ Files:
       tree.js          creating, renaming, moving, deleting and restoring sectors and stars
       accounts.js      reset links, the sessions of one person, and account types: who governs whom
       remove-account.js  deleting an account, from Settings or the admin page: what keeps it, and taking it away
+      admin-log.js     what captains and admirals did on the Bridge, for its Activity
       pictures.js      checking, remaking, keeping and cleaning up pictures
       profile-pictures.js  the pictures of people: making the versions, who may see them, cleaning up
       wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
@@ -1324,6 +1331,8 @@ Data model (SQLite):
                  as WebP, and of a moving one both of them standing still too
   sessions       the sign-in sessions, with when each started and in which browser
   password_resets a hash of a reset link, whose account, when it was made and when it expires
+  admin_log      what was done on the Bridge: when, who (and their name then), what, to whom (and
+                 their name then), and a detail such as the new rank. Kept for a year
   galaxies       name, theme, its cluster with who there can open it, and when it was deleted and by whom
   clusters       name, what it is about, theme
   crew           galaxy, user, role (owner, editor or viewer)
@@ -1422,6 +1431,7 @@ The API (everything under /api; everything except signing in needs a session, or
     PUT    /admin/accounts/:id                displayName, email, newPassword (optional), password: your
                                               own, needed for a new email or password (super admins)
     POST   /admin/accounts/:id/delete         delete the account (super admins, asks for your password)
+    GET    /admin/log                         what was done on the Bridge, 50 at a time (?before=id)
 
   Galaxies and crew
     GET    /galaxies                          your galaxies
@@ -1613,7 +1623,7 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-469 tests in 60 files, run with "npm test". Each runs on its own temporary database. They cover
+470 tests in 60 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,

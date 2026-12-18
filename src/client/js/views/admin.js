@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { avatarButton } from '../avatar.js';
 import { h } from '../dom.js';
-import { ACCOUNT_TYPE, plainDate, plural } from '../format.js';
+import { ACCOUNT_TYPE, moment, plainDate, plural } from '../format.js';
 import { actionSelect, confirmButton, field, form, icon, onDemand, openDialog, toast } from '../ui.js';
 
 /** What each type may do, said once below the list. */
@@ -134,9 +134,56 @@ function accountRow(app, account) {
     actions);
 }
 
+/* What was done here: see src/server/admin-log.js. */
+
+const RANK_OF = { superadmin: 'an admiral', admin: 'a captain', user: 'an ensign' };
+const CHANGED = { name: 'the name', 'sign-in': 'the email address or username', password: 'the password' };
+const listed = (parts) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]);
+
+/** One entry as a sentence, with "you" for whoever reads it. */
+function said({ actor, action, target, detail }, me) {
+  const subject = !actor ? 'The server' : actor.id === me ? 'You' : actor.name;
+  const object = !target ? 'somebody' : target.id === me ? 'you' : target.name;
+  switch (action) {
+    case 'type': return `${subject} made ${object} ${RANK_OF[detail] ?? 'something else'}.`;
+    case 'lock': return `${subject} locked ${object} out.`;
+    case 'unlock': return `${subject} unlocked ${object}.`;
+    case 'sign-out': return `${subject} signed ${object} out everywhere.`;
+    case 'create': return `${subject} added ${object} as ${RANK_OF[detail] ?? 'an ensign'}.`;
+    case 'edit': return `${subject} changed ${listed(String(detail).split(',').map((part) => CHANGED[part] ?? part))} of ${object}.`;
+    case 'delete': return `${subject} deleted the account of ${object}.`;
+    default: return `${subject} did something to ${object}.`;
+  }
+}
+
+/** The log, newest first, with older entries on request. */
+function activity(app, first) {
+  const list = h('ul', { class: 'activity' });
+  const more = h('button', { type: 'button', class: 'button text', hidden: true, onclick: async () => {
+    more.disabled = true;
+    try {
+      add(await api.get(`/admin/log?before=${list.lastChild.dataset.id}`));
+    } catch (error) {
+      toast(error.message);
+    }
+    more.disabled = false;
+  } }, 'Show older');
+  function add({ entries, hasMore }) {
+    list.append(...entries.map((entry) => h('li', { 'data-id': entry.id },
+      h('time', { datetime: entry.at, class: 'quiet' }, moment(entry.at)),
+      h('span', {}, said(entry, app.user.id)))));
+    more.hidden = !hasMore;
+  }
+  add(first);
+  return h('section', { class: 'card', 'aria-labelledby': 'activity-title' },
+    h('h2', { id: 'activity-title' }, 'Activity'),
+    first.entries.length ? list : h('p', { class: 'quiet' }, 'Nothing yet. What captains and admirals do here is listed for a year.'),
+    more);
+}
+
 /** Every account, for admins and super admins. Nothing here opens a galaxy. */
 export async function adminView(app) {
-  const { accounts } = await api.get('/admin/accounts');
+  const [{ accounts }, log] = await Promise.all([api.get('/admin/accounts'), api.get('/admin/log')]);
   const isSuper = app.user.accountType === 'superadmin';
   const made = isSuper && newAccount(app);
   return {
@@ -151,6 +198,7 @@ export async function adminView(app) {
         h('h2', { id: 'accounts-title' }, plural(accounts.length, 'account')),
         h('ul', { class: 'crew accounts' }, accounts.map((account) => accountRow(app, account))),
         h('dl', { class: 'ranks' }, Object.entries(ACCOUNT_TYPE).map(([value, label]) => [h('dt', {}, label), h('dd', {}, MEANS[value])])),
-        h('p', { class: 'hint admin-note' }, 'Nobody opens a galaxy from here. You see how many galaxies somebody is in, never which.'))),
+        h('p', { class: 'hint admin-note' }, 'Nobody opens a galaxy from here. You see how many galaxies somebody is in, never which.')),
+      activity(app, log)),
   };
 }

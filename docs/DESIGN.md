@@ -431,7 +431,8 @@ away. For a super admin, "New account" is the gold button in the heading and ope
 the name, the email address or username, and a new password, with "Delete account..." in `danger` apart from Save and Cancel. Deleting asks in
 a window of its own, as in Settings, and says how many galaxies go with the account. What could let somebody into an account, or take it away,
 asks for their own password, in the last field. A locked row says so with the lock and a date, and its name turns quiet; colour alone never says it. What each type may do is said once,
-under the list, and so is that admins see accounts and never galaxies.
+under the list, and so is that admins see accounts and never galaxies. "Activity" follows as its own card: a column of times in `ink-3` with
+tabular figures, and a sentence for each entry, "You" for whoever reads it.
 
 ### Plugins
 What a plugin shows looks like HELIOS: its buttons, fields, tables and links get the styles of the app, and it can only set a few styles

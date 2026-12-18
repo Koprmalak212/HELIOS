@@ -269,6 +269,41 @@ test('a super admin deletes users and admins, but never the last owner of what o
   assert.deepEqual((await boss.get('/api/admin/accounts')).body.accounts.map((one) => one.name), ['boss', 'bob']);
 });
 
+test('the Bridge keeps a log of what captains and admirals did, with the names as they were', async (t) => {
+  const { boss, admin, alice, bob, idOf } = await people(t);
+  const at = (name) => `/api/admin/accounts/${idOf(name)}`;
+  await boss.put(`${at('bob')}/type`, { accountType: 'admin' });
+  await boss.put(`${at('bob')}/type`, { accountType: 'admin' }); // no change, so no entry
+  await admin.put(`${at('alice')}/lock`, { isLocked: true });
+  await admin.put(`${at('alice')}/lock`, { isLocked: false });
+  await boss.put(at('alice'), { displayName: 'Alice B', email: 'alice@example.com', newPassword: 'a new secret', password: PASSWORD });
+  const made = (await boss.post('/api/admin/accounts', { displayName: 'Carol', email: 'carol', newPassword: 'carol secret', accountType: 'user', password: PASSWORD })).body.account;
+  assert.equal((await boss.post(`/api/admin/accounts/${made.id}/delete`, { password: PASSWORD })).status, 204);
+
+  assert.equal((await alice.get('/api/admin/log')).status, 401); // signed out by the new password
+  assert.equal((await bob.get('/api/admin/log')).status, 200); // a captain now
+  const { entries, hasMore } = (await admin.get('/api/admin/log')).body;
+  assert.equal(hasMore, false);
+  assert.deepEqual(entries.map(({ actor, action, target, detail }) => [actor.name, action, target.name, detail]), [
+    ['boss', 'delete', 'Carol', null],
+    ['boss', 'create', 'Carol', 'user'],
+    ['boss', 'edit', 'alice', 'name,password'],
+    ['admin', 'unlock', 'alice', null],
+    ['admin', 'lock', 'alice', null],
+    ['boss', 'type', 'bob', 'admin'],
+  ]);
+  // A deleted account is named, but no longer points anywhere; nothing in the log is a secret.
+  assert.equal(entries[0].target.id, null);
+  assert.doesNotMatch(JSON.stringify(entries), /secret|correct horse/);
+
+  // Fifty at a time, older ones on request.
+  for (let n = 0; n < 50; n += 1) await admin.put(`${at('alice')}/lock`, { isLocked: n % 2 === 0 });
+  const first = (await admin.get('/api/admin/log')).body;
+  assert.deepEqual([first.entries.length, first.hasMore], [50, true]);
+  const older = (await admin.get(`/api/admin/log?before=${first.entries.at(-1).id}`)).body;
+  assert.deepEqual([older.entries.length, older.hasMore], [6, false]);
+});
+
 test('the account type script names the types it knows', () => {
   assert.throws(() => setAccountType({ db: null, email: 'x', type: 'owner' }), /user, admin, superadmin/);
 });

@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { CREW_COLORS } from '../../shared/colors.js';
 import { governProblem, isAdmin, userSessions } from '../accounts.js';
+import { adminLog } from '../admin-log.js';
 import { pictureAddress } from '../profile-pictures.js';
 import { accountRemover } from '../remove-account.js';
 import { check, HttpError, newPassword, oneOf, optional, password, signInName } from '../validate.js';
@@ -47,6 +48,7 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
   const forgetTokens = db.prepare('DELETE FROM api_tokens WHERE user_id = ?');
   const tooMany = limiter(loginLimit, 'Too many wrong passwords. Wait 15 minutes, then try again.', { skipSuccessfulRequests: true });
   const removal = accountRemover({ db, live, webhooks, deleted, purgeDeleted, profilePictures });
+  const log = adminLog(db, now);
 
   const shown = (actor, row, session = {}) => ({
     id: row.id,
@@ -117,6 +119,7 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
     const { accountType } = check(req.body, { accountType: oneOf(['user', 'admin'], 'Choose captain or ensign.') });
     const row = target(req);
     setType.run(accountType, row.id);
+    if (accountType !== row.account_type) log.add({ actor: req.user, action: 'type', target: row, detail: accountType });
     answer(req, res, row.id);
   });
 
@@ -127,14 +130,20 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
     if (isLocked && !row.locked_at) {
       setLocked.run(now().toISOString(), row.id);
       sessions.endAll(row.id, live);
+      log.add({ actor: req.user, action: 'lock', target: row });
     }
-    if (!isLocked) setLocked.run(null, row.id);
+    if (!isLocked && row.locked_at) {
+      setLocked.run(null, row.id);
+      log.add({ actor: req.user, action: 'unlock', target: row });
+    }
     answer(req, res, row.id);
   });
 
   router.post('/admin/accounts/:id/sign-out', (req, res) => {
     const row = target(req);
-    res.json({ ended: sessions.endAll(row.id, live) });
+    const ended = sessions.endAll(row.id, live);
+    if (ended) log.add({ actor: req.user, action: 'sign-out', target: row });
+    res.json({ ended });
   });
 
   // A new account, made by a super admin, who hands on the password. It starts as a user or an admin, never a super admin,
@@ -160,6 +169,7 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
       createdAt: now().toISOString(),
       accountType: input.accountType,
     }));
+    log.add({ actor: req.user, action: 'create', target: { id: Number(lastInsertRowid), display_name: input.displayName }, detail: input.accountType });
     answer(req, res.status(201), Number(lastInsertRowid));
   });
 
@@ -188,6 +198,9 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
     })());
     if (hash) sessions.endAll(row.id, live);
     if (input.displayName !== row.display_name) live.profileChanged(row.id);
+    const changed = [input.displayName !== row.display_name && 'name', isNewEmail && 'sign-in', hash && 'password'].filter(Boolean);
+    // Under the name it had before, so that the log says whose name changed.
+    if (changed.length) log.add({ actor: req.user, action: 'edit', target: row, detail: changed.join(',') });
     answer(req, res, row.id);
   });
 
@@ -211,7 +224,14 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
       throw new HttpError(409, `${name} is alone in ${count(filledClusters.length, 'cluster that still has', 'clusters that still have')} galaxies. ${name} has to delete those galaxies, or invite somebody to own ${filledClusters.length > 1 ? 'them' : 'it'}, first. ${meanwhile}`);
     }
     removal.remove(row.id);
+    log.add({ actor: req.user, action: 'delete', target: { display_name: name } });
     res.status(204).end();
+  });
+
+  // What was done here, newest first, 50 at a time: ?before= the oldest entry shown so far.
+  router.get('/admin/log', (req, res) => {
+    const before = Number(req.query.before);
+    res.json(log.list(Number.isSafeInteger(before) && before > 0 ? before : undefined));
   });
 
   return router;

@@ -408,6 +408,20 @@ CREATE TABLE IF NOT EXISTS password_resets (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS password_resets_by_user ON password_resets(user_id);
 
+-- What captains and admirals did on the Bridge, and admirals to HELIOS itself. The names are kept as they were, so an
+-- entry still says who it was about once the account is gone. Never a password, a code or a link.
+CREATE TABLE IF NOT EXISTS admin_log (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  at          TEXT NOT NULL,
+  actor_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  actor_name  TEXT NOT NULL,
+  action      TEXT NOT NULL,
+  target_id   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  target_name TEXT,
+  detail      TEXT
+);
+CREATE INDEX IF NOT EXISTS admin_log_by_time ON admin_log(at);
+
 -- Tokens for scripts: one person, one galaxy. Only a hash of the token is kept.
 CREATE TABLE IF NOT EXISTS api_tokens (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
