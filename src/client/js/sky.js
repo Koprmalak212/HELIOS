@@ -1,7 +1,7 @@
 import { drawn, h } from './dom.js';
 import { placeOf } from './places.js';
 import { bestPlace, cross, dot, drawTwinkling, GALAXY, isLoaded, loaded, mix, paintSky, placeAt, showSky, unit } from './stars.js';
-import { onTheme, themeColors } from './theme.js';
+import { isDaylight, onTheme, themeColors } from './theme.js';
 
 // Which part of the real sky is over the reader, and the strip of it above every page that does not have its own. What
 // is in the sky and how it is drawn is in stars.js. Angles are in degrees.
@@ -191,10 +191,13 @@ export function band(user) {
       const clear = clearOf(textBoxes().map((box) => ({
         left: box.left + scrollX, right: box.right + scrollX, top: box.top + scrollY, bottom: box.bottom + scrollY,
       })));
-      const sky = paintSky(lookOut(here, width, small ? 64 : 72, limb), { ratio: Math.min(devicePixelRatio || 1, 2), changed: draw });
       c.clearRect(0, 0, width, height);
-      showSky(c, sky, { clear, dim: clear });
-      drawTwinkling(c, sky);
+      // By day the sky is blue air, and no star can be seen in it.
+      if (!isDaylight()) {
+        const sky = paintSky(lookOut(here, width, small ? 64 : 72, limb), { ratio: Math.min(devicePixelRatio || 1, 2), changed: draw });
+        showSky(c, sky, { clear, dim: clear });
+        drawTwinkling(c, sky);
+      }
       const { limb: day, 'limb-night': night, 'limb-edge': ends } = themeColors();
       drawGround(c, width, height, limb, [[0, ends], [0.5, isDay ? day : night], [1, ends]]);
     };

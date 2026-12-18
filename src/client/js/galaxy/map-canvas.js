@@ -79,13 +79,14 @@ const SPRITES = { star: (color) => starSprite(color, false), bright: (color) => 
  * point at says, or nothing for no card.
  */
 export function mapCanvas({ open, menu, insets, covered = () => [], describe = () => null }) {
-  const canvas = h('canvas', { tabindex: 0, role: 'application' });
+  // Stars are light on dark, also when the page is not.
+  const canvas = h('canvas', { class: 'night', tabindex: 0, role: 'application' });
   // Where the sun is, for the wave when signing out.
   const marker = h('i', { class: 'map-sun', 'data-sun': 0.5, hidden: true });
   // The card is for the eye only: the tree and the page of a star say the same.
   const card = h('div', { class: 'map-card', 'aria-hidden': 'true' });
   const c = canvas.getContext('2d');
-  let colors = themeColors();
+  let colors = themeColors(canvas);
   const sprites = new Map();
   const sprite = (kind, color) => {
     const key = kind + color;
@@ -1167,7 +1168,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
   resize.observe(canvas);
   document.fonts.ready.then(() => { widths.clear(); redraw(); });
   const offTheme = onTheme(() => {
-    colors = themeColors();
+    colors = themeColors(canvas);
     if (backdrop) backdrop.key = null;
     redraw();
   });

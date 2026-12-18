@@ -88,7 +88,7 @@ Bring your vault, and keep writing the way you are used to.
 - **The notes of plugins**: tables and lists of **Dataview**, dates and repeats of **Tasks**, boards of **Kanban**, inline fields
   (`key:: value`), the simple placeholders of **Templater**, and the words in an **Excalidraw** drawing. HELIOS reads these itself.
 - **Themes and CSS snippets** made for Obsidian: the colours and letters of a theme count for the whole galaxy, `cssclasses` for
-  one note. HELIOS has [themes of its own](#eight-themes) too.
+  one note. HELIOS has [themes of its own](#nine-themes) too.
 - **Plugins**: the plugin API has the shape of Obsidian's: `manifest.json`, `main.js` and `require('obsidian')`. A plugin adds
   commands, blocks, panels, settings, suggestions while you type, and layers on the Star Map. A small plugin made for
   Obsidian can run as it is.
@@ -99,12 +99,15 @@ What does not work: plugins that change the editor itself (CodeMirror), show a f
 the large ones do one of these, so several of those HELIOS replaces by reading their notes itself. [docs/PLUGINS.md](docs/PLUGINS.md) has the whole API, what is not
 supported, and how to write a plugin; [docs/examples/plugins/reading-time](docs/examples/plugins/reading-time) is a complete one.
 
-## Eight themes
+## Nine themes
 
-![The same note about the quadratic formula in eight themes: HELIOS in night blue, Mars in rust, Europa in grey, Neptune in deep blue, Orion in plum, Aurora in dark green, Moon in warm grey with typewriter letters, and Eclipse in black](docs/screenshots/themes.webp)
+![The same note about the quadratic formula in the eight dark themes: HELIOS in night blue, Mars in rust, Europa in grey, Neptune in deep blue, Orion in plum, Aurora in dark green, Moon in warm grey with typewriter letters, and Eclipse in black](docs/screenshots/themes.webp)
 
 HELIOS, Mars, Europa, Neptune on top; Orion, Aurora, Moon, Eclipse below. A theme changes the colours, the letters, the
 light on the edge of the planet, the Star Map and the diagrams.
+
+The ninth, **Daylight**, is light: ink on white under a pale blue sky, for a bright room. By day no star can be seen, so the
+strip above a page is blue air; the Star Map, the Cluster Map and the pictures of galaxies stay at night.
 
 - **For you**: choose one in Settings, and it is everywhere you sign in.
 - **For a team**: the owners of a cluster choose one for its pages and all its galaxies.
@@ -255,7 +258,7 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
   date. It works as whoever is signed in, so there is no token in it.
 - **Tokens for scripts**: a script reads and writes one galaxy with a token made in Settings (shown once, kept as a
   hash, never more than an editor).
-- **Themes**: eight to choose from, for yourself, for a cluster or for a galaxy. See [Eight themes](#eight-themes).
+- **Themes**: nine to choose from, eight dark ones and a light one, for yourself, for a cluster or for a galaxy. See [Nine themes](#nine-themes).
 - **Snippets and plugins**: an owner adds them for a galaxy, and plugins also for a whole cluster. See
   [Works with Obsidian](#works-with-obsidian).
 - **Webhooks**: owners get a signed POST when stars are created, changed, deleted or restored (titles, never text);

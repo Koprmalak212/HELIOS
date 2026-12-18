@@ -216,7 +216,7 @@ variables `--font-heading`, `--font-ui`, `--font-note` and `--font-code`.
 
 Six themes have one family of their own for titles and notes, loaded when the theme is shown (`fonts` in `src/shared/themes.js`): Bitter
 for Mars, Atkinson Hyperlegible Next for Europa, Literata for Neptune, Vollkorn for Orion, Schibsted Grotesk for Aurora and Courier Prime for
-Moon. Eclipse has those of HELIOS. The interface is in Inter in every theme, and the name HELIOS in Sora.
+Moon. Eclipse and Daylight have those of HELIOS. The interface is in Inter in every theme, and the name HELIOS in Sora.
 
 **The Own Words Rule.** Newsreader is for what people write in a star, while typing and afterwards, and for excerpts in search. Nothing the
 app says is in Newsreader. A title is a heading, so it is in Sora.
@@ -411,10 +411,14 @@ it whole, in a window with the name under it; initials are not a button. The sma
 loaded when somebody asks to see it.
 
 ### Themes
-Eight themes come with HELIOS (`src/shared/themes.js`, `src/client/css/themes.css`). Each is something in the sky with a light of its own, and
+Nine themes come with HELIOS (`src/shared/themes.js`, `src/client/css/themes.css`). Each is something in the sky with a light of its own, and
 gives a value to every name that a theme changes: five surfaces from far to near, three inks, an accent (`gold`), a second one for tags
-(`air`), and the light on the edge of the planet (`limb`). They are all dark: the sky, the maps, the photograph of the sun and the group
-colours are made for that. `test/themes.test.js` measures them: 4.5:1 or more for every text on every surface, and 3:1 for the edge of a field.
+(`air`), and the light on the edge of the planet (`limb`). Eight are dark: the sky, the maps, the photograph of the sun and the group
+colours are made for that. The ninth, Daylight (`isLight` in `src/shared/themes.js`), is ink on white under a pale blue sky. By day no star
+is drawn in the strip above a page or behind a galaxy (`isDaylight()` in `theme.js`); what shows the night sky anyway, the Star Map, the
+Cluster Map and the pictures of galaxies and clusters, has the class `night` and keeps the colours of HELIOS, also for its letters and
+controls. Its accent is a dark amber with white on it, its shadows are soft and blue-grey, and callouts and the changes in History have
+darker tones of their own. Graphs and charts take the inks of the theme (`nodeOf` in `block-plot.js`), and diagrams their light fills. `test/themes.test.js` measures them: 4.5:1 or more for every text on every surface, and 3:1 for the edge of a field.
 
 The sun, the brand and the colours of groups and people are the same in every theme. The theme on the page is `data-theme` on `<html>`,
 and the same attribute on a sample in the list gives it the colours of its own theme. What counts first: a CSS file of the galaxy, the theme

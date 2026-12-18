@@ -685,15 +685,19 @@ The orbit view (/g/<id>?orbit=<star id>):
 
 4.14.2 Themes and snippets  (in Settings, in the settings of a cluster, and in Galaxy settings)
 
-- HELIOS comes with eight themes. All of them are dark:
+- HELIOS comes with nine themes. Eight of them are dark:
     - HELIOS: night blue, with the gold of the sun;
     - Mars: rust and dust, and the blue of a sunset there;
-    - Europa: grey ice with rust-red cracks, the lightest, with very clear letters;
+    - Europa: grey ice with rust-red cracks, the lightest of the dark ones, with very clear letters;
     - Neptune: deep blue under white clouds;
     - Orion: plum-coloured gas around a teal heart;
     - Aurora: green light over a dark forest;
     - Moon: grey dust without a colour, and notes from a typewriter;
     - Eclipse: true black, with the red edge of a hidden sun.
+  The ninth is light:
+    - Daylight: ink on white under a pale blue sky, for a bright room. By day no star can be seen, so
+      the strip above a page and the space around a galaxy are blue air. The Star Map, the Cluster
+      Map and the pictures of galaxies and clusters stay at night, with the colours of HELIOS.
 - A theme changes the colours, the letters of notes and headings, the light on the edge of the planet,
   the sky of the Star Map and of the Cluster Map, and the diagrams. The sun, and the colours of
   sectors and people, stay as they are.
@@ -1215,7 +1219,8 @@ Nobody governs a super admin or their own account on the admin page.
 
 - A dark space theme: near-black navy, with gold for buttons, the current page, links between stars
   and the focus ring, and a separate colour for tags. Panels and cards have round corners, and
-  buttons are pills. Seven other themes, all dark, have colours and letters of their own: see 4.14.2.
+  buttons are pills. Seven other dark themes and a light one, Daylight, have colours and letters of
+  their own: see 4.14.2.
 - Fonts: Sora for headings, Inter for the interface, and Newsreader for the text of notes. Another theme
   can have other ones for headings and notes: Bitter, Atkinson Hyperlegible Next, Literata, Vollkorn,
   Schibsted Grotesk or Courier Prime.

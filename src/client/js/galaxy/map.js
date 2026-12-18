@@ -807,7 +807,7 @@ export async function mapView(space, { query }) {
 
   return {
     title: `Star Map · ${space.galaxy.name}`,
-    content: h('div', { class: 'map' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, map.marker, map.card, top, timeBar, bottom, message, panel),
+    content: h('div', { class: 'map night' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, map.marker, map.card, top, timeBar, bottom, message, panel),
     shown: () => map.redraw(),
     leave() {
       isLeft = true;

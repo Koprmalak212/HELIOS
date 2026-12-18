@@ -9,7 +9,7 @@ const AROUND = [[0.76, 0.3, 0.42], [0.24, 0.72, 0.38], [0.78, 0.76, 0.34], [0.2,
  * of the gas between them. Each galaxy is its own picture from the list of galaxies, so they look the same there.
  */
 export function clusterPicture({ id, pictures }, size = 88) {
-  const canvas = h('canvas', { class: 'cluster-picture', width: size * 2, height: size * 2, 'aria-hidden': 'true' });
+  const canvas = h('canvas', { class: 'cluster-picture night', width: size * 2, height: size * 2, 'aria-hidden': 'true' });
   const c = canvas.getContext('2d');
   c.scale(2, 2);
   // The gas between the galaxies glows in X-rays; here a cool haze, so it does not compete with their cores.

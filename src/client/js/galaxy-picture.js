@@ -8,7 +8,7 @@ const SIZE = 88;
  * same sector have the same colour, and stars with more links are larger.
  */
 export function galaxyPicture({ id, picture }) {
-  const canvas = h('canvas', { class: 'galaxy-picture', width: SIZE * 2, height: SIZE * 2, 'aria-hidden': 'true' });
+  const canvas = h('canvas', { class: 'galaxy-picture night', width: SIZE * 2, height: SIZE * 2, 'aria-hidden': 'true' });
   const c = canvas.getContext('2d');
   c.scale(2, 2);
   c.translate(SIZE / 2, SIZE / 2);

@@ -1,9 +1,18 @@
-import { numberText } from '../../../shared/plot.js';
+import { AXIS, GRID, INK, INK_2, INK_3, numberText, SURFACE } from '../../../shared/plot.js';
 import { h, s } from '../dom.js';
 
 // What graphs and charts have in common: their tree as elements, the numbers at a place, and the table under them.
 
-export const nodeOf = (tree) => (typeof tree === 'object' ? s(tree.tag, tree.attrs, tree.children.map(nodeOf)) : tree);
+// Graphs and charts are drawn in the colours of HELIOS, which a read-only page keeps. Here they take those of the theme.
+const THEMED = new Map([[INK, 'var(--ink)'], [INK_2, 'var(--ink-2)'], [INK_3, 'var(--ink-3)'], [GRID, 'var(--line)'], [AXIS, 'var(--line-strong)'], [SURFACE, 'var(--planet)']]);
+export function nodeOf(tree) {
+  if (typeof tree !== 'object') return tree;
+  const node = s(tree.tag, tree.attrs, tree.children.map(nodeOf));
+  for (const name of ['fill', 'stroke']) {
+    if (THEMED.has(tree.attrs[name])) node.style[name] = THEMED.get(tree.attrs[name]);
+  }
+  return node;
+}
 
 /** What each colour is. `items` is [{ name, mark }] with the mark as a tree. */
 export const legend = (items) => h('ul', { class: 'drawn-legend' }, items.map(({ name, mark }) => h('li', {}, nodeOf(mark), name)));

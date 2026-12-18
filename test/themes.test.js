@@ -15,7 +15,7 @@ function blocksOf(text, selector) {
   return new Map([...text.matchAll(selector)].map(([, key, body]) => [key, Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]))]));
 }
 const palettes = new Map([
-  ...blocksOf(css('app'), /:root, \[data-theme="([\w-]+)"\] \{([^}]*)\}/g),
+  ...blocksOf(css('app'), /:root, \[data-theme="([\w-]+)"\][^{]*\{([^}]*)\}/g),
   ...blocksOf(css('themes'), /^\[data-theme="([\w-]+)"\] \{([^}]*)\}/gm),
 ]);
 

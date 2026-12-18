@@ -9,8 +9,23 @@ const mix = (from, to, share) => `#${[1, 3, 5].map((i) => {
   return Math.round(a + (b - a) * share).toString(16).padStart(2, '0');
 }).join('')}`;
 
+/** How light a colour is, from 0 to 1. */
+const lightOf = (color) => [1, 3, 5].reduce((sum, i, n) => sum + parseInt(color.slice(i, i + 2), 16) * [0.2126, 0.7152, 0.0722][n], 0) / 255;
+
+/** Fills of their own, for a dark page and for a light one. */
+const FILLS = {
+  dark: {
+    task: '#2c4a78', taskBorder: '#5c86c4', activeTask: '#3c6199', activeTaskBorder: '#7cc2ff', crit: '#7a3b3b', critBorder: '#ffa596', git: '#33406b',
+    scale: ['#24406b', '#1f5347', '#5a3a24', '#4a2f5e', '#5a2f3f', '#2d4f63', '#4c4a22', '#33406b'],
+  },
+  light: {
+    task: '#cfe0f7', taskBorder: '#4f7fc0', activeTask: '#b3cdf2', activeTaskBorder: '#175aab', crit: '#f6d3cf', critBorder: '#ad231b', git: '#c9d4f0',
+    scale: ['#d3e1f7', '#cdeadf', '#f3dcc6', '#e3d4ef', '#f2d2dc', '#cfe3ec', '#ebe6c4', '#d6dcf2'],
+  },
+};
+
 /** What Mermaid has to know, in the colours of the page that asks: see src/client/js/theme.js. */
-const settings = ({ ink: INK, 'ink-2': INK_2, 'ink-3': LINE, card: GROUND, raised: CARD }) => ({
+const settings = ({ ink: INK, 'ink-2': INK_2, 'ink-3': LINE, card: GROUND, raised: CARD }, isDark = lightOf(GROUND) < 0.5, fill = FILLS[isDark ? 'dark' : 'light']) => ({
   startOnLoad: false,
   securityLevel: 'strict',
   htmlLabels: false,
@@ -23,9 +38,9 @@ const settings = ({ ink: INK, 'ink-2': INK_2, 'ink-3': LINE, card: GROUND, raise
   flowchart: { htmlLabels: false, useMaxWidth: false, curve: 'basis' },
   gantt: { useMaxWidth: false, barHeight: 24, fontSize: 13, sectionFontSize: 13 },
   theme: 'base',
-  darkMode: true,
+  darkMode: isDark,
   themeVariables: {
-    darkMode: true,
+    darkMode: isDark,
     background: GROUND,
     fontSize: '15px',
     primaryColor: CARD,
@@ -58,21 +73,21 @@ const settings = ({ ink: INK, 'ink-2': INK_2, 'ink-3': LINE, card: GROUND, raise
     sectionBkgColor: mix(GROUND, CARD, 0.6),
     altSectionBkgColor: GROUND,
     gridColor: mix(CARD, LINE, 0.3),
-    taskBkgColor: '#2c4a78',
-    taskBorderColor: '#5c86c4',
+    taskBkgColor: fill.task,
+    taskBorderColor: fill.taskBorder,
     taskTextColor: INK,
     taskTextLightColor: INK,
     taskTextDarkColor: INK,
     taskTextOutsideColor: INK_2,
-    activeTaskBkgColor: '#3c6199',
-    activeTaskBorderColor: '#7cc2ff',
+    activeTaskBkgColor: fill.activeTask,
+    activeTaskBorderColor: fill.activeTaskBorder,
     doneTaskBkgColor: mix(CARD, LINE, 0.1),
     doneTaskBorderColor: LINE,
-    critBkgColor: '#7a3b3b',
-    critBorderColor: '#ffa596',
-    todayLineColor: '#ffa596',
+    critBkgColor: fill.crit,
+    critBorderColor: fill.critBorder,
+    todayLineColor: fill.critBorder,
     dropShadow: 'none',
-    git0: '#33406b',
+    git0: fill.git,
     gitBranchLabel0: INK,
     // The colours of charts (see src/shared/plot.js), with dark words on them.
     ...Object.fromEntries(['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'].map((color, i) => [`pie${i + 1}`, color])),
@@ -85,7 +100,7 @@ const settings = ({ ink: INK, 'ink-2': INK_2, 'ink-3': LINE, card: GROUND, raise
     pieTitleTextSize: '17px',
     pieLegendTextSize: '14px',
     pieSectionTextSize: '14px',
-    ...Object.fromEntries(['#24406b', '#1f5347', '#5a3a24', '#4a2f5e', '#5a2f3f', '#2d4f63', '#4c4a22', '#33406b'].flatMap((color, i) => [[`cScale${i}`, color], [`cScaleLabel${i}`, INK], [`cScalePeer${i}`, LINE]])),
+    ...Object.fromEntries(fill.scale.flatMap((color, i) => [[`cScale${i}`, color], [`cScaleLabel${i}`, INK], [`cScalePeer${i}`, LINE]])),
   },
 });
 

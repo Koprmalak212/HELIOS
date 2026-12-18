@@ -292,6 +292,8 @@ a.last-change:hover { color: var(--ink); text-decoration: underline; text-underl
 .changes > ins { background: #11352f; color: #b5f2d4; }
 .changes > ins::before { content: '+'; }
 .changes > del { background: #43202b; color: #ffc9c0; }
+[data-theme="daylight"] .changes > ins { background: #d3f0e1; color: #0b4d30; }
+[data-theme="daylight"] .changes > del { background: #f8d9d6; color: #8a1c14; }
 .changes > del::before { content: '−'; }
 .changes > .skipped { padding-block: 0.4rem; color: var(--ink-3); font: 400 0.8125rem var(--font-ui); }
 
@@ -982,6 +984,11 @@ table.properties tbody tr:hover { background: var(--hover); }
 .callout[data-tone="warning"] { --tone: #ffa273; }
 .callout[data-tone="danger"] { --tone: #ff9a9a; }
 .callout[data-tone="quote"] { --tone: var(--ink-2); }
+/* By day the tones are darker, so that a title can be read on the light page. */
+[data-theme="daylight"] .callout:not([data-tone="quote"]) { --tone: #1d58b3; }
+[data-theme="daylight"] .callout[data-tone="tip"] { --tone: #0a6842; }
+[data-theme="daylight"] .callout[data-tone="warning"] { --tone: #924200; }
+[data-theme="daylight"] .callout[data-tone="danger"] { --tone: #b3261e; }
 .callout .callout { padding: 0.35rem 0 0; background: none; }
 .callout-title { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0; color: var(--tone); font: 600 0.9375rem/1.4 var(--font-ui); }
 .callout-title .icon { flex: none; }

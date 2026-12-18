@@ -1,5 +1,6 @@
 /* The themes that come with HELIOS, which src/shared/themes.js names. Each gives a value to every colour at the top of app.css,
-   and test/themes.test.js measures whether all of them can be read. A theme is on the page, or on a sample of it. */
+   and test/themes.test.js measures whether all of them can be read. A theme is on the page, or on a sample of it. All are dark
+   but Daylight, the last. */
 
 /* On the maps they use what they have on a page. */
 [data-theme]:not([data-theme="helios"]) {
@@ -44,7 +45,7 @@
   --font-note: 'Bitter', Georgia, serif;
 }
 
-/* The lightest of them, for a room that is not dark. */
+/* The lightest of the dark ones, for a room that is not dark. */
 [data-theme="europa"] {
   --space: #101619;
   --ground: #151c21;
@@ -248,4 +249,44 @@
 
   --font-heading: 'Sora', sans-serif;
   --font-note: 'Newsreader', Georgia, serif;
+}
+
+/* By day: ink on white paper, under a pale blue sky in which no star can be seen. For a bright room. Whatever shows the night
+   sky, such as the Star Map, has the class "night" and keeps the colours of HELIOS: see the top of app.css. */
+[data-theme="daylight"] {
+  --space: #dde7f3;
+  --ground: #e9eef5;
+  --planet: #f2f5f9;
+  --card: #fbfcfd;
+  --raised: #ffffff;
+
+  --light: 30 44 80;
+  --line-strong: #737c94;
+
+  --ink: #141a2b;
+  --ink-2: #414a61;
+  --ink-3: #535c75;
+
+  --gold: #945400;
+  --gold-light: #804700;
+  --on-gold: #ffffff;
+
+  --air: #175aab;
+  --danger: #ad231b;
+  --code: #295586;
+
+  --selected: #cddbf6;
+  --match: #f4e2b8;
+
+  --limb: #6f9fe0;
+  --limb-night: #5a82c4;
+  --limb-edge: #a9c0e2;
+
+  --font-heading: 'Sora', sans-serif;
+  --font-note: 'Newsreader', Georgia, serif;
+}
+/* What daylight changes besides its colours: the controls of the browser, and softer shadows. */
+:is([data-theme="daylight"]) {
+  color-scheme: light;
+  --shadow: 0 1px 2px rgb(20 30 60 / 0.1), 0 12px 32px rgb(20 30 60 / 0.14);
 }

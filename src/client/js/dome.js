@@ -4,7 +4,7 @@ import { rememberedPlace } from './places.js';
 import { clearOf, dimAround, lookUp, textBoxes } from './sky.js';
 import { drawTwinkling, isLoaded, loaded, paintSky, showSky } from './stars.js';
 import { isWave } from './sun-show.js';
-import { onTheme, themeColors } from './theme.js';
+import { isDaylight, onTheme, themeColors } from './theme.js';
 
 // The sky behind the sun on the sign-in page and the list of galaxies, and in the bar of a galaxy: the real one over the
 // reader's timezone at the moment that HELIOS was opened, looking at where the Milky Way is at its best. It stands still,
@@ -37,6 +37,8 @@ export function dome(user, { isStill = false } = {}) {
   /** Puts the sky on the page, darker around the texts where they are now. */
   function show() {
     const c = start(far);
+    // By day the sky is blue air, and no star can be seen in it.
+    if (isDaylight()) return start(near);
     const texts = textBoxes();
     const dim = dimAround(texts);
     showSky(c, sky, { clear: clearOf(texts), dim: isStill ? (x, y) => 0.65 * dim(x, y) : dim });
@@ -60,7 +62,7 @@ export function dome(user, { isStill = false } = {}) {
     requestAnimationFrame(() => {
       isWaiting = false;
       if (!box.isConnected || !width) return;
-      if (isOld || !sky) {
+      if ((isOld || !sky) && !isDaylight()) {
         ratio = Math.min(devicePixelRatio || 1, 2);
         sky = paintSky(lookUp(place, opened, width, height), { ratio, hasLines: Boolean(user) && !isStill, changed: paintAgain });
         isOld = false;
@@ -102,7 +104,7 @@ export function dome(user, { isStill = false } = {}) {
     if (now - last < 30) return;
     const passed = Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (isWave() || mayNotMove() || !sky) return;
+    if (isWave() || mayNotMove() || !sky || isDaylight()) return;
     clock += passed;
     twinkle();
   }

@@ -109,7 +109,8 @@ export function clusterMap({ id, name, galaxies, pairs, caption, about, open }) 
     bodyOf.get(b).near.add(bodyOf.get(a));
   }
   const most = Math.max(1, ...pairs.map((pair) => pair.total));
-  const node = h('div', { class: 'cluster-map' }, canvas,
+  // Stars are light on dark, also when the page is not.
+  const node = h('div', { class: 'cluster-map night' }, canvas,
     h('ul', { 'aria-label': `Galaxies of ${name}` }, bodies.map((body) => h('li', {}, body.link))), card);
 
   let size = { width: 0, height: 0, dense: 1 };
@@ -205,8 +206,8 @@ export function clusterMap({ id, name, galaxies, pairs, caption, about, open }) 
 
   function draw(now, passed) {
     const { width, height, dense } = size;
-    if (colors !== themeColors()) {
-      colors = themeColors();
+    if (colors !== themeColors(node)) {
+      colors = themeColors(node);
       sky = null;
       glints = null;
     }
