@@ -3,7 +3,7 @@ import { h } from '../dom.js';
 import { emptyPage, field } from '../ui.js';
 import { page } from './auth.js';
 
-/** A link from "npm run reset-link": choose a new password, and enter on the sun's wave. */
+/** A link from an admiral or "npm run reset-link": choose a new password, and enter on the sun's wave. */
 export async function resetView(app, { params: [token] }) {
   let link;
   try {
@@ -13,7 +13,7 @@ export async function resetView(app, { params: [token] }) {
     return {
       title: 'Link does not work',
       content: h('div', { class: 'narrow' }, emptyPage('This link does not work any more',
-        'A link to choose a new password works once, for an hour. Ask whoever runs HELIOS for a new one.',
+        'A link to choose a new password works once, for an hour. Ask an admiral of HELIOS for a new one.',
         h('a', { class: 'button', href: '/login' }, 'Go to sign in'))),
     };
   }

@@ -74,6 +74,9 @@ You need Node.js 22.2 or newer.
   npm test                    runs the automated tests, each on a temporary database
   npm run reset-link -- EMAIL makes a link to choose a new password for that account; it works
                               once, for an hour. HELIOS sends no email, so you hand it on yourself
+  npm run two-step-off -- EMAIL
+                              turns off two-step sign-in (4.3) for somebody who lost their phone
+                              and their recovery codes
   npm run account-type -- EMAIL TYPE
                               makes that account a user, an admin or a super admin (4.21). Only
                               this makes a super admin
@@ -132,6 +135,11 @@ copy the folder to another device too. To put one back:
 - Sign in with your email address, or the username a super admin gave you (4.21), and your password.
   Upper or lower case does not matter. "Forgot your password?" says to ask an admiral for a link
   to choose a new one (4.3.1).
+- With two-step sign-in on (4.3), the right password leads to "Enter your code": the six digits
+  the authenticator app shows now, or one of the recovery codes, in any case and with or without
+  the dash. Only then is the browser signed in, and only then comes the solar wave (or the other
+  way in). The code is asked for within 5 minutes and 5 tries; after that, and for a used code,
+  the password is asked again. "Start again" goes back to the password.
 - Create an account with a name, an email address and a password of 8 to 72 characters. The
   timezone of your browser is saved with the new account, and you get a random colour.
 - Who can create an account is up to the admirals (4.21): anybody (the default), only somebody who
@@ -188,6 +196,20 @@ copy the folder to another device too. To put one back:
   in is signed out, and every token for scripts is revoked. This one stays signed in with a new
   session, so a copy of its cookie stops working too; its other tabs carry on by themselves. A reset link that was made before stops
   working, also after changing the email address.
+- Two-step sign-in: off until you turn it on. Then signing in takes a code from an authenticator
+  app on your phone too (Google Authenticator, Microsoft Authenticator, 1Password, Aegis and others:
+  TOTP, six digits, every 30 seconds).
+    - "Turn on..." asks for your password, then shows a QR code for the app, with the key to type
+      in by hand under it. The QR code is made in the browser, never by another service. The code
+      the app then shows turns it on; a wrong one, or one after 10 minutes, does not.
+    - Then come 10 recovery codes, such as "b4p2p-u75ut", shown only this once, with Copy and
+      "Save as a file". Each lets you in once instead of a code, for when the phone is lost.
+    - When it is on: how many recovery codes are left, "New recovery codes..." (with your password;
+      the old ones stop working) and "Turn off..." (with your password).
+    - Browsers that are signed in stay signed in. Tokens for scripts (4.17) and read-only links work
+      as before: they never sign in.
+    - Lost both the phone and the recovery codes: an admiral turns it off on the Bridge (4.21), or
+      whoever runs HELIOS with "npm run two-step-off -- EMAIL".
 - Email address: a new address and the password. An address that another account uses is
   refused. HELIOS sends no email, so the address is not checked.
 - Where you are signed in: every browser with a session for this account, this one first, as
@@ -215,7 +237,8 @@ copy the folder to another device too. To put one back:
 - "Forgot your password?" under the sign-in form (4.1) says whom to ask: an admiral of HELIOS, or
   whoever runs the server. HELIOS sends no email, so the link is handed on.
 - The page shows the sun, which account it is for, and one field for the new password. Saving
-  signs out every browser where the account was signed in, and signs you in here.
+  signs out every browser where the account was signed in, and signs you in here. With two-step
+  sign-in on, it asks for the code first, as signing in does: a new password is no way around it.
 - A used or expired link says "This link does not work any more" and leads to sign in. The link of a
   locked account (4.21) does not work either, until it is unlocked.
 - The link also works in a browser where somebody else is signed in.
@@ -959,6 +982,9 @@ CSS files, for a look that is not in the list (a galaxy only):
   admin's own password. A new password signs the account out everywhere and revokes its tokens for
   scripts; a new email address, username or password ends its reset links. An address or username
   that another account has is refused.
+- When the account has two-step sign-in, "Turn it off" (super admins) under it does that, with the
+  super admin's own password, for somebody who lost their phone and recovery codes. The list says
+  "with two-step sign-in" of each account that has it.
 - Under the new password, "make a link" (super admins) makes a link for the account to choose a new
   password itself (4.3.1), with the super admin's own password. The link is shown once, with "Copy":
   HELIOS sends no email, so it is handed on. A locked account gets none, since it would not work.
@@ -991,8 +1017,8 @@ CSS files, for a look that is not in the list (a galaxy only):
   "You locked Sam out.", "Denis made Sam a captain.", "The server made Jan an admiral." (with "npm
   run account-type"). Every captain and admiral sees it. It lists new ranks, locking and unlocking,
   signing out, new accounts, new names, sign-in names and passwords (that they changed, never what
-  to), deleted accounts, reset links (who made one for whom), server backups made and deleted, and
-  who can create an account, with the names as they were then. 50 at a time, "Show older" for more;
+  to), deleted accounts, reset links (who made one for whom), two-step sign-in turned off, server
+  backups made and deleted, and who can create an account, with the names as they were then. 50 at a time, "Show older" for more;
   entries go after a year.
 
 
@@ -1211,6 +1237,13 @@ Nobody governs a super admin or their own account on the admin page.
   password again, and changing the password signs out every other session.
 - A session that was ended stays ended, also when a request of it was still running at that
   moment: the end of a request only renews a session that is still there.
+- Two-step sign-in (4.3) follows RFC 6238 (TOTP, HMAC-SHA1, 30 seconds, six digits), checked on the
+  server with Node's own crypto. A code of the 30 seconds before or after counts too, and no code
+  is accepted twice, also not by two requests at once. The secret is kept in the database as it is,
+  since the server needs it to check a code; a server backup has it too. Recovery codes are kept as
+  SHA-256 hashes and work once. After the password, the session waits for the code without being
+  signed in, for 5 minutes and 5 wrong codes, and gets a new id when the code is right. Wrong codes
+  count towards the same limit per connection as wrong passwords.
 - A reset link is only kept as a SHA-256 hash, works once and for an hour, and can only be made
   by an admiral, with their own password, or by somebody who can run commands on the server. It is
   shown once, and the Bridge's Activity says who made one for whom, never the link itself.
@@ -1298,7 +1331,7 @@ Nobody governs a super admin or their own account on the admin page.
 Stack: Node.js with Express and SQLite (better-sqlite3) on the server; Vite and plain JavaScript in
 the browser, without a framework; CodeMirror 6 for the editor; Yjs over WebSockets for writing
 together; a canvas with d3-force for the Star Map; markdown-it for markdown; bcrypt for passwords;
-fflate for zip files; sharp for the sun photograph and for pictures.
+fflate for zip files; sharp for the sun photograph and for pictures; uqr for the QR code of two-step sign-in.
 
 Files:
 
@@ -1316,6 +1349,7 @@ Files:
       admin-log.js     what captains and admirals did on the Bridge, for its Activity
       server-settings.js  choices for HELIOS as a whole: who can create an account
       server-backups.js  copies of all of HELIOS, the database and the pictures, on the server
+      two-step.js      two-step sign-in: codes of the authenticator app (TOTP) and recovery codes
       pictures.js      checking, remaking, keeping and cleaning up pictures
       profile-pictures.js  the pictures of people: making the versions, who may see them, cleaning up
       wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
@@ -1353,6 +1387,7 @@ Files:
   scripts/seed.js    the demo users and the demo galaxy
   scripts/reset-link.js  makes a link to choose a new password
   scripts/account-type.js  makes an account a user, an admin or a super admin
+  scripts/two-step-off.js  turns off two-step sign-in for an account
   scripts/make-sky.js  makes the sky behind the pages from NASA's star catalogues
   test/              the automated tests
   docs/PLAN.md       the data model, the build order and the reasons behind the main choices
@@ -1363,12 +1398,14 @@ Files:
 Data model (SQLite):
 
   users          email, password hash, display name, colour, location, timezone, theme, the
-                 account type (user, admin or super admin), when it was locked, and the
+                 account type (user, admin or super admin), when it was locked, the secret
+                 of two-step sign-in and the step of its last code, and the
                  name of the profile picture. Its files are in data/pictures/people/<user>: large and small
                  as WebP, and of a moving one both of them standing still too
   sessions       the sign-in sessions, with when each started and in which browser
   password_resets a hash of a reset link, whose account, when it was made and when it expires
   server_settings choices for HELIOS as a whole, by name: who can create an account
+  two_step_recovery  the recovery codes of two-step sign-in, as SHA-256 hashes
   admin_log      what was done on the Bridge: when, who (and their name then), what, to whom (and
                  their name then), and a detail such as the new rank. Kept for a year
   galaxies       name, theme, its cluster with who there can open it, and when it was deleted and by whom
@@ -1438,7 +1475,8 @@ The API (everything under /api; everything except signing in needs a session, or
     GET    /signups                           who can create an account: open, invited or closed
     POST   /register                          create an account; with "invite" (the code of an invite
                                               link) when only invited people may
-    POST   /login                             sign in
+    POST   /login                             sign in; {needsCode: true} with two-step sign-in
+    POST   /login/code                        {code}: the second step, in the same browser
     POST   /logout                            sign out
     GET    /me                                who is signed in
     PUT    /settings                          name, colour, location, timezone
@@ -1451,6 +1489,11 @@ The API (everything under /api; everything except signing in needs a session, or
     PUT    /account/password                  new password (asks for the current one)
     PUT    /account/email                     new email address (asks for the password)
     POST   /account/delete                    delete the account (asks for the password)
+    GET    /account/two-step                  whether it is on, and how many recovery codes are left
+    POST   /account/two-step/start            a new secret and its otpauth address (asks for the password)
+    POST   /account/two-step                  {code}: turn it on; the answer holds the recovery codes, once
+    POST   /account/two-step/recovery         new recovery codes (asks for the password)
+    POST   /account/two-step/off              turn it off (asks for the password)
     GET    /sessions                          where you are signed in
     DELETE /sessions/:id                      sign out one other session
     POST   /sessions/end-others               sign out everywhere else
@@ -1478,6 +1521,8 @@ The API (everything under /api; everything except signing in needs a session, or
     DELETE /admin/server-backups/:name        delete one (super admins)
     POST   /admin/accounts/:id/reset-link     a link to choose a new password, shown once (super
                                               admins, asks for your password)
+    POST   /admin/accounts/:id/two-step-off   turn off their two-step sign-in (super admins, asks
+                                              for your password)
 
   Galaxies and crew
     GET    /galaxies                          your galaxies
@@ -1669,11 +1714,11 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-474 tests in 61 files, run with "npm test". Each runs on its own temporary database. They cover
+477 tests in 62 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,
-files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page with its log, sign-ups, reset links and server backups, sessions, pins, pictures, profile pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
+files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page with its log, sign-ups, reset links and server backups, two-step sign-in with the codes of RFC 6238, sessions, pins, pictures, profile pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and

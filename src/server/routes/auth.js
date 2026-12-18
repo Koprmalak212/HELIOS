@@ -7,6 +7,7 @@ import { THEME_KEYS } from '../../shared/themes.js';
 import { describeAgent, LOCKED } from '../accounts.js';
 import { pictureAddress } from '../profile-pictures.js';
 import { serverSettings } from '../server-settings.js';
+import { CODE_MINUTES, CODE_TRIES, twoStep } from '../two-step.js';
 import { isTimezone } from '../time.js';
 import { check, email, HttpError, newPassword, number, oneOf, optional, password, text, timezone } from '../validate.js';
 
@@ -34,6 +35,25 @@ export function publicUser(user) {
     accountType: user.account_type,
   };
 }
+
+/**
+ * After the right password of an account with two-step sign-in: a fresh session that is not signed in, and only waits a
+ * few minutes for the code. See two-step.js.
+ */
+export function askForCode(req, userId, now = new Date()) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((error) => {
+      if (error) return reject(error);
+      req.session.waiting = { userId, until: new Date(now.getTime() + CODE_MINUTES * 60_000).toISOString(), tries: 0 };
+      // Nothing to keep for a month: the session that signing in makes next has a cookie of its own.
+      req.session.cookie.maxAge = CODE_MINUTES * 60_000;
+      req.session.save((saveError) => (saveError ? reject(saveError) : resolve()));
+    });
+  });
+}
+
+export const CODE_LATE = 'Sign in again: the code is asked for within 5 minutes of the password.';
+const CODE_WRONG = 'That code does not work. Enter the one your app shows now, or a recovery code.';
 
 /** Starts a fresh session id, so an id planted before login is useless afterwards. */
 export function signIn(req, userId) {
@@ -73,6 +93,8 @@ export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }
 
   const tooManyLogins = limiter(loginLimit,
     'Too many failed attempts. Wait 15 minutes, then try again.', { skipSuccessfulRequests: true });
+  const steps = twoStep(db);
+  const tooManyCodes = limiter(loginLimit, 'Too many wrong codes. Wait 15 minutes, then try again.', { skipSuccessfulRequests: true });
   const tooManyAccounts = limiter(registerLimit,
     'Too many sign-ups from this connection. Wait 15 minutes, then try again.');
 
@@ -121,6 +143,31 @@ export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }
     if (!user || !matches) throw new HttpError(401, 'That email and password do not match. Try again.');
     // Only after the password, so that nobody learns from this which accounts there are.
     if (user.locked_at) throw new HttpError(403, LOCKED);
+    if (user.two_step_secret) {
+      await askForCode(req, user.id);
+      return res.json({ needsCode: true });
+    }
+    await signIn(req, user.id);
+    res.json({ user: publicUser(user) });
+  });
+
+  // The second step: the code of the authenticator app, or a recovery code. Only in the session that gave the password.
+  router.post('/login/code', tooManyCodes, async (req, res) => {
+    const { code } = check(req.body, { code: text({ max: 40, required: 'Enter the code from your app.' }) });
+    const { waiting } = req.session;
+    const giveUp = (message, status = 401) => {
+      delete req.session.waiting;
+      return new HttpError(status, message);
+    };
+    if (!waiting || Date.parse(waiting.until) < Date.now()) throw giveUp(CODE_LATE);
+    const user = byId.get(waiting.userId);
+    if (!user || !user.two_step_secret) throw giveUp(CODE_LATE);
+    if (user.locked_at) throw giveUp(LOCKED, 403);
+    if (!steps.check(user.id, code, new Date())) {
+      waiting.tries += 1;
+      if (waiting.tries >= CODE_TRIES) throw giveUp('That was the wrong code too often. Sign in again.');
+      throw new HttpError(400, CODE_WRONG, { code: CODE_WRONG });
+    }
     await signIn(req, user.id);
     res.json({ user: publicUser(user) });
   });

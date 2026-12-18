@@ -1,11 +1,13 @@
 import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { hashToken, LOCKED, userSessions } from '../accounts.js';
-import { check, email, HttpError, newPassword, password } from '../validate.js';
+import { check, email, HttpError, newPassword, password, text } from '../validate.js';
 import { accountRemover } from '../remove-account.js';
-import { limiter, publicUser, signIn } from './auth.js';
+import { appAddress, CODE_MINUTES, newSecret, stepOfCode, twoStep } from '../two-step.js';
+import { askForCode, limiter, publicUser, signIn } from './auth.js';
 
 const NOT_YOURS = 'That is not your current password.';
+const CODE_WRONG = 'That code does not work. Enter the one your app shows now.';
 const LINK_GONE = 'This link does not work any more. It works once, for an hour. Ask for a new one.';
 const tokenOf = (req) => (/^[\w-]{20,64}$/.test(req.params.token) ? hashToken(req.params.token) : '');
 
@@ -39,6 +41,11 @@ export function resetRoutes({ db, live, bcryptRounds, loginLimit, now }) {
     const user = db.transaction(() => (linkOf(req) && used.run(userId).changes ? (revokeTokens.run(userId), setHash.get(hash, userId)) : null))();
     if (!user) throw new HttpError(404, LINK_GONE);
     sessions.endAll(userId, live);
+    // A new password is not a way around the code.
+    if (user.two_step_secret) {
+      await askForCode(req, userId);
+      return res.json({ needsCode: true });
+    }
     await signIn(req, userId);
     res.json({ user: publicUser(user) });
   });
@@ -63,6 +70,48 @@ export function accountRoutes({ db, live, webhooks, deleted, purgeDeleted, profi
     const given = check(req.body, { [field]: password })[field];
     if (!await bcrypt.compare(given, hashOf.get(req.user.id))) throw new HttpError(400, NOT_YOURS, { [field]: NOT_YOURS });
   }
+
+  /* Two-step sign-in: see two-step.js. Turning it on takes the password, then a code from the app it was added to. */
+  const steps = twoStep(db);
+  const setupOf = (req) => {
+    const setup = req.session.twoStepSetup;
+    if (!setup || Date.parse(setup.until) < Date.now()) throw new HttpError(409, 'That took too long. Start again.');
+    return setup;
+  };
+
+  router.get('/account/two-step', (req, res) => {
+    res.json({ isOn: steps.isOn(req.user.id), codesLeft: steps.codesLeft(req.user.id) });
+  });
+
+  router.post('/account/two-step/start', tooMany, async (req, res) => {
+    await confirm(req, 'password');
+    if (steps.isOn(req.user.id)) throw new HttpError(409, 'Two-step sign-in is on already.');
+    const secret = newSecret();
+    req.session.twoStepSetup = { secret, until: new Date(Date.now() + CODE_MINUTES * 2 * 60_000).toISOString() };
+    res.json({ secret, address: appAddress(secret, req.user.email) });
+  });
+
+  router.post('/account/two-step', tooMany, (req, res) => {
+    const { code } = check(req.body, { code: text({ max: 20, required: 'Enter the code from your app.' }) });
+    const { secret } = setupOf(req);
+    const step = stepOfCode(secret, code.replace(/\s/g, ''), new Date(), null);
+    if (step === null) throw new HttpError(400, CODE_WRONG, { code: CODE_WRONG });
+    const recoveryCodes = steps.turnOn(req.user.id, secret, step);
+    delete req.session.twoStepSetup;
+    res.status(201).json({ recoveryCodes });
+  });
+
+  router.post('/account/two-step/off', tooMany, async (req, res) => {
+    await confirm(req, 'password');
+    steps.turnOff(req.user.id);
+    res.status(204).end();
+  });
+
+  router.post('/account/two-step/recovery', tooMany, async (req, res) => {
+    await confirm(req, 'password');
+    if (!steps.isOn(req.user.id)) throw new HttpError(409, 'Two-step sign-in is off.');
+    res.status(201).json({ recoveryCodes: steps.newCodes(req.user.id) });
+  });
 
   /** Where this person is signed in. Never the session ids themselves. */
   router.get('/sessions', (req, res) => {

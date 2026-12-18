@@ -8,6 +8,7 @@ import { pictureAddress } from '../profile-pictures.js';
 import { accountRemover } from '../remove-account.js';
 import { KEEP_SERVER_BACKUPS } from '../server-backups.js';
 import { serverSettings, SIGNUPS } from '../server-settings.js';
+import { twoStep } from '../two-step.js';
 import { check, HttpError, newPassword, oneOf, optional, password, signInName } from '../validate.js';
 import { displayName, limiter } from './auth.js';
 
@@ -27,6 +28,7 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
   const sessions = userSessions(db);
   const byId = db.prepare('SELECT id, email, display_name, color, picture, account_type, locked_at, created_at FROM users WHERE id = ?');
   const ROW = `SELECT u.id, u.email, u.display_name, u.color, u.picture, u.account_type, u.locked_at, u.created_at,
+      u.two_step_secret IS NOT NULL AS two_step,
       (SELECT count(*) FROM crew c JOIN galaxies g ON g.id = c.galaxy_id WHERE c.user_id = u.id AND g.deleted_at IS NULL) AS galaxies,
       -- The galaxies that would go with the account: nobody else is in them, and no cluster keeps them.
       (SELECT count(*) FROM crew c JOIN galaxies g ON g.id = c.galaxy_id WHERE c.user_id = u.id AND g.deleted_at IS NULL
@@ -52,6 +54,7 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
   const removal = accountRemover({ db, live, webhooks, deleted, purgeDeleted, profilePictures });
   const log = adminLog(db, now);
   const settings = serverSettings(db);
+  const steps = twoStep(db);
 
   const shown = (actor, row, session = {}) => ({
     id: row.id,
@@ -66,6 +69,8 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
     // How many of those go when the account is deleted: only a number, as with the galaxies.
     galaxiesAlone: row.alone,
     sessions: session.count ?? 0,
+    // Whether signing in takes a code too: see two-step.js. Never the secret.
+    twoStep: Boolean(row.two_step),
     isYou: row.id === actor.id,
     // What the one who asks may do here. The routes below check it again.
     mayGovern: !governProblem(actor, row),
@@ -261,6 +266,17 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
     const backup = await serverBackups.remove(req.params.name);
     log.add({ actor: req.user, action: 'backup-delete', detail: backup.at });
     res.status(204).end();
+  });
+
+  // For somebody who lost their authenticator app and their recovery codes: the password is enough again.
+  router.post('/admin/accounts/:id/two-step-off', tooMany, async (req, res) => {
+    onlySuper(req);
+    const row = target(req);
+    await confirm(req, check(req.body, { password: optional(password) }).password);
+    if (!steps.isOn(row.id)) throw new HttpError(409, `${row.display_name} signs in without a code already.`);
+    steps.turnOff(row.id);
+    log.add({ actor: req.user, action: 'two-step-off', target: row });
+    answer(req, res, row.id);
   });
 
   // Who can create an account on the sign-in page. Admirals add accounts here whatever it is.

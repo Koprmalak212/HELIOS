@@ -18,7 +18,8 @@ function facts(account) {
   return [
     account.galaxies ? `In ${plural(account.galaxies, 'galaxy', 'galaxies')}` : 'In no galaxies',
     account.sessions ? `signed in on ${plural(account.sessions, 'browser')}` : 'not signed in',
-  ].join(', ');
+    account.twoStep && 'with two-step sign-in',
+  ].filter(Boolean).join(', ');
 }
 
 /** What somebody signs in with, as a super admin gives it: an email address or a username. */
@@ -76,6 +77,26 @@ function resetLink(account) {
     field('Your password', secret('password', 'current-password', { required: true, autofocus: true }), { hint: 'Your own, to be sure it is you.' })));
 }
 
+/** For somebody who lost their phone and their recovery codes: their password is enough again. */
+function twoStepOff(app, account) {
+  const { name } = account;
+  const { dialog } = openDialog({ class: 'ask', 'aria-labelledby': 'two-step-off-title' },
+    h('h2', { id: 'two-step-off-title' }, `Turn off two-step sign-in for ${name}?`),
+    h('p', {}, `${name} then signs in with only their password, and can turn two-step sign-in on again in Settings. Do this only when you know it is ${name} who asks, for example because they lost their phone and their recovery codes.`),
+    form({
+      action: 'Turn off',
+      busy: 'Turning off…',
+      extra: h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Cancel'),
+      submit: async (values) => {
+        await api.post(`/admin/accounts/${account.id}/two-step-off`, values);
+        dialog.close();
+        toast(`${name} signs in with only their password now.`);
+        app.reload();
+      },
+    },
+    field('Your password', secret('password', 'current-password', { required: true, autofocus: true }), { hint: 'Your own, to be sure it is you.' })));
+}
+
 /** The name, the email address or username, and the password of somebody else, in a window. Deleting starts here too. */
 function editAccount(app, account) {
   const remove = h('button', { type: 'button', class: 'button text danger account-delete', onclick: () => {
@@ -101,10 +122,15 @@ function editAccount(app, account) {
     field('New password', secret('newPassword', 'new-password'), {
       optional: true, hint: 'At least 8 characters. Leave it empty to keep the password. A new one signs them out everywhere.',
     }),
-    !account.lockedAt && h('p', { class: 'hint account-reset' }, 'Or ', h('button', { type: 'button', class: 'text-link', onclick: () => {
-      dialog.close();
-      resetLink(account);
-    } }, 'make a link'), ' for them to choose one themselves.'),
+    (!account.lockedAt || account.twoStep) && h('div', { class: 'hint account-reset' },
+      !account.lockedAt && h('p', {}, 'Or ', h('button', { type: 'button', class: 'text-link', onclick: () => {
+        dialog.close();
+        resetLink(account);
+      } }, 'make a link'), ' for them to choose one themselves.'),
+      account.twoStep && h('p', {}, 'Signing in takes a code from an app too. ', h('button', { type: 'button', class: 'text-link', onclick: () => {
+        dialog.close();
+        twoStepOff(app, account);
+      } }, 'Turn it off'), ' if they lost it.')),
     field('Your password', secret('password', 'current-password'), { hint: 'Needed for a new email address, username or password.' })));
 }
 
@@ -185,6 +211,7 @@ function said({ actor, action, target, detail }, me) {
     case 'create': return `${subject} added ${object} as ${RANK_OF[detail] ?? 'an ensign'}.`;
     case 'edit': return `${subject} changed ${listed(String(detail).split(',').map((part) => CHANGED[part] ?? part))} of ${object}.`;
     case 'delete': return `${subject} deleted the account of ${object}.`;
+    case 'two-step-off': return `${subject} turned off two-step sign-in for ${object}.`;
     case 'reset-link': return `${subject} made a link for ${object} to choose a new password.`;
     case 'backup': return `${subject} made a backup of the server.`;
     case 'backup-delete': return `${subject} deleted the backup of the server from ${fullMoment(detail)}.`;

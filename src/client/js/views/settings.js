@@ -14,6 +14,7 @@ import { field, form, openDialog, toast } from '../ui.js';
 import { THEMES } from '../../../shared/themes.js';
 import { clipperCard } from './clip.js';
 import { tokensCard } from './tokens.js';
+import { twoStepCard } from './two-step.js';
 
 function timezoneSelect(current) {
   const zones = new Set(['UTC', ...Intl.supportedValuesOf('timeZone'), current]);
@@ -214,7 +215,7 @@ function accountCards(app) {
     h('div', { class: 'form-actions' },
       h('button', { type: 'button', class: 'button', onclick: app.signOut }, 'Sign out'),
       remove));
-  return [passwordCard, emailCard, sessionsCard(), clipperCard(), tokensCard(), accountCard];
+  return [passwordCard, twoStepCard(), emailCard, sessionsCard(), clipperCard(), tokensCard(), accountCard];
 }
 
 /** The look of HELIOS for this account, on every device. */

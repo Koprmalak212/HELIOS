@@ -408,6 +408,13 @@ CREATE TABLE IF NOT EXISTS password_resets (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS password_resets_by_user ON password_resets(user_id);
 
+-- The recovery codes of two-step sign-in, as SHA-256 hashes: see two-step.js. Each works once.
+CREATE TABLE IF NOT EXISTS two_step_recovery (
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  PRIMARY KEY (user_id, code_hash)
+) WITHOUT ROWID;
+
 -- Choices for HELIOS as a whole, which admirals make on the Bridge: see server-settings.js.
 CREATE TABLE IF NOT EXISTS server_settings (
   key   TEXT PRIMARY KEY,
@@ -597,6 +604,9 @@ export function openDb(file) {
     }
     // When an admin locked the account. A locked account cannot sign in, and its sessions and tokens do not work.
     if (!has('users', 'locked_at')) db.exec('ALTER TABLE users ADD COLUMN locked_at TEXT');
+    // Two-step sign-in (two-step.js): the secret of the authenticator app, empty while it is off, and the step of the
+    // code that was accepted last, so that no code is accepted twice.
+    if (!has('users', 'two_step_secret')) db.exec('ALTER TABLE users ADD COLUMN two_step_secret TEXT; ALTER TABLE users ADD COLUMN two_step_step INTEGER;');
     // One of src/shared/themes.js. Of a cluster and a galaxy it is empty until an owner chooses one.
     for (const [table, kind] of [['users', "TEXT NOT NULL DEFAULT 'helios'"], ['clusters', 'TEXT'], ['galaxies', 'TEXT']]) {
       if (!db.pragma(`table_info(${table})`).some((column) => column.name === 'theme')) db.exec(`ALTER TABLE ${table} ADD COLUMN theme ${kind}`);

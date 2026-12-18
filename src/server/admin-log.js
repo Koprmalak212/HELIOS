@@ -19,6 +19,7 @@ export const ACTIONS = {
   'reset-link': '',
   backup: 'when the backup of the server was made',
   'backup-delete': 'when the backup of the server that was deleted had been made',
+  'two-step-off': '',
 };
 
 export function adminLog(db, now = () => new Date()) {

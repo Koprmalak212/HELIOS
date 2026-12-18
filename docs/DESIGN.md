@@ -239,6 +239,10 @@ while the mouse is down. Marks of lists, quotes, tables and blocks of code stay.
 - **Outside a galaxy**: the list of galaxies is a column on the sky, with the sun on its right. The other pages are one column under the
   horizon, 56rem wide, or 36rem for a page with one question, as an invite. A list is one surface with a line between its rows.
 - **Settings**, of a person, a galaxy or a cluster: each part has its name on the left and its fields on the right, with a line above it and no box.
+- **Two-step sign-in** in Settings is a part like the others, and turning it on happens in one dialog that moves through three steps: the
+  password, then the QR code (black on white in every theme, as scanners need, in a white box with the margin they need) with the key in the
+  `token-row` of a token, then the ten recovery codes in two columns of `--font-code`, with Copy, "Save as a file" and Done. On the sign-in
+  page the code is asked for in the same place as the password, under the heading "Enter your code", and the solar wave only comes after it.
 - **In a galaxy**: a 3.5rem bar, a 16.5rem sidebar, and the page. The window itself does not scroll.
 - **A star**: a bar with its place and whether it is saved on the left and the tools on the right, then the note, with its links beside it.
 - **The header**: where you can go on the left; on the right the inbox and you, with a menu for your settings and signing out.
@@ -432,7 +436,8 @@ the name, the email address or username, and a new password, with "Delete accoun
 a window of its own, as in Settings, and says how many galaxies go with the account. What could let somebody into an account, or take it away,
 asks for their own password, in the last field. A locked row says so with the lock and a date, and its name turns quiet; colour alone never says it. What each type may do is said once,
 under the list, and so is that admins see accounts and never galaxies. For admirals, "New accounts" is a card with three radio buttons, each with a quiet line on what it means; a choice is saved at once, with a
-toast. A reset link is made from the Edit window, from a link-styled button in the hint under the new password, and shown once in the same
+toast. Under the new password in the Edit window, the hints for a reset link and for turning off two-step sign-in sit together, each with a
+link-styled button. A reset link is made from the Edit window, from a link-styled button in the hint under the new password, and shown once in the same
 `token-row` as a new token, with Copy. On the sign-in page, "Forgot your password?" is a link-styled button that shows its answer under it.
 "Server backups" lists the backups as the tokens in Settings are listed, the time in full in `ink`, size and counts quiet under it, and
 Delete asks in place; "Make a backup now" says "Making a backup…" while it works.

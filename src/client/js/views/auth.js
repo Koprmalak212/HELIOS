@@ -12,21 +12,41 @@ async function wayIn(user) {
 }
 
 /**
- * A page next to the sun. `send` gives the new session's user, who then enters on the sun's wave. Without `send` there
- * is nothing to fill in, and `fields` only says something.
+ * A page next to the sun. `send` gives the new session's user, who then enters on the sun's wave, or says that a code is
+ * needed first: then the page asks for it (two-step sign-in, see src/server/two-step.js), and the wave comes after.
+ * Without `send` there is nothing to fill in, and `fields` only says something.
  */
 export async function page(app, title, { send, action, busy }, fields, other) {
-  const submit = async (values) => {
+  const card = h('section', { class: 'card' });
+  /** Gathers the sun while `doing` runs, and lets it go again when that does not sign in. */
+  const entering = async (doing) => {
     gather(true);
     try {
-      const { user } = await send(values);
-      const { through, home } = await wayIn(user);
-      await app.signedIn(user, through, home);
+      const answer = await doing();
+      if (answer.needsCode) {
+        gather(false);
+        askForCode();
+        return;
+      }
+      const { through, home } = await wayIn(answer.user);
+      await app.signedIn(answer.user, through, home);
     } catch (error) {
       gather(false);
       throw error;
     }
   };
+  function askForCode() {
+    const heading = h('h1', { tabindex: -1 }, 'Enter your code');
+    card.replaceChildren(heading,
+      h('p', { class: 'welcome-note' }, 'This account has two-step sign-in. Enter the six digits your authenticator app shows for HELIOS now, or one of your recovery codes.'),
+      form({ action: 'Sign in', busy: 'Checking…', submit: ({ code }) => entering(() => api.post('/login/code', { code })) },
+        field('Code', h('input', {
+          name: 'code', autocomplete: 'one-time-code', autocapitalize: 'none', spellcheck: 'false', maxlength: 40, required: true,
+        }))),
+      h('p', { class: 'switch' }, 'Not you, or no code? ', h('a', { href: '/login' }, 'Start again')));
+    card.querySelector('input').focus();
+  }
+  card.append(h('h1', {}, title), send ? form({ action, busy, submit: (values) => entering(() => send(values)) }, fields) : fields, other);
   return {
     title,
     content: h('div', { class: 'welcome' },
@@ -34,7 +54,7 @@ export async function page(app, title, { send, action, busy }, fields, other) {
       h('div', { class: 'welcome-side' },
         h('p', { class: 'wordmark' }, 'HELIOS'),
         h('p', { class: 'welcome-intro' }, 'Write notes as stars, link them into constellations, and explore the map together with your crew.'),
-        h('section', { class: 'card' }, h('h1', {}, title), send ? form({ action, busy, submit }, fields) : fields, other))),
+        card)),
   };
 }
 

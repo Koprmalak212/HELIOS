@@ -210,7 +210,9 @@ Your account
   - Change name, colour, place, timezone, email and password; delete the account.
   - See where you are signed in and sign out one browser or all others.
   - A new password signs you out everywhere else.
-  - Password reset by a one-hour link that the server's administrator makes (no email).
+  - Password reset by a one-hour link that an admiral or the server's administrator makes (no email).
+  - Two-step sign-in, if you want it: a code from an authenticator app after the password, with ten
+    recovery codes for when the phone is lost. The QR code is made in the browser.
 
 Admins
   - Every account is a user, an admin or a super admin, shown as the Star Trek ranks Ensign, Captain and
@@ -225,6 +227,7 @@ Admins
   - Activity: what captains and admirals did on the Bridge, as sentences with the time, kept for a year.
   - New accounts: admirals choose who can create one on the sign-in page: anybody, only with an invite
     link, or nobody.
+  - Two-step sign-in: an admiral turns it off for somebody who lost their phone and recovery codes.
   - Server backups: an admiral copies all of HELIOS, the database and the pictures, into a folder on the
     server. The last 3 stay; README.md says how to put one back.
   - Reset links: an admiral makes a link for somebody to choose a new password, shown once. "Forgot your
@@ -262,7 +265,8 @@ FOR WHOEVER RUNS IT
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
   npm run account-type -- <email> <type>   user, admin or superadmin
-  npm test                         474 automated tests
+  npm run two-step-off -- <email>  turns off two-step sign-in
+  npm test                         477 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

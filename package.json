@@ -16,6 +16,7 @@
     "seed-stress": "node scripts/seed-stress.js",
     "reset-link": "node scripts/reset-link.js",
     "account-type": "node scripts/account-type.js",
+    "two-step-off": "node scripts/two-step-off.js",
     "test": "node --test \"test/*.test.js\"",
     "map-speed": "node scripts/map-speed.js",
     "make-sky": "node scripts/make-sky.js"
@@ -42,6 +43,7 @@
     "markdown-it": "^15.0.3",
     "mermaid": "^12.4.1",
     "sharp": "^0.35.6",
+    "uqr": "^0.1.3",
     "vite": "^8.4.2",
     "ws": "^8.23.2",
     "y-codemirror.next": "^0.3.6",
