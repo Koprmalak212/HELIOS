@@ -371,8 +371,14 @@ copy the folder to another device too. To put one back:
     - "Tags"
   On wide screens it sits next to the note, on smaller screens it opens over it.
 - The orbit button shows this star in the middle of the Star Map, with its links around it.
-- The "More" menu has History, Pin to the sidebar, Add a picture..., Keep a version now, Rename,
-  Move... and Delete... Viewers get History and Pin.
+- The "More" menu has History, Pin to the sidebar, Print or save as PDF..., Add a picture..., Keep a
+  version now, Rename, Move... and Delete... Viewers get History, Pin and Print.
+- "Print or save as PDF..." opens the print dialog of the browser with only the title and the page the
+  text makes, also when only the text was shown: no bars, sidebar, panels or buttons. It waits for
+  pictures and diagrams first. On paper a page is ink on white, in the colours of Daylight, whatever
+  the theme; callouts and code keep their light tint. "Save as PDF" in that dialog makes a PDF.
+  Printing from the menu of the browser (Ctrl+P) gives the same page, but does not wait for diagrams
+  that were not drawn yet.
 - Saving is automatic, a moment after you stop typing. Changes made while offline are kept as long
   as the tab stays open, and sent when the connection is back.
 - A star holds at most 2 million characters. A change beyond that is refused with a message.

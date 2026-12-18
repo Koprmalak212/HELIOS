@@ -1160,3 +1160,19 @@ summary.callout-title::after { content: ''; flex: none; width: 0.45rem; height: 
 .setting-item-control { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .setting-item-control :is(input:not([type="checkbox"], [type="range"]), select, textarea) { width: 14rem; max-width: 100%; }
 .plugin-panels .plugin-box button { margin-top: 0.5rem; }
+
+/* Printing a star: its title and the page that its text makes, without the tools around them. See printStar() in star.js. */
+.printed, .printed-title { display: none; }
+@media print {
+  .in-galaxy { display: block; height: auto; min-height: 0; overflow: visible; padding: 0; background: #fff; }
+  .in-galaxy main { overflow: visible; border: 0; border-radius: 0; background: #fff; }
+  .star-page { display: block; height: auto; }
+  .star-head, .star-format, .start-from, .star-body > :not(.star-main), .work > :not(.reading), .drawn-tools, .drawn-sliders { display: none !important; }
+  .star-body, .star-main, .work, .reading, .printed { display: block; min-height: 0; height: auto; overflow: visible; }
+  .work[data-mode="split"] .reading { border: 0; }
+  .star-main > h1 { display: none; }
+  .printed-title { display: block; margin: 0 0 1rem; font: 600 1.75rem/1.25 var(--font-heading); letter-spacing: -0.025em; break-after: avoid; }
+  .note { max-width: none; padding: 0; }
+  .note :is(pre, blockquote, table, figure, img, .callout, .drawn, .embed) { break-inside: avoid; }
+  .note :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+}

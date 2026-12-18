@@ -8,6 +8,8 @@ import { chooseDay } from '../due.js';
 import { moment, plural, todayIn } from '../format.js';
 import { icon, menuButton, toast } from '../ui.js';
 import { pageMemory, showMarkdown } from './markdown-view.js';
+import { drawnIn } from './block-mermaid.js';
+import { printing } from '../theme.js';
 import { commentsPanel } from './comments.js';
 import { starPanel } from './panel.js';
 import { PICTURE_TYPES } from '../../../shared/picture-files.js';
@@ -132,6 +134,32 @@ export async function starView(space, { params: [param], query }) {
     if (typeof hadFocus === 'number' && hadFocus >= 0) page.querySelectorAll(controls)[hadFocus]?.focus({ preventScroll: true });
   }
   const drawPageSoon = () => { if (shownMode() !== 'edit') pageTimer ??= setTimeout(drawPage, 100); };
+
+  /* On paper, or as a PDF: the page that the text makes, also when only the text is on the screen */
+
+  const printed = h('div', { class: 'printed' });
+  // The title is a field, which does not wrap on paper.
+  const printedTitle = h('p', { class: 'printed-title', 'aria-hidden': 'true' });
+  function beforePrint() {
+    printedTitle.textContent = title.value.trim() || star().title;
+    if (reading.isConnected && reading.parentNode !== printed) return;
+    drawPage();
+    printed.replaceChildren(reading);
+  }
+  const afterPrint = () => printed.replaceChildren();
+  addEventListener('beforeprint', beforePrint);
+  addEventListener('afterprint', afterPrint);
+  async function printStar() {
+    printing(true);
+    beforePrint();
+    // Pictures further down are only loaded when they come near, and diagrams are drawn anew in the colours for paper.
+    for (const image of page.querySelectorAll('img[loading="lazy"]')) image.loading = 'eager';
+    await Promise.race([
+      drawnIn(page).then(() => Promise.all([...page.querySelectorAll('img')].map((image) => image.decode().catch(() => {})))),
+      new Promise((done) => { setTimeout(done, 5000); }),
+    ]);
+    print();
+  }
 
   /* Templates: the names of some in an empty star, and all of them in the / menu and the menu of the star */
 
@@ -412,6 +440,7 @@ export async function starView(space, { params: [param], query }) {
           ['Find a path from here…', () => space.app.go(`${space.base}?from=${id}`)],
           space.isPinned(id) ? ['Unpin from the sidebar', () => space.unpin(id)] : ['Pin to the sidebar', () => space.pin(id)],
           space.isOwner && ['Share a read-only link', () => space.share({ star: id }, star().title)],
+          ['Print or save as PDF…', printStar],
           ...space.mayEdit ? [
             note.isSynced && ['Add a picture…', () => pictureInput.click()],
             note.isSynced && ['Insert a template…', askTemplate],
@@ -422,7 +451,7 @@ export async function starView(space, { params: [param], query }) {
             ['Delete…', () => space.deleteStar(star()), { class: 'danger' }],
           ] : [],
         ])))),
-    h('div', { class: 'star-body' }, h('div', { class: 'star-main' }, format, h('h1', {}, title), startFrom, work), panel.dom, comments.dom, pictureInput));
+    h('div', { class: 'star-body' }, h('div', { class: 'star-main' }, format, h('h1', {}, title), printedTitle, startFrom, work, printed), panel.dom, comments.dom, pictureInput));
 
   content.addEventListener('keydown', (event) => {
     if (event.key.toLowerCase() !== 'e' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || modes.hidden) return;
@@ -566,6 +595,8 @@ export async function starView(space, { params: [param], query }) {
       comments.stop();
       document.removeEventListener('selectionchange', onSelection);
       removeEventListener('hashchange', goToHeading);
+      removeEventListener('beforeprint', beforePrint);
+      removeEventListener('afterprint', afterPrint);
       offs.forEach((off) => off());
       editor?.destroy();
       live.close(note);

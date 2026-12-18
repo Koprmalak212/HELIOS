@@ -138,6 +138,13 @@ onTheme(() => setTimeout(() => {
   }
 }));
 
+/** For when every diagram in a part of the page is there, in the colours of the theme now. */
+export async function drawnIn(root) {
+  // After the diagrams that a change of theme draws again have been asked for, just above.
+  await new Promise((done) => { setTimeout(done); });
+  await Promise.allSettled([...root.querySelectorAll('.drawn.mermaid')].map((node) => wanted.get(node)));
+}
+
 /** Gives a promise for when the picture is there. */
 export function draw(node, { source }) {
   sources.set(node, source);

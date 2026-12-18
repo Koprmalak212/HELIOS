@@ -230,6 +230,7 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
   tags or titles. Choose one to fly into it.
 - **Invite**: an owner makes a link on the Crew page and sends it. A link works once, for seven days, for whoever opens
   it and signs in.
+- **Print or save as PDF**: in the menu of a star. Only its title and page are printed, in ink on white whatever the theme.
 - **Read-only links**: owners can share one star or sector as a plain page, for people without an account.
 - **Pinned and Recent**: pin stars to the top of the sidebar, each person their own. Below them are the stars you
   opened last.

@@ -418,7 +418,12 @@ colours are made for that. The ninth, Daylight (`isLight` in `src/shared/themes.
 is drawn in the strip above a page or behind a galaxy (`isDaylight()` in `theme.js`); what shows the night sky anyway, the Star Map, the
 Cluster Map and the pictures of galaxies and clusters, has the class `night` and keeps the colours of HELIOS, also for its letters and
 controls. Its accent is a dark amber with white on it, its shadows are soft and blue-grey, and callouts and the changes in History have
-darker tones of their own. Graphs and charts take the inks of the theme (`nodeOf` in `block-plot.js`), and diagrams their light fills. `test/themes.test.js` measures them: 4.5:1 or more for every text on every surface, and 3:1 for the edge of a field.
+darker tones of their own. Graphs and charts take the inks of the theme (`nodeOf` in `block-plot.js`), and diagrams their light fills.
+
+**On paper** a page is in Daylight whatever the theme (`printing()` in `theme.js`, on `beforeprint` and from the menu of a star). Only the
+title and the page the text makes are printed (`@media print` at the end of `app.css` and `galaxy.css`): no bars, sidebar, panels, tools
+or notices, the title as text instead of a field, and no box or heading split from what follows it. Callouts and code keep their light
+tint, as backgrounds are left out by default. `test/themes.test.js` measures them: 4.5:1 or more for every text on every surface, and 3:1 for the edge of a field.
 
 The sun, the brand and the colours of groups and people are the same in every theme. The theme on the page is `data-theme` on `<html>`,
 and the same attribute on a sample in the list gives it the colours of its own theme. What counts first: a CSS file of the galaxy, the theme

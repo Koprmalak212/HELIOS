@@ -179,6 +179,7 @@ Import and export
   - Up to 100 MB and 20,000 notes in one import; pictures used by the notes come along.
   - A progress bar shows each step: packing, sending, adding the stars.
   - Export a galaxy as a zip of .md files with its pictures.
+  - Print a star, or save it as a PDF: only its title and page, in ink on white.
 
 Web clipper
   - A bookmark that keeps the text you selected on a web page, or its whole article, as a star with

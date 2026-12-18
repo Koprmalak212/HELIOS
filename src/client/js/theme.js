@@ -64,6 +64,25 @@ export function setPlain(isOn) {
   changed.emit('plain');
 }
 export const onTheme = (call) => changed.on('theme', call);
+
+// On paper, and in a PDF, a page is ink on white whatever the theme: Daylight, until the printing is done.
+const PRINTED = 'daylight';
+let beforePrinting = null;
+/** Turns the colours for printing on or off. Printing from the menu of the browser does it as well. */
+export function printing(isOn) {
+  if (isOn === (beforePrinting !== null)) return;
+  const root = document.documentElement;
+  if (isOn) {
+    beforePrinting = root.dataset.theme ?? DEFAULT_THEME;
+    root.dataset.theme = PRINTED;
+  } else {
+    root.dataset.theme = beforePrinting;
+    beforePrinting = null;
+  }
+  changed.emit('theme');
+}
+addEventListener('beforeprint', () => printing(true));
+addEventListener('afterprint', () => printing(false));
 export const onPlain = (call) => changed.on('plain', call);
 
 const NAMES = ['space', 'planet', 'card', 'raised', 'ink', 'ink-2', 'ink-3', 'gold', 'gold-light', 'limb', 'limb-night', 'limb-edge', 'sky-ink', 'sky-ink-2', 'sky-ink-3', 'sky-haze'];

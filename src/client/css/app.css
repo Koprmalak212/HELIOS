@@ -848,3 +848,12 @@ dialog::backdrop { background: rgb(3 5 12 / 0.6); transition: opacity 150ms; }
 .inbox-task strong { color: var(--ink); font-weight: 500; }
 .inbox-task.done strong { color: var(--ink-3); text-decoration: line-through; }
 .inbox-excerpt { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 70ch; white-space: pre-line; }
+
+/* On paper, and in a PDF: only what a page is about, in ink on white. The theme is Daylight then: see printing() in theme.js. */
+@page { margin: 16mm 18mm; }
+@media print {
+  html, body { height: auto; min-height: 0; overflow: visible; background: #fff; }
+  #nav, #side, .skip, .toast, .update-note, .band, .portrait, dialog, [popover] { display: none !important; }
+  /* Tinted boxes, such as callouts and code, keep their light tint, so that they still stand apart. */
+  :is(.callout, pre, mark, .changes > *) { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
