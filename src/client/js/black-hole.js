@@ -59,6 +59,7 @@ const WORDS = 2700; // in the dark
 const UNLOCKED = 2150; // after the words appear, when the bar is full
 const GONE = 1000; // the hole evaporates
 const FLASH = 380;
+const WORDS_GO = 320; // the words fade before it evaporates: .black-hole-message in app.css
 
 const ease = { in: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 3, inOut: (u) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2) };
 const part = (t, [start, end]) => Math.min(1, Math.max(0, (t - start) / (end - start)));
@@ -88,7 +89,10 @@ function message() {
   const node = h('div', { class: 'black-hole-message', role: 'status' },
     h('p', { class: 'black-hole-title' }, 'Super admin detected'),
     h('p', { class: 'black-hole-line' }, line, h('span', { class: 'black-hole-bar' }, h('span'))));
-  const timer = setTimeout(() => { line.textContent = 'Full access unlocked'; }, UNLOCKED);
+  const timer = setTimeout(() => {
+    line.textContent = 'Full access unlocked';
+    node.classList.add('is-unlocked');
+  }, UNLOCKED);
   return { node, stop: () => clearTimeout(timer) };
 }
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
@@ -104,24 +108,38 @@ async function quietly(change) {
   document.body.append(words.node);
   await change();
   await pause(WORDS);
-  await Promise.all([fade(veil, 1, 0, 420), fade(words.node, 1, 0, 300)]);
+  await fade(words.node, 1, 0, 300);
+  await fade(veil, 1, 0, 420);
   veil.remove();
   words.node.remove();
 }
 
-/** What of the sign-in page falls into the hole after the sun. They all go with the page. */
+/**
+ * What of the sign-in page falls into the hole after the sun: the sky and the form. They turn into it, and fade from the
+ * outside in, so that no edge of them is ever seen. The caption of the photograph is no part of that, and goes first.
+ */
 function fallIn(at) {
-  return [...document.querySelectorAll('#nav > *, .welcome-side, .portrait figcaption')].map((node, i) => {
-    const { left, top } = node.getBoundingClientRect();
-    node.style.transformOrigin = `${at[0] - left}px ${at[1] - top}px`;
+  const pulled = [...document.querySelectorAll('#nav > *, .welcome-side')].flatMap((node, i) => {
+    const { left, top, right, bottom } = node.getBoundingClientRect();
+    const [x, y] = [at[0] - left, at[1] - top];
+    node.style.transformOrigin = `${x}px ${y}px`;
+    node.style.setProperty('--hole-x', `${x}px`);
+    node.style.setProperty('--hole-y', `${y}px`);
+    node.classList.add('is-pulled');
+    const reach = Math.hypot(Math.max(x, right - at[0]), Math.max(y, bottom - at[1]));
     const isSky = node.parentNode.id === 'nav';
-    return node.animate([
-      { transform: 'none', filter: 'blur(0)' },
-      { transform: `rotate(${isSky ? 40 : 140}deg) scale(${isSky ? 0.2 : 0.02})`, filter: `blur(${isSky ? 0 : 8}px)` },
-    ], {
-      duration: PULL[1] - PULL[0], delay: PULL[0] + i * 60, easing: 'cubic-bezier(0.55, 0, 0.9, 0.35)', fill: 'forwards',
-    });
+    const timing = { duration: PULL[1] - PULL[0], delay: PULL[0] + i * 60 };
+    return [
+      node.animate([
+        { transform: 'none', filter: 'blur(0)' },
+        { transform: `rotate(${isSky ? 40 : 140}deg) scale(${isSky ? 0.2 : 0.02})`, filter: `blur(${isSky ? 0 : 8}px)` },
+      ], { ...timing, easing: 'cubic-bezier(0.55, 0, 0.9, 0.35)', fill: 'forwards' }),
+      node.animate([{ '--reach': `${reach}px` }, { '--reach': '0px' }], { ...timing, easing: 'cubic-bezier(0.3, 0, 0.6, 1)', fill: 'both' }),
+    ];
   });
+  const caption = document.querySelector('.portrait figcaption');
+  if (caption) pulled.push(caption.animate({ opacity: [1, 0] }, { duration: 300, delay: PULL[0] - 400, easing: 'ease-out', fill: 'forwards' }));
+  return pulled;
 }
 
 /** Goes to the next page through a black hole: swap() replaces the page that is there now. As burst() in sun-show.js. */
@@ -181,7 +199,8 @@ export async function consume(swap) {
       spin: 5.5,
       time: t / 1000,
       heat,
-      dusk: isOpen ? 0 : 0.9 * swallowing,
+      // Space darkens while the page falls, so that what is behind it is dark too.
+      dusk: isOpen ? 0 : Math.max(0.9 * swallowing, 0.75 * ease.inOut(part(t, PULL))),
       ring: isOpen ? 0.55 + 0.9 * opening : 0.35 + 0.65 * part(t, [400, 2600]),
       flash: t > open + GONE ? 1 - ease.out(part(t, [open + GONE, end])) : 0,
     });
@@ -189,7 +208,8 @@ export async function consume(swap) {
       words = message();
       document.body.append(words.node);
     }
-    if (isOpen) words?.node.classList.add('is-gone');
+    // The words are gone before the hole opens again.
+    if (t >= open - WORDS_GO) words?.node.classList.add('is-gone');
     return t >= end;
   };
 

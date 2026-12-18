@@ -546,6 +546,9 @@ form.in-line > .form-actions { margin-top: 1.7125rem; }
 /* A super admin comes in through a black hole instead: see black-hole.js. The canvas draws the sun as soon as it is there. */
 .black-hole-canvas { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; pointer-events: none; }
 .black-hole .portrait .disc { visibility: hidden; }
+/* What falls in fades from the outside in, towards the hole: --reach shrinks while it falls. */
+@property --reach { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.is-pulled { mask-image: radial-gradient(circle at var(--hole-x) var(--hole-y), #000 var(--reach), transparent calc(var(--reach) * 1.6 + 1px)); }
 .black-hole-veil { position: fixed; inset: 0; z-index: 30; background: #000; pointer-events: none; }
 .black-hole-message {
   position: fixed;
@@ -559,7 +562,7 @@ form.in-line > .form-actions { margin-top: 1.7125rem; }
   color: var(--ink);
   text-align: center;
   pointer-events: none;
-  transition: opacity 260ms ease-out;
+  transition: opacity 300ms ease-out;
 }
 .black-hole-message.is-gone { opacity: 0; }
 .black-hole-title {
@@ -577,6 +580,9 @@ form.in-line > .form-actions { margin-top: 1.7125rem; }
 .black-hole-bar { display: block; width: 12rem; height: 0.25rem; border-radius: 999px; background: var(--fill-strong); overflow: hidden; }
 .black-hole-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--gold); transform-origin: left; animation: hole-unlock 1400ms 700ms cubic-bezier(0.65, 0, 0.35, 1) both; }
 .black-hole-message.is-still .black-hole-title { animation-name: hole-fade; animation-duration: 400ms; }
+/* Where nothing may move, the bar does not fill: it is empty, and then full. */
+.black-hole-message.is-still .black-hole-bar > span { animation: none; opacity: 0; }
+.black-hole-message.is-still.is-unlocked .black-hole-bar > span { opacity: 1; }
 @keyframes hole-title { from { opacity: 0; letter-spacing: 0.7em; filter: blur(10px); } }
 @keyframes hole-fade { from { opacity: 0; } }
 @keyframes hole-unlock { from { transform: scaleX(0); } }

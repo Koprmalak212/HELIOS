@@ -457,10 +457,11 @@ picture that is a GIF moves in the bar at the top, because its owner chose that,
 
 **The Solar Wave Rule.** The wave of sun belongs to signing in, creating an account and signing out, and to nothing else. The one exception
 is a super admin signing in: a black hole opens beside the sun, bends its light, draws it out into a stream that winds into the hole, and
-pulls the page in after it (`black-hole.js`). In the dark that follows, "Super admin detected" and "Unlocking full access" over a gold bar;
-then the hole evaporates in the middle of the admin page. It takes about seven seconds, once per sign-in, and any key or click skips it. With
-"Pause animation", reduced motion, or a browser that cannot draw it, a black veil fades in with the same words and fades out. The app never
-explains it: it is for super admins to find.
+pulls the page in after it, fading it from the outside in so that no edge of it shows (`black-hole.js`). In the dark that follows, "Super
+admin detected" and "Unlocking full access" over a gold bar; then the hole evaporates in the middle of the admin page. It takes seven and a
+half seconds, once per sign-in, and any key or click skips it. With "Pause animation", reduced motion, or a browser that cannot draw it, a
+black veil fades in with the same words, and the gold bar is empty and then full instead of filling. The app never explains it: it is for
+super admins to find.
 
 "Pause animation" stops moving profile pictures, the sky, the sun and the map, with its twinkling, corona, light along links and warp. With reduced motion nothing
 moves, and the map appears in its final form.
