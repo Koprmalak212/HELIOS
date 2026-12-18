@@ -46,7 +46,7 @@ export async function page(app, title, { send, action, busy }, fields, other) {
       h('p', { class: 'switch' }, 'Not you, or no code? ', h('a', { href: '/login' }, 'Start again')));
     card.querySelector('input').focus();
   }
-  card.append(h('h1', {}, title), send ? form({ action, busy, submit: (values) => entering(() => send(values)) }, fields) : fields, other);
+  card.append(h('h1', {}, title), send ? form({ action, busy, submit: (values) => entering(() => send(values)) }, fields) : fields, ...[other ?? []].flat());
   return {
     title,
     content: h('div', { class: 'welcome' },
