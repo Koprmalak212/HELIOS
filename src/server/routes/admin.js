@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { CREW_COLORS } from '../../shared/colors.js';
-import { governProblem, isAdmin, userSessions } from '../accounts.js';
+import { governProblem, isAdmin, makeResetLink, userSessions } from '../accounts.js';
 import { adminLog } from '../admin-log.js';
 import { pictureAddress } from '../profile-pictures.js';
 import { accountRemover } from '../remove-account.js';
@@ -228,6 +228,18 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
     removal.remove(row.id);
     log.add({ actor: req.user, action: 'delete', target: { display_name: name } });
     res.status(204).end();
+  });
+
+  // A link for somebody to choose a new password themselves, as "npm run reset-link" makes on the server. It lets
+  // whoever has it into the account, so it asks for the admiral's own password, and the link is only shown this once.
+  router.post('/admin/accounts/:id/reset-link', tooMany, async (req, res) => {
+    onlySuper(req);
+    const row = target(req);
+    await confirm(req, check(req.body, { password: optional(password) }).password);
+    if (row.locked_at) throw new HttpError(409, `${row.display_name} is locked, so the link would not work. Unlock the account first.`);
+    const { token, expiresAt } = makeResetLink({ db, email: row.email, now: now() });
+    log.add({ actor: req.user, action: 'reset-link', target: row });
+    res.status(201).json({ token, expiresAt });
   });
 
   // Who can create an account on the sign-in page. Admirals add accounts here whatever it is.

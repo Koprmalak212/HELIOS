@@ -120,6 +120,9 @@ ul, ol { list-style: none; }
 fieldset { border: 0; min-width: 0; }
 small { font-size: 0.8125rem; }
 a { color: var(--gold-light); text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 1px; }
+/* A button in a sentence, that looks as a link does. */
+.text-link { padding: 0; border: 0; background: none; color: var(--gold-light); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 1px; cursor: pointer; }
+.text-link:hover { text-decoration-color: currentColor; }
 a:hover { text-decoration-color: currentColor; }
 button, input, select, textarea { font: inherit; color: inherit; }
 svg text { font-family: var(--font-ui); }
@@ -259,6 +262,7 @@ main[aria-busy] > :not(.welcome) { opacity: 0.6; transition: opacity 200ms 150ms
 .sessions-more { padding-bottom: 0; }
 .sessions-more > .button { margin-left: -0.75rem; }
 .token-row { display: flex; gap: 0.5rem; }
+.ask > .token-row + .form-actions { margin-top: 1.25rem; }
 .webhook-url { overflow-wrap: anywhere; font-weight: 500; }
 .webhook-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .webhook-secret { margin-top: 1rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-s); }
@@ -543,6 +547,7 @@ form.in-line > .form-actions { margin-top: 1.7125rem; }
 .activity { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.5rem 1.25rem; margin: 0 0 0.75rem; padding: 0; list-style: none; font-size: 0.875rem; }
 .activity li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
 .activity time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.account-reset { margin: -0.5rem 0 1rem; }
 /* In the window that edits an account, deleting it stands apart from saving. */
 .account-delete { margin-left: auto; }
 .join-cluster { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1.25rem; }
@@ -620,6 +625,8 @@ form.in-line > .form-actions { margin-top: 1.7125rem; }
 .welcome :is(input:not([type="radio"], [type="checkbox"]), .button.primary) { min-height: 2.75rem; }
 .welcome form .button.primary { width: 100%; font-size: 0.9375rem; }
 .switch { margin-top: 1.25rem; color: var(--ink-2); font-size: 0.875rem; }
+.forgotten { margin-top: 1rem; font-size: 0.875rem; }
+.forgotten .hint { margin-top: 0.4rem; }
 
 /* Menus and questions */
 

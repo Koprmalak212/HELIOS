@@ -115,7 +115,8 @@ when the disk breaks. For that, keep a backup on another device (4.15.2), or sto
 
 - A form next to a large, moving photograph of today's sun, with the real starry sky behind it.
 - Sign in with your email address, or the username a super admin gave you (4.21), and your password.
-  Upper or lower case does not matter.
+  Upper or lower case does not matter. "Forgot your password?" says to ask an admiral for a link
+  to choose a new one (4.3.1).
 - Create an account with a name, an email address and a password of 8 to 72 characters. The
   timezone of your browser is saved with the new account, and you get a random colour.
 - Who can create an account is up to the admirals (4.21): anybody (the default), only somebody who
@@ -193,9 +194,11 @@ when the disk breaks. For that, keep a backup on another device (4.15.2), or sto
 
 4.3.1 Choosing a new password  (/reset/<code>)
 
-- Whoever runs HELIOS makes the link on the server: "npm run reset-link -- name@example.com". It
-  prints the link, which works once, for an hour. A new link replaces the one before. Galaxy
-  owners cannot make one: that would let an owner take over somebody's whole account.
+- An admiral makes the link on the Bridge (4.21), or whoever runs HELIOS on the server: "npm run
+  reset-link -- name@example.com". It works once, for an hour. A new link replaces the one before.
+  Galaxy owners and captains cannot make one: that would let them take over somebody's whole account.
+- "Forgot your password?" under the sign-in form (4.1) says whom to ask: an admiral of HELIOS, or
+  whoever runs the server. HELIOS sends no email, so the link is handed on.
 - The page shows the sun, which account it is for, and one field for the new password. Saving
   signs out every browser where the account was signed in, and signs you in here.
 - A used or expired link says "This link does not work any more" and leads to sign in. The link of a
@@ -941,6 +944,9 @@ CSS files, for a look that is not in the list (a galaxy only):
   admin's own password. A new password signs the account out everywhere and revokes its tokens for
   scripts; a new email address, username or password ends its reset links. An address or username
   that another account has is refused.
+- Under the new password, "make a link" (super admins) makes a link for the account to choose a new
+  password itself (4.3.1), with the super admin's own password. The link is shown once, with "Copy":
+  HELIOS sends no email, so it is handed on. A locked account gets none, since it would not work.
 - "Delete account..." (super admins) is at the bottom of that window. It asks in a window of its own,
   with the super admin's own password, and says how many galaxies go with the account: those that
   nobody else is in. It does what deleting your own account does (4.3): the account leaves every
@@ -966,7 +972,7 @@ CSS files, for a look that is not in the list (a galaxy only):
   "You locked Sam out.", "Denis made Sam a captain.", "The server made Jan an admiral." (with "npm
   run account-type"). Every captain and admiral sees it. It lists new ranks, locking and unlocking,
   signing out, new accounts, new names, sign-in names and passwords (that they changed, never what
-  to), deleted accounts, and who can create an account, with the names as they were then. 50 at a time, "Show older" for more;
+  to), deleted accounts, reset links (who made one for whom), and who can create an account, with the names as they were then. 50 at a time, "Show older" for more;
   entries go after a year.
 
 
@@ -1186,7 +1192,8 @@ Nobody governs a super admin or their own account on the admin page.
 - A session that was ended stays ended, also when a request of it was still running at that
   moment: the end of a request only renews a session that is still there.
 - A reset link is only kept as a SHA-256 hash, works once and for an hour, and can only be made
-  by somebody who can run commands on the server.
+  by an admiral, with their own password, or by somebody who can run commands on the server. It is
+  shown once, and the Bridge's Activity says who made one for whom, never the link itself.
 - Admins and super admins (4.21) see accounts, never galaxies. The admin page only works with a session,
   never with a token for scripts, and the server checks for every change who may do it to whom. A super
   admin can only be made on the server. Adding an account, deleting one, or giving one a new email address,
@@ -1445,6 +1452,8 @@ The API (everything under /api; everything except signing in needs a session, or
     POST   /admin/accounts/:id/delete         delete the account (super admins, asks for your password)
     GET    /admin/log                         what was done on the Bridge, 50 at a time (?before=id)
     PUT    /admin/signups                     {signups}: open, invited or closed (super admins)
+    POST   /admin/accounts/:id/reset-link     a link to choose a new password, shown once (super
+                                              admins, asks for your password)
 
   Galaxies and crew
     GET    /galaxies                          your galaxies
@@ -1636,7 +1645,7 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-471 tests in 60 files, run with "npm test". Each runs on its own temporary database. They cover
+472 tests in 60 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,
@@ -1655,7 +1664,8 @@ every text in every theme can be read, plugins: who installs them, what they may
   of plugins by themselves. docs/PLUGINS.md lists what else does not work
 - Email of any kind: no invitations by email, no password reset by email, no email verification,
   and no notifications
-- A reset link made by a galaxy owner. Only whoever runs the server can make one, on purpose
+- A reset link made by a galaxy owner or a captain. Only admirals and whoever runs the server can
+  make one, on purpose
 
 
 Credits: sun photographs courtesy of NASA/SDO and the AIA, EVE, and HMI science teams; stars, gas and

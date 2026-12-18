@@ -70,7 +70,18 @@ export async function loginView(app, { query }) {
     // A super admin can give somebody a username instead of an email address.
     field('Email or username', email({ type: 'text', inputmode: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', autofocus: true })),
     field('Password', h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true })),
-  ], h('p', { class: 'switch' }, 'New here? ', why ?? h('a', { href: withNext('/register', query) }, 'Create an account')));
+  ], [forgotten(), h('p', { class: 'switch' }, 'New here? ', why ?? h('a', { href: withNext('/register', query) }, 'Create an account'))]);
+}
+
+/** HELIOS sends no email, so a forgotten password goes through somebody who can make a link. */
+function forgotten() {
+  const answer = h('p', { id: 'forgotten', class: 'hint', hidden: true },
+    'Ask an admiral of HELIOS for a link to choose a new one. Whoever runs the server can make one too, with “npm run reset-link”.');
+  const toggle = h('button', { type: 'button', class: 'text-link', 'aria-expanded': 'false', 'aria-controls': 'forgotten', onclick: () => {
+    answer.hidden = !answer.hidden;
+    toggle.setAttribute('aria-expanded', String(!answer.hidden));
+  } }, 'Forgot your password?');
+  return h('div', { class: 'forgotten' }, h('p', {}, toggle), answer);
 }
 
 export async function registerView(app, { query }) {

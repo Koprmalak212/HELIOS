@@ -336,6 +336,29 @@ test('an admiral chooses who can create an account: anybody, only with an invite
   assert.ok(idOf('frank'));
 });
 
+test('an admiral makes a link for somebody to choose a new password, with their own password', async (t) => {
+  const { base, boss, admin, idOf } = await people(t);
+  const at = `/api/admin/accounts/${idOf('alice')}/reset-link`;
+  assert.equal((await admin.post(at, { password: PASSWORD })).status, 403);
+  assert.equal((await boss.post(`/api/admin/accounts/${idOf('boss')}/reset-link`, { password: PASSWORD })).status, 403);
+  assert.equal((await boss.post(at, { password: 'not mine' })).status, 400);
+
+  const { token } = (await boss.post(at, { password: PASSWORD })).body;
+  // A new one ends the one before.
+  const newer = (await boss.post(at, { password: PASSWORD })).body.token;
+  assert.equal((await client(base).get(`/api/reset/${token}`)).status, 404);
+  assert.equal((await client(base).get(`/api/reset/${newer}`)).body.email, 'alice@example.com');
+  assert.equal((await client(base).post(`/api/reset/${newer}`, { password: 'chosen herself' })).status, 200);
+  assert.equal((await client(base).post('/api/login', { email: 'alice@example.com', password: 'chosen herself' })).status, 200);
+
+  // A locked account would not get in with it, so none is made.
+  await boss.put(`/api/admin/accounts/${idOf('alice')}/lock`, { isLocked: true });
+  assert.equal((await boss.post(at, { password: PASSWORD })).status, 409);
+  const { entries } = (await boss.get('/api/admin/log')).body;
+  assert.equal(entries.filter((one) => one.action === 'reset-link').length, 2);
+  assert.doesNotMatch(JSON.stringify(entries), new RegExp(newer));
+});
+
 test('the account type script names the types it knows', () => {
   assert.throws(() => setAccountType({ db: null, email: 'x', type: 'owner' }), /user, admin, superadmin/);
 });

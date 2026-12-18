@@ -2,7 +2,7 @@ import { api } from '../api.js';
 import { avatarButton } from '../avatar.js';
 import { h } from '../dom.js';
 import { ACCOUNT_TYPE, moment, plainDate, plural } from '../format.js';
-import { actionSelect, confirmButton, field, form, icon, onDemand, openDialog, toast } from '../ui.js';
+import { actionSelect, confirmButton, copy, field, form, icon, onDemand, openDialog, toast } from '../ui.js';
 
 /** What each type may do, said once below the list. */
 const MEANS = {
@@ -49,6 +49,32 @@ function deleteAccount(app, account) {
     field('Your password', secret('password', 'current-password', { required: true, autofocus: true }), { hint: 'Your own, to be sure it is you.' })));
 }
 
+/** A link for somebody to choose a new password themselves, shown once. HELIOS sends no email, so it is handed on. */
+function resetLink(account) {
+  const { name } = account;
+  const { dialog } = openDialog({ class: 'ask', 'aria-labelledby': 'reset-title' },
+    h('h2', { id: 'reset-title', tabindex: -1 }, `A new password for ${name}`),
+    h('p', {}, `HELIOS makes a link for ${name} to choose a new password. It works once, for an hour, and a new link ends the one before. HELIOS sends no email, so you hand it on.`),
+    form({
+      action: 'Make the link',
+      busy: 'Making the link…',
+      extra: h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Cancel'),
+      submit: async (values) => {
+        const { token } = await api.post(`/admin/accounts/${account.id}/reset-link`, values);
+        const link = `${location.origin}/reset/${token}`;
+        dialog.replaceChildren(
+          h('h2', { id: 'reset-title', tabindex: -1 }, `Copy the link for ${name} now`),
+          h('p', {}, 'It is shown only this once. Whoever opens it can choose the password of this account, so send it only to them.'),
+          h('div', { class: 'token-row' },
+            h('input', { class: 'token-secret', readonly: true, value: link, 'aria-label': `Link for ${name}`, onfocus: (event) => event.target.select() }),
+            h('button', { type: 'button', class: 'button', onclick: () => copy(link, 'The link is copied.') }, 'Copy')),
+          h('div', { class: 'form-actions' }, h('button', { type: 'button', class: 'button primary', onclick: () => dialog.close() }, 'Done')));
+        dialog.querySelector('h2').focus();
+      },
+    },
+    field('Your password', secret('password', 'current-password', { required: true, autofocus: true }), { hint: 'Your own, to be sure it is you.' })));
+}
+
 /** The name, the email address or username, and the password of somebody else, in a window. Deleting starts here too. */
 function editAccount(app, account) {
   const remove = h('button', { type: 'button', class: 'button text danger account-delete', onclick: () => {
@@ -74,6 +100,10 @@ function editAccount(app, account) {
     field('New password', secret('newPassword', 'new-password'), {
       optional: true, hint: 'At least 8 characters. Leave it empty to keep the password. A new one signs them out everywhere.',
     }),
+    !account.lockedAt && h('p', { class: 'hint account-reset' }, 'Or ', h('button', { type: 'button', class: 'text-link', onclick: () => {
+      dialog.close();
+      resetLink(account);
+    } }, 'make a link'), ' for them to choose one themselves.'),
     field('Your password', secret('password', 'current-password'), { hint: 'Needed for a new email address, username or password.' })));
 }
 
@@ -180,6 +210,7 @@ function said({ actor, action, target, detail }, me) {
     case 'create': return `${subject} added ${object} as ${RANK_OF[detail] ?? 'an ensign'}.`;
     case 'edit': return `${subject} changed ${listed(String(detail).split(',').map((part) => CHANGED[part] ?? part))} of ${object}.`;
     case 'delete': return `${subject} deleted the account of ${object}.`;
+    case 'reset-link': return `${subject} made a link for ${object} to choose a new password.`;
     case 'signups': return `${subject} ${SIGNUPS_SAID[detail] ?? 'changed who can create an account'}.`;
     default: return `${subject} did something to ${object}.`;
   }
