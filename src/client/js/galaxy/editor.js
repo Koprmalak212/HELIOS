@@ -79,7 +79,7 @@ const pluginSuggestions = (space) => async (context) => {
   return found?.options.length ? { ...found, filter: false } : null;
 };
 
-export function createEditor({ space, star, note, label, open, addPictures, choosePictures, isAlone, setNumber, addTemplate, chooseTemplate, chooseDay }) {
+export function createEditor({ space, star, note, label, open, addPictures, choosePictures, isAlone, setNumber, addTemplate, chooseTemplate, chooseDay, onSelect }) {
   const undoManager = new Y.UndoManager(note.text);
   const tools = {
     canAddPictures: Boolean(choosePictures), choosePictures, today: () => todayIn(space.app.user?.timezone), templates: space.templatesNow, addTemplate, chooseTemplate, chooseDay,
@@ -101,8 +101,9 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
         indentUnit.of('    '),
         placeholder('Write in markdown…'),
         starExtensions({ space, star, open, more: [slashMenu(tools), pluginSuggestions(space)] }),
-        EditorView.updateListener.of(({ docChanged, changes }) => {
+        EditorView.updateListener.of(({ docChanged, selectionSet, changes }) => {
           if (docChanged) for (const one of snapshots) one.changes = one.changes.compose(changes);
+          if (selectionSet) onSelect?.();
         }),
         formatKeys(),
         // Pasted and dropped pictures are sent, and go into the text where they were put.
@@ -186,6 +187,13 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
         view.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'start', yMargin: 16 }) });
         return;
       }
+    },
+    /** Puts the cursor at the start of a line, counted from 0, at the top of the screen: for a heading. */
+    goToTop(at) {
+      if (at >= view.state.doc.lines) return;
+      const { from } = view.state.doc.line(at + 1);
+      view.dispatch({ selection: { anchor: from }, effects: EditorView.scrollIntoView(from, { y: 'start', yMargin: 16 }) });
+      view.focus();
     },
     /** Puts the cursor at the end of a line, counted from 0, in the middle of the screen. */
     goToLine(at) {

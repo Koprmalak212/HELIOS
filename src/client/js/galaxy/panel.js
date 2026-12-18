@@ -6,11 +6,29 @@ import { pluginPanels } from './plugins.js';
 
 const section = (title, content) => h('section', {}, h('h2', {}, title), content);
 
-/** Next to a note: the stars that point here, the stars it points to, and its tags. readText() gives the note. */
+/**
+ * Next to a note: its outline, the stars that point here, the stars it points to, and its tags. readText() gives the
+ * note.
+ */
 export function starPanel(space, id, first, readText) {
+  const outline = h('section', { class: 'outline-section' });
   const own = h('div', {});
   const added = pluginPanels(space, () => space.star(id) ?? { id, sectorId: null });
-  const dom = h('aside', { class: 'star-panel', 'aria-label': 'Links and tags' }, own, added.dom);
+  const dom = h('aside', { class: 'star-panel', 'aria-label': 'Outline, links and tags' }, outline, own, added.dom);
+  let shownHeadings = '';
+
+  /** The headings of the note, indented by their level. go(heading) shows that one in the note. */
+  function drawOutline(headings, go) {
+    // While somebody types in a paragraph, nothing here changes.
+    const now = JSON.stringify(headings.map(({ level, text }) => [level, text]));
+    if (now === shownHeadings) return;
+    shownHeadings = now;
+    const top = Math.min(...headings.map(({ level }) => level));
+    outline.replaceChildren(h('h2', {}, 'Outline'), headings.length
+      ? h('ul', { class: 'outline' }, headings.map((heading) => h('li', { 'data-depth': heading.level - top },
+        h('button', { type: 'button', class: 'outline-heading', onclick: () => go(heading) }, heading.text))))
+      : h('p', {}, space.mayEdit ? 'No headings yet. Start a line with # and a space to add one.' : 'No headings.'));
+  }
   let timer;
   let asked = 0;
   const mentions = unlinkedMentions(space, id);
@@ -53,6 +71,7 @@ export function starPanel(space, id, first, readText) {
   draw(first);
   return {
     dom,
+    drawOutline,
     /** After it was closed for a while. */
     back: added.back,
     refresh() {

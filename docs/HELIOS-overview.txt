@@ -281,6 +281,10 @@ when the disk breaks. For that, keep a backup on another device (4.15.2), or sto
 - Under the title:
     - the sector the star is in (click it to move the star),
     - "Last change ... by ..." (click it for the history),
+    - how many words and characters it has. With text selected it says "12 of 1,234 words": in the
+      editor, or on the page in Read. A word is letters or digits, also with an apostrophe, a dash, a
+      dot or an underscore inside ("don't", "3.14"); line ends are not characters. On narrow screens
+      only the words show,
     - whether it is saved: Saved, Saving..., Read only, or Offline.
 - Three views:
     Edit    the markdown editor
@@ -312,7 +316,10 @@ when the disk breaks. For that, keep a backup on another device (4.15.2), or sto
     - the markdown as a page
     - editors can tick tasks ("- [ ] ...") on the page
     - links lead to their star, and a link to a heading scrolls to it
-- The links and tags panel (the link icon):
+- The panel with the outline, links and tags (the link icon):
+    - "Outline": the headings of the star that start with #, further in for each level, without
+      those in code. Clicking one scrolls to it in the editor and on the page; on a small screen
+      the panel closes to show it
     - "Stars that point here", each with the line around the link
     - "Links from here"; a star that does not exist yet can be lit with a click
     - "Tags"
@@ -1606,7 +1613,7 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-467 tests in 60 files, run with "npm test". Each runs on its own temporary database. They cover
+469 tests in 60 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,

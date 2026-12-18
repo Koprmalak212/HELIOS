@@ -312,6 +312,10 @@ bar holds still and a soft light runs along it, as nobody can say how long that 
 Markdown with quiet syntax colours: brackets and marks in `ink-3`, links in gold, tags in `air`. Links to stars that do not exist are dashed.
 The name at somebody else's cursor goes after four seconds and comes back when they move.
 
+**Length and outline.** The line above the title says how many words and characters the star has, in `ink-3` with tabular figures, and "12 of
+1,234 words" while text is selected; on narrow screens only the words. The panel next to the note starts with the outline: its headings as
+quiet buttons, further in for each level, the top level in `ink` and medium. Clicking one puts it at the top of the editor and the page.
+
 **Drawn in the text.** In Edit, equations, diagrams, graphs and charts are drawn where they are. A block between ``` or $$ shows only its
 drawing until the cursor is in it; then its source is there with the drawing below. A button with "Edit" appears with the pointer, and is always
 there under a finger. A formula on a line of its own stays, with its graph below it. While a formula is half typed the last drawing stays, at half

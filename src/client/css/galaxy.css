@@ -214,6 +214,8 @@ kbd { padding: 0.05rem 0.35rem; border-radius: var(--radius-xs); background: var
 .star-facts > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .star-facts > :first-child { flex: none; max-width: 60%; }
 .star-facts > .save-state { flex: none; }
+/* How long the star is. The numbers keep their width while they change. */
+.star-facts > .star-count { flex: none; font-variant-numeric: tabular-nums; }
 .place { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 1.875rem; padding: 0 0.5rem; margin-left: -0.5rem; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink-2); font-weight: 500; text-align: left; }
 button.place { cursor: pointer; transition: background-color 150ms; }
 button.place:hover { background: var(--fill); color: var(--ink); }
@@ -299,6 +301,17 @@ a.last-change:hover { color: var(--ink); text-decoration: underline; text-underl
 .star-panel section + section { margin-top: 1.5rem; }
 .star-panel button.star-link.missing { display: flex; align-items: center; min-height: 1.5rem; }
 .star-panel h2 { margin-bottom: 0.4rem; color: var(--ink-3); font-family: var(--font-ui); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; }
+/* The outline: a heading further down is further in. */
+.outline-section { margin-bottom: 1.5rem; }
+.outline { margin: 0 0 0 -0.4rem; padding: 0; list-style: none; }
+.outline li[data-depth="1"] { padding-left: 0.85rem; }
+.outline li[data-depth="2"] { padding-left: 1.7rem; }
+.outline li[data-depth="3"] { padding-left: 2.55rem; }
+.outline li[data-depth="4"] { padding-left: 3.4rem; }
+.outline li[data-depth="5"] { padding-left: 4.25rem; }
+.outline-heading { display: block; width: 100%; min-height: 1.75rem; padding: 0.2rem 0.4rem; border: 0; border-radius: var(--radius-xs); background: none; color: var(--ink-2); font: inherit; line-height: 1.35; text-align: left; cursor: pointer; transition: background-color 150ms, color 150ms; }
+.outline-heading:hover { background: var(--fill); color: var(--ink); }
+.outline li[data-depth="0"] > .outline-heading { color: var(--ink); font-weight: 500; }
 
 /* Comments */
 
@@ -604,7 +617,7 @@ button.star-link:hover { color: var(--ink); }
   .star-page, .history { --side: 1.1rem; }
   .history-body { flex-direction: column; }
   .versions { width: auto; max-height: 32%; border-right: 0; border-bottom: 1px solid var(--line); }
-  .last-change { display: none; }
+  .last-change, .star-characters { display: none; }
   .star-title.star-title { font-size: 1.5rem; }
   .map-options { display: inline-flex; }
   .map-top:not(.open) > :is(.map-filters, select:last-child) { display: none; }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { render } from '../src/shared/markdown.js';
-import { findLinks, nameProblem, retarget, tagsOf, targetKey } from '../src/shared/syntax.js';
+import { countText, findLinks, headingsOf, nameProblem, retarget, tagsOf, targetKey } from '../src/shared/syntax.js';
 
 const targets = (text) => findLinks(text).map((link) => link.target);
 
@@ -87,4 +87,21 @@ test('a task knows its line, also below the properties', () => {
   const boxes = flat(render(text)).filter((node) => node.tag === 'task-box').map((node) => node.attrs);
   assert.deepEqual(boxes, [{ checked: false, line: 5 }, { checked: true, line: 6 }, { checked: false, line: 7 }, { checked: false, line: 8 }]);
   assert.equal(words(render('- [ ] buy soil')), 'buy soil');
+});
+
+test('counts words and characters as a writer does', () => {
+  assert.deepEqual(countText(''), { words: 0, characters: 0 });
+  assert.deepEqual(countText('# Titan\n\nIt is a moon of [[Saturn]].'), { words: 7, characters: 34 });
+  // Words with something inside them are one word; marks and symbols alone are none.
+  assert.deepEqual(countText("don't e-mail 3.14 snake_case - * > |").words, 4);
+  // A line end is not a character, also not in Windows; an emoji is one.
+  assert.deepEqual(countText('Hi 🚀\r\nthere'), { words: 2, characters: 9 });
+  assert.equal(countText('Één café, naïve Ωμέγα').words, 4);
+});
+
+test('the outline has the headings of a note, not those in code or the properties', () => {
+  const text = '---\ntitle: x\n---\n# Titan\nText\n## The [[Saturn|planet]] and **rings** ##\n```\n# not a heading\n```\n#tag is no heading\n###### Deep';
+  assert.deepEqual(headingsOf(text).map(({ level, text: shown, line }) => [level, shown, line]),
+    [[1, 'Titan', 3], [2, 'The planet and rings', 5], [6, 'Deep', 10]]);
+  assert.deepEqual(headingsOf('Nothing here'), []);
 });

@@ -1,11 +1,11 @@
 import { changeNumber, numberFor } from '../../../shared/calc.js';
-import { cssClassesOf, nameKey } from '../../../shared/syntax.js';
+import { countText, cssClassesOf, headingsOf, nameKey } from '../../../shared/syntax.js';
 import { tickEdits } from '../../../shared/tasks.js';
 import { api } from '../api.js';
 import { isLocal } from '../device/mark.js';
 import { h } from '../dom.js';
 import { chooseDay } from '../due.js';
-import { moment, todayIn } from '../format.js';
+import { moment, plural, todayIn } from '../format.js';
 import { icon, menuButton, toast } from '../ui.js';
 import { pageMemory, showMarkdown } from './markdown-view.js';
 import { commentsPanel } from './comments.js';
@@ -178,10 +178,12 @@ export async function starView(space, { params: [param], query }) {
     drawMode();
     if (name !== 'read') editor.view.focus();
     else if (wasWriting) reading.focus({ preventScroll: true });
+    // What was selected in the other view is not selected here.
+    drawCount();
   }
   function drawMode() {
     const shown = shownMode();
-    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open, addPictures, choosePictures: () => pictureInput.click(), isAlone: () => shownMode() === 'edit', setNumber, addTemplate, chooseTemplate: askTemplate, chooseDay: askDay });
+    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open, addPictures, choosePictures: () => pictureInput.click(), isAlone: () => shownMode() === 'edit', setNumber, addTemplate, chooseTemplate: askTemplate, chooseDay: askDay, onSelect: drawCount });
     if (work.dataset.mode !== shown) {
       work.dataset.mode = shown;
       work.replaceChildren(...[shown !== 'read' && editor.dom, shown !== 'edit' && reading].filter(Boolean));
@@ -209,7 +211,26 @@ export async function starView(space, { params: [param], query }) {
   /* Links and tags */
 
   const panel = starPanel(space, id, loaded, text);
-  const panelButton = h('button', { type: 'button', class: 'button text square', 'aria-label': 'Links and tags', title: 'Links and tags', onclick: () => setPanel(panel.dom.hidden) }, icon('link'));
+  const panelButton = h('button', { type: 'button', class: 'button text square', 'aria-label': 'Outline, links and tags', title: 'Outline, links and tags', onclick: () => setPanel(panel.dom.hidden) }, icon('link'));
+
+  /** Shows a heading of the outline: in the text, on the page, or both. */
+  function showHeading({ key, line }) {
+    const shown = shownMode();
+    if (shown !== 'read') editor.goToTop(line);
+    if (shown !== 'edit') {
+      // The same heading can be there more than once.
+      const nth = headingsOf(text()).filter((one) => one.key === key && one.line < line).length;
+      const target = page.querySelectorAll(`[data-heading="${CSS.escape(key)}"]`)[nth];
+      target?.scrollIntoView({ block: 'start' });
+      if (shown === 'read') {
+        target?.setAttribute('tabindex', '-1');
+        target?.focus({ preventScroll: true });
+      }
+    }
+    // On a small screen the panel covers the note.
+    if (!wide.matches) setPanel(false);
+  }
+  const drawOutline = () => panel.drawOutline(headingsOf(text()), showHeading);
   function showPanel(isOpen) {
     panel.dom.hidden = !isOpen;
     if (isOpen) panel.back();
@@ -255,6 +276,7 @@ export async function starView(space, { params: [param], query }) {
     const headings = [...page.querySelectorAll('h1, h2, h3, h4, h5, h6')]
       .filter((one) => one.compareDocumentPosition(selection.anchorNode) & Node.DOCUMENT_POSITION_FOLLOWING);
     pageAbout = { quote, heading: headings.at(-1)?.textContent ?? null };
+    if (shownMode() === 'read') drawCount();
   }
   document.addEventListener('selectionchange', onSelection);
   /** Shows in the note what a thread is about. False when that text is gone. */
@@ -330,6 +352,8 @@ export async function starView(space, { params: [param], query }) {
   const place = h('span', {});
   const changed = h('a', { class: 'last-change', href: `${space.starPath(id)}/history`, title: 'See the history' });
   const state = h('span', { class: 'save-state' });
+  const words = h('span', { class: 'star-count' });
+  const characters = h('span', { class: 'star-count star-characters' });
 
   function drawPlace() {
     const { path } = star();
@@ -337,6 +361,34 @@ export async function starView(space, { params: [param], query }) {
       ? h('button', { type: 'button', class: 'place', title: 'Move to another sector', onclick: () => moveDialog(space, star(), false) }, icon('sector', 16), path.join(' / ') || 'No sector')
       : h('span', { class: 'place' }, icon('sector', 16), path.join(' / ') || 'No sector'));
   }
+  /* How long it is: the words and characters of the whole star, or of what is selected, as "12 of 1,234 words". */
+
+  let whole = null;
+  let countTimer = null;
+  function selected() {
+    if (editor && shownMode() !== 'read') {
+      const { from, to } = editor.view.state.selection.main;
+      return from === to ? '' : editor.view.state.sliceDoc(from, to);
+    }
+    const selection = getSelection();
+    return selection.rangeCount && page.contains(selection.anchorNode) ? selection.toString() : '';
+  }
+  function drawCount() {
+    clearTimeout(countTimer);
+    countTimer = null;
+    if (!whole) drawOutline();
+    whole ??= countText(text());
+    const part = selected();
+    const some = part && countText(part);
+    words.textContent = some ? `${some.words.toLocaleString('en')} of ${plural(whole.words, 'word')}` : plural(whole.words, 'word');
+    characters.textContent = some ? `${some.characters.toLocaleString('en')} of ${plural(whole.characters, 'character')}` : plural(whole.characters, 'character');
+  }
+  // A long star is counted again once the typing pauses, not at every letter.
+  const countSoon = () => {
+    whole = null;
+    countTimer ??= setTimeout(drawCount, 300);
+  };
+
   function drawState() {
     const at = note.savedAt ?? loaded.star.updatedAt;
     const by = note.savedBy ?? loaded.star.updatedBy;
@@ -352,7 +404,7 @@ export async function starView(space, { params: [param], query }) {
 
   const content = h('div', { class: 'star-page' },
     h('header', { class: 'star-head' },
-      h('p', { class: 'star-facts' }, place, changed, state),
+      h('p', { class: 'star-facts' }, place, changed, words, characters, state),
       h('div', { class: 'star-tools' },
         modes,
         h('div', { class: 'star-buttons' }, commentsButton, panelButton, h('a', { class: 'button text square', href: `${space.base}?orbit=${id}`, 'aria-label': 'See its orbit on the Star Map', title: 'See its orbit' }, icon('orbit')), menuButton({ class: 'button text square', 'aria-label': 'More for this star', title: 'More' }, icon('more'), () => [
@@ -413,11 +465,14 @@ export async function starView(space, { params: [param], query }) {
     drawState();
     drawMode();
     drawPage();
+    whole = null;
+    drawCount();
   }
   // Without a connection nobody tells when the links and tags are read again, but this device can do it.
   let linksTimer = null;
   const onText = () => {
     drawPageSoon();
+    countSoon();
     if (startFrom.hidden === !note.text.length) drawStartFrom();
     clearTimeout(linksTimer);
     if (!live.isOnline && note.isKept) linksTimer = setTimeout(panel.refresh, 1500);
@@ -502,6 +557,7 @@ export async function starView(space, { params: [param], query }) {
       if (document.activeElement === title) title.blur();
       clearTimeout(pageTimer);
       clearTimeout(linksTimer);
+      clearTimeout(countTimer);
       clearInterval(clock);
       note.text.unobserve(onText);
       narrow.removeEventListener('change', drawMode);

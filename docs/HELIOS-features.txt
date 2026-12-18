@@ -57,6 +57,8 @@ Writing
   - Pictures: paste, drop or add from the menu. PNG, JPEG, GIF and WebP up to 5 MB. The server
     redraws every picture, so location data from a camera is removed.
   - Up to 2 million characters in one star, room for long reference notes.
+  - The number of words and characters at the top, also of what is selected.
+  - An outline of the headings next to the note, to jump to one.
 
 Writing together
   - Live editing: others' changes appear as they type, with their cursor, name and colour.
@@ -253,7 +255,7 @@ FOR WHOEVER RUNS IT
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
   npm run account-type -- <email> <type>   user, admin or superadmin
-  npm test                         467 automated tests
+  npm test                         469 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

@@ -157,7 +157,8 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
 ### ✍️ Write
 
 - **A markdown editor** with the page next to it or instead of it (<kbd>Ctrl</kbd>+<kbd>E</kbd>). Everything is saved as
-  you type.
+  you type. The top of a star says how many words and characters it has, or the part you selected.
+- **Outline**: the headings of a star next to it, to jump to one.
 - **Formatting**: a small bar above the text (bold, italic, headings, lists, tasks, quote, code, link) and a `/` menu
   for blocks such as tables, dividers, today's date and pictures.
 - **Blocks**: equations, diagrams, graphs, charts, callouts and other stars inside a star. They draw themselves in the
@@ -350,7 +351,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 467 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 469 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 

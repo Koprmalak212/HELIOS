@@ -292,3 +292,36 @@ export function nameProblem(name) {
   if (RESERVED.test(name)) return 'Windows does not allow this as a file name. Choose another one.';
   return null;
 }
+
+// A word is letters or digits, also with an apostrophe, a dash, a dot or an underscore inside: "don't", "e-mail", "3.14".
+const WORD = /[\p{L}\p{N}]+(?:['’._-][\p{L}\p{N}]+)*/gu;
+const PAIR = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
+
+/** How many words and characters a text has, as a writer counts them: line ends are not characters, an emoji is one. */
+export function countText(text) {
+  let words = 0;
+  for (const _ of text.matchAll(WORD)) words += 1;
+  const breaks = text.match(/[\r\n]/g)?.length ?? 0;
+  const pairs = text.match(PAIR)?.length ?? 0;
+  return { words, characters: text.length - breaks - pairs };
+}
+
+/** A heading as it reads: "The [[Saturn|planet]] **rings**" is "The planet rings". */
+export const plainHeading = (text) => text
+  .replace(/!?\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (all, target, alias) => alias ?? target)
+  .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+  .replace(/(\*\*|__|==|~~|\*|_|`)(.+?)\1/g, '$2')
+  .trim();
+
+/** The headings of a note that start with #, in order, with the line they are on (from 0). Not those in code. */
+export function headingsOf(text) {
+  const found = [];
+  withoutBlocks(text).split('\n').forEach((line, at) => {
+    const match = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(line);
+    if (!match?.[2]) return;
+    const shown = plainHeading(match[2]);
+    // As the page knows it: see data-heading in markdown.js.
+    found.push({ level: match[1].length, text: shown, key: nameKey(shown), line: at });
+  });
+  return found;
+}
