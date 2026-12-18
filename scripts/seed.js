@@ -91,5 +91,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(stars ? `Added the galaxy “${name}” with ${stars} stars.` : `The galaxy “${name}” is there already. Use “npm run seed -- --reset "${name}"” to make it new.`);
   }
   console.log(`Sign in as ${DEMO.map(({ email, password }) => `${email} with password ${password}`).join(', or as ')}.`);
-  console.log(`For the admin page, sign in as ${SUPER_ADMIN.email} with password ${SUPER_ADMIN.password}.`);
+  console.log(`For the Bridge, the admin page, sign in as ${SUPER_ADMIN.email} with password ${SUPER_ADMIN.password}.`);
 }

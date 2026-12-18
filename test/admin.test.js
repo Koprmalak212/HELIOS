@@ -126,7 +126,7 @@ test('the only super admin cannot delete their account', async (t) => {
   const { db, boss } = await people(t);
   const refused = await boss.post('/api/account/delete', { password: PASSWORD });
   assert.equal(refused.status, 409);
-  assert.match(refused.body.error, /only super admin/);
+  assert.match(refused.body.error, /only admiral/);
   setAccountType({ db, email: 'alice@example.com', type: 'superadmin' });
   assert.equal((await boss.post('/api/account/delete', { password: PASSWORD })).status, 204);
 });

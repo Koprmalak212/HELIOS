@@ -419,9 +419,10 @@ a brown theme. The layers are `names`, then `theme`, then everything of HELIOS, 
 every page outside a galaxy never use the file.
 
 ### Admin
-The admin page is an Operate page like Settings: one card with every account, in the rows of a crew (picture, name, email, and one quiet line
-of facts: how many galaxies, on how many browsers). The type is a list only where the one who looks may change it; otherwise it is a word,
-Super admin and Admin in ink, User quiet. "Sign out" and "Lock" are text buttons that ask first; "Unlock" does not, because it takes nothing
+The admin page, called the Bridge, is an Operate page like Settings: one card with every account, in the rows of a crew (picture, name, email, and one quiet line
+of facts: how many galaxies, on how many browsers). The types show as ranks from Star Trek: Admiral (super admin), Captain (admin) and
+Ensign (user); the values in the code stay superadmin, admin and user. The rank is a list only where the one who looks may change it;
+otherwise it is a word, Admiral and Captain in ink, Ensign quiet. "Sign out" and "Lock" are text buttons that ask first; "Unlock" does not, because it takes nothing
 away. For a super admin, "New account" is the gold button in the heading and opens its form above the list, and "Edit..." opens a window with
 the name, the email address or username, and a new password, with "Delete account..." in `danger` apart from Save and Cancel. Deleting asks in
 a window of its own, as in Settings, and says how many galaxies go with the account. What could let somebody into an account, or take it away,
@@ -460,8 +461,8 @@ picture that is a GIF moves in the bar at the top, because its owner chose that,
 
 **The Solar Wave Rule.** The wave of sun belongs to signing in, creating an account and signing out, and to nothing else. The one exception
 is a super admin signing in: a black hole opens beside the sun, bends its light, draws it out into a stream that winds into the hole, and
-pulls the page in after it, fading it from the outside in so that no edge of it shows (`black-hole.js`). In the dark that follows, "Super
-admin detected" and "Unlocking full access" over a gold bar; then the hole evaporates in the middle of the admin page. It takes seven and a
+pulls the page in after it, fading it from the outside in so that no edge of it shows (`black-hole.js`). In the dark that follows, "Admiral
+on the bridge" and "Unlocking full access" over a gold bar; then the hole evaporates in the middle of the admin page. It takes seven and a
 half seconds, once per sign-in, and any key or click skips it. With "Pause animation", reduced motion, or a browser that cannot draw it, a
 black veil fades in with the same words, and the gold bar is empty and then full instead of filling. The app never explains it: it is for
 super admins to find.

@@ -211,7 +211,8 @@ Your account
   - Password reset by a one-hour link that the server's administrator makes (no email).
 
 Admins
-  - Every account is a user, an admin or a super admin. Admins see every account on the admin page,
+  - Every account is a user, an admin or a super admin, shown as the Star Trek ranks Ensign, Captain and
+    Admiral; the admin page is the Bridge. Admins see every account on the admin page,
     sign people out everywhere, and lock and unlock accounts. Super admins do that to admins too,
     choose who is admin, add and delete accounts, and change names, email addresses or usernames, and
     passwords.

@@ -121,7 +121,7 @@ function drawFrame({ nav, sky = band, isGalaxy } = {}, rest = '/') {
   bar.replaceChildren(sky(app.user), h('header', { class: 'bar' },
     brand(),
     h('nav', { 'aria-label': 'Main' }, [
-      ['/', 'Galaxies', 'star'], ['/clusters', 'Clusters', 'cluster'], ['/settings', 'Settings', 'settings'], isAdmin(app.user) && ['/admin', 'Admin', 'shield'],
+      ['/', 'Galaxies', 'star'], ['/clusters', 'Clusters', 'cluster'], ['/settings', 'Settings', 'settings'], isAdmin(app.user) && ['/admin', 'Bridge', 'shield'],
     ].filter(Boolean).map(([href, label, name]) => h('a', {
       href, 'aria-current': href === nav && 'page',
     }, icon(name), h('span', {}, label)))),

@@ -4,11 +4,13 @@ import { ACCOUNT_TYPES, setAccountType } from '../src/server/accounts.js';
 import { DB_FILE } from '../src/server/config.js';
 import { openDb } from '../src/server/db.js';
 
-const NAMES = { user: 'a user', admin: 'an admin', superadmin: 'a super admin' };
+// As HELIOS shows them: ranks from Star Trek.
+const NAMES = { user: 'an ensign (user)', admin: 'a captain (admin)', superadmin: 'an admiral (superadmin)' };
 const [email, type] = process.argv.slice(2);
 if (!email || !ACCOUNT_TYPES.includes(type)) {
   console.error(`Give the email address of the account and its type, one of ${ACCOUNT_TYPES.join(', ')}:`);
   console.error('npm run account-type -- name@example.com superadmin');
+  console.error('HELIOS shows them as Ensign, Captain and Admiral.');
   process.exit(1);
 }
 const db = openDb(DB_FILE);

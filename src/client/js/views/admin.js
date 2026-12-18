@@ -6,7 +6,7 @@ import { actionSelect, confirmButton, field, form, icon, onDemand, openDialog, t
 
 /** What each type may do, said once below the list. */
 const MEANS = {
-  superadmin: 'Does what an admin does, to admins as well. Chooses who is admin, adds accounts, and changes their names, usernames and passwords. Made on the server with “npm run account-type”.',
+  superadmin: 'Does what a captain does, to captains as well. Chooses who is captain, adds and deletes accounts, and changes their names, usernames and passwords. Made on the server with “npm run account-type”.',
   admin: 'Sees every account here, signs people out, and locks and unlocks their accounts.',
   user: 'Has their own galaxies and clusters, as everybody does.',
 };
@@ -94,7 +94,7 @@ function newAccount(app) {
     field('Name', h('input', { name: 'displayName', autocomplete: 'off', maxlength: 60, required: true })),
     signInField(''),
     field('Password', secret('newPassword', 'new-password', { required: true }), { hint: 'At least 8 characters. They can change it in Settings.' }),
-    field('Type', h('select', { name: 'accountType' }, ['user', 'admin'].map((value) => h('option', { value }, ACCOUNT_TYPE[value])))),
+    field('Rank', h('select', { name: 'accountType' }, ['user', 'admin'].map((value) => h('option', { value }, ACCOUNT_TYPE[value])))),
     field('Your password', secret('password', 'current-password', { required: true }), { hint: 'Your own, to be sure it is you.' }))));
 }
 
@@ -110,10 +110,10 @@ function accountRow(app, account) {
     app.reload();
   };
   const type = account.mayChooseType
-    ? actionSelect({ 'aria-label': `Type of ${name}`, value: account.accountType },
+    ? actionSelect({ 'aria-label': `Rank of ${name}`, value: account.accountType },
       ['user', 'admin'].map((value) => h('option', { value, selected: value === account.accountType }, ACCOUNT_TYPE[value])),
       (value) => change(() => api.put(`/admin/accounts/${account.id}/type`, { accountType: value }),
-        value === 'admin' ? `${name} is an admin now.` : `${name} is no longer an admin.`))
+        value === 'admin' ? `${name} is a captain now.` : `${name} is no longer a captain.`))
     : h('span', { class: account.accountType === 'user' ? 'quiet' : 'account-type' }, ACCOUNT_TYPE[account.accountType]);
   const lock = (isLocked) => () => change(() => api.put(`/admin/accounts/${account.id}/lock`, { isLocked }),
     isLocked ? `${name} is locked out, and signed out everywhere.` : `${name} can sign in again.`);
@@ -140,12 +140,12 @@ export async function adminView(app) {
   const isSuper = app.user.accountType === 'superadmin';
   const made = isSuper && newAccount(app);
   return {
-    title: 'Admin',
+    title: 'Bridge',
     content: h('div', { class: 'column admin' },
-      h('div', { class: 'page-head' }, h('h1', {}, 'Admin'), made && made.button),
+      h('div', { class: 'page-head' }, h('h1', {}, 'Bridge'), made && made.button),
       h('p', { class: 'page-intro' }, isSuper
-        ? 'Everybody with an account here. You choose who is admin, add accounts, and change names, usernames and passwords. Locking an account signs it out everywhere until it is unlocked.'
-        : 'Everybody with an account here. Locking an account signs it out everywhere until it is unlocked. A super admin chooses who is admin.'),
+        ? 'Everybody with an account here. You choose who is captain, add and delete accounts, and change names, usernames and passwords. Locking an account signs it out everywhere until it is unlocked.'
+        : 'Everybody with an account here. Locking an account signs it out everywhere until it is unlocked. An admiral chooses who is captain.'),
       made && made.box,
       h('section', { class: 'card', 'aria-labelledby': 'accounts-title' },
         h('h2', { id: 'accounts-title' }, plural(accounts.length, 'account')),

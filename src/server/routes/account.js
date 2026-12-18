@@ -118,7 +118,7 @@ export function accountRoutes({ db, live, webhooks, deleted, purgeDeleted, profi
     const userId = req.user.id;
     const { isLastSuperAdmin, galaxies, clusters, filledClusters } = removal.obstacles(userId);
     if (isLastSuperAdmin) {
-      throw new HttpError(409, 'You are the only super admin. Make somebody else super admin first, with “npm run account-type” on the server.');
+      throw new HttpError(409, 'You are the only admiral. Make somebody else admiral first, with “npm run account-type” on the server.');
     }
     if (galaxies.length) {
       const names = galaxies.map((name) => `“${name}”`).join(', ');

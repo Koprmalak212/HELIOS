@@ -87,7 +87,7 @@ async function prepare() {
 function message() {
   const line = h('span', {}, 'Unlocking full access');
   const node = h('div', { class: 'black-hole-message', role: 'status' },
-    h('p', { class: 'black-hole-title' }, 'Super admin detected'),
+    h('p', { class: 'black-hole-title' }, 'Admiral on the bridge'),
     h('p', { class: 'black-hole-line' }, line, h('span', { class: 'black-hole-bar' }, h('span'))));
   const timer = setTimeout(() => {
     line.textContent = 'Full access unlocked';

@@ -82,10 +82,10 @@ You need Node.js 22.2 or newer.
 
 Demo accounts made by the seed:
 
-  Sign in as   Password     Account       Role in "Solar System"
-  admin        admin        admin         owner
-  sam          sam          user          editor
-  superadmin   superadmin   super admin   not in it
+  Sign in as   Password     Account                  Role in "Solar System"
+  admin        admin        admin (Captain)          owner
+  sam          sam          user (Ensign)            editor
+  superadmin   superadmin   super admin (Admiral)    not in it
 
 To see writing together at work, sign in as admin in one browser and as sam in a private window,
 and open the same star. Sign in as superadmin for the admin page (4.21). Do not seed a server that
@@ -123,8 +123,8 @@ when the disk breaks. For that, keep a backup on another device (4.15.2), or sto
   15 minutes are over. The same goes for creating accounts after 20 attempts.
 - Signing in, creating an account and signing out send a "solar wave" across the screen, and the
   next page appears behind it. A super admin signs in another way, which is theirs to find out, and
-  lands on the admin page (4.21).
-- A locked account (4.21) cannot sign in: "This account is locked. Ask an admin of HELIOS to unlock
+  lands on the admin page, the Bridge (4.21).
+- A locked account (4.21) cannot sign in: "This account is locked. Ask a captain of HELIOS to unlock
   it." That is only said after the right password.
 - If you opened a link to a page inside the app while signed out, such as an invite, you go back to
   that page after signing in.
@@ -908,9 +908,11 @@ CSS files, for a look that is not in the list (a galaxy only):
 
 4.21 Admin  (/admin, admins and super admins)
 
-- Every account is a user, an admin or a super admin. Most are users. Admin appears in the menu only
-  for admins and super admins; anybody else, and every token for scripts, gets "Only admins of
-  HELIOS can open this page."
+- Every account is a user, an admin or a super admin. Most are users. HELIOS shows them as ranks from
+  Star Trek: a super admin is an Admiral, an admin a Captain and a user an Ensign, and the admin page
+  is called the Bridge. Sign-in names, passwords and the values in the code and on the server stay as
+  they are. Bridge appears in the menu only for admins and super admins; anybody else, and every token
+  for scripts, gets "Only captains and admirals of HELIOS can open this page."
 - The page lists every account: super admins first, then admins, then users, each by name. A row
   shows the picture, the name, the email address, how many galaxies the account is in, on how many
   browsers it is signed in, and its type.
@@ -1013,6 +1015,7 @@ exist.
 Next to the roles in a galaxy, every account has a type, for HELIOS as a whole (4.21):
 
                                             user     admin    super admin
+                                            Ensign   Captain  Admiral
   see every account on the admin page          -       yes      yes
   sign out and lock users                      -       yes      yes
   sign out and lock admins                     -        -       yes

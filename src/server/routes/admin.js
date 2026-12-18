@@ -8,8 +8,9 @@ import { accountRemover } from '../remove-account.js';
 import { check, HttpError, newPassword, oneOf, optional, password, signInName } from '../validate.js';
 import { displayName, limiter } from './auth.js';
 
-const ONLY_ADMINS = 'Only admins of HELIOS can open this page.';
-const ONLY_SUPER = 'Only a super admin can do this.';
+// People see the account types as ranks: superadmin is Admiral, admin is Captain, user is Ensign.
+const ONLY_ADMINS = 'Only captains and admirals of HELIOS can open this page.';
+const ONLY_SUPER = 'Only an admiral can do this.';
 const NOT_YOURS = 'That is not your password.';
 const TAKEN = 'There is already an account with this email address or username.';
 const count = (n, one, many) => `${n === 1 ? 'one' : n} ${n === 1 ? one : many}`;
@@ -112,8 +113,8 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
 
   // Admin or not. Making somebody super admin is for whoever runs the server.
   router.put('/admin/accounts/:id/type', (req, res) => {
-    if (req.user.account_type !== 'superadmin') throw new HttpError(403, 'Only a super admin can choose who is admin.');
-    const { accountType } = check(req.body, { accountType: oneOf(['user', 'admin'], 'Choose admin or user.') });
+    if (req.user.account_type !== 'superadmin') throw new HttpError(403, 'Only an admiral can choose who is captain.');
+    const { accountType } = check(req.body, { accountType: oneOf(['user', 'admin'], 'Choose captain or ensign.') });
     const row = target(req);
     setType.run(accountType, row.id);
     answer(req, res, row.id);
@@ -144,7 +145,7 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks,
       displayName,
       email: signInName,
       newPassword,
-      accountType: oneOf(['user', 'admin'], 'Choose admin or user.'),
+      accountType: oneOf(['user', 'admin'], 'Choose captain or ensign.'),
       password,
     });
     await confirm(req, input.password);

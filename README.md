@@ -263,7 +263,8 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
 - **Admins**: every account is a user, an admin or a super admin. Admins see every account, sign people out and lock
   accounts. Super admins do that to admins too, choose who is admin, add accounts (with an email address or a
   username), change names, usernames and passwords, and delete accounts. Admins see accounts, never galaxies. A super admin is made on
-  the server with `npm run account-type -- name@example.com superadmin`.
+  the server with `npm run account-type -- name@example.com superadmin`. HELIOS shows the types as Star Trek ranks: Admiral,
+  Captain and Ensign, on a page called the Bridge.
 - **Your account**: change your password or email address, or delete the account. Each asks for the password again,
   and a new password signs you out everywhere else. See where you are signed in, and sign out one browser or all
   others.

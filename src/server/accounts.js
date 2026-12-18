@@ -26,12 +26,12 @@ export const isAdmin = (user) => LEVEL[user?.account_type] >= LEVEL.admin;
 /** Why `actor` may not sign out, lock or unlock `target`, or null when they may. Both are rows of users. */
 export function governProblem(actor, target) {
   if (actor.id === target.id) return 'You cannot do this to your own account. Use Settings for that.';
-  if (target.account_type === 'superadmin') return 'Nobody can change a super admin here.';
-  if (LEVEL[actor.account_type] <= LEVEL[target.account_type]) return 'Only a super admin can do this to an admin.';
+  if (target.account_type === 'superadmin') return 'Nobody can change an admiral here.';
+  if (LEVEL[actor.account_type] <= LEVEL[target.account_type]) return 'Only an admiral can do this to a captain.';
   return null;
 }
 
-export const LOCKED = 'This account is locked. Ask an admin of HELIOS to unlock it.';
+export const LOCKED = 'This account is locked. Ask a captain of HELIOS to unlock it.';
 
 /** Sets the type of an account, for "npm run account-type". Returns the account as it is now. */
 export function setAccountType({ db, email, type }) {
