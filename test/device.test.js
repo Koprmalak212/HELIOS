@@ -100,6 +100,9 @@ async function started(t, options) {
     });
   };
   t.after(async () => {
+    // What a tab still writes to the device has to land before signing out removes the copies, or the next test,
+    // with a galaxy under the same number, would find it there.
+    await Promise.all([...tabs].map((live) => Promise.race([live.kept(), pause(1000)])));
     for (const live of tabs) live.stop();
     device.connected(false);
     await pause(50);
