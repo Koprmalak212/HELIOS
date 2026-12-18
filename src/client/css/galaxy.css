@@ -523,6 +523,15 @@ mark { border-radius: 3px; background: var(--match); color: var(--gold-light); }
 .note pre code { padding: 0; background: none; }
 .note .picture { display: block; max-width: 100%; height: auto; max-height: 70vh; margin: 0.5rem 0; border-radius: var(--radius-s); background: var(--card); }
 .note .picture-gone { color: var(--ink-3); font-style: italic; }
+/* A file in a note: a card with its name and kind, and for sound a player */
+.note .file-card { display: flex; flex-direction: column; max-width: 30rem; margin: 0.5rem 0; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: var(--card); font-family: var(--font-ui); font-size: 0.9375rem; font-style: normal; line-height: 1.4; }
+.note .file-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0.4rem 0.4rem 0.85rem; }
+.note .file-row > .icon { flex: none; color: var(--ink-2); }
+.note .file-text { display: grid; flex: 1; min-width: 0; gap: 0.1rem; padding: 0.2rem 0; }
+.note .file-name { overflow: hidden; color: var(--ink); font-weight: 500; text-overflow: ellipsis; text-decoration: none; white-space: nowrap; }
+.note .file-name:hover { color: var(--gold-light); text-decoration: underline; text-underline-offset: 0.2em; }
+.note .file-kind { color: var(--ink-2); font-size: 0.8125rem; }
+.note .file-card > audio { display: block; width: calc(100% - 1.5rem); height: 2.5rem; margin: 0 0.75rem 0.75rem; }
 .note hr { height: 1px; margin: 2em 0; border: 0; background: var(--line); }
 .table-box { overflow-x: auto; }
 .note table { border-collapse: collapse; font-family: var(--font-ui); font-size: 0.875rem; line-height: 1.5; }
@@ -1201,4 +1210,7 @@ summary.callout-title::after { content: ''; flex: none; width: 0.45rem; height: 
   .note { max-width: none; padding: 0; }
   .note :is(pre, blockquote, table, figure, img, .callout, .drawn, .embed) { break-inside: avoid; }
   .note :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+  /* On paper a file is its name and kind. */
+  .note .file-card { break-inside: avoid; }
+  .note :is(.file-card > audio, .file-row > .button) { display: none; }
 }

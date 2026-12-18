@@ -1,3 +1,4 @@
+import { DEVICE_FILE } from '../../../shared/picture-files.js';
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { plural } from '../format.js';
@@ -6,8 +7,8 @@ import { progressBar } from '../progress.js';
 const MAX_ZIP = 100 * 1024 * 1024;
 const isHidden = (path) => path.split('/').some((part) => part.startsWith('.'));
 const isNote = (path) => /\.(md|markdown)$/i.test(path) && !isHidden(path);
-// Pictures go along: the server keeps those that a note uses.
-const isPicture = (path) => /\.(png|jpe?g|gif|webp)$/i.test(path) && !isHidden(path);
+// Pictures and other files go along: the server keeps those that a note uses.
+const isPicture = (path) => DEVICE_FILE.test(path) && !isHidden(path);
 const megabytes = (bytes) => (bytes / 1024 / 1024).toFixed(1);
 
 /**
@@ -51,13 +52,14 @@ const zipFolder = (files, onPacked) => zipped(files, (file) => file.webkitRelati
 /** Chosen .md files, and the pictures they use, as stars at the top of the galaxy. */
 const zipFiles = (files, onPacked) => zipped(files, (file) => file.name, 'Choose one or more .md files.', onPacked);
 
-function summary({ added, same, renamed, others, tooLarge, pictures }) {
+function summary({ added, same, renamed, others, tooLarge, pictures, files }) {
   return [
     added ? `${plural(added, 'star')} added.` : 'No new stars.',
     same && `${plural(same, 'note was', 'notes were')} already here.`,
     pictures && `${plural(pictures, 'picture')} came along.`,
+    files && `${plural(files, 'other file')} came along: PDF, audio or Office.`,
     renamed && `${plural(renamed, 'note has', 'notes have')} a number behind the title, because the title was taken.`,
-    others && `${plural(others, 'other file was', 'other files were')} left out: only .md files become stars, and pictures that a note uses.`,
+    others && `${plural(others, 'other file was', 'other files were')} left out: only .md files become stars, and pictures and other files that a note uses.`,
     tooLarge.length && `Too large: ${tooLarge.join(', ')}.`,
   ].filter(Boolean).join(' ');
 }

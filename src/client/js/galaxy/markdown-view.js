@@ -1,5 +1,6 @@
 import { CALLOUT_ICONS, toneOf } from '../../../shared/callouts.js';
 import { embedState, render, renderWords, sectionOf } from '../../../shared/markdown.js';
+import { AUDIO_KINDS, KIND_NAMES } from '../../../shared/picture-files.js';
 import { nameKey, tagPath } from '../../../shared/syntax.js';
 import { h, s } from '../dom.js';
 import { dueChip } from '../due.js';
@@ -32,6 +33,24 @@ const calloutIcon = (tone) => s('svg', {
  * What a page keeps while it is drawn again: which callouts are open, and the diagrams and charts that stayed the same,
  * with how far somebody zoomed in. Call begin() before each drawing.
  */
+/**
+ * A file in a note: its name opens a PDF or a sound in the browser, and saves a Word, Excel or PowerPoint document; the
+ * arrow saves any of them under that name. Sound also plays right here.
+ */
+function fileCard(space, { name, kind, label }) {
+  const src = `/api${space.path}/pictures/${name}`;
+  const isSound = AUDIO_KINDS.includes(kind);
+  const save = { href: `${src}?download=1`, download: label };
+  return h('span', { class: 'file-card' },
+    h('span', { class: 'file-row' },
+      icon(isSound ? 'sound' : 'file', 20),
+      h('span', { class: 'file-text' },
+        h('a', { class: 'file-name', ...kind === 'pdf' || isSound ? { href: src, target: '_blank', rel: 'noopener' } : save }, label),
+        h('span', { class: 'file-kind' }, isSound ? `${KIND_NAMES[kind]} sound` : kind === 'pdf' ? 'PDF · opens in a new tab' : `${KIND_NAMES[kind]} · saved to your device`)),
+      h('a', { class: 'button text square', ...save, title: 'Save', 'aria-label': `Save “${label}”` }, icon('download', 18))),
+    isSound && h('audio', { controls: true, preload: 'metadata', src, 'aria-label': label }));
+}
+
 export function pageMemory() {
   let before = new Map();
   let now = new Map();
@@ -143,6 +162,11 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
         class: 'picture', src: `/api${space.path}/pictures/${attrs.name}`, alt: attrs.alt, loading: 'lazy', decoding: 'async',
         onerror: (event) => event.currentTarget.replaceWith(h('span', { class: 'picture-gone' }, `Picture${attrs.alt ? ` “${attrs.alt}”` : ''} ${space.live.isOnline ? 'is not there any more' : 'needs a connection'}`)),
       });
+    }
+    if (tag === 'attachment') return fileCard(space, attrs);
+    if (tag === 'file-link') {
+      const isShown = attrs.kind === 'pdf' || AUDIO_KINDS.includes(attrs.kind);
+      return h('a', { class: 'file-link', href: `/api${space.path}/pictures/${attrs.name}`, ...isShown ? { target: '_blank', rel: 'noopener' } : { download: '' } }, children);
     }
     // A wide table scrolls by itself.
     if (tag === 'table') return h('div', { class: 'table-box', tabindex: 0, role: 'group', 'aria-label': 'Table' }, h('table', {}, children));

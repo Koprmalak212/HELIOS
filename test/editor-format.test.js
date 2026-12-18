@@ -81,8 +81,8 @@ test('the slash menu opens after a space or at the start of a line, and finds by
   assert.deepEqual(names('tod', {}), ['Due today', 'Today’s date']);
   assert.deepEqual(names('due', {}), ['Due day…', 'Due today', 'Due tomorrow', 'Due Monday', 'Due in a week']);
   assert.deepEqual(names('', {}).filter((name) => name.startsWith('Due')), ['Due day…'], 'the quick days are not in the whole list');
-  assert.ok(names('', { canAddPictures: true }).includes('Picture'));
-  assert.ok(!names('', { canAddPictures: false }).includes('Picture'));
+  assert.ok(names('', { canAddPictures: true }).includes('Picture or file'));
+  assert.ok(!names('', { canAddPictures: false }).includes('Picture or file'));
   assert.deepEqual(names('check', {}), ['Task']);
   assert.deepEqual(names('nothing like this', {}), []);
   const templates = () => [{ id: 1, name: 'Meeting' }, { id: 2, name: 'Heading of a page' }];

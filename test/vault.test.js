@@ -55,7 +55,7 @@ test('what Obsidian writes for equations, diagrams, callouts and embeds goes out
 test('a vault comes in with its folders and links, and goes out the same', async (t) => {
   const { base, db, editor, viewer, owner, outsider, at, galaxy, elsewhere } = await crewed(t);
   const result = await bring(base, editor, at, pack({ ...VAULT, 'pictures/io.png': 'not a note', '.obsidian/app.json': '{}', '.trash/Old.md': 'gone' }));
-  assert.deepEqual(result, { status: 200, body: { added: 5, same: 0, renamed: 0, others: 1, tooLarge: [], pictures: 0 } });
+  assert.deepEqual(result, { status: 200, body: { added: 5, same: 0, renamed: 0, others: 1, tooLarge: [], pictures: 0, files: 0 } });
   const { body: map } = await viewer.get(`${at}/map`);
   assert.equal(map.links.length, 3);
   assert.equal(db.prepare('SELECT count(*) FROM star_links WHERE to_id IS NULL').pluck().get(), 0);
@@ -68,7 +68,7 @@ test('a vault comes in with its folders and links, and goes out the same', async
   // The export of one galaxy fills another, and a second time there is nothing new.
   const again = `/api/galaxies/${elsewhere}`;
   assert.equal((await bring(base, outsider, again, pack(out))).body.added, 5);
-  assert.deepEqual((await bring(base, outsider, again, pack(out))).body, { added: 0, same: 5, renamed: 0, others: 0, tooLarge: [], pictures: 0 });
+  assert.deepEqual((await bring(base, outsider, again, pack(out))).body, { added: 0, same: 5, renamed: 0, others: 0, tooLarge: [], pictures: 0, files: 0 });
   assert.equal(db.prepare('SELECT count(*) FROM stars WHERE galaxy_id = ?').pluck().get(galaxy), 5);
 });
 

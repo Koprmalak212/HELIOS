@@ -1,3 +1,4 @@
+import { STORED_NAME } from '../shared/picture-files.js';
 import { MAX_CODE, PERMISSIONS, readHosts, readManifest } from '../shared/plugins.js';
 import { MAX_NAME, nameKey } from '../shared/syntax.js';
 import { MAX_TEMPLATE, MAX_TEMPLATE_NAME, MAX_TEMPLATES } from '../shared/templates.js';
@@ -5,7 +6,7 @@ import { THEME_KEYS } from '../shared/themes.js';
 import { parentsFirst } from './backup-compare.js';
 import { DETAILS, FILE_FORMAT, FILE_VERSION, historyPart, MAX_DETAILS, MAX_UNPACKED } from './backup-file.js';
 import { cleanText, MAX_TEXT } from './docs.js';
-import { MAX_PICTURE, PICTURE_NAME } from './pictures.js';
+import { MAX_FILE, MAX_PICTURE } from './pictures.js';
 import { packageHash } from './plugins.js';
 import { MAX_COMMENT, MAX_COMMENTS, MAX_QUOTE } from './routes/comments.js';
 import { MAX_CONSTELLATION_STARS, MAX_CONSTELLATIONS } from './routes/map-views.js';
@@ -19,7 +20,7 @@ import { openZip } from './zip-reader.js';
 
 const MAX_HISTORY_PART = 64 * 1024 * 1024;
 /** A picture that HELIOS made again can be larger than the 5 MB that somebody sent. */
-const MAX_MADE = 8 * MAX_PICTURE;
+const MAX_MADE = Math.max(8 * MAX_PICTURE, MAX_FILE);
 /** What somebody may type is less. But links that are written again can make a text longer, and it has to come back. */
 const MAX_FOUND = 4 * MAX_TEXT;
 /** More comments on one star than somebody may add: putting back can leave more. */
@@ -224,7 +225,7 @@ function contentsOf(zip, { userId, pictures, now, maxStars }) {
     }
   }
 
-  const shown = [...new Set(Array.isArray(found.pictures) ? found.pictures : [])].filter((name) => typeof name === 'string' && PICTURE_NAME.test(name));
+  const shown = [...new Set(Array.isArray(found.pictures) ? found.pictures : [])].filter((name) => typeof name === 'string' && STORED_NAME.test(name));
 
   return {
     leftOut,
@@ -300,7 +301,7 @@ function contentsOf(zip, { userId, pictures, now, maxStars }) {
           await pictures.restore(galaxyId, userId, name, zip.read(`${root}pictures/${name}`, MAX_MADE));
         } catch (error) {
           if (!(error instanceof HttpError)) throw error;
-          leftOut.push(`the picture ${name}`);
+          leftOut.push(`the ${/\.(png|jpg|gif|webp)$/.test(name) ? 'picture' : 'file'} ${name}`);
         }
       }
     },

@@ -399,7 +399,7 @@ CREATE TABLE IF NOT EXISTS pictures (
   source_hash TEXT NOT NULL,
   type        TEXT NOT NULL,
   bytes       INTEGER NOT NULL,
-  width       INTEGER NOT NULL,
+  width       INTEGER NOT NULL,  -- 0 for a file that is not a picture
   height      INTEGER NOT NULL,
   added_by    INTEGER REFERENCES users(id) ON DELETE SET NULL,
   added_at    TEXT NOT NULL,

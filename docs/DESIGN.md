@@ -404,6 +404,13 @@ happens at once, because it can be undone; a sector and the whole galaxy ask fir
 what happened, with a link to the backup from just before. What waits for a permission of the browser is a fact and no alarm. Only a folder that
 is gone or a disk that is full is said in `danger`.
 
+### Files in notes
+A file is a card in the column of the note, at most 30rem wide: a thin `line-strong` border on `card`, the icon of a page or of a note
+of music in `ink-2`, the name in UI type at 500 with what it is under it in `ink-2` ("PDF · opens in a new tab", "WAV sound",
+"Word · saved to your device"), and a square text button with an arrow down that saves it under its own name. A sound has the
+browser's own player across the bottom of the card, in the colour scheme of the theme. On paper the card stays without the player
+and the button. The name is the one action people reach for, so it is the link; the card itself is no button.
+
 ### Find and replace
 A page like Search, for editors: two fields side by side (one under the other on a phone), two checkboxes, and "Find" as a plain
 button, because finding changes nothing. The result is a list with lines between the rows: a checkbox, the star's title as a link,

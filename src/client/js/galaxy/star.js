@@ -12,7 +12,7 @@ import { drawnIn } from './block-mermaid.js';
 import { printing } from '../theme.js';
 import { commentsPanel } from './comments.js';
 import { starPanel } from './panel.js';
-import { PICTURE_TYPES } from '../../../shared/picture-files.js';
+import { ACCEPTED } from '../../../shared/picture-files.js';
 import { pictureAdder } from './pictures.js';
 import { chooseTemplate, saveAsTemplate } from './templates.js';
 import { moveDialog } from './tree-view.js';
@@ -59,7 +59,7 @@ export async function starView(space, { params: [param], query }) {
   const star = () => space.star(id);
   const addPictures = pictureAdder(space, note);
   const pictureInput = h('input', {
-    type: 'file', accept: PICTURE_TYPES.join(','), multiple: true, hidden: true,
+    type: 'file', accept: ACCEPTED, multiple: true, hidden: true,
     onchange: () => {
       const files = [...pictureInput.files];
       pictureInput.value = '';
@@ -442,7 +442,7 @@ export async function starView(space, { params: [param], query }) {
           space.isOwner && ['Share a read-only link', () => space.share({ star: id }, star().title)],
           ['Print or save as PDF…', printStar],
           ...space.mayEdit ? [
-            note.isSynced && ['Add a picture…', () => pictureInput.click()],
+            note.isSynced && ['Add a picture or file…', () => pictureInput.click()],
             note.isSynced && ['Insert a template…', askTemplate],
             ['Save as a template…', () => saveAsTemplate(space, star().title, text())],
             ['Keep a version now', () => space.keepVersion(id)],

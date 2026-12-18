@@ -1,15 +1,16 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { STORED_NAME } from '../../shared/picture-files.js';
 import { needs } from '../access.js';
 import { escape, noteHtml, page, PUBLIC_HEADERS } from '../public-page.js';
+import { fileHeaders } from './pictures.js';
 import { check, HttpError, id, optional } from '../validate.js';
 
 export const MAX_PUBLIC_LINKS = 100;
 /** Pages and pictures through read-only links, per connection. */
 export const PUBLIC_LIMIT = 300;
 const TOKEN = /^[\w-]{32}$/;
-const PICTURE = /^[0-9a-f]{16}\.(?:png|jpg|gif|webp)$/;
 
 /** Owners make and stop read-only links to one star or one sector. */
 export function publicLinkRoutes({ db, tree, now }) {
@@ -166,24 +167,19 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
     starPage(res, link, Number(req.params.star));
   });
 
-  // Only the pictures that a shared star shows, with the address of that star.
+  // Only the pictures and files that a shared star shows, with the address of that star.
   router.get('/:token/star/:star/pictures/:name', (req, res, next) => {
     const link = shared(req.params.token);
     const { name } = req.params;
     const star = /^\d{1,15}$/.test(req.params.star) ? Number(req.params.star) : null;
-    if (!link || !PICTURE.test(name) || !link.stars.has(star) || !shows.get(star, link.galaxyId, `pictures/${name}`)) return notFound(res);
+    if (!link || !STORED_NAME.test(name) || !link.stars.has(star) || !shows.get(star, link.galaxyId, `pictures/${name}`)) return notFound(res);
     const found = pictures.find(link.galaxyId, name);
     if (!found) return notFound(res);
     res.sendFile(found.file, {
       // The name is checked already. Without this, a data folder inside a folder such as ~/.helios serves nothing.
       dotfiles: 'allow',
       cacheControl: false,
-      headers: {
-        'Content-Type': found.type,
-        'Content-Security-Policy': "default-src 'none'; sandbox",
-        'Content-Disposition': `inline; filename="${name}"`,
-        'Cross-Origin-Resource-Policy': 'same-origin',
-      },
+      headers: fileHeaders(found, { name, isDownload: req.query.download === '1' }),
     }, (error) => { if (error && !res.headersSent) next(new HttpError(404, 'This picture is not here.')); });
   });
 

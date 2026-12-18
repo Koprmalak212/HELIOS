@@ -356,7 +356,7 @@ copy the folder to another device too. To put one back:
       Ctrl+I do bold and italic
     - typing / at the start of a line or after a space opens a menu: Heading 1-3, Bulleted list,
       Numbered list, Task, Quote, Code block, Divider, Table, Link to a star, Today's date (in
-      your timezone) and Picture. Typing after the / narrows it ("/tab" finds Table); Enter takes
+      your timezone) and Picture or file. Typing after the / narrows it ("/tab" finds Table); Enter takes
       the first, Escape closes it. Blocks get a line of their own with an empty line around them
 - The page (Read and Split):
     - the markdown as a page
@@ -371,7 +371,7 @@ copy the folder to another device too. To put one back:
     - "Tags"
   On wide screens it sits next to the note, on smaller screens it opens over it.
 - The orbit button shows this star in the middle of the Star Map, with its links around it.
-- The "More" menu has History, Pin to the sidebar, Print or save as PDF..., Add a picture..., Keep a
+- The "More" menu has History, Pin to the sidebar, Print or save as PDF..., Add a picture or file..., Keep a
   version now, Rename, Move... and Delete... Viewers get History, Pin and Print.
 - "Print or save as PDF..." opens the print dialog of the browser with only the title and the page the
   text makes, also when only the text was shown: no bars, sidebar, panels or buttons. It waits for
@@ -449,6 +449,20 @@ copy the folder to another device too. To put one back:
   who reads the note. SVG is never accepted, because it can hold a script.
 - A picture that no text, no version in the history and nothing in Wreckage uses any more is
   removed after a day, from the database and from the disk.
+- Files: a PDF, a sound (MP3, M4A, Ogg or WAV) or a Word, Excel or PowerPoint document goes in the
+  same way, up to 20 MB each: paste it, drop it, or "Add a picture or file..." (the / menu has
+  "Picture or file"). It is written as ![Minutes May.pdf](pictures/3620c5217174f621.pdf), with the
+  name it had, and the page shows a card: the name, what it is, and an arrow that saves it under
+  that name. The name of a PDF opens it in a new tab; a sound plays on the card itself; the name of
+  an Office document saves it, as a browser cannot show one. [the minutes](pictures/....pdf) is a
+  plain link to it. On paper a file is its card without the player.
+- What a file is, its first bytes say, not its name or what the browser says. Nothing else is taken:
+  not a plain zip, not a program, and never HTML or SVG, which can hold a script. A file is kept as
+  it is, so what a program wrote in it (such as the author of a document) stays. A Word document is
+  a zip that holds word/document.xml, and so on.
+- Files count for the 500 MB of a galaxy with its pictures, and go the same way: kept once, removed a
+  day after nothing uses them, in backups, in a backup file, in an export and through a read-only
+  link of a star that shows them.
 - A block of properties at the top, between two --- lines as Obsidian writes it, is kept. Tags
   listed in it count as tags.
 - [[Title]] prefers a star in the same sector, then the one highest in the tree.
@@ -669,14 +683,16 @@ The orbit view (/g/<id>?orbit=<star id>):
 - Name of the galaxy (owners).
 - Import and export:
     - "Export as zip" (everybody): every star as a .md file, with sectors as folders, and the
-      pictures in a folder "pictures". Obsidian can open it and shows the pictures.
+      pictures and files in a folder "pictures". Obsidian can open it and shows the pictures.
     - "Import a zip..." and "Import a folder..." (editors and owners): .md files become stars, and
       folders become sectors. An import only adds. A note that is already there with the same text
       is skipped, and a note whose title is taken gets a number. Pictures that a note uses come
       along, written as Obsidian does (![[Pasted image.png]]) or as markdown (![](attachments/x.png),
       found next to the note, from the top of the vault, or by its name). The note then points at
       HELIOS's copy. A picture that an export of HELIOS brought keeps its name, so a round trip
-      through Obsidian changes nothing. Pictures nobody uses and other files are left out.
+      through Obsidian changes nothing. PDF, sound and Office files come along the same way, and
+      also when a note links to one, as [[Plan.docx]], [[Plan.docx|the plan]] or [the plan](Plan.docx):
+      that becomes a link to HELIOS's copy. Pictures and files nobody uses, and other files, are left out.
       Afterwards a line says what happened.
 - Themes and snippets: see 4.14.2.
 - Plugins: see 4.14.3.
@@ -694,7 +710,8 @@ The orbit view (/g/<id>?orbit=<star id>):
   A stopped link no longer works, at once.
 - Anybody with the link can read, without an account:
     - for a star: its title and text, with its pictures (a picture's address names its star:
-      /p/<code>/star/<id>/pictures/<name>, and only that star's text is checked for it);
+      /p/<code>/star/<id>/pictures/<name>, and only that star's text is checked for it), and its
+      files, a sound with a player;
     - for a sector: a list of its stars and sub-sectors at any depth, and each of those stars.
   [[Links]] to stars that are shared through the same link work; others are only words.
 - The page is plain HTML made on the server: no script, no live connection, no sign-in, nothing
@@ -801,12 +818,12 @@ CSS files, for a look that is not in the list (a galaxy only):
 - "Make a backup" makes one now, with a name if you like. What was typed a moment ago is in it.
 - How long they stay: automatic ones 30 days, and after that the last one of each week until it is a year
   old. The newest always stays. The ones you make stay until an owner removes them, at most 50 per galaxy.
-- What is in it: the stars with their history and comments, sectors, pictures, templates, the settings of daily,
+- What is in it: the stars with their history and comments, sectors, pictures and files, templates, the settings of daily,
   weekly and monthly stars, constellations, the theme and CSS, and plugins. Never in it: the crew, invites, tokens for
   scripts, webhooks, read-only links and the settings of plugins, because a backup must never give anybody access. Not
   in it either: Wreckage, pins, reminders, saved views and the inbox.
 - A text is stored once, however many backups it is in, so a backup of a galaxy where one star changed is small.
-  The page says how much they take together. Pictures that a backup needs stay, and count for the 500 MB of the galaxy.
+  The page says how much they take together. Pictures and files that a backup needs stay, and count for the 500 MB of the galaxy.
 - A backup has its own page (/g/<id>/backups/<backup>), with what changed since, by the sector it was in: text changed,
   renamed, moved, deleted since and new since, with a button for each kind. A star that changed opens to show the
   lines that putting it back would add and remove.
@@ -833,7 +850,7 @@ CSS files, for a look that is not in the list (a galaxy only):
 - "Download a backup" gives the galaxy as it is now in one zip, in every browser:
       READ ME.txt        what it is, and how to open it again
       notes/             every star as a .md file, in folders for the sectors
-      pictures/          the pictures
+      pictures/          the pictures and files
       history/           the older texts
       backup.json        everything else
   The notes can be read without HELIOS. There are no email addresses in it.
@@ -1071,8 +1088,8 @@ CSS files, for a look that is not in the list (a galaxy only):
   open a backup as a new galaxy                -       yes      yes
   put back the whole galaxy, remove a backup   -        -       yes
   import notes                                 -       yes      yes
-  add pictures                                 -       yes      yes
-  see pictures                                yes      yes      yes
+  add pictures and files                       -       yes      yes
+  see pictures and files                      yes      yes      yes
   see what changed since your last visit      yes      yes      yes
   save your own views of the Star Map         yes      yes      yes
   follow somebody (follow mode)               yes      yes      yes
@@ -1169,10 +1186,11 @@ Nobody governs a super admin or their own account on the admin page.
   Open invites in one galaxy              100
   An invite link                          works once, for 7 days
   One import                              a zip of 100 MB, at most 20,000 notes and 100 MB of text,
-                                          and 1,000 pictures and 200 MB of pictures
+                                          and 1,000 pictures and files, 200 MB together
   A picture                               PNG, JPEG, GIF or WebP, 5 MB, 40 million pixels
                                           (all frames together)
-  Pictures of one galaxy                  500 MB
+  A file in a note                        PDF, MP3, M4A, Ogg, WAV, Word, Excel or PowerPoint, 20 MB
+  Pictures and files of one galaxy        500 MB
   A profile picture                       PNG, JPEG, GIF or WebP, 25 MB, 150 million pixels (all frames
                                           together); kept at 1920 x 1080 at most
   Changing your profile picture           30 times per 15 minutes
@@ -1319,6 +1337,11 @@ Nobody governs a super admin or their own account on the admin page.
   "private, no-cache", so the browser asks HELIOS again each time and a removed member or a signed-out
   browser does not get it from the cache. Its name is checked against 16 hex characters and an
   extension, so no name can reach another file.
+- Files in notes are sent the same way. A sound is shown in the browser in a sandbox too. A PDF has
+  "default-src 'none'" without the sandbox, so that the viewer of every browser opens it; that viewer
+  shows it as a document of its own, and nothing in it reaches HELIOS. A Word, Excel or PowerPoint
+  document, and any file asked for with ?download=1, comes as "attachment": the browser saves it and
+  never opens it. A read-only page may play sound from HELIOS itself ("media-src 'self'").
 - A profile picture is only sent to its owner and to people who are in a galaxy or a cluster with them,
   with the same protective headers. A browser may keep it for a day, as the same few faces are on every
   page; a new picture has a new address. It is deleted with the account.
@@ -1385,7 +1408,7 @@ Files:
       server-settings.js  choices for HELIOS as a whole: who can create an account
       server-backups.js  copies of all of HELIOS, the database and the pictures, on the server
       two-step.js      two-step sign-in: codes of the authenticator app (TOTP) and recovery codes
-      pictures.js      checking, remaking, keeping and cleaning up pictures
+      pictures.js      checking, remaking, keeping and cleaning up pictures, and the other files in notes
       profile-pictures.js  the pictures of people: making the versions, who may see them, cleaning up
       wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
       deleted-galaxies.js  deleted galaxies: listing, restoring, removing for good
@@ -1466,8 +1489,9 @@ Data model (SQLite):
   backup_pieces  texts, the stars by groups of 128, and the contents that list them, compressed, each once
                  per galaxy under its hash
   backup_pictures which pictures a backup needs
-  pictures       the pictures of a galaxy: name, hash of the file and of what was sent, type, size,
-                 width and height, who added it and when. The files are in data/pictures/<galaxy>
+  pictures       the pictures and other files of a galaxy: name, hash of the file and of what was sent,
+                 type, size, width and height (0 for a file), who added it and when. The files are in
+                 data/pictures/<galaxy>
   pins           who pinned which star in which galaxy, and when. The star has no foreign key, so a
                  pin waits while its star is in Wreckage
   comments       a comment on a star: who wrote it, the text, what it is about (a quote and the
@@ -1599,8 +1623,8 @@ The API (everything under /api; everything except signing in needs a session, or
     POST   /galaxies/:g/stars/:id/versions/:v/restore         restore a version
 
   Pictures
-    POST   /galaxies/:g/pictures?name=...     add a picture, the bytes are the body (editors and owners)
-    GET    /galaxies/:g/pictures/:name        a picture (the crew)
+    POST   /galaxies/:g/pictures?name=...     add a picture or file, the bytes are the body (editors and owners)
+    GET    /galaxies/:g/pictures/:name        a picture or file (the crew); ?download=1 to save it
 
   Pins (everybody in the crew, each their own)
     GET    /galaxies/:g/pins                  your pinned stars, in order
@@ -1662,7 +1686,7 @@ The API (everything under /api; everything except signing in needs a session, or
   The pages behind them (anybody, no session, not under /api)
     GET    /p/:code                           the star, or the list of the sector
     GET    /p/:code/star/:id                  a star of the shared sector
-    GET    /p/:code/star/:id/pictures/:name   a picture that this shared star shows
+    GET    /p/:code/star/:id/pictures/:name   a picture or file that this shared star shows
 
   The app itself (anybody, not under /api)
     GET    /manifest.webmanifest              what a browser needs to install HELIOS
@@ -1758,11 +1782,11 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-480 tests in 63 files, run with "npm test". Each runs on its own temporary database. They cover
+487 tests in 64 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, find and replace, Wreckage, backups (what is in them, what stays, comparing, putting back,
-files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page with its log, sign-ups, reset links and server backups, two-step sign-in with the codes of RFC 6238, sessions, pins, pictures, profile pictures, comments with their reactions and the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
+files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page with its log, sign-ups, reset links and server backups, two-step sign-in with the codes of RFC 6238, sessions, pins, pictures, files in notes, profile pictures, comments with their reactions and the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and

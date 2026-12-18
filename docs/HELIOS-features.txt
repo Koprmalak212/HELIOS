@@ -56,6 +56,9 @@ Writing
   - Tasks (- [ ]) that can be ticked on the page.
   - Pictures: paste, drop or add from the menu. PNG, JPEG, GIF and WebP up to 5 MB. The server
     redraws every picture, so location data from a camera is removed.
+  - Files: PDF, sound (MP3, M4A, Ogg, WAV) and Word, Excel or PowerPoint documents up to 20 MB, as a
+    card in the note: a PDF opens in a new tab, a sound plays on the card, and every file can be saved.
+    What a file is, its first bytes say; HTML and SVG are never taken.
   - Up to 2 million characters in one star, room for long reference notes.
   - The number of words and characters at the top, also of what is selected.
   - An outline of the headings next to the note, to jump to one.
@@ -178,9 +181,9 @@ Safety nets
 
 Import and export
   - Import a zip, a folder, or single .md files, like an Obsidian vault. Folders become sectors.
-  - Up to 100 MB and 20,000 notes in one import; pictures used by the notes come along.
+  - Up to 100 MB and 20,000 notes in one import; pictures and files used by the notes come along.
   - A progress bar shows each step: packing, sending, adding the stars.
-  - Export a galaxy as a zip of .md files with its pictures.
+  - Export a galaxy as a zip of .md files with its pictures and files.
   - Print a star, or save it as a PDF: only its title and page, in ink on white.
 
 Web clipper
@@ -271,7 +274,7 @@ FOR WHOEVER RUNS IT
   npm run reset-link -- <email>    a link to choose a new password
   npm run account-type -- <email> <type>   user, admin or superadmin
   npm run two-step-off -- <email>  turns off two-step sign-in
-  npm test                         480 automated tests
+  npm test                         487 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

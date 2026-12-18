@@ -5,6 +5,7 @@ import { drawChart } from '../shared/chart-draw.js';
 import { SourceError } from '../shared/formula.js';
 import { graphSvg, heightFor, pointsOf, readGraph } from '../shared/graph.js';
 import { embedState, render, sectionOf } from '../shared/markdown.js';
+import { AUDIO_KINDS, KIND_NAMES } from '../shared/picture-files.js';
 import { el, numberText, SERIES, toHtml } from '../shared/plot.js';
 import { nameKey } from '../shared/syntax.js';
 import { mathHtml } from './math-html.js';
@@ -130,6 +131,13 @@ function nodesHtml(nodes, from, { chain = [`${from.id}#`], budget = { embeds: MO
     if (tag === 'star-link') return starLink(attrs.target, inner);
     if (tag === 'embed') return embed(attrs, inner);
     if (tag === 'picture') return `<img src="${escape(pictureSrc(attrs.name))}" alt="${escape(attrs.alt ?? '')}" loading="lazy">`;
+    if (tag === 'attachment') {
+      const src = escape(pictureSrc(attrs.name));
+      const link = `<a href="${src}?download=1" download="${escape(attrs.label)}">${escape(attrs.label)}</a> <span class="quiet">${KIND_NAMES[attrs.kind]}</span>`;
+      return AUDIO_KINDS.includes(attrs.kind) ? `<span class="file">${link}<audio controls preload="metadata" src="${src}"></audio></span>`
+        : `<span class="file">${attrs.kind === 'pdf' ? `<a href="${src}" target="_blank" rel="noopener">${escape(attrs.label)}</a> <span class="quiet">PDF</span>` : link}</span>`;
+    }
+    if (tag === 'file-link') return `<a href="${escape(pictureSrc(attrs.name))}"${attrs.kind === 'pdf' || AUDIO_KINDS.includes(attrs.kind) ? ' target="_blank" rel="noopener"' : ' download'}>${inner}</a>`;
     if (tag === 'table') return `<div class="table-box"><table>${inner}</table></div>`;
     if (VOID.has(tag)) return `<${tag}>`;
     return `<${tag}${attributes(attrs)}>${inner}</${tag}>`;
@@ -151,6 +159,8 @@ h1, h2, h3, h4, h5, h6 { font-family: system-ui, sans-serif; line-height: 1.25; 
 header h1 { margin: 0; font-size: 2rem; }
 a { color: var(--gold); }
 img { max-width: 100%; height: auto; border-radius: 6px; }
+.file { display: block; margin: 0.75rem 0; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-radius: 8px; font-family: system-ui, sans-serif; font-size: 0.9375rem; }
+.file audio { display: block; width: 100%; margin-top: 0.5rem; }
 pre, code { font: 0.9em/1.5 ui-monospace, Consolas, monospace; }
 pre { overflow: auto; padding: 0.75rem 1rem; border-radius: 6px; background: #0e1428; }
 blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--ink-2); }
@@ -205,7 +215,7 @@ const STYLE_HASH = crypto.createHash('sha256').update(STYLE).digest('base64');
 
 /** The headers of every answer under /p: never indexed, never framed, no address of it sent elsewhere. */
 export const PUBLIC_HEADERS = {
-  'Content-Security-Policy': `default-src 'none'; img-src 'self'; style-src 'sha256-${STYLE_HASH}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  'Content-Security-Policy': `default-src 'none'; img-src 'self'; media-src 'self'; style-src 'sha256-${STYLE_HASH}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'private, no-store',

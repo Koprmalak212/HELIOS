@@ -245,7 +245,7 @@ const ITEMS = [
   { label: 'Embed a star', hint: '![[ ]]', keys: ['star', 'transclude', 'include', 'show'], run: commands.embed },
   { label: 'Today’s date', hint: 'YYYY-MM-DD', keys: ['date', 'day'], run: (view, tools) => change((state) => insertText(state, tools.today()))(view) },
   { label: 'Template…', hint: 'from this galaxy', keys: ['template', 'snippet'], run: (view, tools) => tools.chooseTemplate() },
-  { label: 'Picture', hint: 'from your files', keys: ['image', 'photo', 'upload'], run: (view, tools) => tools.choosePictures(), needsPictures: true },
+  { label: 'Picture or file', hint: 'from your device', keys: ['image', 'photo', 'upload', 'file', 'pdf', 'attachment', 'audio', 'sound', 'document'], run: (view, tools) => tools.choosePictures(), needsPictures: true },
 ];
 
 /** The / that opens the menu: at the start of a line or after a space, with letters or digits after it. */

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { FILE_PATHS } from '../shared/picture-files.js';
 
 // What a backup holds: the stars of a galaxy on shelves, and everything else on one page, the contents. Texts are
 // handed to `keep`, which gives back their hash, so the same text is never written down twice.
@@ -12,9 +13,8 @@ export const CONTENTS_VERSION = 1;
 export const shelfOf = (starId) => Math.floor(starId / SHELF);
 export const hashOf = (text) => crypto.createHash('sha256').update(text).digest('base64url');
 
-const PICTURES = /pictures\/([0-9a-f]{16}\.(?:png|jpg|gif|webp))/g;
-/** The names of the pictures in a text, each once. */
-export const picturesIn = (text) => (text.includes('pictures/') ? [...new Set([...text.matchAll(PICTURES)].map((match) => match[1]))] : []);
+/** The names of the pictures and other files in a text, each once. */
+export const picturesIn = (text) => (text.includes('pictures/') ? [...new Set([...text.matchAll(FILE_PATHS)].map((match) => match[1]))] : []);
 
 export function galaxyContents({ db }) {
   const galaxyOf = db.prepare('SELECT name, theme FROM galaxies WHERE id = ?');

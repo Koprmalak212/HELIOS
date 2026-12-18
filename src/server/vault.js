@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { strFromU8, strToU8, unzipSync } from 'fflate';
-import { MAX_PICTURE, PICTURE_FILE } from './pictures.js';
+import { DEVICE_FILE, DEVICE_OTHER_FILE } from '../shared/picture-files.js';
+import { MAX_FILE, MAX_PICTURE } from './pictures.js';
 import { MAX_NAME, nameKey, nameProblem } from '../shared/syntax.js';
 import { cleanText, MAX_TEXT } from './docs.js';
 import { HttpError } from './validate.js';
@@ -39,11 +40,15 @@ export function usable(name) {
 
 const EMBED = /!\[\[([^\]|#^\n]+?)(?:[|#^][^\]\n]*)?\]\]/g;
 const IMAGE = /!\[([^\]\n]*)\]\(\s*(<[^>\n]+>|[^)\n]+?)\s*\)/g;
+// Links to a file instead of showing it: [[Minutes.pdf]], [[Minutes.pdf|the minutes]] and [the minutes](Minutes.pdf).
+const WIKI_TO_FILE = /(?<!!)\[\[([^\]|#^\n]+?)(?:#[^\]|\n]*)?(?:\|([^\]\n]*))?\]\]/g;
+const LINK_TO_FILE = /(?<!!)\[([^\]\n]*)\]\(\s*(<[^>\n]+>|[^)\n]+?)\s*\)/g;
+const isOther = (file) => DEVICE_OTHER_FILE.test(file);
 
-/** The picture file a note points at: next to the note, from the top of the vault, or the only file with that name. */
+/** The picture or file a note points at: next to the note, from the top of the vault, or the only file with that name. */
 function pictureFor(target, folder, files, byName) {
   let wanted = target.replace(/^<|>$/g, '').replace(/\s+"[^"]*"$/, '').replace(/[?#].*$/, '');
-  if (/^[a-z][a-z\d+.-]*:/i.test(wanted) || !PICTURE_FILE.test(wanted)) return null;
+  if (/^[a-z][a-z\d+.-]*:/i.test(wanted) || !DEVICE_FILE.test(wanted)) return null;
   try {
     wanted = decodeURIComponent(wanted);
   } catch { /* the name as it is */ }
@@ -72,16 +77,16 @@ export function readVault(data, name) {
         const bytes = Math.max(packed, originalSize);
         entries.push({ parts: parts.filter(Boolean), isFolder: parts.at(-1) === '' });
         if (isHidden(parts)) return false;
-        // Pictures are read too. Only those that a note uses are kept.
-        if (PICTURE_FILE.test(path)) {
-          if (bytes > MAX_PICTURE) {
+        // Pictures and other files are read too. Only those that a note uses are kept.
+        if (DEVICE_FILE.test(path)) {
+          if (bytes > (isOther(path) ? MAX_FILE : MAX_PICTURE)) {
             tooLarge.push(parts.at(-1));
             return false;
           }
           pictures += 1;
           pictureTotal += bytes;
-          if (pictures > MAX_PICTURES) throw new HttpError(400, `One import holds at most ${MAX_PICTURES.toLocaleString('en')} pictures. Split it into several zips.`);
-          if (pictureTotal > MAX_PICTURE_TOTAL) throw new HttpError(400, 'The pictures in this zip are too large together. Split it into several zips.');
+          if (pictures > MAX_PICTURES) throw new HttpError(400, `One import holds at most ${MAX_PICTURES.toLocaleString('en')} pictures and other files. Split it into several zips.`);
+          if (pictureTotal > MAX_PICTURE_TOTAL) throw new HttpError(400, 'The pictures and other files in this zip are too large together. Split it into several zips.');
           return true;
         }
         if (!/\.(md|markdown)$/i.test(path)) return false;
@@ -112,7 +117,7 @@ export function readVault(data, name) {
   for (const [path, bytes] of Object.entries(files)) {
     const parts = path.replaceAll('\\', '/').split('/').filter(Boolean).slice(isRoot ? 1 : 0);
     if (!parts.length) continue;
-    if (PICTURE_FILE.test(path)) {
+    if (DEVICE_FILE.test(path)) {
       pictureFiles.set(parts.join('/'), bytes);
       continue;
     }
@@ -121,7 +126,7 @@ export function readVault(data, name) {
     if (body.length > MAX_TEXT) tooLarge.push(`${title}.md`);
     else found.push({ path: parts.slice(0, MAX_FOLDERS).map(usable), title: usable(title), body, folder: parts.join('/') });
   }
-  const others = entries.filter(({ parts, isFolder }) => !isFolder && parts.length && !isHidden(parts) && !/\.(md|markdown)$/i.test(parts.at(-1)) && !PICTURE_FILE.test(parts.at(-1))).length;
+  const others = entries.filter(({ parts, isFolder }) => !isFolder && parts.length && !isHidden(parts) && !/\.(md|markdown)$/i.test(parts.at(-1)) && !DEVICE_FILE.test(parts.at(-1))).length;
   return { notes: found, others, tooLarge, pictures: pictureFiles };
 }
 
@@ -129,7 +134,7 @@ export function galaxyVault({ db, docs, index, tree, pictures }) {
   const starsOf = db.prepare('SELECT id, sector_id AS sectorId, title, body FROM stars WHERE galaxy_id = ?');
   const keyOf = (path, title) => [...path, title].map(nameKey).join('/');
 
-  /** Keeps the pictures that the notes use, and points the notes at them as pictures/<name>. */
+  /** Keeps the pictures and files that the notes use, and points the notes at them as pictures/<name>. */
   async function keepPictures(galaxyId, userId, notes, files) {
     const byName = Map.groupBy(files.keys(), (file) => path.posix.basename(file).toLowerCase());
     const names = new Map();
@@ -148,8 +153,16 @@ export function galaxyVault({ db, docs, index, tree, pictures }) {
     };
     for (const note of notes) {
       const found = [];
-      for (const match of note.body.matchAll(EMBED)) found.push({ match, file: pictureFor(match[1].trim(), note.folder, files, byName), alt: path.posix.basename(match[1].trim()).replace(PICTURE_FILE, '') });
-      for (const match of note.body.matchAll(IMAGE)) found.push({ match, file: pictureFor(match[2], note.folder, files, byName), alt: match[1] });
+      // A picture is called by its name without .png; another file keeps all of its name, as "Minutes.pdf".
+      const called = (target) => (isOther(target) ? path.posix.basename(target) : path.posix.basename(target).replace(DEVICE_FILE, ''));
+      for (const match of note.body.matchAll(EMBED)) found.push({ match, file: pictureFor(match[1].trim(), note.folder, files, byName), alt: called(match[1].trim()) });
+      for (const match of note.body.matchAll(IMAGE)) found.push({ match, file: pictureFor(match[2], note.folder, files, byName), alt: match[1] || called(match[2].trim()) });
+      for (const match of note.body.matchAll(WIKI_TO_FILE)) {
+        if (isOther(match[1])) found.push({ match, file: pictureFor(match[1].trim(), note.folder, files, byName), alt: match[2]?.trim() || called(match[1].trim()), isLink: true });
+      }
+      for (const match of note.body.matchAll(LINK_TO_FILE)) {
+        if (isOther(match[2])) found.push({ match, file: pictureFor(match[2], note.folder, files, byName), alt: match[1], isLink: true });
+      }
       // One inside another, as ![a](x.png#![[y.png]]), would garble the text when both are replaced: the first stays.
       const apart = [];
       for (const one of found.filter(({ file }) => file).sort((a, b) => a.match.index - b.match.index)) {
@@ -157,14 +170,15 @@ export function galaxyVault({ db, docs, index, tree, pictures }) {
         if (!last || one.match.index >= last.match.index + last.match[0].length) apart.push(one);
       }
       const changes = [];
-      for (const { match, file, alt } of apart) {
+      for (const { match, file, alt, isLink } of apart) {
         const picture = await nameOf(file);
-        if (picture) changes.push({ at: match.index, length: match[0].length, text: `![${alt.replace(/[[\]]/g, '')}](pictures/${picture})` });
+        if (picture) changes.push({ at: match.index, length: match[0].length, text: `${isLink ? '' : '!'}[${alt.replace(/[[\]]/g, '')}](pictures/${picture})` });
       }
       for (const change of changes.sort((a, b) => b.at - a.at)) note.body = note.body.slice(0, change.at) + change.text + note.body.slice(change.at + change.length);
     }
-    const used = [...names.values()].filter(Boolean);
-    return { count: new Set(used).size, broken, unused: files.size - names.size };
+    const used = [...new Set([...names.values()].filter(Boolean))];
+    const others = used.filter(isOther).length;
+    return { count: used.length - others, others, broken, unused: files.size - names.size };
   }
 
   return {
@@ -183,7 +197,7 @@ export function galaxyVault({ db, docs, index, tree, pictures }) {
       const zip = zipTo(out);
       for (const name of sectors) await zip.add(name, new Uint8Array(), { isPacked: true });
       for (const [name, body] of notes) await zip.add(name, strToU8(body));
-      // Notes point at them as pictures/<name>, and Obsidian finds them there too.
+      // Notes point at them as pictures/<name>, pictures and other files alike, and Obsidian finds them there too.
       for (const { name, file } of shown) {
         let data;
         try {
@@ -220,7 +234,7 @@ export function galaxyVault({ db, docs, index, tree, pictures }) {
         additions.push({ ...note, title });
       }
       if (additions.length) tree.addAll(galaxyId, userId, additions);
-      return { added: additions.length, same, renamed, others: others + kept.unused, tooLarge: [...tooLarge, ...kept.broken].slice(0, 20), pictures: kept.count };
+      return { added: additions.length, same, renamed, others: others + kept.unused, tooLarge: [...tooLarge, ...kept.broken].slice(0, 20), pictures: kept.count, files: kept.others };
     },
   };
 }

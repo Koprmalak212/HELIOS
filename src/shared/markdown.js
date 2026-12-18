@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import { calloutHead, calloutName } from './callouts.js';
+import { FILE_PATH, PICTURE_KINDS } from './picture-files.js';
 import { sumReader } from './sums.js';
 import { dayIn, repeatIn } from './tasks.js';
 import { beforeTag, cleanTag, FIELD_HERE, FIELD_LINE, frontmatter, MATH_HERE, nameKey, readWiki, ROUND_FIELD_HERE, ROUND_FIELD_START, TAG_HERE, WIKI_HERE } from './syntax.js';
@@ -93,8 +94,11 @@ const DRAWN = new Map([['mermaid', 'mermaid'], ['graph', 'graph'], ['plot', 'gra
 /** A formula can also stand on a line of its own: "graph: y = sin(x), x from -10 to 10". */
 const GRAPH_LINE = /^graph:\s*(?=(?:y|\p{L}[\p{L}\p{N}_]*\s*\(\s*x\s*\))\s*=)/iu;
 
-/** A picture of the galaxy itself, as HELIOS names them. See src/server/pictures.js. */
-const PICTURE = /^pictures\/([0-9a-f]{16}\.(?:png|jpg|gif|webp))$/;
+/** A picture or file of the galaxy itself, as HELIOS names them: see src/shared/picture-files.js. */
+const fileOf = (src) => {
+  const name = FILE_PATH.exec(src)?.[1];
+  return name ? { name, kind: name.slice(name.lastIndexOf('.') + 1) } : null;
+};
 
 const TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'em', 'strong', 's',
   'table', 'thead', 'tbody', 'tr', 'th', 'td']);
@@ -109,9 +113,11 @@ function decode(text) {
   }
 }
 
-/** A link to another site, to a star, or only its text when the address is neither. */
+/** A link to another site, to a star, to a file of the galaxy, or only its text when the address is none of those. */
 function anchor(href, children) {
   if (/^(https?:\/\/|mailto:|tel:)/i.test(href)) return { tag: 'a', attrs: { href, target: '_blank', rel: 'noopener noreferrer nofollow' }, children };
+  const file = fileOf(href);
+  if (file) return { tag: 'file-link', attrs: file, children };
   const note = /^(?![a-z][a-z\d+.-]*:|\/\/)([^#]+\.md)(#.*)?$/i.exec(href);
   if (note) return { tag: 'star-link', attrs: { target: decode(note[1]), heading: decode(note[2] ?? '').slice(1) }, children };
   return { tag: 'span', children };
@@ -137,8 +143,11 @@ function inline(tokens, { mayEmbed = false } = {}) {
       add({ tag: 'field', attrs: token.meta, children: inline(token.children) });
     } else if (token.type === 'math') {
       add({ tag: 'math', attrs: token.meta });
-    } else if (token.type === 'image' && PICTURE.test(token.attrGet('src'))) {
-      add({ tag: 'picture', attrs: { name: PICTURE.exec(token.attrGet('src'))[1], alt: textOf(inline(token.children)) } });
+    } else if (token.type === 'image' && fileOf(token.attrGet('src'))) {
+      // A picture is shown; another file is a card to open it, or for sound a player.
+      const { name, kind } = fileOf(token.attrGet('src'));
+      const alt = textOf(inline(token.children));
+      add(kind in PICTURE_KINDS ? { tag: 'picture', attrs: { name, alt } } : { tag: 'attachment', attrs: { name, kind, label: alt || name } });
     } else if (token.type === 'image') {
       // Loading a picture from another site would tell that site who reads the note.
       add(anchor(token.attrGet('src'), [`Picture: ${textOf(inline(token.children)) || token.attrGet('src')}`]));

@@ -167,10 +167,13 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
 - **Blocks**: equations, diagrams, graphs, charts, callouts and other stars inside a star. They draw themselves in the
   text while you write, and the source comes back where the cursor is. See [Math that draws itself](#math-that-draws-itself)
   and [What you can type](#what-you-can-type).
-- **Pictures**: paste one into a star, drop it on the text, or use "Add a picture…" in the star's menu. PNG, JPEG, GIF
+- **Pictures**: paste one into a star, drop it on the text, or use "Add a picture or file…" in the star's menu. PNG, JPEG, GIF
   and WebP up to 5 MB. The server makes each picture again, so nothing a camera wrote in the file (such as where it
   was taken) stays in it. A picture from another site shows as a link, so loading it does not tell that site who
   reads the note.
+- **Files**: put a PDF, a recording (MP3, M4A, Ogg, WAV) or a Word, Excel or PowerPoint document in a star the same way, up
+  to 20 MB. It shows as a card: a PDF opens in a new tab, a recording plays right there, and every file can be saved under
+  its own name. HELIOS checks what a file really is from its first bytes, and never takes a web page or an SVG.
 - **Daily stars**: "Today's star" opens or creates the note of today from the galaxy's template, and brings along the
   open tasks of the last one. A month view shows which days have a star and how many tasks are open. Weeks and months
   have stars too.
@@ -248,11 +251,11 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
   See what changed since, and put back a star, a sector or the whole galaxy, or open a backup as a new galaxy. HELIOS backs
   up the galaxy first, so that can be undone. Daily backups stay 30 days and weekly ones a year. Yours stay until an owner
   removes them.
-- **Backups on your own device**: a file with the stars, their history, comments and pictures. You can open it on any HELIOS
+- **Backups on your own device**: a file with the stars, their history, comments, pictures and files. You can open it on any HELIOS
   server, and read the notes in it without one. Choose a folder, and Chrome or Edge on a computer keeps it up to date while
   HELIOS is open. It is off until you turn it on, per galaxy; every browser can download the file.
 - **Import and export**: on the Settings page of a galaxy. A zip or folder of `.md` files, like an Obsidian vault,
-  becomes sectors and stars, with the pictures its notes use. The export is such a zip again, with the pictures in a
+  becomes sectors and stars, with the pictures and files its notes use. The export is such a zip again, with those in a
   folder `pictures`.
 
 ### 🔌 Scripts, account and app
@@ -361,7 +364,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 480 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 487 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 

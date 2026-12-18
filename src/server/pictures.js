@@ -1,22 +1,25 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { unzipSync } from 'fflate';
 import sharp from 'sharp';
+import { FILE_KINDS, FILE_MB, KIND_TYPES, kindOfName, PICTURE_KINDS, PICTURE_MB, STORED_NAME } from '../shared/picture-files.js';
 import { HttpError } from './validate.js';
 
-// Pictures in notes. Each one is made again by sharp, so that nothing the camera or a program wrote in the file
-// (a place, a name, a serial number) stays in it, and nothing but pixels gets through. The file is kept in the data
-// folder as pictures/<galaxy id>/<16 hex of its hash>.<png|jpg|gif|webp>: a name that works on every system.
+// Pictures and other files in notes. Each picture is made again by sharp, so that nothing the camera or a program wrote
+// in the file (a place, a name, a serial number) stays in it, and nothing but pixels gets through. The other files, PDF,
+// audio and Office documents, are kept as they are, after their first bytes showed what they are; what a program wrote
+// in them stays. A file is kept in the data folder as pictures/<galaxy id>/<16 hex of its hash>.<kind>: a name that
+// works on every system. Pictures and files share one table, one quota and one cleanup.
 
-export const MAX_PICTURE = 5 * 1024 * 1024;
+export const MAX_PICTURE = PICTURE_MB * 1024 * 1024;
+export const MAX_FILE = FILE_MB * 1024 * 1024;
 export const MAX_PIXELS = 40_000_000;
 export const GALAXY_PICTURES = 500 * 1024 * 1024;
 /** A picture nobody uses is removed after this long, so that one being written about is not. */
 export const UNUSED_HOURS = 24;
-export const PICTURE_NAME = /^[0-9a-f]{16}\.(?:png|jpg|gif|webp)$/;
-export const PICTURE_FILE = /\.(png|jpe?g|gif|webp)$/i;
-export const TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 export const NOT_A_PICTURE = 'This is not a PNG, JPEG, GIF or WebP picture, or it is damaged.';
+export const NOT_A_FILE = 'This is not a PNG, JPEG, GIF or WebP picture, or a PDF, Word, Excel, PowerPoint, MP3, M4A, Ogg or WAV file, or it is damaged.';
 
 const FULL = `The pictures of a galaxy can take at most ${GALAXY_PICTURES / 1024 / 1024} MB. Remove pictures that are no longer used, or start another galaxy. Pictures in its backups count too.`;
 
@@ -28,6 +31,41 @@ export function kindOf(bytes) {
   if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpg';
   if (bytes.length > 6 && /^GIF8[79]a$/.test(bytes.toString('latin1', 0, 6))) return 'gif';
   if (bytes.length > 12 && bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP') return 'webp';
+  return null;
+}
+
+// What MP4 audio calls itself after "ftyp". A video comes in as such too, and then only its sound is played.
+const MP4_BRANDS = new Set(['M4A ', 'M4B ', 'mp41', 'mp42', 'isom', 'iso2', 'dash']);
+
+/** Of a zip: a Word, Excel or PowerPoint document when it holds what those always hold. A plain zip is not taken. */
+function officeKind(bytes) {
+  const names = new Set();
+  try {
+    // Only the list of what is in it is read; nothing is unpacked.
+    unzipSync(bytes, { filter: ({ name }) => { names.add(name); return false; } });
+  } catch {
+    return null;
+  }
+  if (!names.has('[Content_Types].xml')) return null;
+  if (names.has('word/document.xml')) return 'docx';
+  if (names.has('xl/workbook.xml')) return 'xlsx';
+  if (names.has('ppt/presentation.xml')) return 'pptx';
+  return null;
+}
+
+/**
+ * What a file that is not a picture really is, from its first bytes, or null. Only these kinds: a page (HTML) or a drawing
+ * that can hold a script (SVG) is never one of them, whatever it is called.
+ */
+export function fileKindOf(bytes) {
+  const at = (from, to) => bytes.toString('latin1', from, to);
+  if (bytes.length > 8 && at(0, 5) === '%PDF-') return 'pdf';
+  if (bytes.length > 4 && at(0, 4) === 'OggS') return 'ogg';
+  if (bytes.length > 12 && at(0, 4) === 'RIFF' && at(8, 12) === 'WAVE') return 'wav';
+  if (bytes.length > 12 && at(4, 8) === 'ftyp' && MP4_BRANDS.has(at(8, 12))) return 'm4a';
+  // MP3: a tag first, or straight away a frame of MPEG audio layer III.
+  if (bytes.length > 10 && (at(0, 3) === 'ID3' || (bytes[0] === 0xff && (bytes[1] & 0xe6) === 0xe2))) return 'mp3';
+  if (bytes.length > 30 && bytes.readUInt32LE(0) === 0x04034b50) return officeKind(bytes);
   return null;
 }
 
@@ -142,7 +180,7 @@ export function galaxyPictures({ db, dir, now }) {
     const part = `${file}.${crypto.randomBytes(4).toString('hex')}.part`;
     fs.writeFileSync(part, data);
     fs.renameSync(part, file);
-    insert.run({ galaxyId, name, hash, sourceHash, type: TYPES[kind], bytes: data.length, width, height, userId, at: now().toISOString() });
+    insert.run({ galaxyId, name, hash, sourceHash, type: KIND_TYPES[kind], bytes: data.length, width, height, userId, at: now().toISOString() });
   }
 
   const ofNames = db.prepare('SELECT * FROM pictures WHERE galaxy_id = ? AND name IN (SELECT value FROM json_each(?))');
@@ -165,17 +203,28 @@ export function galaxyPictures({ db, dir, now }) {
     dropAll: (galaxyId) => fs.rmSync(path.join(dir, String(galaxyId)), { recursive: true, force: true }),
 
     /**
-     * Keeps a picture. The same picture again gives the name it has already, and counts as added now: it is about to
-     * be used, so the cleanup leaves it for another day.
+     * Keeps a picture or another file. The same one again gives the name it has already, and counts as added now: it is
+     * about to be used, so the cleanup leaves it for another day. Gives { name, width, height, kind, bytes }.
      */
     async add(galaxyId, userId, bytes) {
       const again = (picture) => {
         addedAgain.run(now().toISOString(), galaxyId, picture.name);
-        return picture;
+        return { ...picture, kind: kindOfName(picture.name) };
       };
-      if (bytes.length > MAX_PICTURE) throw new HttpError(413, 'A picture can be at most 5 MB.');
       const kind = kindOf(bytes);
-      if (!kind) throw new HttpError(400, NOT_A_PICTURE);
+      if (!kind) {
+        const fileKind = fileKindOf(bytes);
+        if (!fileKind) throw new HttpError(400, NOT_A_FILE);
+        if (bytes.length > MAX_FILE) throw new HttpError(413, `A file can be at most ${FILE_MB} MB.`);
+        const hash = sha256(bytes);
+        const name = `${hash.slice(0, 16)}.${fileKind}`;
+        const same = known.get(galaxyId, name, hash);
+        if (same) return again(same);
+        if (used.get(galaxyId) + bytes.length > GALAXY_PICTURES) throw new HttpError(400, FULL);
+        write({ galaxyId, userId, name, hash, sourceHash: hash, kind: fileKind, data: bytes, width: 0, height: 0 });
+        return { name, width: 0, height: 0, kind: fileKind };
+      }
+      if (bytes.length > MAX_PICTURE) throw new HttpError(413, `A picture can be at most ${PICTURE_MB} MB.`);
       const sourceHash = sha256(bytes);
       // A picture that HELIOS made already comes back unchanged, for example from an export.
       const before = known.get(galaxyId, `${sourceHash.slice(0, 16)}.${kind}`, sourceHash);
@@ -189,25 +238,32 @@ export function galaxyPictures({ db, dir, now }) {
         throw new HttpError(400, FULL);
       }
       write({ galaxyId, userId, name, hash, sourceHash, kind, data, width, height });
-      return { name, width, height };
+      return { name, width, height, kind };
     },
 
     /**
-     * Puts a picture from a backup back under the name it has in the texts. It is made again like any other: the file
-     * can come from anybody, whatever the name says.
+     * Puts a picture or file from a backup back under the name it has in the texts. It is checked like any other: the
+     * file can come from anybody, whatever the name says. A picture is made again.
      */
     async restore(galaxyId, userId, name, bytes) {
-      const kind = kindOf(bytes);
-      if (!PICTURE_NAME.test(name) || !kind || !name.endsWith(`.${kind}`)) throw new HttpError(400, NOT_A_PICTURE);
+      const kind = kindOfName(name);
+      if (kind in FILE_KINDS) {
+        if (fileKindOf(bytes) !== kind || bytes.length > MAX_FILE) throw new HttpError(400, NOT_A_FILE);
+        if (used.get(galaxyId) + bytes.length > GALAXY_PICTURES) throw new HttpError(400, FULL);
+        const hash = sha256(bytes);
+        write({ galaxyId, userId, name, hash, sourceHash: hash, kind, data: bytes, width: 0, height: 0 });
+        return;
+      }
+      if (!(kind in PICTURE_KINDS) || kindOf(bytes) !== kind) throw new HttpError(400, NOT_A_PICTURE);
       const { data, width, height } = await remake(bytes, kind);
       if (used.get(galaxyId) + data.length > GALAXY_PICTURES) throw new HttpError(400, FULL);
       write({ galaxyId, userId, name, hash: sha256(data), sourceHash: sha256(bytes), kind, data, width, height });
     },
 
-    /** The file and type of a picture, or null. */
+    /** The file, type and kind of a picture or file, or null. */
     find(galaxyId, name) {
-      const found = PICTURE_NAME.test(name) && find.get(galaxyId, name);
-      return found ? { file: fileOf(galaxyId, name), type: found.type } : null;
+      const found = STORED_NAME.test(name) && find.get(galaxyId, name);
+      return found ? { file: fileOf(galaxyId, name), type: found.type, kind: kindOfName(name) } : null;
     },
 
     /** Every picture of a galaxy, for an export. */
