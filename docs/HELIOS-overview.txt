@@ -227,7 +227,8 @@ copy the folder to another device too. To put one back:
     - Each notification shows once per browser, and only while it is unread and from a galaxy that
       you can still open. With HELIOS in front of you, none is shown: the bell lights up already.
     - Signing out turns them off in that browser, so whoever signs in next does not get yours. A
-      session that ends otherwise (another password, "Sign out everywhere else", locking) stops them.
+      session that ends otherwise (a new password in another browser, "Sign out everywhere else",
+      locking) stops them. The browser where you choose a new password keeps them.
 - Where you are signed in: every browser with a session for this account, this one first, as
   "Firefox on Windows", with when it signed in and when it was used last. "Sign out" ends one
   other session and "Sign out everywhere else" ends all others. Ending a session also closes its

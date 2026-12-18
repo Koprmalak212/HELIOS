@@ -79,6 +79,7 @@ export function pushNotifications({ db, now = () => new Date(), subject = proces
     (SELECT endpoint FROM push_subscriptions WHERE user_id = @user ORDER BY created_at DESC, rowid DESC LIMIT ${MAX_SUBSCRIPTIONS})`);
   const ofSession = db.prepare('SELECT endpoint FROM push_subscriptions WHERE sid = ?').pluck();
   const forgetSession = db.prepare('DELETE FROM push_subscriptions WHERE sid = ?');
+  const moveSession = db.prepare('UPDATE push_subscriptions SET sid = ? WHERE sid = ?');
   const forget = db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?');
   // Only browsers whose session is still there, of an account that is not locked: signing out, "Sign out everywhere
   // else", a new password and locking all end the session, and with it the notifications.
@@ -143,6 +144,8 @@ export function pushNotifications({ db, now = () => new Date(), subject = proces
     }),
     /** This browser stops: when it is turned off, and when it signs out. */
     unsubscribe: (sid) => forgetSession.run(sid).changes,
+    /** This browser carries on with a new session id, after a new password: its notifications go along. */
+    move: (from, to) => moveSession.run(to, from).changes,
     tell,
     test(userId, sid) {
       if (!testing.run(now().toISOString(), sid).changes) throw new HttpError(409, 'Notifications are off in this browser.');

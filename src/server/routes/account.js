@@ -54,7 +54,7 @@ export function resetRoutes({ db, live, bcryptRounds, loginLimit, now }) {
 }
 
 /** Password, email and deleting the account. Each asks for the password again. */
-export function accountRoutes({ db, live, webhooks, deleted, purgeDeleted, profilePictures, bcryptRounds, loginLimit }) {
+export function accountRoutes({ db, live, push, webhooks, deleted, purgeDeleted, profilePictures, bcryptRounds, loginLimit }) {
   const router = Router();
   const sessions = userSessions(db);
   const hashOf = db.prepare('SELECT password_hash FROM users WHERE id = ?').pluck();
@@ -141,6 +141,7 @@ export function accountRoutes({ db, live, webhooks, deleted, purgeDeleted, profi
     // copy of its cookie stops working too. Its own tabs notice and carry on with the new one.
     const before = req.sessionID;
     await signIn(req, userId);
+    push.move(before, req.sessionID);
     live.endSession(before);
     sessions.endAll(userId, live, req.sessionID);
     res.status(204).end();

@@ -196,6 +196,11 @@ test('signing out, locking the account and deleting it end the notifications', a
   assert.equal((await ownerAgain.del(`${at}/crew/${viewerId}`)).status, 204);
   assert.deepEqual((await viewerAgain.post('/api/push/news', { endpoint: service.endpoint('viewer') })).body.news, []);
 
+  // A new password keeps this browser signed in, with a new session, and its notifications.
+  assert.equal((await viewerAgain.put('/api/account/password', { current: 'correct horse', password: 'battery staple' })).status, 204);
+  db.prepare("INSERT INTO crew (galaxy_id, user_id, role, joined_at) VALUES (?, ?, 'viewer', '2026-01-01')").run(app.galaxy, viewerId);
+  assert.equal(await mention('viewer'), 1, 'still on after a new password');
+
   db.prepare("DELETE FROM users WHERE email = 'viewer@example.com'").run();
   assert.equal(db.prepare('SELECT count(*) FROM push_subscriptions').pluck().get(), 0, 'gone with the account');
 });
