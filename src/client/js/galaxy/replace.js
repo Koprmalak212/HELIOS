@@ -40,7 +40,7 @@ export function replaceView(space, { query }) {
     inserts.length = 0;
     if (!stars.length) {
       results.replaceChildren(h('p', { class: 'replace-summary' }, inLinks
-        ? `“${asked.find}” is only inside links, which stay as they are. To change those, rename the star they lead to.`
+        ? `“${asked.find}” is only inside links or the names of pictures, which stay as they are. Renaming a star changes the links to it.`
         : `“${asked.find}” is in none of the stars of ${space.galaxy.name}.`));
       return;
     }
@@ -88,7 +88,7 @@ export function replaceView(space, { query }) {
     results.replaceChildren(
       h('div', { class: 'replace-head' },
         h('p', { class: 'replace-summary' }, `“${asked.find}” is ${times(total)} in ${plural(starCount, 'star')}`,
-          inLinks ? `, and ${times(inLinks)} inside links, which stay as they are. To change those, rename the star they lead to.` : '.',
+          inLinks ? `, and ${times(inLinks)} inside links or the names of pictures, which stay as they are. Renaming a star changes the links to it.` : '.',
           hasMore && ` The first ${stars.length} are here: replace in these, then find again for the rest.`),
         h('div', { class: 'replace-choose' }, all, none)),
       h('ul', { class: 'replace-list' }, rows),

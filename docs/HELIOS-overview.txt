@@ -503,8 +503,9 @@ and come out of an export the same; only the address of a picture changes.
   the title counts more. Up to 50 results, with the words that were found marked.
 - Find and replace (/replace, editors and owners; "Find and replace" on the Search page takes along
   what was typed there): changes a text in the text of every star, not in titles and not inside links
-  ([[...]], [...](...) and embeds): renaming a star changes the links to it and keeps them working, so
-  the list only says how often the text is inside links. Type what to find
+  ([[...]], [...](....md) and embeds) or the names of pictures (pictures/...): renaming a star changes
+  the links to it and keeps them working, and a picture with another name would be gone, so the list
+  only says how often the text is there. Type what to find
   and what to put in its place, empty to remove it, with "Match case" and "Whole words only". It
   finds exactly what was typed, spaces too, on one line, up to 200 characters. "Find" lists the stars
   where it is, by title, with how often and the first three places, each with some of its line, the

@@ -409,8 +409,8 @@ A page like Search, for editors: two fields side by side (one under the other on
 button, because finding changes nothing. The result is a list with lines between the rows: a checkbox, the star's title as a link,
 where it is and how often, and up to three places in the font of notes, the old text struck through on the red of removed lines and
 the new text on the green of added ones, as on the page of a backup. The gold button says how many stars ("Replace in 12 stars") and
-asks in place, in numbers, saying that a backup comes first. What is inside links stays, and the line above the list says how often and
-what to do instead. Afterwards a bordered line says what happened, with a link to that backup.
+asks in place, in numbers, saying that a backup comes first. What is inside links and the names of pictures stays, and the line above the
+list says how often and what to do instead. Afterwards a bordered line says what happened, with a link to that backup.
 
 ### People
 A person is a circle: their picture, or their initials on their colour (`avatar()` in `src/client/js/avatar.js`). 2rem in a list, 1.75rem in the

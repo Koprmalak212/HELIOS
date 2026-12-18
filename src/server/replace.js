@@ -1,10 +1,12 @@
+import { FILE_REFERENCE } from '../shared/picture-files.js';
 import { findLinks } from '../shared/syntax.js';
 import { MAX_TEXT } from './docs.js';
 
 // Find and replace in every star of a galaxy, for editors and owners. First the stars where the text is, each with a few
 // lines around it, then the replacing, in the stars that were chosen. Before it changes anything HELIOS makes a backup of
 // the galaxy, as before putting a backup back, so that one star or all of them can be put back. Links stay as they are:
-// renaming a star changes the links to it, and keeps every one of them working.
+// renaming a star changes the links to it, and keeps every one of them working. So do the places where a text points
+// at one of its pictures: changed, they would point at nothing.
 
 /** The most characters of what is looked for and of what replaces it. */
 export const MAX_FIND = 200;
@@ -24,12 +26,15 @@ export function placesOf(text, find, { matchCase = false, wholeWord = false } = 
   return [...text.matchAll(pattern)].map((found) => [found.index, found.index + found[0].length]);
 }
 
-/** The places outside links, and how many were inside one. */
+/** The places outside links and pictures, and how many were inside one. */
 export function placesIn(text, ask) {
   const all = placesOf(text, ask.find, ask);
   if (!all.length) return { places: all, inLinks: 0 };
-  const links = findLinks(text);
-  const places = all.filter(([from, to]) => !links.some((link) => from < link.to && to > link.from));
+  const kept = [
+    ...findLinks(text),
+    ...[...text.matchAll(FILE_REFERENCE)].map((found) => ({ from: found.index, to: found.index + found[0].length })),
+  ];
+  const places = all.filter(([from, to]) => !kept.some((link) => from < link.to && to > link.from));
   return { places, inLinks: all.length - places.length };
 }
 

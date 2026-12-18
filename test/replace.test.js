@@ -16,6 +16,11 @@ test('find and replace finds a text as typed, or only as a whole word, with or w
   assert.deepEqual(placesOf('', 'x'), []);
   // What a link leads to changes by renaming that star, which keeps all links working.
   assert.deepEqual(placesIn('A moon: [[The Moon]], [[Io|a moon]], [the moon](The%20Moon.md), ![[moon.png]].', { find: 'moon' }), { places: [[2, 6]], inLinks: 5 });
+  // Nor where a text points at one of its pictures: it would point at nothing. The words for the picture can change.
+  const picture = '![pictures of Io](pictures/0123456789abcdef.png) and pictures';
+  assert.deepEqual(placesIn(picture, { find: 'pictures' }), { places: [[2, 10], [53, 61]], inLinks: 1 });
+  assert.deepEqual(placesIn(picture, { find: 'png' }), { places: [], inLinks: 1 });
+  assert.deepEqual(placesIn(picture, { find: '0123' }), { places: [], inLinks: 1 });
 });
 
 test('editors and owners replace a text in the stars they choose, after a backup that can put it back', async (t) => {
