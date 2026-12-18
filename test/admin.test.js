@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeResetLink, setAccountType } from '../src/server/accounts.js';
 import { SUPER_ADMIN, seed } from '../scripts/seed.js';
-import { client, signUp, startApp } from './helpers.js';
+import { client, join, signUp, startApp } from './helpers.js';
 import { connect } from './live-client.js';
 
 const PASSWORD = 'correct horse';
@@ -227,6 +227,46 @@ test('a super admin changes the name, the sign-in name and the password of users
 
   // An admin's details too.
   assert.equal((await boss.put(at('admin'), { displayName: 'Ada', email: 'admin@example.com' })).body.account.name, 'Ada');
+});
+
+test('a super admin deletes users and admins, but never the last owner of what others are in', async (t) => {
+  const { base, db, boss, admin, alice, bob, idOf } = await people(t);
+  const aliceAt = `/api/admin/accounts/${idOf('alice')}/delete`;
+  const shared = (await alice.post('/api/galaxies', { name: 'Shared secret' })).body.galaxy.id;
+  await join(alice, shared, bob, 'editor');
+  const solo = (await alice.post('/api/galaxies', { name: 'Solo' })).body.galaxy.id;
+  const bobs = (await bob.post('/api/galaxies', { name: 'Bob galaxy' })).body.galaxy.id;
+  await join(bob, bobs, alice, 'editor');
+
+  assert.equal((await admin.post(aliceAt, { password: PASSWORD })).status, 403);
+  assert.equal((await boss.post(`/api/admin/accounts/${idOf('boss')}/delete`, { password: PASSWORD })).status, 403);
+  assert.equal((await boss.post(aliceAt, {})).status, 400);
+  assert.equal((await boss.post(aliceAt, { password: 'not mine' })).status, 400);
+
+  // How many galaxies go with her is shown; which ones never.
+  const shown = (await boss.get('/api/admin/accounts')).body.accounts.find((one) => one.name === 'alice');
+  assert.deepEqual([shown.galaxies, shown.galaxiesAlone], [3, 1]);
+
+  // She is the only owner of a galaxy that Bob is in: she stays, and its name is not told.
+  const refused = await boss.post(aliceAt, { password: PASSWORD });
+  assert.equal(refused.status, 409);
+  assert.match(refused.body.error, /only owner of one galaxy that other people are in/);
+  assert.doesNotMatch(refused.body.error, /Shared secret/);
+
+  await alice.put(`/api/galaxies/${shared}/crew/${idOf('bob')}`, { role: 'owner' });
+  const tab = await connect(base, alice, bobs);
+  assert.equal((await boss.post(aliceAt, { password: PASSWORD })).status, 204);
+  await tab.closed();
+  assert.equal(idOf('alice'), undefined);
+  assert.equal((await alice.get('/api/galaxies')).status, 401);
+  assert.equal((await signIn(base, 'alice')).status, 401);
+  // Her own galaxy went with her; the others stay with their crews.
+  assert.equal(db.prepare('SELECT count(*) FROM galaxies WHERE id = ?').pluck().get(solo), 0);
+  assert.equal((await bob.get(`/api/galaxies/${shared}`)).status, 200);
+  assert.deepEqual((await bob.get(`/api/galaxies/${bobs}/crew`)).body.crew.map((one) => one.name), ['bob']);
+
+  assert.equal((await boss.post(`/api/admin/accounts/${idOf('admin')}/delete`, { password: PASSWORD })).status, 204);
+  assert.deepEqual((await boss.get('/api/admin/accounts')).body.accounts.map((one) => one.name), ['boss', 'bob']);
 });
 
 test('the account type script names the types it knows', () => {

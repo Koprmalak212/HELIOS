@@ -27,13 +27,39 @@ const signInField = (value) => field('Email or username',
   h('input', { name: 'email', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 254, required: true, value }),
   { hint: SIGN_IN_HINT });
 
-/** The name, the email address or username, and the password of somebody else, in a window. */
+/** Deleting somebody else's account, in a window that says what goes with it. */
+function deleteAccount(app, account) {
+  const { name, galaxiesAlone: alone } = account;
+  const { dialog } = openDialog({ class: 'ask', 'aria-labelledby': 'delete-account-title' },
+    h('h2', { id: 'delete-account-title' }, `Delete the account of ${name}?`),
+    h('p', {}, `${name} is signed out everywhere and leaves every galaxy and cluster. `,
+      alone > 0 && `${plural(alone, 'galaxy', 'galaxies')} that nobody else is in ${alone === 1 ? 'is' : 'are'} deleted with everything in ${alone === 1 ? 'it' : 'them'}. `,
+      `What ${name} wrote in other galaxies stays there. This cannot be undone.`),
+    form({
+      action: 'Delete account',
+      busy: 'Deleting…',
+      extra: h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Cancel'),
+      submit: async (values) => {
+        await api.post(`/admin/accounts/${account.id}/delete`, values);
+        dialog.close();
+        toast(`The account of ${name} is deleted.`);
+        app.reload();
+      },
+    },
+    field('Your password', secret('password', 'current-password', { required: true, autofocus: true }), { hint: 'Your own, to be sure it is you.' })));
+}
+
+/** The name, the email address or username, and the password of somebody else, in a window. Deleting starts here too. */
 function editAccount(app, account) {
+  const remove = h('button', { type: 'button', class: 'button text danger account-delete', onclick: () => {
+    dialog.close();
+    deleteAccount(app, account);
+  } }, 'Delete account…');
   const { dialog } = openDialog({ class: 'ask account-edit', 'aria-labelledby': 'edit-account-title' },
     h('h2', { id: 'edit-account-title' }, `Edit ${account.name}`),
     form({
       action: 'Save',
-      extra: h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Cancel'),
+      extra: [h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Cancel'), remove],
       submit: async (values) => {
         const { account: saved } = await api.put(`/admin/accounts/${account.id}`, values);
         dialog.close();

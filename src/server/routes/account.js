@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { hashToken, LOCKED, userSessions } from '../accounts.js';
 import { check, email, HttpError, newPassword, password } from '../validate.js';
+import { accountRemover } from '../remove-account.js';
 import { limiter, publicUser, signIn } from './auth.js';
 
 const NOT_YOURS = 'That is not your current password.';
@@ -53,35 +54,9 @@ export function accountRoutes({ db, live, webhooks, deleted, purgeDeleted, profi
   const setHash = db.prepare('UPDATE users SET password_hash = ? WHERE id = ?');
   const byEmail = db.prepare('SELECT id FROM users WHERE email = ? AND id <> ?').pluck();
   const setEmail = db.prepare('UPDATE users SET email = ? WHERE id = ? RETURNING *');
-  const removeUser = db.prepare('DELETE FROM users WHERE id = ?');
   const forgetResets = db.prepare('DELETE FROM password_resets WHERE user_id = ?');
   const forgetTokens = db.prepare('DELETE FROM api_tokens WHERE user_id = ?');
-  const forgetWebhooks = db.prepare('DELETE FROM webhooks WHERE created_by = ?');
-  const removeGalaxy = db.prepare('DELETE FROM galaxies WHERE id = ?');
-  // Galaxies the account would leave without an owner, while others are still in them.
-  // A galaxy in a cluster has the owners of the cluster.
-  const lastOwnerOf = db.prepare(`SELECT g.name FROM crew c JOIN galaxies g ON g.id = c.galaxy_id
-    WHERE c.user_id = @userId AND c.role = 'owner' AND g.cluster_id IS NULL AND g.deleted_at IS NULL
-      AND NOT EXISTS (SELECT 1 FROM crew o WHERE o.galaxy_id = c.galaxy_id AND o.role = 'owner' AND o.user_id <> @userId)
-      AND EXISTS (SELECT 1 FROM crew o WHERE o.galaxy_id = c.galaxy_id AND o.user_id <> @userId)
-    ORDER BY g.name COLLATE NOCASE`).pluck();
-  const galaxiesOf = db.prepare(`SELECT c.galaxy_id AS id, (SELECT count(*) FROM crew o WHERE o.galaxy_id = c.galaxy_id) AS crew,
-      g.cluster_id AS clusterId
-    FROM crew c JOIN galaxies g ON g.id = c.galaxy_id WHERE c.user_id = ? AND g.deleted_at IS NULL`);
-  // Clusters the account would leave without an owner, while others are still in them.
-  const lastClusterOwnerOf = db.prepare(`SELECT cl.name FROM cluster_members m JOIN clusters cl ON cl.id = m.cluster_id
-    WHERE m.user_id = @userId AND m.rank = 'owner'
-      AND NOT EXISTS (SELECT 1 FROM cluster_members o WHERE o.cluster_id = m.cluster_id AND o.rank = 'owner' AND o.user_id <> @userId)
-      AND EXISTS (SELECT 1 FROM cluster_members o WHERE o.cluster_id = m.cluster_id AND o.user_id <> @userId)
-    ORDER BY cl.name COLLATE NOCASE`).pluck();
-  // Clusters with only this person in them. Empty ones go along; ones with galaxies wait for those to go first.
-  const aloneIn = db.prepare(`SELECT cl.id, cl.name, (SELECT count(*) FROM galaxies g WHERE g.cluster_id = cl.id AND g.deleted_at IS NULL) AS galaxies
-    FROM cluster_members m JOIN clusters cl ON cl.id = m.cluster_id
-    WHERE m.user_id = ? AND NOT EXISTS (SELECT 1 FROM cluster_members o WHERE o.cluster_id = m.cluster_id AND o.user_id <> m.user_id)
-    ORDER BY cl.name COLLATE NOCASE`);
-  const removeCluster = db.prepare('DELETE FROM clusters WHERE id = ?');
-  const otherSuperAdmins = db.prepare("SELECT count(*) FROM users WHERE account_type = 'superadmin' AND id <> ?").pluck();
-  const typeOf = db.prepare('SELECT account_type FROM users WHERE id = ?').pluck();
+  const removal = accountRemover({ db, live, webhooks, deleted, purgeDeleted, profilePictures });
   const tooMany = limiter(loginLimit, 'Too many wrong passwords. Wait 15 minutes, then try again.', { skipSuccessfulRequests: true });
 
   async function confirm(req, field) {
@@ -141,50 +116,23 @@ export function accountRoutes({ db, live, webhooks, deleted, purgeDeleted, profi
   router.post('/account/delete', tooMany, async (req, res) => {
     await confirm(req, 'password');
     const userId = req.user.id;
-    // Nobody could choose the admins any more.
-    if (typeOf.get(userId) === 'superadmin' && !otherSuperAdmins.get(userId)) {
+    const { isLastSuperAdmin, galaxies, clusters, filledClusters } = removal.obstacles(userId);
+    if (isLastSuperAdmin) {
       throw new HttpError(409, 'You are the only super admin. Make somebody else super admin first, with “npm run account-type” on the server.');
     }
-    const stuck = lastOwnerOf.all({ userId });
-    if (stuck.length) {
-      const names = stuck.map((name) => `“${name}”`).join(', ');
-      throw new HttpError(409, `You are the only owner of ${names}. Make somebody else owner there first, or delete ${stuck.length > 1 ? 'those galaxies' : 'that galaxy'}.`);
+    if (galaxies.length) {
+      const names = galaxies.map((name) => `“${name}”`).join(', ');
+      throw new HttpError(409, `You are the only owner of ${names}. Make somebody else owner there first, or delete ${galaxies.length > 1 ? 'those galaxies' : 'that galaxy'}.`);
     }
-    const stuckClusters = lastClusterOwnerOf.all({ userId });
-    if (stuckClusters.length) {
-      const names = stuckClusters.map((name) => `the cluster “${name}”`).join(', ');
+    if (clusters.length) {
+      const names = clusters.map((name) => `the cluster “${name}”`).join(', ');
       throw new HttpError(409, `You are the only owner of ${names}. Make somebody else owner there first.`);
     }
-    const alone = aloneIn.all(userId);
-    const filled = alone.filter((cluster) => cluster.galaxies);
-    if (filled.length) {
-      const names = filled.map(({ name }) => `“${name}”`).join(', ');
+    if (filledClusters.length) {
+      const names = filledClusters.map((name) => `“${name}”`).join(', ');
       throw new HttpError(409, `Nobody else is in the cluster ${names}, and it still has galaxies. Delete them or invite somebody to own it first.`);
     }
-    // A galaxy in a cluster stays with the cluster.
-    const galaxies = galaxiesOf.all(userId).map((galaxy) => ({ ...galaxy, crew: galaxy.clusterId ? Infinity : galaxy.crew }));
-    // First the live connections, while everything still exists: what this person typed last is saved with
-    // their name, and the open stars of a galaxy that goes are let go of.
-    for (const galaxy of galaxies) {
-      if (galaxy.crew === 1) live.endGalaxy(galaxy.id);
-      else live.removeMember(galaxy.id, userId);
-    }
-    db.transaction(() => {
-      const waiting = deleted.ownedBy(userId);
-      // A galaxy that nobody else is in would have no crew at all.
-      for (const galaxy of galaxies.filter((one) => one.crew === 1)) removeGalaxy.run(galaxy.id);
-      // Webhooks this person added would go on telling them about galaxies they left.
-      forgetWebhooks.run(userId);
-      for (const cluster of alone) deleted.leaveCluster(cluster.id);
-      removeUser.run(userId);
-      for (const cluster of alone) removeCluster.run(cluster.id);
-      deleted.dropOwnerless(waiting);
-    })();
-    purgeDeleted();
-    webhooks.changed();
-    profilePictures.forget(userId);
-    for (const galaxy of galaxies.filter((one) => one.crew > 1)) live.tell(galaxy.id, { type: 'crew' });
-    sessions.endAll(userId, live);
+    removal.remove(userId);
     req.session.destroy(() => {
       res.clearCookie('helios.sid');
       res.status(204).end();

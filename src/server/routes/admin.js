@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { CREW_COLORS } from '../../shared/colors.js';
 import { governProblem, isAdmin, userSessions } from '../accounts.js';
 import { pictureAddress } from '../profile-pictures.js';
+import { accountRemover } from '../remove-account.js';
 import { check, HttpError, newPassword, oneOf, optional, password, signInName } from '../validate.js';
 import { displayName, limiter } from './auth.js';
 
@@ -11,17 +12,21 @@ const ONLY_ADMINS = 'Only admins of HELIOS can open this page.';
 const ONLY_SUPER = 'Only a super admin can do this.';
 const NOT_YOURS = 'That is not your password.';
 const TAKEN = 'There is already an account with this email address or username.';
+const count = (n, one, many) => `${n === 1 ? 'one' : n} ${n === 1 ? one : many}`;
 
 /**
  * Every account, for admins and super admins: see ACCOUNT_TYPES in accounts.js. Only with a session, never with a token
  * for scripts. What an admin sees of somebody is what Settings shows of them, and how many galaxies they are in, never which.
  */
-export function adminRoutes({ db, live, now, bcryptRounds, loginLimit }) {
+export function adminRoutes({ db, live, now, bcryptRounds, loginLimit, webhooks, deleted, purgeDeleted, profilePictures }) {
   const router = Router();
   const sessions = userSessions(db);
   const byId = db.prepare('SELECT id, email, display_name, color, picture, account_type, locked_at, created_at FROM users WHERE id = ?');
   const ROW = `SELECT u.id, u.email, u.display_name, u.color, u.picture, u.account_type, u.locked_at, u.created_at,
-      (SELECT count(*) FROM crew c JOIN galaxies g ON g.id = c.galaxy_id WHERE c.user_id = u.id AND g.deleted_at IS NULL) AS galaxies
+      (SELECT count(*) FROM crew c JOIN galaxies g ON g.id = c.galaxy_id WHERE c.user_id = u.id AND g.deleted_at IS NULL) AS galaxies,
+      -- The galaxies that would go with the account: nobody else is in them, and no cluster keeps them.
+      (SELECT count(*) FROM crew c JOIN galaxies g ON g.id = c.galaxy_id WHERE c.user_id = u.id AND g.deleted_at IS NULL
+        AND g.cluster_id IS NULL AND NOT EXISTS (SELECT 1 FROM crew o WHERE o.galaxy_id = c.galaxy_id AND o.user_id <> u.id)) AS alone
     FROM users u`;
   const all = db.prepare(`${ROW} ORDER BY CASE u.account_type WHEN 'superadmin' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,
     u.display_name COLLATE NOCASE, u.id`);
@@ -40,6 +45,7 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit }) {
   const forgetResets = db.prepare('DELETE FROM password_resets WHERE user_id = ?');
   const forgetTokens = db.prepare('DELETE FROM api_tokens WHERE user_id = ?');
   const tooMany = limiter(loginLimit, 'Too many wrong passwords. Wait 15 minutes, then try again.', { skipSuccessfulRequests: true });
+  const removal = accountRemover({ db, live, webhooks, deleted, purgeDeleted, profilePictures });
 
   const shown = (actor, row, session = {}) => ({
     id: row.id,
@@ -51,12 +57,14 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit }) {
     lockedAt: row.locked_at,
     createdAt: row.created_at,
     galaxies: row.galaxies,
+    // How many of those go when the account is deleted: only a number, as with the galaxies.
+    galaxiesAlone: row.alone,
     sessions: session.count ?? 0,
     isYou: row.id === actor.id,
     // What the one who asks may do here. The routes below check it again.
     mayGovern: !governProblem(actor, row),
     mayChooseType: actor.account_type === 'superadmin' && !governProblem(actor, row),
-    // The name, what they sign in with, and the password.
+    // The name, what they sign in with, the password, and deleting the account.
     mayEdit: actor.account_type === 'superadmin' && !governProblem(actor, row),
   });
 
@@ -180,6 +188,29 @@ export function adminRoutes({ db, live, now, bcryptRounds, loginLimit }) {
     if (hash) sessions.endAll(row.id, live);
     if (input.displayName !== row.display_name) live.profileChanged(row.id);
     answer(req, res, row.id);
+  });
+
+  // Deleting somebody else's account, as they could in Settings, and with the same limits: a galaxy or a cluster that
+  // others are in never loses its last owner this way. Which ones keep the account here is not said, only how many,
+  // because admins see accounts and never galaxies. Galaxies that nobody else is in go with the account.
+  router.post('/admin/accounts/:id/delete', tooMany, async (req, res) => {
+    onlySuper(req);
+    const row = target(req);
+    await confirm(req, check(req.body, { password: optional(password) }).password);
+    const name = row.display_name;
+    const { galaxies, clusters, filledClusters } = removal.obstacles(row.id);
+    const meanwhile = 'Until then you can lock the account.';
+    if (galaxies.length) {
+      throw new HttpError(409, `${name} is the only owner of ${count(galaxies.length, 'galaxy', 'galaxies')} that other people are in. ${name} has to make somebody else owner there first, or delete ${galaxies.length > 1 ? 'them' : 'it'}. ${meanwhile}`);
+    }
+    if (clusters.length) {
+      throw new HttpError(409, `${name} is the only owner of ${count(clusters.length, 'cluster', 'clusters')} that other people are in. ${name} has to make somebody else owner there first. ${meanwhile}`);
+    }
+    if (filledClusters.length) {
+      throw new HttpError(409, `${name} is alone in ${count(filledClusters.length, 'cluster that still has', 'clusters that still have')} galaxies. ${name} has to delete those galaxies, or invite somebody to own ${filledClusters.length > 1 ? 'them' : 'it'}, first. ${meanwhile}`);
+    }
+    removal.remove(row.id);
+    res.status(204).end();
   });
 
   return router;
