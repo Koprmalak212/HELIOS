@@ -244,6 +244,15 @@ CREATE TABLE IF NOT EXISTS comments (
 CREATE INDEX IF NOT EXISTS comments_by_star ON comments(star_id, id);
 CREATE INDEX IF NOT EXISTS comments_by_parent ON comments(parent_id);
 
+-- Who reacted to a comment, and with which of src/shared/reactions.js. Not in backups: they go with the comment.
+CREATE TABLE IF NOT EXISTS comment_reactions (
+  comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reaction   TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (comment_id, user_id, reaction)
+) WITHOUT ROWID;
+
 -- What somebody's inbox holds: a mention of them, or a reply to their thread.
 CREATE TABLE IF NOT EXISTS notifications (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

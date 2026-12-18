@@ -20,7 +20,7 @@ test('editors comment on a heading or a piece of text, and the crew reads along'
   assert.equal(threads.length, 1);
   assert.deepEqual({ ...threads[0], id: 0, createdAt: 0 }, {
     id: 0, createdAt: 0, body: 'Which lakes?', quote: 'Methane lakes', heading: 'Lakes', author: threads[0].author,
-    editedAt: null, resolvedAt: null, resolvedBy: null, replies: [], isYours: false,
+    editedAt: null, resolvedAt: null, resolvedBy: null, replies: [], isYours: false, reactions: [],
   });
   assert.equal(threads[0].author.name, 'editor');
 
@@ -106,6 +106,40 @@ test('who has the galaxy open hears about comments, and the mentioned person abo
   await editor.post(on, { body: 'Hello @viewer' });
   await tab.until(() => tab.messages.some((message) => message.type === 'comments' && message.star === titan), 'the comments message');
   await tab.until(() => tab.last('inbox'), 'the inbox message');
+});
+
+test('whoever may comment reacts, once with each of the set, and the crew sees who', async (t) => {
+  const { owner, editor, viewer, db, on, at } = await started(t);
+  const { id } = (await editor.post(on, { body: 'Lakes of methane!' })).body.comment;
+  const reply = (await owner.post(on, { body: 'Yes', parentId: id })).body.comment.id;
+  const to = (comment, key) => `${at}/comments/${comment}/reactions/${key}`;
+
+  assert.equal((await viewer.put(to(id, 'heart'))).status, 403);
+  assert.equal((await editor.put(to(id, 'thumbs-down'))).status, 400);
+  assert.equal((await editor.put(to(999_999, 'heart'))).status, 404);
+  const given = await editor.put(to(id, 'heart'));
+  assert.deepEqual(given.body.reactions, [{ key: 'heart', count: 1, isYours: true, others: [] }]);
+  // Twice is once.
+  await editor.put(to(id, 'heart'));
+  await owner.put(to(id, 'heart'));
+  await owner.put(to(id, 'thumbs-up'));
+  await owner.put(to(reply, 'party'));
+
+  const [thread] = (await viewer.get(on)).body.threads;
+  // In the order of the set, not of when they came.
+  assert.deepEqual(thread.reactions, [
+    { key: 'thumbs-up', count: 1, isYours: false, others: ['owner'] },
+    { key: 'heart', count: 2, isYours: false, others: ['editor', 'owner'] },
+  ]);
+  assert.deepEqual(thread.replies[0].reactions, [{ key: 'party', count: 1, isYours: false, others: ['owner'] }]);
+
+  assert.deepEqual((await editor.del(to(id, 'heart'))).body.reactions, [
+    { key: 'thumbs-up', count: 1, isYours: false, others: ['owner'] },
+    { key: 'heart', count: 1, isYours: false, others: ['owner'] },
+  ]);
+  // They go with their comment.
+  await owner.del(`${at}/comments/${id}`);
+  assert.equal(db.prepare('SELECT count(*) FROM comment_reactions').pluck().get(), 0);
 });
 
 test('a person who left the galaxy no longer sees its notifications', async (t) => {

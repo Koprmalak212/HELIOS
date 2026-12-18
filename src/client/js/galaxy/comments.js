@@ -2,7 +2,8 @@ import { api } from '../api.js';
 import { avatar } from '../avatar.js';
 import { h } from '../dom.js';
 import { moment } from '../format.js';
-import { confirmButton, icon, toast } from '../ui.js';
+import { REACTION, REACTIONS } from '../../../shared/reactions.js';
+import { confirmButton, icon, menuButton, toast } from '../ui.js';
 
 const MAX_COMMENT = 4000;
 
@@ -145,9 +146,38 @@ export function commentsPanel(space, id, { about, show, onCount }) {
       h('button', { type: 'button', class: 'button text', onclick: done }, 'Cancel')));
   });
 
+  /** Who gave a reaction, "you" first: "you, Sam and Denis". */
+  const whoGave = ({ isYours, others }) => {
+    const names = [...(isYours ? ['you'] : []), ...others];
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  };
+  const toggle = (row, key, isYours) => send(() => (isYours ? api.del : api.put)(`${space.path}/comments/${row.id}/reactions/${key}`));
+
+  /** The reactions a comment has, each a button that gives or takes back yours. For a viewer they only show. */
+  function reactions(row) {
+    if (!row.reactions?.length) return null;
+    return h('div', { class: 'reactions' }, row.reactions.map((given) => {
+      const { emoji, name } = REACTION[given.key] ?? { emoji: '?', name: given.key };
+      const about = `${name}: ${whoGave(given)}`;
+      const content = [h('span', { class: 'reaction-emoji', 'aria-hidden': 'true' }, emoji), h('span', {}, given.count)];
+      return space.mayEdit
+        ? h('button', { type: 'button', class: 'reaction', 'aria-pressed': String(given.isYours), title: about, 'aria-label': `${about}. ${given.isYours ? 'Take yours back' : 'Give it too'}`, onclick: () => toggle(row, given.key, given.isYours) }, content)
+        : h('span', { class: 'reaction', title: about, role: 'img', 'aria-label': about }, content);
+    }));
+  }
+
+  /** Gives a reaction, or takes one back that is yours, from a menu of the set. */
+  const reactionMenu = (row) => menuButton({ class: 'button text square reaction-add', 'aria-label': 'React', title: 'React' }, icon('smile', 16),
+    () => REACTIONS.map(({ key, emoji, name }) => {
+      const isYours = row.reactions?.some((given) => given.key === key && given.isYours) ?? false;
+      return [h('span', {}, h('span', { class: 'menu-emoji', 'aria-hidden': 'true' }, emoji), name), () => toggle(row, key, isYours),
+        { role: 'menuitemcheckbox', 'aria-checked': String(isYours) }];
+    }));
+
   function comment(row) {
     const isOwner = space.galaxy.role === 'owner';
     const actions = [
+      space.mayEdit && reactionMenu(row),
       row.isYours && space.mayEdit && h('button', { type: 'button', class: 'button text', onclick: () => { editing = row.id; draw(); } }, 'Change'),
       ((row.isYours && space.mayEdit) || isOwner) && confirmButton('Delete', row.replies?.length ? 'With its answers?' : 'Delete it?', async () => {
         await api.del(`${space.path}/comments/${row.id}`);
@@ -157,6 +187,7 @@ export function commentsPanel(space, id, { about, show, onCount }) {
     return h('div', { class: 'comment', id: `comment-${row.id}` },
       writer(row),
       editing === row.id ? editForm(row) : h('p', { class: 'comment-body' }, withMentions(row.body, crew)),
+      editing !== row.id && reactions(row),
       editing !== row.id && actions.length > 0 && h('div', { class: 'comment-actions' }, actions));
   }
 

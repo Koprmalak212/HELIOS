@@ -396,6 +396,11 @@ copy the folder to another device too. To put one back:
   "Resolved (n)" at the bottom.
 - "Change" and "Delete" are for your own comments; an owner can delete any comment. Deleting a
   thread deletes its answers. Delete asks in place.
+- Reactions: the face next to "Change" gives one of six to a comment or an answer: thumbs up,
+  heart, party, laugh, thinking and looking, each once per person. They show under the comment as
+  a pill with the number, gold around the ones that are yours; a click on one gives it too or takes
+  yours back, and pointing at it says who gave it. Whoever may comment may react; viewers see them.
+  A reaction sends nobody anything. Reactions go with their comment, and are not in backups.
 - Comments follow changes by others while the panel is open. A comment of a star in Wreckage waits
   with the star and comes back with it; deleting the star for good deletes its comments.
 
@@ -1048,6 +1053,7 @@ CSS files, for a look that is not in the list (a galaxy only):
   make, change and delete constellations       -       yes      yes
   read comments                               yes      yes      yes
   write, answer, resolve comments              -       yes      yes
+  react to comments                            -       yes      yes
   change or delete your own comments           -       yes      yes
   delete anybody's comment                     -        -       yes
   make and stop read-only links                -        -       yes
@@ -1436,6 +1442,7 @@ Data model (SQLite):
   comments       a comment on a star: who wrote it, the text, what it is about (a quote and the
                  heading above it), the thread it answers, when it was changed and resolved, and by
                  whom. Like pins, it waits while its star is in Wreckage
+  comment_reactions  who reacted to a comment, with which reaction, and when
   notifications  a mention or an answer for somebody: who, which comment, when it was read
   reminders      who is reminded of which task: the star, the words of the task without its day, its
                  line, and how many days before. Like pins, it waits while its star is in Wreckage
@@ -1576,6 +1583,9 @@ The API (everything under /api; everything except signing in needs a session, or
     DELETE /galaxies/:g/comments/:c             delete your own, or any as an owner
     POST   /galaxies/:g/comments/:c/resolve     resolve a thread
     POST   /galaxies/:g/comments/:c/reopen      open it again
+    PUT    /galaxies/:g/comments/:c/reactions/:r  give a reaction: thumbs-up, heart, party, laugh,
+                                                thinking or eyes
+    DELETE /galaxies/:g/comments/:c/reactions/:r  take yours back
 
   Since you were last here (everybody in the crew, each their own)
     POST   /galaxies/:g/visit                 arriving; a new visit after a break of an hour
@@ -1714,11 +1724,11 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-477 tests in 62 files, run with "npm test". Each runs on its own temporary database. They cover
+478 tests in 62 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,
-files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page with its log, sign-ups, reset links and server backups, two-step sign-in with the codes of RFC 6238, sessions, pins, pictures, profile pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
+files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page with its log, sign-ups, reset links and server backups, two-step sign-in with the codes of RFC 6238, sessions, pins, pictures, profile pictures, comments with their reactions and the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and

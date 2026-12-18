@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { mayEdit, needs } from '../access.js';
 import { pictureOf } from '../profile-pictures.js';
-import { check, HttpError, id, optional, text } from '../validate.js';
+import { check, HttpError, id, oneOf, optional, text } from '../validate.js';
+import { REACTION_KEYS } from '../../shared/reactions.js';
 
 export const MAX_COMMENT = 4000;
 export const MAX_QUOTE = 300;
@@ -49,13 +50,46 @@ export function commentRoutes({ db, tree, live, now }) {
   const comment = (req) => one.get(check(req.params, { comment: id }).comment, req.galaxy.id) ?? (() => { throw new HttpError(404, GONE); })();
   const changed = (galaxyId, star) => live.tell(galaxyId, { type: 'comments', star });
 
+  /* Reactions: see src/shared/reactions.js. Whoever may comment may react, once with each. */
+  const reactionsOnStar = db.prepare(`SELECT r.comment_id AS commentId, r.reaction, r.user_id AS userId, u.display_name AS name
+    FROM comment_reactions r JOIN comments c ON c.id = r.comment_id JOIN users u ON u.id = r.user_id
+    WHERE c.star_id = ? AND c.galaxy_id = ? ORDER BY r.created_at, u.display_name`);
+  const react = db.prepare('INSERT OR IGNORE INTO comment_reactions (comment_id, user_id, reaction, created_at) VALUES (?, ?, ?, ?)');
+  const unreact = db.prepare('DELETE FROM comment_reactions WHERE comment_id = ? AND user_id = ? AND reaction = ?');
+  /** Per comment, the reactions it has, in the order of the set: how many, whether one is yours, and the names of the others. */
+  function reactionsOf(starId, galaxyId, userId) {
+    const byComment = new Map();
+    for (const row of reactionsOnStar.all(starId, galaxyId)) {
+      if (!byComment.has(row.commentId)) byComment.set(row.commentId, new Map());
+      const kinds = byComment.get(row.commentId);
+      if (!kinds.has(row.reaction)) kinds.set(row.reaction, { key: row.reaction, count: 0, isYours: false, others: [] });
+      const kind = kinds.get(row.reaction);
+      kind.count += 1;
+      if (row.userId === userId) kind.isYours = true;
+      else kind.others.push(row.name);
+    }
+    return (commentId) => REACTION_KEYS.map((key) => byComment.get(commentId)?.get(key)).filter(Boolean);
+  }
+  const reaction = (req) => check(req.params, { reaction: oneOf(REACTION_KEYS, 'Choose one of the reactions.') }).reaction;
+  for (const [method, write] of [['put', react], ['delete', unreact]]) {
+    router[method]('/comments/:comment/reactions/:reaction', needs('editor'), (req, res) => {
+      const found = comment(req);
+      const key = reaction(req);
+      if (method === 'put') write.run(found.id, req.user.id, key, now().toISOString());
+      else write.run(found.id, req.user.id, key);
+      changed(req.galaxy.id, found.starId);
+      res.json({ reactions: reactionsOf(found.starId, req.galaxy.id, req.user.id)(found.id) });
+    });
+  }
+
   router.get('/stars/:id/comments', (req, res) => {
     const star = tree.getStar(req.galaxy.id, check(req.params, { id }).id).id;
     const threads = new Map();
     const here = idsIn(req.galaxy.id);
+    const reactions = reactionsOf(star, req.galaxy.id, req.user.id);
     for (const row of ofStar.all(star, req.galaxy.id)) {
-      if (row.parentId === null) threads.set(row.id, thread(row, req.user.id, here));
-      else threads.get(row.parentId)?.replies.push(reply(row, req.user.id, here));
+      if (row.parentId === null) threads.set(row.id, { ...thread(row, req.user.id, here), reactions: reactions(row.id) });
+      else threads.get(row.parentId)?.replies.push({ ...reply(row, req.user.id, here), reactions: reactions(row.id) });
     }
     res.json({ threads: [...threads.values()] });
   });

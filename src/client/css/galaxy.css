@@ -343,6 +343,17 @@ a.last-change:hover { color: var(--ink); text-decoration: underline; text-underl
 .replies { margin-top: 0.75rem; padding-left: 1.05rem; display: grid; gap: 0.75rem; }
 .comment-actions { display: flex; flex-wrap: wrap; gap: 0.15rem; margin: 0.25rem 0 0 -0.5rem; }
 .comment-actions .button { min-height: max(1.75rem, var(--control) - 0.5rem); padding: 0 0.5rem; font-size: 0.8125rem; }
+.comment-actions .reaction-add { width: max(1.75rem, var(--control) - 0.5rem); padding: 0; color: var(--ink-3); }
+.comment-actions .reaction-add:hover, .comment-actions .reaction-add[aria-expanded="true"] { color: var(--ink); }
+/* Reactions: a pill each, gold around the ones that are yours. */
+.reactions { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+.reaction { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 1.75rem; padding: 0 0.55rem; border: 1px solid var(--line); border-radius: 999px; background: var(--fill); color: var(--ink-2); font: 500 0.8125rem/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+button.reaction { cursor: pointer; transition: background-color 150ms, border-color 150ms; }
+button.reaction:hover { background: var(--fill-strong); }
+.reaction[aria-pressed="true"] { border-color: color-mix(in srgb, var(--gold) 70%, transparent); background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--ink); }
+.reaction-emoji { font-size: 1rem; line-height: 1; }
+.menu-emoji { display: inline-block; width: 1.75rem; font-size: 1.0625rem; line-height: 1; }
+.menu button[aria-checked="true"]::after { content: '✓'; color: var(--gold-light); }
 .thread-state { margin: 0.4rem 0 0; font-size: 0.8125rem; }
 .resolved-threads { margin-top: 1rem; }
 .resolved-threads summary { padding: 0.4rem 0; color: var(--ink-2); cursor: pointer; }

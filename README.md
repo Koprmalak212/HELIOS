@@ -185,7 +185,8 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
 - **Follow**: click somebody's chip at the top and choose "Follow" to go where they go, until you go somewhere
   yourself.
 - **Comments**: the speech bubble at the top of a star opens them. Select text first to comment on it, and type `@` to
-  name somebody from the crew. Mentions and answers arrive in the inbox behind the bell.
+  name somebody from the crew. Mentions and answers arrive in the inbox behind the bell. React to a comment with one of
+  six emoji, and point at one to see who gave it.
 - **Since your last visit**: after a break of an hour or more, the sidebar lists the stars others changed or made,
   with who did it and a "What changed" view against the version from before you came back.
 
@@ -354,7 +355,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 477 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 478 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 

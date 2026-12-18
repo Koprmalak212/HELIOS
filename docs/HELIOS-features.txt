@@ -65,7 +65,8 @@ Writing together
   - The bar shows who is in the galaxy and in which star; a star where someone writes pulses on
     the map in their colour.
   - Follow: click someone's chip and go where they go, until you move yourself.
-  - Comments on a star or on selected text, with @mentions and answers.
+  - Comments on a star or on selected text, with @mentions and answers, and six reactions to give
+    them: thumbs up, heart, party, laugh, thinking and looking.
   - Inbox behind the bell for mentions and answers, and for tasks that are due.
   - "Since your last visit": after a break of an hour, the stars others changed or made, with
     who did it and what changed.
@@ -266,7 +267,7 @@ FOR WHOEVER RUNS IT
   npm run reset-link -- <email>    a link to choose a new password
   npm run account-type -- <email> <type>   user, admin or superadmin
   npm run two-step-off -- <email>  turns off two-step sign-in
-  npm test                         477 automated tests
+  npm test                         478 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

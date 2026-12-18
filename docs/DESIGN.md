@@ -474,6 +474,10 @@ where the orbits hold still, they hold still too.
 **The Quiet Editor Rule.** Nothing moves around the text, except what other people type and the initials of somebody who is writing. A profile
 picture that is a GIF moves in the bar at the top, because its owner chose that, and stands still in the comments next to the text.
 
+**Reactions** to a comment are pills under its text, each an emoji at 1rem and a number in tabular figures, on `--fill` with a line around
+it; the ones that are yours have a gold line and a gold tint, as a pressed toggle (`aria-pressed`). A face in the comment's actions opens
+the six in a menu, each with its name, and a check after the ones that are yours. There are only six, so the menu never needs a search.
+
 **The Solar Wave Rule.** The wave of sun belongs to signing in, creating an account and signing out, and to nothing else. The one exception
 is a super admin signing in: a black hole opens beside the sun, bends its light, draws it out into a stream that winds into the hole, and
 pulls the page in after it, fading it from the outside in so that no edge of it shows (`black-hole.js`). In the dark that follows, "Admiral
