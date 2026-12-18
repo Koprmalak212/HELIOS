@@ -21,6 +21,7 @@ import { backupRoutes } from './routes/backups.js';
 import { backupFileRoutes } from './routes/backup-files.js';
 import { commentRoutes, inboxRoutes } from './routes/comments.js';
 import { exploreRoutes } from './routes/explore.js';
+import { replaceRoutes } from './routes/replace.js';
 import { clusterRoutes } from './routes/clusters.js';
 import { galaxyRoutes } from './routes/galaxies.js';
 import { pictureRoutes } from './routes/pictures.js';
@@ -236,7 +237,7 @@ export function createHelios({
   api.use(clusterRoutes(context));
   // Before the routes of one galaxy, which would take "from-file" for its number.
   api.use(backupFileRoutes(context));
-  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), vaultRoutes(context), wreckageRoutes(context), backupRoutes(context), pinRoutes(context), copyRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), templateRoutes(context), taskRoutes(context), propertyRoutes(context), mentionRoutes(context), linkHealthRoutes(context), webhookRoutes(context), styleRoutes(context), pluginRoutes(context)]));
+  api.use(galaxyRoutes(context, [starRoutes(context), versionRoutes(context), exploreRoutes(context), replaceRoutes(context), vaultRoutes(context), wreckageRoutes(context), backupRoutes(context), pinRoutes(context), copyRoutes(context), pictureRoutes(context), commentRoutes(context), visitRoutes(context), publicLinkRoutes(context), mapViewRoutes(context), constellationRoutes(context), dailyRoutes(context), templateRoutes(context), taskRoutes(context), propertyRoutes(context), mentionRoutes(context), linkHealthRoutes(context), webhookRoutes(context), styleRoutes(context), pluginRoutes(context)]));
   api.use(() => { throw new HttpError(404, 'That could not be found.'); });
 
   app.use('/api', api);

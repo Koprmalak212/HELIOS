@@ -521,6 +521,7 @@ CREATE TABLE IF NOT EXISTS backups (
   galaxy_id INTEGER NOT NULL REFERENCES galaxies(id) ON DELETE CASCADE,
   kind      TEXT NOT NULL CHECK (kind IN ('auto', 'manual', 'before')),
   name      TEXT,
+  reason    TEXT,  -- of one made before: 'replace' before a find and replace, else empty for putting a backup back
   contents  TEXT NOT NULL,
   stars     INTEGER NOT NULL,
   made_at   TEXT NOT NULL,
@@ -616,6 +617,7 @@ export function openDb(file) {
     // Two-step sign-in (two-step.js): the secret of the authenticator app, empty while it is off, and the step of the
     // code that was accepted last, so that no code is accepted twice.
     if (!has('users', 'two_step_secret')) db.exec('ALTER TABLE users ADD COLUMN two_step_secret TEXT; ALTER TABLE users ADD COLUMN two_step_step INTEGER;');
+    if (!has('backups', 'reason')) db.exec('ALTER TABLE backups ADD COLUMN reason TEXT');
     // One of src/shared/themes.js. Of a cluster and a galaxy it is empty until an owner chooses one.
     for (const [table, kind] of [['users', "TEXT NOT NULL DEFAULT 'helios'"], ['clusters', 'TEXT'], ['galaxies', 'TEXT']]) {
       if (!db.pragma(`table_info(${table})`).some((column) => column.name === 'theme')) db.exec(`ALTER TABLE ${table} ADD COLUMN theme ${kind}`);

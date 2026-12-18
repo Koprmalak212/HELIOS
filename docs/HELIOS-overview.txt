@@ -495,12 +495,26 @@ and come out of an export the same; only the address of a picture changes.
 
 - Warp to... (Ctrl+K, or Cmd+K on a Mac). With nothing typed it lists the stars you opened lately
   first. When you type, it lists the matching stars and places (Star Map, Today's star, Tags, Crew,
-  Wreckage and Backups for editors and owners, Galaxy settings, Your galaxies), "Search the text of all stars
+  Find and replace, Wreckage and Backups for editors and owners, Galaxy settings, Your galaxies), "Search the text of all stars
   for ...", and "Light a new star
   ..." when no star has that title yet. Arrow keys, Page Up, Page Down and Enter work.
 - Search (/search): searches the titles and text of all stars in the galaxy. Every word has to
   occur, and a word also finds longer words that start with it ("sat" finds "Saturn"). A match in
   the title counts more. Up to 50 results, with the words that were found marked.
+- Find and replace (/replace, editors and owners; "Find and replace" on the Search page takes along
+  what was typed there): changes a text in the text of every star, not in titles and not inside links
+  ([[...]], [...](...) and embeds): renaming a star changes the links to it and keeps them working, so
+  the list only says how often the text is inside links. Type what to find
+  and what to put in its place, empty to remove it, with "Match case" and "Whole words only". It
+  finds exactly what was typed, spaces too, on one line, up to 200 characters. "Find" lists the stars
+  where it is, by title, with how often and the first three places, each with some of its line, the
+  old text struck through and the new text next to it; typing a new replacement changes the list at
+  once. Every star is ticked; untick the ones to leave alone ("Choose all", "Choose none"). "Replace
+  in N stars" asks in place, then HELIOS makes a backup of the galaxy first ("Before "..." was
+  replaced", 4.15.1) and links to it, so one star or all of them can be put back. It replaces in the
+  stars as they are at that moment, so whoever has one open sees the change at once, and webhooks
+  hear of it. A star that would become longer than a star can be stays as it was, and the page says
+  which. At most 500 stars are listed; find again for the rest.
 - Tags (/tags): every tag with its number of stars. The page of a tag lists its stars and the tags
   below it.
 - Today's star: opens the star titled with today's date (YYYY-MM-DD, in your own timezone). When it
@@ -802,7 +816,8 @@ CSS files, for a look that is not in the list (a galaxy only):
       Newer stars move to Wreckage. Comments and plugins that were removed come back, the plugins turned off. Newer
       comments stay.
     - HELIOS makes a backup first, and links to it, so it can be undone. That one stays 30 days. The text of now also
-      goes into the History of each star that changes.
+      goes into the History of each star that changes. Find and replace (4.10) makes such a backup too, called
+      "Before "..." was replaced".
     - Links keep leading to the same stars. When the name is taken, what comes back gets a number after it.
     - Everybody who has a star open sees it change at once.
 - "Open as a new galaxy" makes a galaxy of your own from a backup. Nobody else is in it, and the first one stays as it is.
@@ -1050,6 +1065,7 @@ CSS files, for a look that is not in the list (a galaxy only):
   keep and restore versions                    -       yes      yes
   see Wreckage, restore, delete forever        -       yes      yes
   make, compare and download backups           -       yes      yes
+  find and replace in all stars                -       yes      yes
   put back a star or a sector                  -       yes      yes
   open a backup as a new galaxy                -       yes      yes
   put back the whole galaxy, remove a backup   -        -       yes
@@ -1171,6 +1187,7 @@ Nobody governs a super admin or their own account on the admin page.
                                           comments of one star
   Backups in a folder on a device         the last 5 files, one for each day with changes
   Search results                          50
+  Find and replace                        200 characters on one line; 500 stars listed and changed at a time
   Sign-in attempts                        10 failed attempts per 15 minutes per connection
   Pinned stars                            50 per person per galaxy
   A comment                               4,000 characters; the text it is about 300 characters
@@ -1375,6 +1392,7 @@ Files:
       backup-contents.js  what a backup holds
       backup-compare.js   what differs between a backup and now
       put-back.js      putting back a star, a sector or a whole galaxy
+      replace.js       find and replace in all stars of a galaxy, after a backup
       new-galaxy.js    a new galaxy from a backup or a file
       galaxy-parts.js  putting in what is not on a star: templates, looks, plugins
       backup-file.js   a backup as a file
@@ -1397,7 +1415,7 @@ Files:
     client/            the front end, built by Vite into dist/
       js/views/        sign in, galaxies, settings, joining, the inbox, admin
       js/galaxy/       everything inside a galaxy: tree, editor, live connection, Star Map, history,
-                       crew, search, Warp, backups
+                       crew, search, find and replace, Warp, backups
       js/device/       what is kept on a device: galaxies for working offline, and backups in a folder
       css/             app.css and galaxy.css, and themes.css with the colours of each theme
       public/          the star catalogue, timezone places and the sun photograph that comes with it
@@ -1441,7 +1459,8 @@ Data model (SQLite):
   wreck_stars    the stars of a wreck: id, sector, title, the live document, text, who and when
   wreck_links    the links from its stars, and the links from other stars that led to them
   wreck_versions the history of its stars
-  backups        galaxy, kind (automatic, by hand, or before something was put back), name, the hash of its
+  backups        galaxy, kind (automatic, by hand, or before something was put back), name, why one from before
+                 was made (empty for putting back, or a find and replace), the hash of its
                  contents, how many stars, when it was made and by whom, until when nothing had changed
   backup_pieces  texts, the stars by groups of 128, and the contents that list them, compressed, each once
                  per galaxy under its hash
@@ -1680,6 +1699,9 @@ The API (everything under /api; everything except signing in needs a session, or
 
   Finding
     GET    /galaxies/:g/search?q=...          full-text search
+    GET    /galaxies/:g/replace?find=...      where a text is, by star (editors and owners); &matchCase=1, &wholeWord=1
+    POST   /galaxies/:g/replace               replace it {find, with, matchCase, wholeWord, stars: [ids]}: a backup
+                                              first, then {changed, tooLong, times, backup}
     GET    /galaxies/:g/tasks                 the open tasks; ?done=1 also gives the ticked ones
     PUT    /galaxies/:g/stars/:s/tasks        tick one {line, text, isDone} (editors and owners)
     PUT    /galaxies/:g/stars/:s/tasks/due    give it a day {line, text, due}, or none with null
@@ -1735,10 +1757,10 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-478 tests in 62 files, run with "npm test". Each runs on its own temporary database. They cover
+480 tests in 63 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
-links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,
+links and tags, import and export, the history, find and replace, Wreckage, backups (what is in them, what stays, comparing, putting back,
 files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page with its log, sign-ups, reset links and server backups, two-step sign-in with the codes of RFC 6238, sessions, pins, pictures, profile pictures, comments with their reactions and the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,

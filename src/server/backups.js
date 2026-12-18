@@ -51,14 +51,14 @@ export function galaxyBackups({ db, docs, now }) {
   const allPieces = db.prepare('SELECT id, hash FROM backup_pieces WHERE galaxy_id = ?');
   const dropPiece = db.prepare('DELETE FROM backup_pieces WHERE id = ?');
   const bytes = db.prepare('SELECT coalesce(sum(length(data)), 0) FROM backup_pieces WHERE galaxy_id = ?').pluck();
-  const COLUMNS = `b.id, b.kind, b.name, b.stars, b.made_at AS madeAt, b.seen_at AS seenAt, u.display_name AS madeBy`;
+  const COLUMNS = `b.id, b.kind, b.name, b.reason, b.stars, b.made_at AS madeAt, b.seen_at AS seenAt, u.display_name AS madeBy`;
   const list = db.prepare(`SELECT ${COLUMNS} FROM backups b LEFT JOIN users u ON u.id = b.made_by WHERE b.galaxy_id = ? ORDER BY b.seen_at DESC, b.id DESC`);
   const find = db.prepare(`SELECT ${COLUMNS}, b.contents FROM backups b LEFT JOIN users u ON u.id = b.made_by WHERE b.id = ? AND b.galaxy_id = ?`);
   const newest = db.prepare('SELECT contents FROM backups WHERE galaxy_id = ? ORDER BY id DESC LIMIT 1').pluck();
   const lastDaily = db.prepare("SELECT id, contents, seen_at AS seenAt FROM backups WHERE galaxy_id = ? AND kind = 'auto' ORDER BY id DESC LIMIT 1");
   const distinct = db.prepare('SELECT DISTINCT contents FROM backups WHERE galaxy_id = ?').pluck();
-  const add = db.prepare(`INSERT INTO backups (galaxy_id, kind, name, contents, stars, made_at, made_by, seen_at)
-    VALUES (@galaxyId, @kind, @name, @contents, @stars, @at, @userId, @at)`);
+  const add = db.prepare(`INSERT INTO backups (galaxy_id, kind, name, reason, contents, stars, made_at, made_by, seen_at)
+    VALUES (@galaxyId, @kind, @name, @reason, @contents, @stars, @at, @userId, @at)`);
   const needPicture = db.prepare('INSERT INTO backup_pictures (galaxy_id, name, backup_id) VALUES (?, ?, ?)');
   const seen = db.prepare('UPDATE backups SET seen_at = ? WHERE id = ?');
   const remove = db.prepare('DELETE FROM backups WHERE id = ? AND galaxy_id = ?');
@@ -197,14 +197,14 @@ export function galaxyBackups({ db, docs, now }) {
     })();
   }
 
-  function record(galaxyId, { kind, name = null, userId = null }, top, hash) {
+  function record(galaxyId, { kind, name = null, reason = null, userId = null }, top, hash) {
     const at = now().toISOString();
     const last = kind === 'auto' && lastDaily.get(galaxyId);
     if (last && last.contents === hash) {
       seen.run(at, last.id);
       return { id: last.id, isNew: false, contents: hash };
     }
-    const id = Number(add.run({ galaxyId, kind, name, contents: hash, stars: top.stars, at, userId }).lastInsertRowid);
+    const id = Number(add.run({ galaxyId, kind, name, reason, contents: hash, stars: top.stars, at, userId }).lastInsertRowid);
     for (const picture of top.pictures) needPicture.run(galaxyId, picture, id);
     return { id, isNew: true, contents: hash };
   }

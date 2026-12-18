@@ -9,6 +9,7 @@ import { ask, clusterName, emptyPage, hasUnsavedWork, icon, toast } from '../ui.
 import { crewView } from './crew.js';
 import { galaxySettingsView } from './galaxy-settings.js';
 import { searchView, tagsView } from './explore.js';
+import { replaceView } from './replace.js';
 import { historyView } from './history.js';
 import { connect } from './live.js';
 import { inboxLink, refreshInbox } from '../inbox.js';
@@ -37,6 +38,7 @@ const VIEWS = [
   [/^\/star\/(\d+)\/history$/, historyView],
   [/^\/tags((?:\/.+)?)$/, tagsView],
   [/^\/search$/, searchView],
+  [/^\/replace$/, replaceView],
   [/^\/crew$/, crewView],
   [/^\/settings$/, galaxySettingsView],
   [/^\/wreckage$/, wreckageView],

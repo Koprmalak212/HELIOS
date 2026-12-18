@@ -458,6 +458,32 @@ mark { border-radius: 3px; background: var(--match); color: var(--gold-light); }
 .search-box .icon { position: absolute; top: 0.8rem; left: 0.85rem; color: var(--ink-2); }
 .search-box input { min-height: 2.875rem; padding-left: 2.75rem; font-size: 1rem; }
 
+/* Find and replace: the form, then each star with the places that would change */
+.replace-form { display: grid; gap: 1rem; }
+.replace-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); align-items: start; gap: 1rem; }
+.replace-options { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.replace-done:not(:empty) { display: grid; gap: 0.25rem; margin-top: 1.5rem; padding: 0.85rem 1rem; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: var(--card); }
+.replace-results { margin-top: 2rem; }
+.replace-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
+.replace-summary { max-width: 60ch; }
+.replace-choose { display: flex; gap: 0.25rem; margin-inline: -0.75rem; }
+.replace-list { margin-bottom: 1.25rem; }
+.replace-star { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.85rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line); }
+.replace-star > input { margin-top: 0.3rem; }
+.replace-text { display: grid; gap: 0.35rem; min-width: 0; }
+.replace-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.75rem; }
+.replace-title > a { font-weight: 500; }
+.replace-title > .quiet { font-size: 0.8125rem; }
+.replace-line { color: var(--ink-2); font-family: var(--font-note); font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.replace-line > :is(ins, del) { border-radius: 3px; padding: 0 0.1em; text-decoration: none; }
+.replace-line > del { background: #43202b; color: #ffc9c0; text-decoration: line-through; text-decoration-thickness: 1px; }
+.replace-line > ins { background: #11352f; color: #b5f2d4; }
+.replace-line > ins:empty { display: none; }
+[data-theme="daylight"] .replace-line > ins { background: #d3f0e1; color: #0b4d30; }
+[data-theme="daylight"] .replace-line > del { background: #f8d9d6; color: #8a1c14; }
+.replace-more { font-size: 0.8125rem; }
+.replace-ask { flex-basis: 100%; }
+
 /* The text of a note */
 
 .note { max-width: var(--measure); margin: 0 auto; padding: 0.75rem var(--side) 30vh; font: 400 1.125rem/1.65 var(--font-note); overflow-wrap: break-word; }

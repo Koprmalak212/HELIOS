@@ -200,6 +200,8 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
 - **Backlinks**: next to a star are the stars that point to it.
 - **Unlinked mentions**: see where other stars name this one without a link, and turn them into links with one click.
 - **Find**: "Warp to…" (<kbd>Ctrl</kbd>+<kbd>K</kbd>), search in all text, and a page per tag.
+- **Find and replace**: change a word or a name in every star at once. You see each place first and choose the stars, and
+  HELIOS makes a backup of the galaxy before it changes anything.
 - **Properties**: a table of all stars with the properties at the top of their notes, as columns you choose, to sort
   and filter.
 - **Board**: the same stars as cards, in columns by one property, such as `status`. Moving a card changes that line in the
@@ -359,7 +361,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 478 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 480 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 

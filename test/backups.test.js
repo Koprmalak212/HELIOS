@@ -29,7 +29,7 @@ test('a backup made by hand says what it is called, who made it and how much is 
   const made = await editor.post(`${at}/backups`, { name: '  Before the   big tidy ' });
   assert.equal(made.status, 201);
   const at17 = new Date(clock.at).toISOString();
-  assert.deepEqual(made.body.backup, { id: made.body.backup.id, kind: 'manual', name: 'Before the big tidy', stars: 3, madeAt: at17, seenAt: at17, madeBy: 'editor' });
+  assert.deepEqual(made.body.backup, { id: made.body.backup.id, kind: 'manual', name: 'Before the big tidy', reason: null, stars: 3, madeAt: at17, seenAt: at17, madeBy: 'editor' });
   assert.deepEqual(await list(), [made.body.backup]);
   assert.equal((await editor.post(`${at}/backups`, {})).body.backup.name, null);
   assert.equal((await editor.post(`${at}/backups`, { name: 'x'.repeat(81) })).status, 400);

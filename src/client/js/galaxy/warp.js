@@ -51,6 +51,7 @@ export function warp(space) {
     ...space.mayEdit ? [{ label: 'New star from a template', name: 'plus', run: () => starFromTemplate(space, space.currentStar()?.sectorId ?? null) }] : [],
     { label: 'Daily stars', name: 'calendar', run: go('/daily') },
     { label: 'Tasks', name: 'task', run: go('/tasks') },
+    ...space.mayEdit ? [{ label: 'Find and replace', name: 'search', run: go('/replace') }] : [],
     { label: 'Tags', name: 'tag', run: go('/tags') },
     { label: 'Properties', name: 'table', run: go('/properties') },
     { label: 'Link health', name: 'link', run: go('/link-health') },

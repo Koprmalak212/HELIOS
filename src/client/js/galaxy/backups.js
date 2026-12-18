@@ -10,7 +10,8 @@ const AT_FIRST = 15;
 export const capital = (words) => words.replace(/^./, (letter) => letter.toUpperCase());
 
 /** What a backup is called: what was put back right after it, the name somebody gave it, or its moment. */
-export function backupName({ kind, name, madeAt }) {
+export function backupName({ kind, name, reason, madeAt }) {
+  if (kind === 'before' && reason === 'replace') return `Before “${name}” was replaced`;
   if (kind === 'before') return `Before ${name ? `“${name}”` : 'everything'} was put back`;
   return name || capital(when(madeAt));
 }
@@ -21,10 +22,10 @@ export function aboutBackup(space, backup) {
   return capital([!isTitledByMoment && when(backup.madeAt), plural(backup.stars, 'star'), origin(space, backup)].filter(Boolean).join(' · '));
 }
 
-function origin(space, { kind, madeBy, madeAt, seenAt }) {
+function origin(space, { kind, reason, madeBy, madeAt, seenAt }) {
   const by = madeBy && `by ${madeBy === space.app.user.displayName ? 'you' : madeBy}`;
   if (kind === 'manual') return ['made', by].filter(Boolean).join(' ');
-  if (kind === 'before') return by && `put back ${by}`;
+  if (kind === 'before') return by && `${reason === 'replace' ? 'replaced' : 'put back'} ${by}`;
   return seenAt.slice(0, 10) === madeAt.slice(0, 10) ? 'automatic' : `automatic, the same until ${when(seenAt)}`;
 }
 

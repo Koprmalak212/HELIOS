@@ -71,7 +71,10 @@ export function searchView(space, { query }) {
   });
   return {
     title: 'Search',
-    content: h('div', { class: 'page' }, h('div', { class: 'page-head' }, h('h1', {}, 'Search')), h('div', { class: 'search-box' }, icon('search', 20), input), results),
+    content: h('div', { class: 'page' },
+      h('div', { class: 'page-head' }, h('h1', {}, 'Search'),
+        space.mayEdit && h('a', { class: 'button text', href: `${space.base}/replace`, onclick: (event) => { event.currentTarget.href = `${space.base}/replace${input.value.trim() ? `?q=${encodeURIComponent(input.value.trim())}` : ''}`; } }, 'Find and replace')),
+      h('div', { class: 'search-box' }, icon('search', 20), input), results),
     shown: run,
     leave: () => { clearTimeout(timer); asked += 1; },
   };

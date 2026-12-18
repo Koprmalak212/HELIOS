@@ -80,6 +80,8 @@ Linking and finding
   - #tags and tags below tags (#moon/ice), with a page per tag.
   - Warp to... (Ctrl+K): jump to any star or page, or light a new star.
   - Full-text search over all titles and text.
+  - Find and replace in all stars (editors and owners): see where a text is, untick stars to leave
+    alone, and replace it in the rest. A backup of the galaxy comes first, to put it back.
   - Properties: a table of all stars with the "key: value" properties at the top of their notes,
     as columns you choose, to sort and filter. "status:: open" in the text counts as well.
   - Board: the same stars as cards in columns by a property, such as "status". Drag a card and the line
@@ -269,7 +271,7 @@ FOR WHOEVER RUNS IT
   npm run reset-link -- <email>    a link to choose a new password
   npm run account-type -- <email> <type>   user, admin or superadmin
   npm run two-step-off -- <email>  turns off two-step sign-in
-  npm test                         478 automated tests
+  npm test                         480 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before
