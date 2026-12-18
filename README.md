@@ -260,6 +260,9 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
   local addresses only when the server allows them.
 - **Profile pictures**: a photo or a moving GIF in place of your initials, kept in HD. The people you share a galaxy or a cluster
   with see it next to your name, in your comments and in the bar, and a click shows it large.
+- **Admins**: every account is a user, an admin or a super admin. Admins see every account, sign people out and lock
+  accounts; super admins do that to admins too, and choose who is admin. Admins see accounts, never galaxies. A super
+  admin is made on the server with `npm run account-type -- name@example.com superadmin`.
 - **Your account**: change your password or email address, or delete the account. Each asks for the password again,
   and a new password signs you out everywhere else. See where you are signed in, and sign out one browser or all
   others.
@@ -345,7 +348,7 @@ HELIOS sends no email: invites, mentions and answers are links and messages insi
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 374 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 464 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 
@@ -371,7 +374,7 @@ flowchart LR
 | `src/client/` | the front end: pages, the editor and the Star Map |
 | `src/server/` | the server: routes, live editing, the database |
 | `src/shared/` | code both use: markdown, links, colours |
-| `scripts/` | the demo galaxy, the stress test galaxy, password links, the speed check of the map, the sky from NASA's catalogues |
+| `scripts/` | the demo galaxy, the stress test galaxy, password links, account types, the speed check of the map, the sky from NASA's catalogues |
 | `test/` | the automated tests |
 | `docs/` | the full tour, the plan, the design, how plugins work with an example, and the screenshots |
 

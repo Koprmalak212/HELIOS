@@ -66,6 +66,8 @@ export const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.ro
 
 export const ROLE = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' };
 export const RANK = { owner: 'Owner', manager: 'Manager', member: 'Member' };
+/** Of an account in HELIOS as a whole: see ACCOUNT_TYPES in src/server/accounts.js. */
+export const ACCOUNT_TYPE = { superadmin: 'Super admin', admin: 'Admin', user: 'User' };
 /** Who in its cluster opens a galaxy, and what they may do there. */
 export const OPEN_TO = { member: 'Everybody in the cluster', manager: 'Managers and owners', owner: 'Only owners' };
 export const CLUSTER_ROLE = { editor: 'Read and write', viewer: 'Only read' };

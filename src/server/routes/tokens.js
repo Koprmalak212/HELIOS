@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { mayEdit } from '../access.js';
-import { hashToken } from '../accounts.js';
+import { hashToken, LOCKED } from '../accounts.js';
 import { check, HttpError, id, oneOf, password, text } from '../validate.js';
 import { limiter } from './auth.js';
 
@@ -27,7 +27,8 @@ export const newToken = () => `helios_${crypto.randomBytes(32).toString('base64u
 export function tokenGate({ db, now, tokenLimit = TOKEN_LIMIT }) {
   const find = db.prepare(`SELECT id, user_id AS userId, galaxy_id AS galaxyId, access, expires_at AS expiresAt, last_used_at AS lastUsedAt
     FROM api_tokens WHERE token_hash = ?`);
-  const userOf = db.prepare('SELECT id, email, display_name, color, theme, lat, lon, timezone, created_at FROM users WHERE id = ?');
+  // The tokens of a locked account wait until it is unlocked.
+  const userOf = db.prepare('SELECT id, email, display_name, color, theme, lat, lon, timezone, created_at FROM users WHERE id = ? AND locked_at IS NULL');
   const used = db.prepare('UPDATE api_tokens SET last_used_at = ? WHERE id = ?');
   const perToken = rateLimit({
     windowMs: 60_000,
@@ -49,6 +50,7 @@ export function tokenGate({ db, now, tokenLimit = TOKEN_LIMIT }) {
     const galaxyId = Number(/^\/galaxies\/(\d{1,15})(?:\/|$)/.exec(req.path)?.[1]);
     if (galaxyId !== found.galaxyId) throw new HttpError(403, 'A token for scripts only works inside its own galaxy.');
     req.user = userOf.get(found.userId);
+    if (!req.user) throw new HttpError(403, LOCKED);
     req.token = found;
     if (!found.lastUsedAt || at - new Date(found.lastUsedAt) >= USED_EVERY) used.run(at.toISOString(), found.id);
     next();

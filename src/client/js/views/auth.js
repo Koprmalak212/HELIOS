@@ -4,12 +4,21 @@ import { sunPortrait } from '../sun-portrait.js';
 import { burst, gather } from '../sun-show.js';
 import { field, form } from '../ui.js';
 
+/** How somebody comes in. A super admin comes through a black hole, which nobody else downloads, and sees the admin page first. */
+async function wayIn(user) {
+  if (user.accountType !== 'superadmin') return { through: burst, home: '/' };
+  const through = await import('../black-hole.js').then(({ consume }) => consume, () => burst);
+  return { through, home: '/admin' };
+}
+
 /** A page next to the sun. `send` gives the new session's user, who then enters on the sun's wave. */
 export async function page(app, title, { send, action, busy }, fields, other) {
   const submit = async (values) => {
     gather(true);
     try {
-      await app.signedIn((await send(values)).user, burst);
+      const { user } = await send(values);
+      const { through, home } = await wayIn(user);
+      await app.signedIn(user, through, home);
     } catch (error) {
       gather(false);
       throw error;

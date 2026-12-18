@@ -1,7 +1,7 @@
 HELIOS - FEATURES
 =================
 
-Written on 14 December 2026, and brought up to date on 16 December. The full tour of every page, rule and
+Written on 14 December 2026, and brought up to date on 18 December. The full tour of every page, rule and
 limit is in HELIOS-overview.txt.
 
 
@@ -210,6 +210,13 @@ Your account
   - A new password signs you out everywhere else.
   - Password reset by a one-hour link that the server's administrator makes (no email).
 
+Admins
+  - Every account is a user, an admin or a super admin. Admins see every account on the admin page,
+    sign people out everywhere, and lock and unlock accounts. Super admins do that to admins too, and
+    choose who is admin.
+  - Nobody governs a super admin or their own account there. A super admin is only made on the server.
+  - Admins see accounts, never galaxies: how many galaxies somebody is in, not which.
+
 App and offline
   - Installable as an app; the app itself opens without a connection.
   - Notes are not stored on a device, unless you ask for it: "Keep it on this device" in the
@@ -237,10 +244,12 @@ FOR WHOEVER RUNS IT
   npm install, npm start           run it on http://localhost:3000
   HOST=0.0.0.0                     let others on the network open it
   npm run seed                     the demo galaxies "Solar System" and "Math Display" (graphs, equations,
-                                   charts and diagrams), with two demo logins
+                                   charts and diagrams), with three demo logins: admin, sam
+                                   and superadmin (the password is the same as the name)
   npm run seed-stress              the galaxy "Minecraft Wiki STRESS TEST": 14,401 stars, about 2 minutes
   npm run reset-link -- <email>    a link to choose a new password
-  npm test                         374 automated tests
+  npm run account-type -- <email> <type>   user, admin or superadmin
+  npm test                         464 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

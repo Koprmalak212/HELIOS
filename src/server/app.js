@@ -15,6 +15,7 @@ import { liveGalaxies } from './live.js';
 import { noteIndex } from './note-index.js';
 import { SESSION_DAYS } from './accounts.js';
 import { accountRoutes, resetRoutes } from './routes/account.js';
+import { adminRoutes } from './routes/admin.js';
 import { authRoutes, requireUser, settingsRoutes } from './routes/auth.js';
 import { backupRoutes } from './routes/backups.js';
 import { backupFileRoutes } from './routes/backup-files.js';
@@ -225,6 +226,7 @@ export function createHelios({
   api.use(requireUser(db));
   api.use(settingsRoutes(context));
   api.use(accountRoutes(context));
+  api.use(adminRoutes(context));
   api.use(profilePictureRoutes(context));
   api.use(tokenRoutes(context));
   api.use(inboxRoutes(context));

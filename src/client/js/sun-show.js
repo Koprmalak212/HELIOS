@@ -17,7 +17,7 @@ in vec2 corner;
 out vec2 at;
 void main() { at = vec2(corner.x, 1. - corner.y); gl_Position = vec4(corner * 2. - 1., 0., 1.); }`;
 
-const NOISE = `#version 300 es
+export const NOISE = `#version 300 es
 precision highp float;
 in vec2 at;
 out vec4 color;
@@ -113,7 +113,7 @@ void main() {
 }`;
 
 /** A canvas that one shader fills. Returns null where that is impossible or would be slow. */
-function painter(shader) {
+export function painter(shader) {
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true, antialias: false });
   if (!gl) return null;
@@ -153,7 +153,7 @@ function painter(shader) {
   };
 }
 
-function usePhoto(gl, photo) {
+export function usePhoto(gl, photo) {
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.deleteTexture(gl.getParameter(gl.TEXTURE_BINDING_2D));
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -226,6 +226,12 @@ let isRunning = false;
 /** The sun brightens while the server is busy with signing in or out, and cools down when that fails. */
 export function gather(isOn) { wanted = isOn ? 1 : 0; }
 
+/** How bright the sun is now, from 0 to 1, and the photograph it shows: for what takes over from it, as the black hole. */
+export const sunNow = () => ({ heat, source, isLive: Boolean(sun?.canvas.isConnected) });
+
+/** After the next page is there, the sun is calm again. */
+export function cool() { [wanted, heat] = [0, 0]; }
+
 /** Whether the solar wave is crossing the window. What is behind it waits until it has passed. */
 export const isWave = () => document.documentElement.classList.contains('wave');
 
@@ -269,7 +275,7 @@ export function liveSun(host, src) {
  * The sun to burst: the largest in view. Elements with data-sun show one, and its value is the radius
  * as a share of their height. When all are scrolled away, the one in the logo rises at the window's edge.
  */
-function findSun() {
+export function findSun() {
   const suns = [...document.querySelectorAll('[data-sun]')].map((node) => {
     const { left, top, width, height } = node.getBoundingClientRect();
     return { centre: [left + width / 2, top + height / 2], radius: height * node.dataset.sun };
@@ -286,7 +292,7 @@ export async function burst(swap) {
   const from = findSun();
   const change = async () => {
     await swap();
-    [wanted, heat] = [0, 0];
+    cool();
   };
   if (!wave || !from || isStill() || document.hidden) {
     if (!document.startViewTransition) return change();

@@ -97,11 +97,13 @@ src/
     index.html, css/
     public/            star catalogues, timezone places, sun photograph
     js/                router, API client, sky and sun
-    js/views/          sign in, galaxies, settings, joining
+    js/views/          sign in, galaxies, settings, joining, admin
     js/galaxy/         everything inside a galaxy: tree, editor, live connection, Star Map
     js/device/         galaxies that are kept on a device, for working offline, and backups in a folder; only loaded when
                        somebody asked for that
-scripts/seed.js      two demo users who share the galaxies Solar System (seed-notes.js) and Math Display (math-display/)
+scripts/seed.js      two demo users who share the galaxies Solar System (seed-notes.js) and Math Display (math-display/),
+                     and a super admin for the admin page
+scripts/account-type.js  makes an account a user, an admin or a super admin
 scripts/seed-stress.js  a galaxy of 14,401 stars from the Minecraft Wiki, for trying HELIOS under load
 scripts/wikitext.js  turns MediaWiki markup into markdown, for the galaxy above
 scripts/make-sky.js  the stars, the gas and the Milky Way behind the pages, from NASA's catalogues; it runs once, and what it makes is kept

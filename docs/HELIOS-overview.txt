@@ -63,7 +63,7 @@ stayed. The journal itself was removed: an old database keeps its entries, but n
 You need Node.js 22.2 or newer.
 
   npm install                 installs the packages
-  npm run seed                adds two demo users and the demo galaxy "Solar System"
+  npm run seed                adds three demo users and the demo galaxy "Solar System"
                               (38 linked stars about the real Solar System; the demo
                               galaxy on this computer has 40 stars now)
   npm run seed -- --reset     makes the demo galaxy new again; other galaxies are left alone
@@ -74,18 +74,22 @@ You need Node.js 22.2 or newer.
   npm test                    runs the automated tests, each on a temporary database
   npm run reset-link -- EMAIL makes a link to choose a new password for that account; it works
                               once, for an hour. HELIOS sends no email, so you hand it on yourself
+  npm run account-type -- EMAIL TYPE
+                              makes that account a user, an admin or a super admin (4.21). Only
+                              this makes a super admin
   npm run make-sky            makes the sky behind the pages again from NASA's star catalogues, in
                               about a minute. The stars do not change, so nobody has to
 
 Demo accounts made by the seed:
 
-  Sign in as   Password   Role in "Solar System"
-  admin        admin      owner
-  sam          sam        editor
+  Sign in as   Password     Account       Role in "Solar System"
+  admin        admin        admin         owner
+  sam          sam          user          editor
+  superadmin   superadmin   super admin   not in it
 
 To see writing together at work, sign in as admin in one browser and as sam in a private window,
-and open the same star. Do not seed a server that other people can reach, because anyone can guess
-these logins.
+and open the same star. Sign in as superadmin for the admin page (4.21). Do not seed a server that
+other people can reach, because anyone can guess these logins, and superadmin governs every account.
 
 Settings for the server, all optional environment variables:
 
@@ -117,7 +121,10 @@ when the disk breaks. For that, keep a backup on another device (4.15.2), or sto
 - After 10 failed sign-ins from one connection within 15 minutes, signing in is blocked until those
   15 minutes are over. The same goes for creating accounts after 20 attempts.
 - Signing in, creating an account and signing out send a "solar wave" across the screen, and the
-  next page appears behind it.
+  next page appears behind it. A super admin signs in another way, which is theirs to find out, and
+  lands on the admin page (4.21).
+- A locked account (4.21) cannot sign in: "This account is locked. Ask an admin of HELIOS to unlock
+  it." That is only said after the right password.
 - If you opened a link to a page inside the app while signed out, such as an invite, you go back to
   that page after signing in.
 
@@ -174,7 +181,8 @@ when the disk breaks. For that, keep a backup on another device (4.15.2), or sto
   password in a window. It is refused while you are the only owner of a galaxy that has other
   people in it ("Make somebody else owner there first, or delete that galaxy"). Otherwise you
   leave every galaxy, galaxies that nobody else is in are deleted, every session ends, and you
-  are back on the sign-in page. What you wrote in other galaxies stays, and their history shows
+  are back on the sign-in page. The only super admin cannot delete the account: there has to be
+  another one first (4.21). What you wrote in other galaxies stays, and their history shows
   "Former member" where your name was.
 
 4.3.1 Choosing a new password  (/reset/<code>)
@@ -184,7 +192,8 @@ when the disk breaks. For that, keep a backup on another device (4.15.2), or sto
   owners cannot make one: that would let an owner take over somebody's whole account.
 - The page shows the sun, which account it is for, and one field for the new password. Saving
   signs out every browser where the account was signed in, and signs you in here.
-- A used or expired link says "This link does not work any more" and leads to sign in.
+- A used or expired link says "This link does not work any more" and leads to sign in. The link of a
+  locked account (4.21) does not work either, until it is unlocked.
 - The link also works in a browser where somebody else is signed in.
 
 4.4 Joining a galaxy  (/join/<code>)
@@ -896,6 +905,29 @@ CSS files, for a look that is not in the list (a galaxy only):
   shares. Choosing it flies into it. Every galaxy is a link with its name, so Tab, Enter, a finger
   and Ctrl+click work. "Pause animation" stops the turning; with reduced motion nothing moves.
 
+4.21 Admin  (/admin, admins and super admins)
+
+- Every account is a user, an admin or a super admin. Most are users. Admin appears in the menu only
+  for admins and super admins; anybody else, and every token for scripts, gets "Only admins of
+  HELIOS can open this page."
+- The page lists every account: super admins first, then admins, then users, each by name. A row
+  shows the picture, the name, the email address, how many galaxies the account is in, on how many
+  browsers it is signed in, and its type.
+- Admins govern users. Super admins govern users and admins, and choose with a list in the row
+  whether somebody is a user or an admin. Nobody governs a super admin or their own account here:
+  their own account is in Settings.
+- "Sign out" ends every session of that account and closes its live connections. It is there while
+  the account is signed in somewhere.
+- "Lock" asks first, then signs the account out everywhere and keeps it out: signing in, the
+  sessions it had, its reset links and its tokens for scripts stop working. Its galaxies, crews and
+  notes stay as they are. "Unlock" lets it sign in again; its tokens work again too, unless they
+  expired in the meantime.
+- A super admin is only made on the server: "npm run account-type -- name@example.com superadmin".
+  The same with "user" or "admin" makes it something else. It shows after the next sign-in, or when
+  the page is reloaded.
+- Nobody opens a galaxy from here, and nothing shows which galaxies somebody is in: only how many.
+  Admins are people of HELIOS, not of its galaxies. To read a galaxy, they are invited as anybody is.
+
 
 5. ROLES: WHO MAY DO WHAT
 -------------------------
@@ -959,6 +991,18 @@ CSS files, for a look that is not in the list (a galaxy only):
 
 Somebody outside a galaxy's crew gets "not found", the same answer as for a galaxy that does not
 exist.
+
+Next to the roles in a galaxy, every account has a type, for HELIOS as a whole (4.21):
+
+                                            user     admin    super admin
+  see every account on the admin page          -       yes      yes
+  sign out and lock users                      -       yes      yes
+  sign out and lock admins                     -        -       yes
+  make a user admin, or an admin user          -        -       yes
+  make a super admin                        only on the server
+  open a galaxy you are not in                 -        -        -
+
+Nobody governs a super admin or their own account on the admin page.
 
 
 6. KEYBOARD SHORTCUTS
@@ -1097,6 +1141,10 @@ exist.
   moment: the end of a request only renews a session that is still there.
 - A reset link is only kept as a SHA-256 hash, works once and for an hour, and can only be made
   by somebody who can run commands on the server.
+- Admins and super admins (4.21) see accounts, never galaxies. The admin page only works with a session,
+  never with a token for scripts, and the server checks for every change who may do it to whom. A super
+  admin can only be made on the server. A locked account loses its sessions and live connections at
+  once, and its reset links and tokens stop working.
 - A token for scripts is 32 random bytes and kept only as a SHA-256 hash. Making one asks for the
   password again, so somebody who only has a browser's session cannot make one that outlives it.
   A request with a token never reads or makes a session, reaches only its own galaxy, and gets
@@ -1189,7 +1237,7 @@ Files:
       docs.js          the live documents of the stars: loading, editing, saving, versions
       note-index.js    links, tags and where each [[link]] goes
       tree.js          creating, renaming, moving, deleting and restoring sectors and stars
-      accounts.js      reset links and the sessions of one person
+      accounts.js      reset links, the sessions of one person, and account types: who governs whom
       pictures.js      checking, remaking, keeping and cleaning up pictures
       profile-pictures.js  the pictures of people: making the versions, who may see them, cleaning up
       wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
@@ -1218,7 +1266,7 @@ Files:
                        a link leads to, markdown, colours, the names of the themes, and the messages of
                        the live connection
     client/            the front end, built by Vite into dist/
-      js/views/        sign in, galaxies, settings, joining, the inbox
+      js/views/        sign in, galaxies, settings, joining, the inbox, admin
       js/galaxy/       everything inside a galaxy: tree, editor, live connection, Star Map, history,
                        crew, search, Warp, backups
       js/device/       what is kept on a device: galaxies for working offline, and backups in a folder
@@ -1226,6 +1274,7 @@ Files:
       public/          the star catalogue, timezone places and the sun photograph that comes with it
   scripts/seed.js    the demo users and the demo galaxy
   scripts/reset-link.js  makes a link to choose a new password
+  scripts/account-type.js  makes an account a user, an admin or a super admin
   scripts/make-sky.js  makes the sky behind the pages from NASA's star catalogues
   test/              the automated tests
   docs/PLAN.md       the data model, the build order and the reasons behind the main choices
@@ -1235,7 +1284,8 @@ Files:
 
 Data model (SQLite):
 
-  users          email, password hash, display name, colour, location, timezone, theme, and the
+  users          email, password hash, display name, colour, location, timezone, theme, the
+                 account type (user, admin or super admin), when it was locked, and the
                  name of the profile picture. Its files are in data/pictures/people/<user>: large and small
                  as WebP, and of a moving one both of them standing still too
   sessions       the sign-in sessions, with when each started and in which browser
@@ -1327,6 +1377,12 @@ The API (everything under /api; everything except signing in needs a session, or
     DELETE /tokens/:id                        revoke one
     GET    /reset/:code                       which account a reset link is for
     POST   /reset/:code                       choose a new password with it, and sign in
+
+  Admin (admins and super admins, with a session; see 4.21)
+    GET    /admin/accounts                    every account, with what you may do to it
+    PUT    /admin/accounts/:id/type           {accountType}: "user" or "admin" (super admins)
+    PUT    /admin/accounts/:id/lock           {isLocked}: locking signs the account out everywhere
+    POST   /admin/accounts/:id/sign-out       end every session of the account
 
   Galaxies and crew
     GET    /galaxies                          your galaxies
@@ -1518,11 +1574,11 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-456 tests in 59 files, run with "npm test". Each runs on its own temporary database. They cover
+464 tests in 60 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, Wreckage, backups (what is in them, what stays, comparing, putting back,
-files out and in, damaged files, the folder on a device), deleted galaxies, account management, sessions, pins, pictures, profile pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
+files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page, sessions, pins, pictures, profile pictures, comments with the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and

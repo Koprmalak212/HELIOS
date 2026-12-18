@@ -10,6 +10,7 @@ import { inboxLink, refreshInbox } from './inbox.js';
 import { keepExtras, keepShell } from './offline.js';
 import { setMine, setPlace } from './theme.js';
 import { ask, emptyPage, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
+import { adminView } from './views/admin.js';
 import { loginView, registerView } from './views/auth.js';
 import { clipView } from './views/clip.js';
 import { clusterJoinView, clustersView, clusterView } from './views/clusters.js';
@@ -29,6 +30,7 @@ const ROUTES = [
   [/^\/clusters\/(\d+)(\/map|\/members|\/settings)?$/, clusterView, { nav: '/clusters' }],
   [/^\/join-cluster\/([\w-]+)$/, clusterJoinView, {}],
   [/^\/settings$/, settingsView, { nav: '/settings' }],
+  [/^\/admin$/, adminView, { nav: '/admin' }],
   [/^\/inbox$/, inboxView, {}],
   [/^\/clip$/, clipView, {}],
   [/^\/join\/([\w-]+)$/, joinView, {}],
@@ -118,7 +120,9 @@ function drawFrame({ nav, sky = band, isGalaxy } = {}, rest = '/') {
   if (!app.user) return bar.replaceChildren(dome());
   bar.replaceChildren(sky(app.user), h('header', { class: 'bar' },
     brand(),
-    h('nav', { 'aria-label': 'Main' }, [['/', 'Galaxies', 'star'], ['/clusters', 'Clusters', 'cluster'], ['/settings', 'Settings', 'settings']].map(([href, label, name]) => h('a', {
+    h('nav', { 'aria-label': 'Main' }, [
+      ['/', 'Galaxies', 'star'], ['/clusters', 'Clusters', 'cluster'], ['/settings', 'Settings', 'settings'], isAdmin(app.user) && ['/admin', 'Admin', 'shield'],
+    ].filter(Boolean).map(([href, label, name]) => h('a', {
       href, 'aria-current': href === nav && 'page',
     }, icon(name), h('span', {}, label)))),
     h('div', { class: 'account' },
@@ -215,7 +219,10 @@ function go(path, { replace = false, through } = {}) {
   return show({ through });
 }
 
-async function signedIn(user, through) {
+/** Whether somebody may open the admin page: see ACCOUNT_TYPES in src/server/accounts.js. */
+const isAdmin = (user) => user.accountType === 'admin' || user.accountType === 'superadmin';
+
+async function signedIn(user, through, home = '/') {
   app.user = user;
   localStorage.removeItem(SIGN_OUT);
   if (isMarked()) {
@@ -228,7 +235,7 @@ async function signedIn(user, through) {
   }
   const next = new URLSearchParams(location.search).get('next');
   // Only paths inside the app: "//example.com" would be another site.
-  await go(next && /^\/(?![/\\])/.test(next) ? next + location.hash : '/', { replace: true, through });
+  await go(next && /^\/(?![/\\])/.test(next) ? next + location.hash : home, { replace: true, through });
 }
 
 /** Whether it is all right to go to that address, as far as unsaved text is concerned. */

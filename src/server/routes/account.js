@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import { Router } from 'express';
-import { hashToken, userSessions } from '../accounts.js';
+import { hashToken, LOCKED, userSessions } from '../accounts.js';
 import { check, email, HttpError, newPassword, password } from '../validate.js';
 import { limiter, publicUser, signIn } from './auth.js';
 
@@ -12,14 +12,20 @@ const tokenOf = (req) => (/^[\w-]{20,64}$/.test(req.params.token) ? hashToken(re
 export function resetRoutes({ db, live, bcryptRounds, loginLimit, now }) {
   const router = Router();
   const sessions = userSessions(db);
-  const find = db.prepare(`SELECT r.user_id AS userId, u.email FROM password_resets r JOIN users u ON u.id = r.user_id
+  const find = db.prepare(`SELECT r.user_id AS userId, u.email, u.locked_at AS lockedAt FROM password_resets r JOIN users u ON u.id = r.user_id
     WHERE r.token_hash = ? AND r.expires_at > ?`);
   const used = db.prepare('DELETE FROM password_resets WHERE user_id = ?');
   const setHash = db.prepare('UPDATE users SET password_hash = ? WHERE id = ? RETURNING *');
   const revokeTokens = db.prepare('DELETE FROM api_tokens WHERE user_id = ?');
   const tooMany = limiter(loginLimit, 'Too many attempts. Wait 15 minutes, then try again.');
 
-  const linkOf = (req) => find.get(tokenOf(req), now().toISOString()) ?? (() => { throw new HttpError(404, LINK_GONE); })();
+  const linkOf = (req) => {
+    const link = find.get(tokenOf(req), now().toISOString());
+    if (!link) throw new HttpError(404, LINK_GONE);
+    // A new password does not open an account that an admin locked. The link still works once it is unlocked.
+    if (link.lockedAt) throw new HttpError(403, LOCKED);
+    return link;
+  };
 
   router.get('/reset/:token', tooMany, (req, res) => res.json({ email: linkOf(req).email }));
 
@@ -74,6 +80,8 @@ export function accountRoutes({ db, live, webhooks, deleted, purgeDeleted, profi
     WHERE m.user_id = ? AND NOT EXISTS (SELECT 1 FROM cluster_members o WHERE o.cluster_id = m.cluster_id AND o.user_id <> m.user_id)
     ORDER BY cl.name COLLATE NOCASE`);
   const removeCluster = db.prepare('DELETE FROM clusters WHERE id = ?');
+  const otherSuperAdmins = db.prepare("SELECT count(*) FROM users WHERE account_type = 'superadmin' AND id <> ?").pluck();
+  const typeOf = db.prepare('SELECT account_type FROM users WHERE id = ?').pluck();
   const tooMany = limiter(loginLimit, 'Too many wrong passwords. Wait 15 minutes, then try again.', { skipSuccessfulRequests: true });
 
   async function confirm(req, field) {
@@ -133,6 +141,10 @@ export function accountRoutes({ db, live, webhooks, deleted, purgeDeleted, profi
   router.post('/account/delete', tooMany, async (req, res) => {
     await confirm(req, 'password');
     const userId = req.user.id;
+    // Nobody could choose the admins any more.
+    if (typeOf.get(userId) === 'superadmin' && !otherSuperAdmins.get(userId)) {
+      throw new HttpError(409, 'You are the only super admin. Make somebody else super admin first, with “npm run account-type” on the server.');
+    }
     const stuck = lastOwnerOf.all({ userId });
     if (stuck.length) {
       const names = stuck.map((name) => `“${name}”`).join(', ');

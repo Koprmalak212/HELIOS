@@ -571,6 +571,12 @@ export function openDb(file) {
     }
     // The name of somebody's profile picture: see profile-pictures.js. Empty is their initials.
     if (!db.pragma('table_info(users)').some((column) => column.name === 'picture')) db.exec('ALTER TABLE users ADD COLUMN picture TEXT');
+    // What somebody may do in HELIOS as a whole, apart from galaxies and clusters: see ACCOUNT_TYPES in accounts.js.
+    if (!has('users', 'account_type')) {
+      db.exec("ALTER TABLE users ADD COLUMN account_type TEXT NOT NULL DEFAULT 'user' CHECK (account_type IN ('user', 'admin', 'superadmin'))");
+    }
+    // When an admin locked the account. A locked account cannot sign in, and its sessions and tokens do not work.
+    if (!has('users', 'locked_at')) db.exec('ALTER TABLE users ADD COLUMN locked_at TEXT');
     // One of src/shared/themes.js. Of a cluster and a galaxy it is empty until an owner chooses one.
     for (const [table, kind] of [['users', "TEXT NOT NULL DEFAULT 'helios'"], ['clusters', 'TEXT'], ['galaxies', 'TEXT']]) {
       if (!db.pragma(`table_info(${table})`).some((column) => column.name === 'theme')) db.exec(`ALTER TABLE ${table} ADD COLUMN theme ${kind}`);

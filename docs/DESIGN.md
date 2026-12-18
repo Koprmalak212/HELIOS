@@ -418,6 +418,13 @@ text of a note. So every colour and font in the interface comes from a name, nev
 a brown theme. The layers are `names`, then `theme`, then everything of HELIOS, then snippets. Galaxy settings, the Star Map's sky and
 every page outside a galaxy never use the file.
 
+### Admin
+The admin page is an Operate page like Settings: one card with every account, in the rows of a crew (picture, name, email, and one quiet line
+of facts: how many galaxies, on how many browsers). The type is a list only where the one who looks may change it; otherwise it is a word,
+Super admin and Admin in ink, User quiet. "Sign out" and "Lock" are text buttons that ask first; "Unlock" does not, because it takes nothing
+away. A locked row says so with the lock and a date, and its name turns quiet; colour alone never says it. What each type may do is said once,
+under the list, and so is that admins see accounts and never galaxies.
+
 ### Plugins
 What a plugin shows looks like HELIOS: its buttons, fields, tables and links get the styles of the app, and it can only set a few styles
 of its own. It stays within its own box (`.plugin-box`) and never covers the page. A panel has a heading as the sections above it, and a
@@ -448,7 +455,12 @@ where the orbits hold still, they hold still too.
 **The Quiet Editor Rule.** Nothing moves around the text, except what other people type and the initials of somebody who is writing. A profile
 picture that is a GIF moves in the bar at the top, because its owner chose that, and stands still in the comments next to the text.
 
-**The Solar Wave Rule.** The wave of sun belongs to signing in, creating an account and signing out, and to nothing else.
+**The Solar Wave Rule.** The wave of sun belongs to signing in, creating an account and signing out, and to nothing else. The one exception
+is a super admin signing in: a black hole opens beside the sun, bends its light, draws it out into a stream that winds into the hole, and
+pulls the page in after it (`black-hole.js`). In the dark that follows, "Super admin detected" and "Unlocking full access" over a gold bar;
+then the hole evaporates in the middle of the admin page. It takes about seven seconds, once per sign-in, and any key or click skips it. With
+"Pause animation", reduced motion, or a browser that cannot draw it, a black veil fades in with the same words and fades out. The app never
+explains it: it is for super admins to find.
 
 "Pause animation" stops moving profile pictures, the sky, the sun and the map, with its twinkling, corona, light along links and warp. With reduced motion nothing
 moves, and the map appears in its final form.

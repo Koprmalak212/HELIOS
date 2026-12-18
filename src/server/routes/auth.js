@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { CREW_COLORS } from '../../shared/colors.js';
 import { THEME_KEYS } from '../../shared/themes.js';
-import { describeAgent } from '../accounts.js';
+import { describeAgent, LOCKED } from '../accounts.js';
 import { pictureAddress } from '../profile-pictures.js';
 import { isTimezone } from '../time.js';
 import { check, email, HttpError, newPassword, number, oneOf, optional, password, text, timezone } from '../validate.js';
@@ -25,6 +25,8 @@ export function publicUser(user) {
     lat: user.lat,
     lon: user.lon,
     timezone: user.timezone,
+    // user, admin or superadmin: see ACCOUNT_TYPES in accounts.js.
+    accountType: user.account_type,
   };
 }
 
@@ -97,6 +99,8 @@ export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }
     const user = byEmail.get(input.email);
     const matches = await bcrypt.compare(input.password, user?.password_hash ?? decoyHash);
     if (!user || !matches) throw new HttpError(401, 'That email and password do not match. Try again.');
+    // Only after the password, so that nobody learns from this which accounts there are.
+    if (user.locked_at) throw new HttpError(403, LOCKED);
     await signIn(req, user.id);
     res.json({ user: publicUser(user) });
   });
@@ -114,7 +118,7 @@ export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }
   // 200 with null rather than 401: being signed out is a normal state when the page loads.
   router.get('/me', (req, res) => {
     const user = req.session.userId ? byId.get(req.session.userId) : null;
-    res.json({ user: user ? publicUser(user) : null });
+    res.json({ user: user && !user.locked_at ? publicUser(user) : null });
   });
 
   return router;
@@ -122,7 +126,9 @@ export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }
 
 /** Everything registered after this can rely on req.user. */
 export function requireUser(db) {
-  const byId = db.prepare('SELECT id, email, display_name, color, theme, lat, lon, timezone, created_at FROM users WHERE id = ?');
+  // A locked account is signed out everywhere already. This holds for a session that would still come in.
+  const byId = db.prepare(`SELECT id, email, display_name, color, theme, lat, lon, timezone, created_at, account_type FROM users
+    WHERE id = ? AND locked_at IS NULL`);
   return (req, res, next) => {
     // A script was let in by its token already.
     if (req.token) return next();

@@ -13,6 +13,35 @@ export function describeAgent(agent = '') {
   return system ? `${browser} on ${system}` : browser;
 }
 
+/**
+ * What somebody may do in HELIOS as a whole. Admins see every account, and sign out and lock users. Super admins do the
+ * same to admins as well, and choose who is admin. Nobody governs a super admin or their own account in the app: the
+ * person who runs HELIOS makes super admins with "npm run account-type". None of them opens a galaxy they are not in.
+ */
+export const ACCOUNT_TYPES = ['user', 'admin', 'superadmin'];
+const LEVEL = { user: 0, admin: 1, superadmin: 2 };
+
+export const isAdmin = (user) => LEVEL[user?.account_type] >= LEVEL.admin;
+
+/** Why `actor` may not sign out, lock or unlock `target`, or null when they may. Both are rows of users. */
+export function governProblem(actor, target) {
+  if (actor.id === target.id) return 'You cannot do this to your own account. Use Settings for that.';
+  if (target.account_type === 'superadmin') return 'Nobody can change a super admin here.';
+  if (LEVEL[actor.account_type] <= LEVEL[target.account_type]) return 'Only a super admin can do this to an admin.';
+  return null;
+}
+
+export const LOCKED = 'This account is locked. Ask an admin of HELIOS to unlock it.';
+
+/** Sets the type of an account, for "npm run account-type". Returns the account as it is now. */
+export function setAccountType({ db, email, type }) {
+  if (!ACCOUNT_TYPES.includes(type)) throw new Error(`An account type is one of: ${ACCOUNT_TYPES.join(', ')}.`);
+  const user = db.prepare('UPDATE users SET account_type = ? WHERE email = ? RETURNING email, account_type')
+    .get(type, String(email).trim().toLowerCase());
+  if (!user) throw new Error(`No account uses the email address ${email}.`);
+  return user;
+}
+
 /** A name for a session that can be shown: the session id itself is a secret. */
 export const sessionName = (sid) => hashToken(sid).slice(0, 16);
 

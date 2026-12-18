@@ -52,6 +52,8 @@ const ICONS = {
   // A piece that fits into something else.
   plugin: ['M9 6.5a2.5 2.5 0 0 1 5 0V8h3.5a1 1 0 0 1 1 1v3H17a2.25 2.25 0 0 0 0 4.5h1.5V19a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1H9z'],
   lock: ['M8 11V8.5a4 4 0 0 1 8 0V11', 'M6.5 11h11a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V12a1 1 0 0 1 1-1z'],
+  // For the admin page: who keeps watch over the accounts.
+  shield: ['M12 3.5 19 6v5.5c0 4.3-2.8 7.4-7 9-4.2-1.6-7-4.7-7-9V6z', 'M9 12l2.2 2.2L15.5 10'],
 };
 
 export const icon = (name, size = 20) => s('svg', {

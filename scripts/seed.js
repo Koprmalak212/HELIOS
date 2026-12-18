@@ -15,9 +15,12 @@ import { NOTES } from './seed-notes.js';
 // Easy to type and easy to guess, so only for a copy that nobody else can reach. Nobody can
 // register these names, because registering needs a real email address.
 export const DEMO = [
-  { email: 'admin', password: 'admin', name: 'Admin', color: CREW_COLORS[1], role: 'owner' },
-  { email: 'sam', password: 'sam', name: 'Sam', color: CREW_COLORS[4], role: 'editor' },
+  { email: 'admin', password: 'admin', name: 'Admin', color: CREW_COLORS[1], role: 'owner', accountType: 'admin' },
+  { email: 'sam', password: 'sam', name: 'Sam', color: CREW_COLORS[4], role: 'editor', accountType: 'user' },
 ];
+
+/** To try the admin page with. Not in the crew of the demo galaxies: admins govern accounts, not galaxies. */
+export const SUPER_ADMIN = { email: 'superadmin', password: 'superadmin', name: 'Super Admin', color: CREW_COLORS[6], accountType: 'superadmin' };
 
 /** The stars in a folder of .md files, as [sector, title, text]. The ones at the top come first. */
 function notesIn(name) {
@@ -33,11 +36,19 @@ export const GALAXIES = [
   { name: 'Math Display', notes: notesIn('math-display'), bySecond: ['Calculus', 'Chance', 'Science'] },
 ];
 
-/** The ids of the demo users, in the order of DEMO. Those that are not there yet are made. */
+/**
+ * The ids of the demo users, in the order of DEMO. Those that are not there yet are made, and the super admin as well.
+ * Each gets its account type again, also when somebody changed it on the admin page.
+ */
 export function demoUsers(db, { bcryptRounds = 12, at = new Date().toISOString() } = {}) {
-  return DEMO.map(({ email, password, name, color }) => db.prepare('SELECT id FROM users WHERE email = ?').pluck().get(email)
-    ?? Number(db.prepare(`INSERT INTO users (email, password_hash, display_name, color, timezone, created_at) VALUES (?, ?, ?, ?, 'Europe/Amsterdam', ?)`)
-      .run(email, bcrypt.hashSync(password, bcryptRounds), name, color, at).lastInsertRowid));
+  const ids = [...DEMO, SUPER_ADMIN].map(({ email, password, name, color, accountType }) => {
+    const id = db.prepare('SELECT id FROM users WHERE email = ?').pluck().get(email)
+      ?? Number(db.prepare(`INSERT INTO users (email, password_hash, display_name, color, timezone, created_at) VALUES (?, ?, ?, ?, 'Europe/Amsterdam', ?)`)
+        .run(email, bcrypt.hashSync(password, bcryptRounds), name, color, at).lastInsertRowid);
+    db.prepare('UPDATE users SET account_type = ? WHERE id = ?').run(accountType, id);
+    return id;
+  });
+  return ids.slice(0, DEMO.length);
 }
 
 /**
@@ -80,4 +91,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(stars ? `Added the galaxy “${name}” with ${stars} stars.` : `The galaxy “${name}” is there already. Use “npm run seed -- --reset "${name}"” to make it new.`);
   }
   console.log(`Sign in as ${DEMO.map(({ email, password }) => `${email} with password ${password}`).join(', or as ')}.`);
+  console.log(`For the admin page, sign in as ${SUPER_ADMIN.email} with password ${SUPER_ADMIN.password}.`);
 }

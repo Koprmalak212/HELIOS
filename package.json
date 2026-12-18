@@ -15,6 +15,7 @@
     "seed": "node scripts/seed.js",
     "seed-stress": "node scripts/seed-stress.js",
     "reset-link": "node scripts/reset-link.js",
+    "account-type": "node scripts/account-type.js",
     "test": "node --test \"test/*.test.js\"",
     "map-speed": "node scripts/map-speed.js",
     "make-sky": "node scripts/make-sky.js"
