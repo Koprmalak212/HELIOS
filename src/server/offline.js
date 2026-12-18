@@ -93,6 +93,53 @@ self.addEventListener('fetch', (event) => {
   else if (route === 'asset') event.respondWith(caches.open(CACHE).then((cache) => cache.match(request)).then((hit) => hit || fetch(request).then((response) => keep(request, response))));
   else if (route === 'fresh') event.respondWith(fetch(request).then((response) => keep(request, response)).catch(() => kept(request)));
 });
+// Notifications. The message itself is empty: what it is about comes from HELIOS, with the cookie of this browser.
+const ICON = '/icons/icon-192.png';
+const show = (one, more) => self.registration.showNotification(one.title, { body: one.body, tag: one.tag, data: { url: one.url }, icon: ICON, ...more });
+const news = async () => {
+  try {
+    const subscription = await self.registration.pushManager.getSubscription();
+    const response = await fetch('/api/push/news', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ endpoint: subscription ? subscription.endpoint : '' }),
+    });
+    return response.ok ? (await response.json()).news : [];
+  } catch (error) {
+    return [];
+  }
+};
+self.addEventListener('push', (event) => {
+  event.waitUntil(news().then(async (found) => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    // Somebody who is looking at HELIOS sees the inbox light up already. A test shows all the same.
+    const isWatching = windows.some((one) => one.focused && one.visibilityState === 'visible');
+    const told = found.filter((one) => !isWatching || one.tag === 'helios-test').reverse();
+    if (told.length) {
+      await Promise.all(told.map((one) => show(one)));
+      return;
+    }
+    if (isWatching) return;
+    // A browser has to show something for each message. When it was shown already, that again, without a sound.
+    const shown = await self.registration.getNotifications();
+    const last = shown[shown.length - 1];
+    if (last) await self.registration.showNotification(last.title, { body: last.body, tag: last.tag, data: last.data, icon: ICON, silent: true });
+    else await show({ tag: 'helios-inbox', title: 'HELIOS', body: 'There is something new in your inbox.', url: '/inbox' });
+  }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+    const open = windows.find((one) => new URL(one.url).origin === self.location.origin);
+    if (!open) return self.clients.openWindow(url.href);
+    // The page goes there itself, so that nothing unsaved is lost on the way.
+    open.postMessage({ type: 'open', path: url.pathname + url.search });
+    return open.focus();
+  }));
+});
 `;
 
 /** The service worker for these files. */

@@ -78,7 +78,7 @@ export const limiter = (limit, message, options = {}) => rateLimit({
   ...options,
 });
 
-export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }) {
+export function authRoutes({ db, live, push, bcryptRounds, loginLimit, registerLimit }) {
   const router = Router();
   const settings = serverSettings(db);
   // An invite to a galaxy or a cluster that still works, for when only invited people may create an account.
@@ -177,6 +177,8 @@ export function authRoutes({ db, live, bcryptRounds, loginLimit, registerLimit }
     req.session.destroy((error) => {
       if (error) return next(error);
       live.endSession(sessionID);
+      // This browser shows no notifications any more: whoever signs in next turns them on for themselves.
+      push.unsubscribe(sessionID);
       res.clearCookie('helios.sid');
       res.status(204).end();
     });

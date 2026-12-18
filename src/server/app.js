@@ -21,6 +21,7 @@ import { backupRoutes } from './routes/backups.js';
 import { backupFileRoutes } from './routes/backup-files.js';
 import { commentRoutes, inboxRoutes } from './routes/comments.js';
 import { exploreRoutes } from './routes/explore.js';
+import { pushRoutes } from './routes/push.js';
 import { replaceRoutes } from './routes/replace.js';
 import { clusterRoutes } from './routes/clusters.js';
 import { galaxyRoutes } from './routes/galaxies.js';
@@ -42,6 +43,7 @@ import { taskRoutes } from './routes/tasks.js';
 import { tokenGate, tokenRoutes } from './routes/tokens.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { galaxyWebhooks } from './webhooks.js';
+import { pushNotifications } from './push.js';
 import { vaultRoutes } from './routes/vault.js';
 import { versionRoutes } from './routes/versions.js';
 import { visitRoutes } from './routes/visits.js';
@@ -116,6 +118,7 @@ export function createHelios({
   maxBackup,
   tokenLimit,
   webhooks: webhookOptions = {},
+  push: pushOptions = {},
   pluginRequest,
   now = () => new Date(),
   sunDir,
@@ -143,6 +146,7 @@ export function createHelios({
   const live = liveGalaxies({ db, server, sessions, access, docs, isSameOrigin });
   const wreckage = galaxyWreckage({ db, now });
   const webhooks = galaxyWebhooks({ db, now, ...webhookOptions });
+  const push = pushNotifications({ db, now, ...pushOptions });
   const tasks = galaxyTasks({ db });
   const treeChanged = (galaxyId) => {
     tasks.treeChanged(galaxyId);
@@ -197,6 +201,7 @@ export function createHelios({
     purgeWreckage();
     purgeDeleted().then(cleanPictures);
     profilePictures.clean();
+    push.tidy();
   };
   tidy();
   const tidying = setInterval(() => {
@@ -206,7 +211,7 @@ export function createHelios({
   // Not right away: first the people who were waiting for the server.
   const firstBackups = setTimeout(backups.daily, FIRST_BACKUPS).unref();
 
-  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, purgeDeleted, backups, putBack, copies, pictures, maxStars, maxBackup, profilePictures, serverBackups, webhooks, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
+  const context = { db, access, index, docs, live, tree, periods, tasks, reminders, wreckage, deleted, purgeDeleted, backups, putBack, copies, pictures, maxStars, maxBackup, profilePictures, serverBackups, webhooks, push, pluginRequest, bcryptRounds, loginLimit, registerLimit, now };
 
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -234,6 +239,7 @@ export function createHelios({
   api.use(profilePictureRoutes(context));
   api.use(tokenRoutes(context));
   api.use(inboxRoutes(context));
+  api.use(pushRoutes(context));
   api.use(clusterRoutes(context));
   // Before the routes of one galaxy, which would take "from-file" for its number.
   api.use(backupFileRoutes(context));
@@ -287,6 +293,7 @@ export function createHelios({
     purgeWreckage,
     purgeDeleted,
     cleanPictures,
+    push,
     makeBackups: backups.daily,
     close() {
       clearInterval(tidying);

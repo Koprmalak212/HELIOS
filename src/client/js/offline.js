@@ -1,5 +1,11 @@
 import { h } from './dom.js';
 
+/** Signing out: this browser shows no notifications any more, so that whoever signs in next does not get them. */
+export const forgetPush = () => Promise.resolve(navigator.serviceWorker?.getRegistration())
+  .then((registration) => registration?.pushManager?.getSubscription())
+  .then((subscription) => subscription?.unsubscribe())
+  .catch(() => {});
+
 /** With a galaxy on this device, the parts that only some notes need have to be here too: equations, graphs and charts. */
 export const keepExtras = () => navigator.serviceWorker?.ready.then(({ active }) => active.postMessage({ type: 'keep-extras' })).catch(() => {});
 

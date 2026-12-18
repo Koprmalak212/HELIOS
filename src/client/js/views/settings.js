@@ -13,6 +13,7 @@ import { ownLooks, themeChoice } from '../theme-choice.js';
 import { field, form, openDialog, toast } from '../ui.js';
 import { THEMES } from '../../../shared/themes.js';
 import { clipperCard } from './clip.js';
+import { notificationsCard } from './notifications.js';
 import { tokensCard } from './tokens.js';
 import { twoStepCard } from './two-step.js';
 
@@ -293,6 +294,7 @@ export function settingsView(app) {
         locationNote),
       field('Timezone', timezone, { hint: 'Decides when a new daily star starts, and which sky is on the sign-in page.' }))),
       themeCard(app),
+      notificationsCard(),
       accountCards(app)),
   };
 }

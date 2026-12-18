@@ -103,6 +103,9 @@ Settings for the server, all optional environment variables:
                    data/session-secret
   HELIOS_LOCAL_WEBHOOKS  default off            1 lets owners add webhooks to this computer and
                                                 the local network, also over http (see 4.18)
+  HELIOS_PUSH_SUBJECT    default                an https:// or mailto: address of whoever runs
+                         https://example.com/helios  HELIOS, which goes along with every notification
+                                                to the push services, for when something is wrong
 
 When the port is taken, the server stops with a message that says so and how to pick another port.
 
@@ -212,6 +215,19 @@ copy the folder to another device too. To put one back:
       whoever runs HELIOS with "npm run two-step-off -- EMAIL".
 - Email address: a new address and the password. An address that another account uses is
   refused. HELIOS sends no email, so the address is not checked.
+- Notifications: off until you turn them on, in each browser for itself. Then a mention or an answer
+  to your comment shows as a notification of the system, also when HELIOS is closed; clicking it opens
+  the comment. "Turn on" lets the browser ask for permission. When it is on: "Send a test" and "Turn
+  off". The card says when this browser cannot do it: on plain http:// (apart from localhost), on an
+  iPhone or iPad before HELIOS is on the Home Screen, when notifications are blocked for HELIOS (and
+  how to allow them), and with npm run dev, which has no service worker.
+    - The browser's push service (Google for Chrome and Edge, Mozilla for Firefox, Apple for Safari)
+      only gets an empty message. The service worker then asks HELIOS what it is about, with this
+      browser's session, so the text never passes through anybody else.
+    - Each notification shows once per browser, and only while it is unread and from a galaxy that
+      you can still open. With HELIOS in front of you, none is shown: the bell lights up already.
+    - Signing out turns them off in that browser, so whoever signs in next does not get yours. A
+      session that ends otherwise (another password, "Sign out everywhere else", locking) stops them.
 - Where you are signed in: every browser with a session for this account, this one first, as
   "Firefox on Windows", with when it signed in and when it was used last. "Sign out" ends one
   other session and "Sign out everywhere else" ends all others. Ending a session also closes its
@@ -413,7 +429,8 @@ copy the folder to another device too. To put one back:
 4.7.2 Inbox  (/inbox)
 
 - The bell in the header shows how many reminders, mentions and answers are new, from all your
-  galaxies. HELIOS sends no email: this is where they arrive.
+  galaxies. HELIOS sends no email: this is where they arrive. Mentions and answers also come as a
+  notification on a device where you turned them on in Settings (4.3); reminders do not.
 - Tasks you are reminded of come first, the longest overdue on top, with a box for editors to tick
   them off right there. One goes when the task is done, gets another day, or 30 days after its day.
   The bell looks again every ten minutes, so a new day shows on a page that stays open.
@@ -1249,6 +1266,9 @@ Nobody governs a super admin or their own account on the admin page.
   Plugins                                 20 per galaxy and 20 per cluster; a main.js of 2 MB;
                                           settings of 100 KB; 10 sites; 60 requests a minute per
                                           person, 1 MB and 15 seconds each; 5,000 elements on a page
+  Browsers with notifications             10 per person (the oldest goes); an address of 1,000
+                                          characters; a message waits a day at most at the push
+                                          service; 5 notifications shown at once
   Webhooks                                5 per galaxy; an address of 500 characters; 100
                                           events per delivery, 1,000 waiting per webhook (more
                                           are counted as dropped); 10 seconds per try, 3 tries;
@@ -1288,6 +1308,14 @@ Nobody governs a super admin or their own account on the admin page.
 - Passwords are stored as bcrypt hashes. Signing in takes equally long whether the email address
   exists or not. Changing the password, the email address or deleting the account asks for the
   password again, and changing the password signs out every other session.
+- Notifications (4.3) follow Web Push with VAPID (RFC 8030 and 8292). The key pair is made the first
+  time somebody turns them on, and kept in the database, so a restart or a server backup put back
+  keeps them working. Each message is empty: no text of a note, no title, no name. A browser's
+  subscription is only its address at the push service, tied to the session that turned it on: it
+  is only sent to while that session is there and the account is not locked, and it is removed when
+  the session ends. The address has to be https and on the internet, as for webhooks, and HELIOS
+  follows no redirects and reads nothing of the answer. A push service that says the browser is gone
+  (404 or 410) is not sent to again. Tokens for scripts cannot turn them on.
 - A session that was ended stays ended, also when a request of it was still running at that
   moment: the end of a request only renews a session that is still there.
 - Two-step sign-in (4.3) follows RFC 6238 (TOTP, HMAC-SHA1, 30 seconds, six digits), checked on the
@@ -1380,6 +1408,9 @@ Nobody governs a super admin or their own account on the admin page.
 - Webhooks that an owner adds: HELIOS sends which stars changed, their titles and who changed them
   to those addresses (never the text of notes), signed with the webhook's secret. Only to
   addresses on the internet, over https, unless the server allows local ones.
+- Notifications that somebody turned on (4.3): an empty message to the push service of their browser,
+  signed with HELIOS's own key, which says only that there is something new for that browser. What
+  it is comes from HELIOS itself. Only to an https address on the internet.
 - Nothing else. HELIOS sends no email at all.
 
 
@@ -1408,6 +1439,7 @@ Files:
       server-settings.js  choices for HELIOS as a whole: who can create an account
       server-backups.js  copies of all of HELIOS, the database and the pictures, on the server
       two-step.js      two-step sign-in: codes of the authenticator app (TOTP) and recovery codes
+      push.js          notifications on devices: the key of HELIOS, the browsers, and what each shows
       pictures.js      checking, remaking, keeping and cleaning up pictures, and the other files in notes
       profile-pictures.js  the pictures of people: making the versions, who may see them, cleaning up
       wreckage.js      Wreckage: keeping deleted stars and sectors, listing, putting back, purging
@@ -1437,7 +1469,7 @@ Files:
                        a link leads to, markdown, colours, the names of the themes, and the messages of
                        the live connection
     client/            the front end, built by Vite into dist/
-      js/views/        sign in, galaxies, settings, joining, the inbox, admin
+      js/views/        sign in, galaxies, settings (with notifications), joining, the inbox, admin
       js/galaxy/       everything inside a galaxy: tree, editor, live connection, Star Map, history,
                        crew, search, find and replace, Warp, backups
       js/device/       what is kept on a device: galaxies for working offline, and backups in a folder
@@ -1463,7 +1495,10 @@ Data model (SQLite):
                  as WebP, and of a moving one both of them standing still too
   sessions       the sign-in sessions, with when each started and in which browser
   password_resets a hash of a reset link, whose account, when it was made and when it expires
-  server_settings choices for HELIOS as a whole, by name: who can create an account
+  server_settings choices for HELIOS as a whole, by name: who can create an account; also the key
+                 pair that notifications are signed with
+  push_subscriptions  browsers that show notifications: the address at their push service, whose,
+                 the session that turned them on, and the last notification each has shown
   two_step_recovery  the recovery codes of two-step sign-in, as SHA-256 hashes
   admin_log      what was done on the Bridge: when, who (and their name then), what, to whom (and
                  their name then), and a detail such as the new rank. Kept for a year
@@ -1699,6 +1734,13 @@ The API (everything under /api; everything except signing in needs a session, or
     POST   /inbox/read                        mark some ({ids}, or {reminders: [{star, words, due}]})
                                               or all ({all: true}) as read
 
+  Notifications (your own, this browser; not with a token)
+    GET    /push                              the public key, and this browser's subscription if it has one
+    POST   /push                              {endpoint}: turn them on for this browser
+    DELETE /push                              turn them off for this browser
+    POST   /push/test                         send a test to this browser
+    POST   /push/news                         {endpoint}: what to show, asked by the service worker
+
   Wreckage (editors and owners)
     GET    /galaxies/:g/wreckage              deleted stars and sectors, newest first
     POST   /galaxies/:g/wreckage/:w/restore   restore one
@@ -1782,11 +1824,11 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-487 tests in 64 files, run with "npm test". Each runs on its own temporary database. They cover
+494 tests in 65 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, find and replace, Wreckage, backups (what is in them, what stays, comparing, putting back,
-files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page with its log, sign-ups, reset links and server backups, two-step sign-in with the codes of RFC 6238, sessions, pins, pictures, files in notes, profile pictures, comments with their reactions and the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
+files out and in, damaged files, the folder on a device), deleted galaxies, account management, account types and the admin page with its log, sign-ups, reset links and server backups, two-step sign-in with the codes of RFC 6238, notifications on devices (the signed token, an empty message, what each browser shows and when it stops), sessions, pins, pictures, files in notes, profile pictures, comments with their reactions and the inbox, what changed since a visit, read-only links, and the Star Map's steps, timelapse, saved views and
 constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and
@@ -1800,7 +1842,7 @@ every text in every theme can be read, plugins: who installs them, what they may
 - Plugins that change the editor itself (extensions of CodeMirror), a shop to find plugins in, and updates
   of plugins by themselves. docs/PLUGINS.md lists what else does not work
 - Email of any kind: no invitations by email, no password reset by email, no email verification,
-  and no notifications
+  and no notifications by email
 - A reset link made by a galaxy owner or a captain. Only admirals and whoever runs the server can
   make one, on purpose
 

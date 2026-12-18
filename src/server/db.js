@@ -424,6 +424,19 @@ CREATE TABLE IF NOT EXISTS two_step_recovery (
   PRIMARY KEY (user_id, code_hash)
 ) WITHOUT ROWID;
 
+-- Browsers that show notifications, one row each: see push.js. Only the address that their push service gave, tied
+-- to the session that turned it on, so signing out ends it. shown_through is the last notification it has shown.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint      TEXT PRIMARY KEY,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  sid           TEXT NOT NULL,
+  created_at    TEXT NOT NULL,
+  shown_through INTEGER NOT NULL DEFAULT 0,
+  test_at       TEXT
+);
+CREATE INDEX IF NOT EXISTS push_subscriptions_by_user ON push_subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS push_subscriptions_by_session ON push_subscriptions(sid);
+
 -- Choices for HELIOS as a whole, which admirals make on the Bridge: see server-settings.js.
 CREATE TABLE IF NOT EXISTS server_settings (
   key   TEXT PRIMARY KEY,

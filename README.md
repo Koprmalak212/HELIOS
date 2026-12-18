@@ -193,6 +193,8 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
 - **Comments**: the speech bubble at the top of a star opens them. Select text first to comment on it, and type `@` to
   name somebody from the crew. Mentions and answers arrive in the inbox behind the bell. React to a comment with one of
   six emoji, and point at one to see who gave it.
+- **Notifications**: turn them on in Settings, per browser, and a mention or an answer shows on your phone or computer
+  even when HELIOS is closed.
 - **Since your last visit**: after a break of an hour or more, the sidebar lists the stars others changed or made,
   with who did it and a "What changed" view against the version from before you came back.
 
@@ -359,12 +361,15 @@ The sky behind those pages is the real one over your timezone at this moment: 18
 star catalogues, and a Milky Way made from 2.5 million counted stars. It is drawn with the light of the Star Map. The
 catalogues come with HELIOS, so nobody's browser asks NASA for them.
 
-HELIOS sends no email: invites, mentions and answers are links and messages inside the app.
+HELIOS sends no email: invites, mentions and answers are links and messages inside the app. If you like, a mention or
+an answer also shows as a notification on your phone or computer, even with HELIOS closed: turn it on per browser in
+Settings. Your browser's push service only gets an empty message that says there is something new; the text comes
+from HELIOS itself.
 
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 487 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 494 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 

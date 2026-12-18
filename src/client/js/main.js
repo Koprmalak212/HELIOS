@@ -7,7 +7,7 @@ import { placesReady, rememberTimezone } from './places.js';
 import { band } from './sky.js';
 import { burst, gather, prepareSun } from './sun-show.js';
 import { inboxLink, refreshInbox } from './inbox.js';
-import { keepExtras, keepShell } from './offline.js';
+import { forgetPush, keepExtras, keepShell } from './offline.js';
 import { setMine, setPlace } from './theme.js';
 import { ask, emptyPage, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { adminView } from './views/admin.js';
@@ -287,6 +287,7 @@ async function signOut() {
   if (app.device) await leaveGalaxy();
   // Right after opening the app the wave may not be ready yet. Nobody has to wait long for it.
   await Promise.all([
+    forgetPush(),
     api.post('/logout').catch(({ status }) => { if (status === 0) localStorage.setItem(SIGN_OUT, '1'); }),
     Promise.race([prepareSun(), new Promise((done) => { setTimeout(done, 600); })]),
   ]);
@@ -300,6 +301,13 @@ addEventListener('popstate', () => {
   if (location.pathname + location.search === shownPath) return;
   if (mayLeave(location.pathname)) show();
   else history.pushState(null, '', shownPath);
+});
+
+// A click on a notification: the service worker asks this page to go to it. See src/server/offline.js.
+navigator.serviceWorker?.addEventListener('message', (event) => {
+  const path = event.data?.type === 'open' ? event.data.path : null;
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return;
+  if (mayLeave(new URL(path, location.origin).pathname)) go(path);
 });
 
 document.addEventListener('click', (event) => {

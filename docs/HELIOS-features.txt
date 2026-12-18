@@ -27,7 +27,7 @@ The theme is space:
 
 It runs on your own computer with one command (npm start) and can be opened by others on the same
 network. Nothing is sent by email and no data leaves the server, except a daily photograph of the sun
-that HELIOS downloads from NASA.
+that HELIOS downloads from NASA, and the empty messages that wake up a browser with notifications on.
 
 
 FEATURES
@@ -71,6 +71,8 @@ Writing together
   - Comments on a star or on selected text, with @mentions and answers, and six reactions to give
     them: thumbs up, heart, party, laugh, thinking and looking.
   - Inbox behind the bell for mentions and answers, and for tasks that are due.
+  - Notifications on your devices, if you turn them on per browser: a mention or an answer shows
+    even when HELIOS is closed. The push service only gets an empty message; the text comes from HELIOS.
   - "Since your last visit": after a break of an hour, the stars others changed or made, with
     who did it and what changed.
 
@@ -274,7 +276,7 @@ FOR WHOEVER RUNS IT
   npm run reset-link -- <email>    a link to choose a new password
   npm run account-type -- <email> <type>   user, admin or superadmin
   npm run two-step-off -- <email>  turns off two-step sign-in
-  npm test                         487 automated tests
+  npm test                         494 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

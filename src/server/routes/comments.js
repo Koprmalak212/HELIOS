@@ -18,7 +18,7 @@ function mentioned(body, crew, authorId) {
 }
 
 /** Comments on a star: threads with replies, about a heading or a piece of text. Editors write, the crew reads. */
-export function commentRoutes({ db, tree, live, now }) {
+export function commentRoutes({ db, tree, live, push, now }) {
   const router = Router({ mergeParams: true });
   const shape = `c.id, c.parent_id AS parentId, c.body, c.quote, c.heading, c.author_id AS authorId, u.display_name AS authorName, c.author_name AS nameThen,
     u.color AS authorColor, ${pictureOf('u')} AS authorPicture, c.created_at AS createdAt, c.edited_at AS editedAt, c.resolved_at AS resolvedAt, r.display_name AS resolvedBy`;
@@ -125,7 +125,11 @@ export function commentRoutes({ db, tree, live, now }) {
       return { commentId, told: [...told.keys()] };
     })();
     changed(req.galaxy.id, star);
-    made.told.forEach((userId) => live.tellUser(userId, { type: 'inbox' }));
+    made.told.forEach((userId) => {
+      live.tellUser(userId, { type: 'inbox' });
+      // Browsers with notifications on, which can be closed. Nobody waits for the push services.
+      push.tell(userId).catch((error) => console.warn(`A notification was not sent: ${error.message}`));
+    });
     res.status(201).json({ comment: reply(one.get(made.commentId, req.galaxy.id), req.user.id, idsIn(req.galaxy.id)) });
   });
 
