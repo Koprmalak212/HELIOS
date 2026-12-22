@@ -224,7 +224,7 @@ function go(path, { replace = false, through } = {}) {
 /** Whether somebody may open the admin page: see ACCOUNT_TYPES in src/server/accounts.js. */
 const isAdmin = (user) => user.accountType === 'admin' || user.accountType === 'superadmin';
 
-/** The account speaks another language than this page: the page starts again in it. */
+/** At the start: the account speaks another language than this page, so the page starts again in it. */
 function inOwnLanguage(user) {
   if (!user || !keepLanguage(user.language, language())) return false;
   location.reload();
@@ -232,9 +232,10 @@ function inOwnLanguage(user) {
 }
 
 async function signedIn(user, through, home = '/') {
-  if (inOwnLanguage(user)) return;
   app.user = user;
   localStorage.removeItem(SIGN_OUT);
+  // An account that speaks another language than this page comes in as anybody does, and then the page starts again in it.
+  const isOtherLanguage = keepLanguage(user.language, language());
   if (isMarked()) {
     try {
       await (await openDevice()).arrived(user);
@@ -246,6 +247,7 @@ async function signedIn(user, through, home = '/') {
   const next = new URLSearchParams(location.search).get('next');
   // Only paths inside the app: "//example.com" would be another site.
   await go(next && /^\/(?![/\\])/.test(next) ? next + location.hash : home, { replace: true, through });
+  if (isOtherLanguage) location.reload();
 }
 
 /** Whether it is all right to go to that address, as far as unsaved text is concerned. */
