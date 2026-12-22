@@ -4,6 +4,7 @@ import { EDGE, isWave } from '../sun-show.js';
 import { onTheme, themeColors } from '../theme.js';
 import { angleOf, radiusFor, SUN, TURN } from './map-layout.js';
 import { drawCorona, drawLimb, drawStreaks, farLayers, gasFor, gasSettled, glintSprite, maskSprite, milkyWay, painted, starSprite, twinklers, withAlpha } from './map-sky.js';
+import { tr } from '../../../shared/i18n.js';
 
 // Draws the Star Map and handles moving around in it. It only draws when something changes: while the
 // orbits turn, stars glide to their place, the view moves, a star pulses, gas condenses or light runs
@@ -60,7 +61,7 @@ const OPENING = 1300;
 /** Milliseconds in which a star that was just born flares, in the timelapse. Its links reach out in the first part. */
 const FLARE = 900;
 const REACH = 0.55;
-const SUN_CREDIT = 'Sun image: NASA/SDO and the AIA, EVE, and HMI science teams.';
+const SUN_CREDIT = tr`Sun image: NASA/SDO and the AIA, EVE, and HMI science teams.`;
 
 const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
 const sum = (list, of) => list.reduce((total, one) => total + of(one), 0);
@@ -1271,7 +1272,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
      * controls over it, with every name that fits and the gas of every sector. `caption` goes along the bottom.
      */
     async picture({ longest = 3840, caption = '' } = {}) {
-      if (!scene || !size.width) throw new Error('The map is not there yet.');
+      if (!scene || !size.width) throw new Error(tr`The map is not there yet.`);
       // Drawing asks for the gas of every cloud. Then it is made, one sector at a time.
       draw(performance.now());
       await gasSettled();
@@ -1292,7 +1293,7 @@ export function mapCanvas({ open, menu, insets, covered = () => [], describe = (
         canvas.height = kept.height;
         draw(performance.now());
       }
-      return new Promise((done, fail) => copy.toBlob((blob) => (blob ? done(blob) : fail(new Error('The picture could not be made.'))), 'image/png'));
+      return new Promise((done, fail) => copy.toBlob((blob) => (blob ? done(blob) : fail(new Error(tr`The picture could not be made.`))), 'image/png'));
     },
     redraw,
     stop() {

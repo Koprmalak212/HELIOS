@@ -319,7 +319,7 @@ main[aria-busy] > :not(.welcome) { opacity: 0.6; transition: opacity 200ms 150ms
 form { display: grid; gap: 1.25rem; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; }
 label, legend { font-size: 0.875rem; font-weight: 500; }
-label .quiet { font-weight: 400; }
+label .quiet, h2 .quiet { font-weight: 400; }
 input:not([type="radio"], [type="checkbox"], [type="range"]), select, textarea {
   width: 100%;
   min-height: var(--control);

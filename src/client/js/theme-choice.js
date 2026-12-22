@@ -2,12 +2,13 @@ import { THEMES } from '../../shared/themes.js';
 import { h } from './dom.js';
 import { isPlain, loadFonts, onPlain, setPlain } from './theme.js';
 import { toast, uniqueId } from './ui.js';
+import { tr } from '../../shared/i18n.js';
 
 /** Somebody who goes through the list with the arrow keys saves only the one where they stop. */
 const REST = 500;
 
 /** A small picture of a theme: its sky, its planet and its letters, in its own colours. */
-const sample = (key) => h('span', { class: 'theme-sample', 'data-theme': key, 'aria-hidden': 'true' }, h('i'), h('span', {}, 'Aa'));
+const sample = (key) => h('span', { class: 'theme-sample', 'data-theme': key, 'aria-hidden': 'true' }, h('i'), h('span', {}, tr`Aa`));
 
 /**
  * The themes to choose from. `none` and `extra` are other choices, as { key, name, about }: before the themes and after
@@ -80,5 +81,5 @@ export function ownLooks() {
     if (input.isConnected) input.checked = !isPlain();
     else off();
   });
-  return h('label', { class: 'check styles-plain' }, input, 'Use the themes and snippets of galaxies and clusters on this device');
+  return h('label', { class: 'check styles-plain' }, input, tr`Use the themes and snippets of galaxies and clusters on this device`);
 }

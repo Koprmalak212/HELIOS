@@ -2,6 +2,7 @@ import { h } from '../dom.js';
 import { icon, openDialog, openMenu } from '../ui.js';
 import { othersOnline } from './presence.js';
 import { starFromTemplate } from './templates.js';
+import { tr } from '../../../shared/i18n.js';
 
 const OPEN_AFTER = 600;
 
@@ -13,9 +14,9 @@ export function moveDialog(space, item, isSector) {
     .map((sector) => [sector.id, space.names.pathOf(sector.id).join(' / ')])
     .sort((a, b) => a[1].localeCompare(b[1]));
   const select = h('select', { id: 'move-place', value: now ?? '', autofocus: true },
-    h('option', { value: '' }, 'No sector'), places.map(([id, label]) => h('option', { value: id }, label)));
+    h('option', { value: '' }, tr`No sector`), places.map(([id, label]) => h('option', { value: id }, label)));
   const { dialog } = openDialog({ class: 'ask', 'aria-labelledby': 'move-title' },
-    h('h2', { id: 'move-title' }, `Move “${item.title ?? item.name}”`),
+    h('h2', { id: 'move-title' }, tr`Move “${item.title ?? item.name}”`),
     h('form', {
       onsubmit: async (event) => {
         event.preventDefault();
@@ -26,10 +27,10 @@ export function moveDialog(space, item, isSector) {
         else await space.changeStar(item, { sectorId: to });
       },
     },
-    h('div', { class: 'field' }, h('label', { for: 'move-place' }, 'Sector'), select),
+    h('div', { class: 'field' }, h('label', { for: 'move-place' }, tr`Sector`), select),
     h('div', { class: 'form-actions' },
-      h('button', { class: 'button primary' }, 'Move'),
-      h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Cancel'))));
+      h('button', { class: 'button primary' }, tr`Move`),
+      h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, tr`Cancel`))));
 }
 
 /** The sectors and stars of a galaxy. Keys: arrows, Enter, F2 to rename, Delete, and Shift+F10 for the menu. */
@@ -79,14 +80,14 @@ export function treeView(space) {
   function menuFor(key) {
     const item = find(key);
     return [
-      isSector(key) && ['New star in here', () => { toggle(item.id, true); space.lightStar(item.id); }],
-      isSector(key) && ['New star from a template…', () => { toggle(item.id, true); starFromTemplate(space, item.id); }],
-      isSector(key) && ['New sector in here', () => addSector(item.id)],
-      !isSector(key) && (space.isPinned(item.id) ? ['Unpin', () => space.unpin(item.id)] : ['Pin to the sidebar', () => space.pin(item.id)]),
-      space.isOwner && ['Share a read-only link', () => space.share(isSector(key) ? { sector: item.id } : { star: item.id }, item.title ?? item.name)],
-      ['Rename', () => rename(key), { 'data-keys': 'F2' }],
-      ['Move…', () => moveDialog(space, item, isSector(key))],
-      ['Delete…', () => (isSector(key) ? space.deleteSector : space.deleteStar)(item), { class: 'danger', 'data-keys': 'Del' }],
+      isSector(key) && [tr`New star in here`, () => { toggle(item.id, true); space.lightStar(item.id); }],
+      isSector(key) && [tr`New star from a template…`, () => { toggle(item.id, true); starFromTemplate(space, item.id); }],
+      isSector(key) && [tr`New sector in here`, () => addSector(item.id)],
+      !isSector(key) && (space.isPinned(item.id) ? [tr`Unpin`, () => space.unpin(item.id)] : [tr`Pin to the sidebar`, () => space.pin(item.id)]),
+      space.isOwner && [tr`Share a read-only link`, () => space.share(isSector(key) ? { sector: item.id } : { star: item.id }, item.title ?? item.name)],
+      [tr`Rename`, () => rename(key), { 'data-keys': 'F2' }],
+      [tr`Move…`, () => moveDialog(space, item, isSector(key))],
+      [tr`Delete…`, () => (isSector(key) ? space.deleteSector : space.deleteStar)(item), { class: 'danger', 'data-keys': 'Del' }],
     ];
   }
 
@@ -111,7 +112,7 @@ export function treeView(space) {
     const input = h('input', {
       value: name,
       maxlength: 120,
-      'aria-label': `New name for ${name}`,
+      'aria-label': tr`New name for ${name}`,
       onkeydown: (event) => {
         if (event.key === 'Enter') finish(true);
         else if (event.key === 'Escape') finish(false);
@@ -139,7 +140,7 @@ export function treeView(space) {
     const node = h('div', { class: 'tree-row', role: 'none', 'data-key': key, draggable: canChange && 'true' }, body,
       // The same menu opens with Shift+F10 or the menu key.
       canChange && h('button', {
-        type: 'button', class: 'row-more', tabindex: -1, 'aria-hidden': 'true', title: `More for ${name}`,
+        type: 'button', class: 'row-more', tabindex: -1, 'aria-hidden': 'true', title: tr`More for ${name}`,
         onclick: (event) => openMenu(event.currentTarget, menuFor(key), { back: body }),
       }, icon('more', 18)));
     node.style.setProperty('--level', level);
@@ -171,7 +172,7 @@ export function treeView(space) {
     if (list.children.length) list.setAttribute('role', 'tree');
     else {
       list.removeAttribute('role');
-      list.append(h('p', { class: 'quiet' }, 'No stars yet.'));
+      list.append(h('p', { class: 'quiet' }, tr`No stars yet.`));
     }
     drawPeople();
     const star = space.currentStar();
@@ -308,10 +309,10 @@ export function treeView(space) {
   };
   return h('section', { class: 'tree-box', 'aria-labelledby': 'tree-title' },
     h('div', { class: 'tree-head' },
-      h('h2', { id: 'tree-title' }, 'Stars'),
+      h('h2', { id: 'tree-title' }, tr`Stars`),
       space.mayEdit && [
-        h('button', { type: 'button', class: 'button text square', 'aria-label': 'New sector', title: 'New sector', onclick: () => addSector(here()) }, icon('newSector', 20)),
-        h('button', { type: 'button', class: 'button text square', 'aria-label': 'New star', title: 'New star', onclick: () => space.lightStar(here()) }, icon('plus', 20)),
+        h('button', { type: 'button', class: 'button text square', 'aria-label': tr`New sector`, title: tr`New sector`, onclick: () => addSector(here()) }, icon('newSector', 20)),
+        h('button', { type: 'button', class: 'button text square', 'aria-label': tr`New star`, title: tr`New star`, onclick: () => space.lightStar(here()) }, icon('plus', 20)),
       ]),
     list);
 }

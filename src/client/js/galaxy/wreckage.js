@@ -2,32 +2,33 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { goneIn, plural, when } from '../format.js';
 import { confirmButton, empty, emptyPage, icon, toast } from '../ui.js';
+import { tr } from '../../../shared/i18n.js';
 
 /** What the toast says after a restore. */
 function cameBack(wreck, { renamedTo, isAtTop }) {
-  const as = renamedTo ? ` as “${renamedTo}”, because the ${wreck.kind === 'star' ? 'title' : 'name'} was taken` : '';
-  const where = isAtTop ? `${as ? ',' : ''} at the top, because its sector is gone` : '';
-  return `“${wreck.name}” is back${as}${where}.`;
+  const as = !renamedTo ? '' : wreck.kind === 'star' ? tr` as “${renamedTo}”, because the title was taken` : tr` as “${renamedTo}”, because the name was taken`;
+  const where = isAtTop ? tr`${as ? ',' : ''} at the top, because its sector is gone` : '';
+  return tr`“${wreck.name}” is back${as}${where}.`;
 }
 
 /** The stars and sectors that were deleted, for editors and owners. */
 export async function wreckageView(space) {
   if (!space.mayEdit) {
     return {
-      title: `Wreckage of ${space.galaxy.name}`,
-      content: h('div', { class: 'narrow' }, emptyPage('Wreckage is for editors',
-        'Only editors and owners can see deleted stars and sectors, and restore them.',
-        h('a', { class: 'button', href: space.base }, 'Go to the Star Map'))),
+      title: tr`Wreckage of ${space.galaxy.name}`,
+      content: h('div', { class: 'narrow' }, emptyPage(tr`Wreckage is for editors`,
+        tr`Only editors and owners can see deleted stars and sectors, and restore them.`,
+        h('a', { class: 'button', href: space.base }, tr`Go to the Star Map`))),
     };
   }
   const path = `${space.path}/wreckage`;
   let { wrecks } = await api.get(path);
-  const heading = h('h1', { tabindex: -1 }, 'Wreckage');
-  const box = h('section', { class: 'card', 'aria-label': 'Deleted stars and sectors' });
+  const heading = h('h1', { tabindex: -1 }, tr`Wreckage`);
+  const box = h('section', { class: 'card', 'aria-label': tr`Deleted stars and sectors` });
 
   function row(wreck) {
-    const by = wreck.deletedBy === space.app.user.displayName ? 'you' : wreck.deletedBy;
-    const place = wreck.path.length ? `in ${wreck.path.join(' / ')}` : 'at the top';
+    const by = wreck.deletedBy === space.app.user.displayName ? tr`you` : wreck.deletedBy;
+    const place = wreck.path.length ? tr`in ${wreck.path.join(' / ')}` : tr`at the top`;
     const restore = h('button', { type: 'button', class: 'button', onclick: async () => {
       restore.disabled = true;
       try {
@@ -38,18 +39,18 @@ export async function wreckageView(space) {
         toast(error.message);
       }
       await reload();
-    } }, 'Restore');
+    } }, tr`Restore`);
     return h('li', { 'data-wreck': wreck.id },
       icon(wreck.kind === 'star' ? 'star' : 'sector', 20),
       h('span', { class: 'wreck-text' },
         h('strong', {}, wreck.name),
-        h('span', { class: 'quiet' }, wreck.kind === 'sector' ? `${place} · ${plural(wreck.stars, 'star')}` : place),
-        h('span', { class: 'quiet' }, `Deleted${by ? ` by ${by},` : ''} ${when(wreck.deletedAt)}. ${goneIn(wreck.expiresAt)}`)),
+        h('span', { class: 'quiet' }, wreck.kind === 'sector' ? `${place} · ${plural(wreck.stars, 'star', 'stars')}` : place),
+        h('span', { class: 'quiet' }, tr`Deleted${by ? tr` by ${by},` : ''} ${when(wreck.deletedAt)}. ${goneIn(wreck.expiresAt)}`)),
       h('span', { class: 'wreck-actions' },
         restore,
-        confirmButton('Delete forever', `Delete “${wreck.name}” forever? Only backups from before still have it.`, async () => {
+        confirmButton(tr`Delete forever`, tr`Delete “${wreck.name}” forever? Only backups from before still have it.`, async () => {
           await api.del(`${path}/${wreck.id}`);
-          toast(`“${wreck.name}” is gone from Wreckage.`);
+          toast(tr`“${wreck.name}” is gone from Wreckage.`);
           await reload();
         })));
   }
@@ -68,7 +69,7 @@ export async function wreckageView(space) {
     const kept = (box.contains(active) || isLost) && held;
     box.replaceChildren(wrecks.length
       ? h('ul', { class: 'wrecks' }, wrecks.map(row))
-      : empty('Wreckage is empty', 'Nothing deleted is waiting to be restored.'));
+      : empty(tr`Wreckage is empty`, tr`Nothing deleted is waiting to be restored.`));
     if (!kept) return;
     const same = box.querySelector(`[data-wreck="${kept.id}"]`);
     const next = wrecks.find((wreck) => wreck.id < kept.id);
@@ -98,10 +99,10 @@ export async function wreckageView(space) {
   draw();
   const off = space.on('tree', reload);
   return {
-    title: `Wreckage of ${space.galaxy.name}`,
+    title: tr`Wreckage of ${space.galaxy.name}`,
     content: h('div', { class: 'page' },
       h('div', { class: 'page-head' }, heading),
-      h('p', { class: 'page-intro' }, 'Deleted stars and sectors stay here for 30 days. After that only the ', h('a', { href: `${space.base}/backups` }, 'backups'), ' from before still have them. An owner can remove a backup.'),
+      h('p', { class: 'page-intro' }, tr`Deleted stars and sectors stay here for 30 days. After that only the `, h('a', { href: `${space.base}/backups` }, 'backups'), tr` from before still have them. An owner can remove a backup.`),
       box),
     leave() {
       isLeft = true;

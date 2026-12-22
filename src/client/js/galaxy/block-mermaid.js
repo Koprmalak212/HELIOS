@@ -1,21 +1,22 @@
 import { h } from '../dom.js';
 import { onTheme, themeColors } from '../theme.js';
 import { copyButton, problem } from './blocks.js';
+import { tr } from '../../../shared/i18n.js';
 
 /** Longer than any sensible diagram takes. One that goes on for ever is stopped with its frame. */
 const PATIENCE = 20_000;
 const KEPT = 60;
 
 const KINDS = [
-  [/^(graph|flowchart)/, 'Flowchart'], [/^sequenceDiagram/, 'Sequence diagram'], [/^classDiagram/, 'Class diagram'], [/^stateDiagram/, 'State diagram'],
-  [/^erDiagram/, 'Entity relationship diagram'], [/^gantt/, 'Gantt chart'], [/^mindmap/, 'Mind map'], [/^timeline/, 'Timeline'], [/^pie/, 'Pie chart'],
-  [/^journey/, 'User journey'], [/^gitGraph/, 'Git graph'],
+  [/^(graph|flowchart)/, tr`Flowchart`], [/^sequenceDiagram/, tr`Sequence diagram`], [/^classDiagram/, tr`Class diagram`], [/^stateDiagram/, tr`State diagram`],
+  [/^erDiagram/, tr`Entity relationship diagram`], [/^gantt/, tr`Gantt chart`], [/^mindmap/, tr`Mind map`], [/^timeline/, tr`Timeline`], [/^pie/, tr`Pie chart`],
+  [/^journey/, tr`User journey`], [/^gitGraph/, tr`Git graph`],
 ];
 
 /** What kind of diagram it is, with its title when it has one. */
 export function nameOf(source) {
   const lines = source.replace(/^---\n[\s\S]*?\n---\n/, '').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('%%'));
-  const kind = KINDS.find(([test]) => test.test(lines[0] ?? ''))?.[1] ?? 'Diagram';
+  const kind = KINDS.find(([test]) => test.test(lines[0] ?? ''))?.[1] ?? tr`Diagram`;
   const title = /^\s*(?:accTitle\s*:|title\s*:?)\s+(.+)$/m.exec(source)?.[1];
   return title ? `${kind}: ${title.trim()}` : kind;
 }
@@ -24,7 +25,7 @@ export function nameOf(source) {
 
 let frame = null;
 function start() {
-  const node = h('iframe', { src: '/diagram/', class: 'diagram-frame', sandbox: 'allow-scripts', title: 'Draws diagrams', 'aria-hidden': 'true', tabindex: -1 });
+  const node = h('iframe', { src: '/diagram/', class: 'diagram-frame', sandbox: 'allow-scripts', title: tr`Draws diagrams`, 'aria-hidden': 'true', tabindex: -1 });
   const waiting = new Map();
   const made = { node, waiting, isReady: false };
   made.onMessage = ({ source, data }) => {
@@ -47,7 +48,7 @@ function stop() {
   frame = null;
 }
 
-const UNREACHABLE = 'The part of HELIOS that draws it could not be loaded. Check your connection and open the star again.';
+const UNREACHABLE = tr`The part of HELIOS that draws it could not be loaded. Check your connection and open the star again.`;
 const fail = (message, isPassing) => Object.assign(new Error(message), { isPassing });
 
 let count = 0;
@@ -63,7 +64,7 @@ async function ask(source, colors) {
       const others = [...waiting.values()].filter((one) => one.source !== source);
       const wasReady = frame?.isReady;
       stop();
-      failed(fail(wasReady ? 'It takes too long to draw. Try a smaller diagram.' : UNREACHABLE, !wasReady));
+      failed(fail(wasReady ? tr`It takes too long to draw. Try a smaller diagram.` : UNREACHABLE, !wasReady));
       for (const other of others) other.again();
     }, PATIENCE);
     waiting.set(id, {
@@ -106,9 +107,9 @@ function show(node, source, { address, width, height }) {
   const box = h('div', { class: 'drawn-box', tabindex: 0, role: 'group', 'aria-label': nameOf(source) }, image);
   const size = h('button', { type: 'button', class: 'button text', 'aria-pressed': 'false', onclick: () => {
     size.setAttribute('aria-pressed', String(node.classList.toggle('full')));
-  } }, 'Full size');
+  } }, tr`Full size`);
   node.replaceChildren(box, h('div', { class: 'drawn-tools' },
-    h('details', {}, h('summary', {}, 'Source'), h('pre', {}, h('code', {}, source))), size, copyButton('Copy the source', source, 'Diagram copied.')));
+    h('details', {}, h('summary', {}, tr`Source`), h('pre', {}, h('code', {}, source))), size, copyButton(tr`Copy the source`, source, tr`Diagram copied.`)));
   // Only when the page is too narrow for it.
   const seen = new ResizeObserver(() => {
     if (!node.isConnected) return seen.disconnect();
@@ -154,6 +155,6 @@ export function draw(node, { source }) {
     show(node, source, found);
     return null;
   }
-  node.replaceChildren(h('p', { class: 'quiet' }, 'Drawing the diagram…'));
+  node.replaceChildren(h('p', { class: 'quiet' }, tr`Drawing the diagram…`));
   return put(node, source, found, (error) => node.replaceChildren(problem('mermaid', source, error.message)));
 }

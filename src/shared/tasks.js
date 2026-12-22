@@ -1,6 +1,7 @@
 // Tasks in the text of a note: "- [ ] something", as the page shows them with a box to tick.
 import { dayAfter, daysBetween, lastDayOf, mondayOf, monthAfter, monthOf, weekdayOf } from './periods.js';
 import { withoutBlocks } from './syntax.js';
+import { tr } from './i18n.js';
 
 const TASK = /^([\s>]*(?:(?:[-*+]|\d+[.)])\s+)*(?:[-*+]|\d+[.)])\s+\[)([ xX])\](?:[ \t]+(.*))?$/;
 const HEADING = /^#{1,6}\s+(.*?)\s*#*$/;
@@ -10,10 +11,10 @@ const DUE = new RegExp(`\\s*(?:(?:📅|📆|🗓️?)\\s*${DAY}|[[(]due::?\\s*${
 
 /** Days to choose at once, each counted from today. */
 export const QUICK_DAYS = [
-  ['Today', (today) => today],
-  ['Tomorrow', (today) => dayAfter(today, 1)],
-  ['Monday', (today) => dayAfter(today, (8 - weekdayOf(today)) % 7 || 7)],
-  ['In a week', (today) => dayAfter(today, 7)],
+  [tr`Today`, (today) => today, tr`Due today`],
+  [tr`Tomorrow`, (today) => dayAfter(today, 1), tr`Due tomorrow`],
+  [tr`Monday`, (today) => dayAfter(today, (8 - weekdayOf(today)) % 7 || 7), tr`Due Monday`],
+  [tr`In a week`, (today) => dayAfter(today, 7), tr`Due in a week`],
 ];
 
 const isDay = (date) => !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().startsWith(date);

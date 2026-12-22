@@ -44,6 +44,7 @@ import { tokenGate, tokenRoutes } from './routes/tokens.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { galaxyWebhooks } from './webhooks.js';
 import { pushNotifications } from './push.js';
+import { sayTo } from './speech.js';
 import { vaultRoutes } from './routes/vault.js';
 import { versionRoutes } from './routes/versions.js';
 import { visitRoutes } from './routes/visits.js';
@@ -272,18 +273,21 @@ export function createHelios({
 
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
+    // In the language of whoever asked.
+    const say = sayTo(req);
     if (error instanceof HttpError) {
-      return res.status(error.status).json({ error: error.message, fields: error.fields });
+      const fields = error.fields && Object.fromEntries(Object.entries(error.fields).map(([name, message]) => [name, say(message)]));
+      return res.status(error.status).json({ error: say(error.message), fields });
     }
     if (error.type === 'entity.too.large') {
       // The rest of the body is never read, so this connection cannot carry another request.
-      return res.status(413).set('Connection', 'close').json({ error: 'That is too large.' });
+      return res.status(413).set('Connection', 'close').json({ error: say('That is too large.') });
     }
     if (error.status >= 400 && error.status < 500) {
-      return res.status(error.status).json({ error: 'That request could not be read.' });
+      return res.status(error.status).json({ error: say('That request could not be read.') });
     }
     console.error(error);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
+    res.status(500).json({ error: say('Something went wrong on our side. Try again in a moment.') });
   });
 
   return {

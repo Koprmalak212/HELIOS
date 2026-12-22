@@ -1,6 +1,7 @@
 // What a note can calculate with: "price = 100" gives a number a name, "area(r) = pi r^2" makes a function, and after
 // both "area(price) =" has an answer. Each line knows the lines above it, as on paper.
 import { compile, isTaken, SourceError } from './formula.js';
+import { tr } from './i18n.js';
 
 const fail = (message) => { throw new SourceError(message); };
 const NAME = String.raw`\p{L}[\p{L}\p{N}_]*`;
@@ -50,8 +51,8 @@ export function calculator(above = null) {
      * `isLoose` lets a name be no number, as 1/a is when a slider puts a at 0.
      */
     learn({ name, params, text }, { line = null, value = null, isLoose = false } = {}) {
-      if (isTaken(name)) fail(`“${name}” has a meaning already.`);
-      if (names.size >= MOST_NAMES && !names.has(name)) fail('This note has too many names.');
+      if (isTaken(name)) fail(tr`“${name}” has a meaning already.`);
+      if (names.size >= MOST_NAMES && !names.has(name)) fail(tr`This note has too many names.`);
       const { at, uses, steps } = compile(text, { params: params ?? [], names });
       const meaning = {
         name, params, run: at, steps, line, source: `${name}${params ? `(${params.join(', ')})` : ''} = ${text}`, isNumber: !params && IS_NUMBER.test(text),
@@ -59,7 +60,7 @@ export function calculator(above = null) {
       };
       if (!params) {
         meaning.value = value ?? at();
-        if (!isLoose && !Number.isFinite(meaning.value)) fail(`“${text}” is not a number.`);
+        if (!isLoose && !Number.isFinite(meaning.value)) fail(tr`“${text}” is not a number.`);
       }
       names.set(name, meaning);
       return meaning;
@@ -81,7 +82,7 @@ export function behind(meanings) {
 
 /** The answer of a sum, with as many digits as it needs and ten at most. */
 export function answerText(value) {
-  if (!Number.isFinite(value)) return 'no answer';
+  if (!Number.isFinite(value)) return tr`no answer`;
   const rounded = Number(value.toPrecision(10));
   if (rounded !== 0 && (Math.abs(rounded) >= 1e15 || Math.abs(rounded) < 1e-6)) return String(rounded).replace('e+', 'e');
   return rounded.toLocaleString('en', { maximumFractionDigits: 15 });

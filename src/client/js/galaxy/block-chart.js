@@ -4,6 +4,7 @@ import { h, s } from '../dom.js';
 import { problem } from './blocks.js';
 import { legend, nodeOf, numbers, onWidth, readout } from './block-plot.js';
 import { drawFromStars } from './galaxy-stars.js';
+import { tr } from '../../../shared/i18n.js';
 
 /** The picture with its numbers, for data of seriesOf(). */
 function show(node, data) {
@@ -13,7 +14,7 @@ function show(node, data) {
   let at = -1;
   const picture = h('div', { class: 'drawn-picture', 'aria-hidden': 'true' });
   const tip = readout(() => width);
-  const box = h('div', { class: 'drawn-plot', tabindex: 0, role: 'group', 'aria-label': `${chartName(data)}. Arrow keys read the numbers.` }, picture, tip.nodes);
+  const box = h('div', { class: 'drawn-plot', tabindex: 0, role: 'group', 'aria-label': tr`${chartName(data)}. Arrow keys read the numbers.` }, picture, tip.nodes);
 
   function read(next, options) {
     if (next === at && !options) return;
@@ -81,5 +82,5 @@ export function draw(node, { source, tables }, { space }) {
       wrong(error);
     }
   };
-  return drawFromStars(space, node, { draw: drawStars, waiting: () => node.replaceChildren(h('p', { class: 'quiet' }, 'Counting the stars…')), failed: wrong });
+  return drawFromStars(space, node, { draw: drawStars, waiting: () => node.replaceChildren(h('p', { class: 'quiet' }, tr`Counting the stars…`)), failed: wrong });
 }

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { sayTo } from '../speech.js';
 import { HttpError } from '../validate.js';
 
 // Notifications on a device: see push.js. Each browser turns them on for itself, so a token for scripts has no part in it.
@@ -35,7 +36,7 @@ export function pushRoutes({ push }) {
   // Asked by the service worker when a message arrives: what to show. Each notification once per browser.
   router.post('/push/news', (req, res) => {
     browser(req);
-    res.json({ news: push.news(req.user.id, typeof req.body?.endpoint === 'string' ? req.body.endpoint : '') });
+    res.json({ news: push.news(req.user.id, typeof req.body?.endpoint === 'string' ? req.body.endpoint : '', sayTo(req)) });
   });
 
   return router;

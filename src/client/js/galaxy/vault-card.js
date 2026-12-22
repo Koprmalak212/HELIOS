@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { plural } from '../format.js';
 import { progressBar } from '../progress.js';
+import { locale, tr } from '../../../shared/i18n.js';
 
 const MAX_ZIP = 100 * 1024 * 1024;
 const isHidden = (path) => path.split('/').some((part) => part.startsWith('.'));
@@ -48,19 +49,19 @@ async function zipped(files, pathOf, none, onPacked) {
 }
 
 /** The notes of a chosen folder, without the name of the folder itself. */
-const zipFolder = (files, onPacked) => zipped(files, (file) => file.webkitRelativePath.split('/').slice(1).join('/'), 'There are no .md files in this folder.', onPacked);
+const zipFolder = (files, onPacked) => zipped(files, (file) => file.webkitRelativePath.split('/').slice(1).join('/'), tr`There are no .md files in this folder.`, onPacked);
 /** Chosen .md files, and the pictures they use, as stars at the top of the galaxy. */
-const zipFiles = (files, onPacked) => zipped(files, (file) => file.name, 'Choose one or more .md files.', onPacked);
+const zipFiles = (files, onPacked) => zipped(files, (file) => file.name, tr`Choose one or more .md files.`, onPacked);
 
 function summary({ added, same, renamed, others, tooLarge, pictures, files }) {
   return [
-    added ? `${plural(added, 'star')} added.` : 'No new stars.',
-    same && `${plural(same, 'note was', 'notes were')} already here.`,
-    pictures && `${plural(pictures, 'picture')} came along.`,
-    files && `${plural(files, 'other file')} came along: PDF, audio or Office.`,
-    renamed && `${plural(renamed, 'note has', 'notes have')} a number behind the title, because the title was taken.`,
-    others && `${plural(others, 'other file was', 'other files were')} left out: only .md files become stars, and pictures and other files that a note uses.`,
-    tooLarge.length && `Too large: ${tooLarge.join(', ')}.`,
+    added ? tr`${plural(added, 'star', 'stars')} added.` : tr`No new stars.`,
+    same && tr`${plural(same, tr`note was`, tr`notes were`)} already here.`,
+    pictures && tr`${plural(pictures, 'picture', 'pictures')} came along.`,
+    files && tr`${plural(files, tr`other file`, tr`other files`)} came along: PDF, audio or Office.`,
+    renamed && tr`${plural(renamed, tr`note has`, tr`notes have`)} a number behind the title, because the title was taken.`,
+    others && tr`${plural(others, tr`other file was`, tr`other files were`)} left out: only .md files become stars, and pictures and other files that a note uses.`,
+    tooLarge.length && tr`Too large: ${tooLarge.join(', ')}.`,
   ].filter(Boolean).join(' ');
 }
 
@@ -78,20 +79,20 @@ export function vaultCard(space) {
     status.classList.remove('form-error');
     try {
       const sendFrom = isPacking ? 0.5 : 0;
-      const packing = (done, of, share) => progress.show('Packing the notes…', share * sendFrom, `${done.toLocaleString('en')} of ${plural(of, 'file')}`);
+      const packing = (done, of, share) => progress.show(tr`Packing the notes…`, share * sendFrom, tr`${done.toLocaleString(locale())} of ${plural(of, 'file', 'files')}`);
       if (isPacking) packing(0, files.length, 0);
       const { data, name, notes } = await pack(files, packing);
       if (data.size > MAX_ZIP) throw new Error(tooLarge);
-      progress.show('Sending the notes…', sendFrom, `0.0 of ${megabytes(data.size)} MB`);
+      progress.show(tr`Sending the notes…`, sendFrom, tr`0.0 of ${megabytes(data.size)} MB`);
       const result = await api.upload(`${space.path}/import?name=${encodeURIComponent(name)}`, data, 'application/zip', (sent, total) => {
-        if (sent < total) progress.show('Sending the notes…', sendFrom + (sent / total) * (0.95 - sendFrom), `${megabytes(sent)} of ${megabytes(total)} MB`);
-        else progress.show('Adding the stars…', 0.95, notes ? plural(notes, 'note') : '', true);
+        if (sent < total) progress.show(tr`Sending the notes…`, sendFrom + (sent / total) * (0.95 - sendFrom), tr`${megabytes(sent)} of ${megabytes(total)} MB`);
+        else progress.show(tr`Adding the stars…`, 0.95, notes ? plural(notes, 'note', 'notes') : '', true);
       });
-      progress.show('Adding the stars…', 1);
+      progress.show(tr`Adding the stars…`, 1);
       await space.refresh();
       progress.hide();
       status.replaceChildren(summary(result));
-      if (result.added) status.append(' ', h('a', { href: `${space.base}/link-health` }, 'Check the links'));
+      if (result.added) status.append(' ', h('a', { href: `${space.base}/link-health` }, tr`Check the links`));
     } catch (error) {
       progress.hide();
       status.classList.add('form-error');
@@ -103,27 +104,27 @@ export function vaultCard(space) {
     const input = h('input', { type: 'file', hidden: true, ...props, onchange: () => bring(input, how) });
     return [h('button', { type: 'button', class: 'button', onclick: () => input.click() }, label), input];
   };
-  const [zipButton, zipInput] = picker('Import a zip…', { accept: '.zip,application/zip' }, {
+  const [zipButton, zipInput] = picker(tr`Import a zip…`, { accept: '.zip,application/zip' }, {
     pack: async ([file]) => ({ data: file, name: file.name.replace(/\.zip$/i, '') }),
-    tooLarge: 'This is larger than 100 MB. Split it into several zips.',
+    tooLarge: tr`This is larger than 100 MB. Split it into several zips.`,
   });
-  const [folderButton, folderInput] = picker('Import a folder…', { webkitdirectory: true }, {
+  const [folderButton, folderInput] = picker(tr`Import a folder…`, { webkitdirectory: true }, {
     pack: async (files, onPacked) => ({ ...await zipFolder(files, onPacked), name: '' }),
     isPacking: true,
-    tooLarge: 'This folder is larger than 100 MB, even packed. Import its folders one at a time.',
+    tooLarge: tr`This folder is larger than 100 MB, even packed. Import its folders one at a time.`,
   });
-  const [filesButton, filesInput] = picker('Import .md files…', { multiple: true, accept: '.md,.markdown,text/markdown,.png,.jpg,.jpeg,.gif,.webp' }, {
+  const [filesButton, filesInput] = picker(tr`Import .md files…`, { multiple: true, accept: '.md,.markdown,text/markdown,.png,.jpg,.jpeg,.gif,.webp' }, {
     pack: async (files, onPacked) => ({ ...await zipFiles(files, onPacked), name: '' }),
     isPacking: true,
-    tooLarge: 'These files are larger than 100 MB together. Import them in several goes.',
+    tooLarge: tr`These files are larger than 100 MB together. Import them in several goes.`,
   });
   const buttons = [zipButton, folderButton, filesButton];
   return h('section', { class: 'card', 'aria-labelledby': 'vault-title' },
-    h('h2', { id: 'vault-title' }, 'Import and export'),
+    h('h2', { id: 'vault-title' }, tr`Import and export`),
     h('p', {}, space.mayEdit
-      ? 'A galaxy is a folder of .md files, like an Obsidian vault. Import a vault to add its notes here, with folders as sectors, or choose single .md files to add them at the top. Up to 100 MB at a time. Nothing that is already here changes.'
-      : 'Take all stars along as .md files, with sectors as folders. Obsidian can open them.'),
+      ? tr`A galaxy is a folder of .md files, like an Obsidian vault. Import a vault to add its notes here, with folders as sectors, or choose single .md files to add them at the top. Up to 100 MB at a time. Nothing that is already here changes.`
+      : tr`Take all stars along as .md files, with sectors as folders. Obsidian can open them.`),
     h('div', { class: 'form-actions' }, space.mayEdit && [...buttons, zipInput, folderInput, filesInput],
-      h('a', { class: 'button', href: `/api${space.path}/export`, download: '' }, 'Export as zip')),
+      h('a', { class: 'button', href: `/api${space.path}/export`, download: '' }, tr`Export as zip`)),
     progress.element);
 }

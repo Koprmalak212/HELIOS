@@ -9,6 +9,7 @@ import { mapCanvas } from './map-canvas.js';
 import { pathBetween, starsByTag, suggestionsFor } from './map-links.js';
 import { arrange, formSectors, formSectorsSoon, orbitLayout } from './map-layout.js';
 import { savedViewsDialog } from './saved-views.js';
+import { tr } from '../../../shared/i18n.js';
 
 const COLOR_BY = 'helios.map-color';
 const DEPTH = 'helios.orbit-depth';
@@ -101,28 +102,28 @@ export async function mapView(space, { query }) {
 
   const option = (value, label) => h('option', { value }, label);
   const choice = (label, change) => h('select', { 'aria-label': label, onchange: (event) => change(event.target.value) });
-  const tagSelect = choice('Tag', (value) => { filter.tag = value; draw({ isNew: true }); });
-  const sectorSelect = choice('Sector', (value) => { filter.sector = value; draw({ isNew: true }); });
-  const colorSelect = choice('Colour', (value) => {
+  const tagSelect = choice(tr`Tag`, (value) => { filter.tag = value; draw({ isNew: true }); });
+  const sectorSelect = choice(tr`Sector`, (value) => { filter.sector = value; draw({ isNew: true }); });
+  const colorSelect = choice(tr`Colour`, (value) => {
     colorBy = value;
     localStorage.setItem(COLOR_BY, value);
     paint();
     draw();
   });
-  colorSelect.append(option('sector', 'Colour by sector'), option('tag', 'Colour by first tag'));
+  colorSelect.append(option('sector', tr`Colour by sector`), option('tag', tr`Colour by first tag`));
   colorSelect.value = colorBy;
-  const centerSelect = choice('Star in the centre', (value) => showOrbit(Number(value)));
+  const centerSelect = choice(tr`Star in the centre`, (value) => showOrbit(Number(value)));
   let centerStars = null; // the list the choices were made from
   const depthOutput = h('output', {});
   const depthInput = h('input', {
-    type: 'range', min: 1, max: 3, step: 1, value: depth, 'aria-label': 'Steps from the centre',
+    type: 'range', min: 1, max: 3, step: 1, value: depth, 'aria-label': tr`Steps from the centre`,
     oninput: () => {
       depth = Number(depthInput.value);
       localStorage.setItem(DEPTH, String(depth));
       draw({ isNew: true });
     },
   });
-  const depthBox = h('label', { class: 'map-depth' }, 'Steps', depthInput, depthOutput);
+  const depthBox = h('label', { class: 'map-depth' }, tr`Steps`, depthInput, depthOutput);
   const constellationsBox = h('input', { type: 'checkbox', checked: isShowingConstellations, onchange: () => {
     isShowingConstellations = constellationsBox.checked;
     localStorage.setItem(SHOW_CONSTELLATIONS, isShowingConstellations ? 'on' : 'off');
@@ -147,7 +148,7 @@ export async function mapView(space, { query }) {
   function drawLayers() {
     const all = space.plugins.layers();
     for (const key of layers.keys()) if (!all.some((layer) => layer.key === key)) layers.delete(key);
-    layerBoxes.replaceChildren(...all.map((layer) => h('label', { class: 'check', title: `From the plugin ${layer.detail}` },
+    layerBoxes.replaceChildren(...all.map((layer) => h('label', { class: 'check', title: tr`From the plugin ${layer.detail}` },
       h('input', { type: 'checkbox', checked: layers.has(layer.key), onchange: (event) => showLayer(layer, event.target.checked) }), layer.label)));
   }
   /** star → what the layers say about it: [{ color, label }]. */
@@ -156,35 +157,35 @@ export async function mapView(space, { query }) {
     for (const layer of layers.values()) for (const [star, mark] of layer) marks.set(star, [...marks.get(star) ?? [], mark]);
     return marks;
   };
-  const modes = h('div', { class: 'modes', role: 'group', 'aria-label': 'Star Map' },
-    h('button', { type: 'button', onclick: () => showOrbit(null) }, 'Galaxy'),
-    h('button', { type: 'button', onclick: () => showOrbit(center ?? space.recent()[0]?.id ?? nodes.toSorted((a, b) => b.links - a.links)[0].id) }, 'Orbit'));
-  const filters = h('div', { class: 'map-filters' }, tagSelect, sectorSelect, h('label', { class: 'check' }, linkedBox, 'Hide orphan stars'),
-    h('label', { class: 'check' }, constellationsBox, 'Constellations'), layerBoxes);
+  const modes = h('div', { class: 'modes', role: 'group', 'aria-label': tr`Star Map` },
+    h('button', { type: 'button', onclick: () => showOrbit(null) }, tr`Galaxy`),
+    h('button', { type: 'button', onclick: () => showOrbit(center ?? space.recent()[0]?.id ?? nodes.toSorted((a, b) => b.links - a.links)[0].id) }, tr`Orbit`));
+  const filters = h('div', { class: 'map-filters' }, tagSelect, sectorSelect, h('label', { class: 'check' }, linkedBox, tr`Hide orphan stars`),
+    h('label', { class: 'check' }, constellationsBox, tr`Constellations`), layerBoxes);
   // Only on small screens, where the filters and colours are behind it.
   const optionsButton = h('button', { type: 'button', class: 'button map-options', 'aria-expanded': 'false', onclick: () => {
     optionsButton.setAttribute('aria-expanded', String(top.classList.toggle('open')));
   } });
-  const legend = h('ul', { class: 'legend', 'aria-label': 'Colours' });
+  const legend = h('ul', { class: 'legend', 'aria-label': tr`Colours` });
   const count = h('p', { class: 'map-count', role: 'status' });
   const message = h('div', { class: 'map-message', hidden: true });
   const pause = pauseButton();
   const tool = (label, name, action) => h('button', { type: 'button', class: 'button text square', 'aria-label': label, title: label, onclick: action }, icon(name));
 
-  const suggestButton = h('button', { type: 'button', class: 'button map-suggest', 'aria-expanded': 'false', onclick: () => (aside?.kind === 'links' ? closeAside() : openAside({ kind: 'links' })) }, 'Suggested links');
+  const suggestButton = h('button', { type: 'button', class: 'button map-suggest', 'aria-expanded': 'false', onclick: () => (aside?.kind === 'links' ? closeAside() : openAside({ kind: 'links' })) }, tr`Suggested links`);
   const panel = h('section', { class: 'map-panel', hidden: true });
   const top = h('div', { class: 'map-top' }, modes, centerSelect, depthBox, suggestButton, optionsButton, filters, colorSelect);
-  const more = menuButton({ class: 'button text square', 'aria-label': 'More for the map', title: 'More' }, icon('more'), () => [
-    ['Saved views…', () => viewsDialog()],
-    ['Constellations…', () => constellationsDialog()],
-    center === null && [timelapse ? 'Stop the timelapse' : 'Timelapse', () => (timelapse ? stopTimelapse() : startTimelapse())],
-    ['Save as picture', () => savePicture()],
-    ['Link health', () => space.app.go(`${space.base}/link-health`)],
+  const more = menuButton({ class: 'button text square', 'aria-label': tr`More for the map`, title: tr`More` }, icon('more'), () => [
+    [tr`Saved views…`, () => viewsDialog()],
+    [tr`Constellations…`, () => constellationsDialog()],
+    center === null && [timelapse ? tr`Stop the timelapse` : tr`Timelapse`, () => (timelapse ? stopTimelapse() : startTimelapse())],
+    [tr`Save as picture`, () => savePicture()],
+    [tr`Link health`, () => space.app.go(`${space.base}/link-health`)],
   ]);
-  const timeBar = h('div', { class: 'map-time', hidden: true, role: 'group', 'aria-label': 'Timelapse' });
+  const timeBar = h('div', { class: 'map-time', hidden: true, role: 'group', 'aria-label': tr`Timelapse` });
   const about = h('div', { class: 'map-about' }, count, legend);
-  const tools = h('div', { class: 'map-tools' }, more, tool('Find a path', 'path', () => (aside?.kind === 'path' ? closeAside() : openAside({ kind: 'path', from: center, to: null, stars: null }))), pause,
-    tool('Zoom out', 'minus', () => map.zoomBy(1 / 1.4)), tool('Zoom in', 'plus', () => map.zoomBy(1.4)), tool('Show everything', 'fit', () => map.fit()));
+  const tools = h('div', { class: 'map-tools' }, more, tool(tr`Find a path`, 'path', () => (aside?.kind === 'path' ? closeAside() : openAside({ kind: 'path', from: center, to: null, stars: null }))), pause,
+    tool(tr`Zoom out`, 'minus', () => map.zoomBy(1 / 1.4)), tool(tr`Zoom in`, 'plus', () => map.zoomBy(1.4)), tool(tr`Show everything`, 'fit', () => map.fit()));
   const bottom = h('div', { class: 'map-bottom' }, about, tools);
   // The timelapse goes just above the count and the colours, however many rows they take.
   const bottomSize = new ResizeObserver(() => timeBar.style.setProperty('--below', `${bottom.offsetHeight}px`));
@@ -209,12 +210,12 @@ export async function mapView(space, { query }) {
       });
     },
     menu: (node, at) => openMenu(at, [
-      ['Open', () => space.app.go(starPath(node))],
-      node.id !== center && [center ? 'Put in the centre' : 'See its orbit', () => showOrbit(node.id)],
+      [tr`Open`, () => space.app.go(starPath(node))],
+      node.id !== center && [center ? tr`Put in the centre` : tr`See its orbit`, () => showOrbit(node.id)],
       // With one end chosen, the next star is the other one.
       aside?.kind === 'path' && aside.from && aside.from !== node.id
-        ? ['Find the path to here', () => openAside({ ...aside, to: node.id, stars: null })]
-        : ['Find a path from here…', () => openAside({ kind: 'path', from: node.id, to: null, stars: null })],
+        ? [tr`Find the path to here`, () => openAside({ ...aside, to: node.id, stars: null })]
+        : [tr`Find a path from here…`, () => openAside({ kind: 'path', from: node.id, to: null, stars: null })],
     ], { back: map.canvas }),
     // The orbits of sectors have room for their names already.
     insets() {
@@ -243,8 +244,8 @@ export async function mapView(space, { query }) {
       const tags = node.tags.slice(0, 4).map((tag) => `#${tag}`).join(' ');
       return [
         h('strong', { class: 'map-card-title' }, star.title),
-        h('span', { class: 'map-card-place' }, colorBy === 'sector' && dot, place || 'No sector'),
-        h('span', { class: 'map-card-facts' }, [plural(node.links, 'link'), at && `last change ${moment(new Date(at).toISOString())}`].filter(Boolean).join(' · ')),
+        h('span', { class: 'map-card-place' }, colorBy === 'sector' && dot, place || tr`No sector`),
+        h('span', { class: 'map-card-facts' }, [plural(node.links, 'link', 'links'), at && tr`last change ${moment(new Date(at).toISOString())}`].filter(Boolean).join(' · ')),
         tags && h('span', { class: 'map-card-tags' }, colorBy === 'tag' && dot, tags),
         ...(marksOf().get(node.id) ?? []).filter(({ label }) => label).map(({ label }) => h('span', {}, label)),
       ];
@@ -276,14 +277,14 @@ export async function mapView(space, { query }) {
     suggestButton.setAttribute('aria-expanded', String(aside?.kind === 'links'));
     depthInput.value = depth;
     depthOutput.textContent = String(depth);
-    depthInput.setAttribute('aria-valuetext', plural(depth, 'step'));
+    depthInput.setAttribute('aria-valuetext', plural(depth, 'step', 'steps'));
     const allTags = new Set(nodes.flatMap((node) => node.tags.flatMap((tag) => tag.split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/')))));
     if (!allTags.has(filter.tag)) filter.tag = '';
     if (filter.sector && !space.sector(Number(filter.sector))) filter.sector = '';
-    tagSelect.replaceChildren(option('', 'All tags'), ...[...allTags].sort().map((tag) => option(tag, `#${tag}`)));
+    tagSelect.replaceChildren(option('', tr`All tags`), ...[...allTags].sort().map((tag) => option(tag, `#${tag}`)));
     tagSelect.value = filter.tag;
     const sectors = space.sectors.map((sector) => [sector.id, space.names.pathOf(sector.id).join(' / ')]).sort((a, b) => a[1].localeCompare(b[1]));
-    sectorSelect.replaceChildren(option('', 'All sectors'), ...sectors.map(([id, label]) => option(id, label)));
+    sectorSelect.replaceChildren(option('', tr`All sectors`), ...sectors.map(([id, label]) => option(id, label)));
     sectorSelect.value = filter.sector;
     // Ten thousand choices take a while, so only when the stars changed.
     if (isOrbit && centerStars !== space.stars) {
@@ -292,7 +293,7 @@ export async function mapView(space, { query }) {
     }
     centerSelect.value = center ?? '';
     const active = isOrbit ? 0 : [filter.tag, filter.sector, filter.isLinked].filter(Boolean).length;
-    optionsButton.textContent = active ? `Options (${active})` : 'Options';
+    optionsButton.textContent = active ? tr`Options (${active})` : tr`Options`;
   }
 
   /**
@@ -301,7 +302,7 @@ export async function mapView(space, { query }) {
    */
   function drawLegend(shown) {
     const present = new Set(shown.map(groupOf));
-    const rest = [...present].some((group) => group !== null && !colors.has(group)) ? 'Other' : colorBy === 'tag' ? 'No tag' : 'No sector';
+    const rest = [...present].some((group) => group !== null && !colors.has(group)) ? tr`Other` : colorBy === 'tag' ? tr`No tag` : tr`No sector`;
     const entries = [...colors].filter(([group]) => present.has(group)).map(([group, color]) => [nameOf(group), color]);
     if (shown.some((node) => node.color === NO_GROUP_COLOR)) entries.push([rest, NO_GROUP_COLOR]);
     // The map is drawn again often, as five times a second in the timelapse. The colour the keyboard is on stays so.
@@ -314,7 +315,7 @@ export async function mapView(space, { query }) {
       const on = () => map.light(isOfIt);
       const off = dim;
       return h('li', {}, h('button', {
-        type: 'button', class: 'legend-item', 'aria-label': `${name}: show its stars`, 'data-color': color,
+        type: 'button', class: 'legend-item', 'aria-label': tr`${name}: show its stars`, 'data-color': color,
         onpointerenter: on, onpointerleave: off, onfocus: on, onblur: off, onclick: () => map.frame(isOfIt),
       }, dot, name));
     }));
@@ -348,10 +349,10 @@ export async function mapView(space, { query }) {
         hints,
       }, { isNew });
       const first = middle.links;
-      count.textContent = `${plural(first, 'linked star')}${shown.length > first + 1 ? `, ${shown.length - first - 1} further out` : ''}`;
-      map.canvas.setAttribute('aria-label', `The stars around ${middle.title}: ${count.textContent}. Its page has a list of its links. Arrow keys move, plus and minus zoom.`);
+      count.textContent = `${plural(first, tr`linked star`, tr`linked stars`)}${shown.length > first + 1 ? tr`, ${shown.length - first - 1} further out` : ''}`;
+      map.canvas.setAttribute('aria-label', tr`The stars around ${middle.title}: ${count.textContent}. Its page has a list of its links. Arrow keys move, plus and minus zoom.`);
       if (first) say();
-      else say(h('p', {}, `No links to or from “${middle.title}” yet.`), h('a', { class: 'button', href: starPath(middle) }, 'Open the star'));
+      else say(h('p', {}, tr`No links to or from “${middle.title}” yet.`), h('a', { class: 'button', href: starPath(middle) }, tr`Open the star`));
       drawLegend(shown);
     } else {
       const until = timelapse && timelapse.from + ((timelapse.to - timelapse.from) * timelapse.step) / TIMELAPSE_STEPS;
@@ -382,16 +383,16 @@ export async function mapView(space, { query }) {
         fresh: isStep ? shown.filter((node) => timelapse.born.get(node.id) > since) : [],
       }, { isNew });
       if (timelapse) drawTimeBar(until);
-      count.textContent = `${shown.length < nodes.length ? `${shown.length} of ` : ''}${plural(nodes.length, 'star')}, ${plural(lines.length, 'link')}`;
-      map.canvas.setAttribute('aria-label', `Map of ${space.galaxy.name}: ${count.textContent}, around a sun with the name of the galaxy. The sidebar has a list of all stars. Arrow keys move, plus and minus zoom.`);
+      count.textContent = `${shown.length < nodes.length ? tr`${shown.length} of ` : ''}${plural(nodes.length, 'star', 'stars')}, ${plural(lines.length, 'link', 'links')}`;
+      map.canvas.setAttribute('aria-label', tr`Map of ${space.galaxy.name}: ${count.textContent}, around a sun with the name of the galaxy. The sidebar has a list of all stars. Arrow keys move, plus and minus zoom.`);
       if (shown.length || timelapse) say();
       else {
-        say(h('p', {}, 'No star matches these filters.'), h('button', { type: 'button', class: 'button', onclick: () => {
+        say(h('p', {}, tr`No star matches these filters.`), h('button', { type: 'button', class: 'button', onclick: () => {
           Object.assign(filter, { tag: '', sector: '', isLinked: false });
           linkedBox.checked = false;
           draw({ isNew: true });
           map.canvas.focus();
-        } }, 'Clear filters'));
+        } }, tr`Clear filters`));
       }
       drawLegend(shown);
     }
@@ -437,7 +438,7 @@ export async function mapView(space, { query }) {
     if (isLeft || !stars.length) return;
     timelapse = { born: new Map(stars), from: stars[0][1], to: stars.at(-1)[1], step: 0, timer: null };
     timeBar.hidden = false;
-    timeBar.replaceChildren(playButton, timeInput, timeLabel, h('button', { type: 'button', class: 'button text', onclick: stopTimelapse }, 'Close'));
+    timeBar.replaceChildren(playButton, timeInput, timeLabel, h('button', { type: 'button', class: 'button text', onclick: stopTimelapse }, tr`Close`));
     draw();
     // Somebody who asked for less motion starts it themselves.
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play();
@@ -445,17 +446,17 @@ export async function mapView(space, { query }) {
   }
   const timeLabel = h('span', { class: 'map-time-date', 'aria-live': 'off' });
   const timeInput = h('input', {
-    type: 'range', min: 0, max: TIMELAPSE_STEPS, step: 1, value: 0, 'aria-label': 'Moment',
+    type: 'range', min: 0, max: TIMELAPSE_STEPS, step: 1, value: 0, 'aria-label': tr`Moment`,
     oninput: () => {
       pauseTimelapse();
       timelapse.step = Number(timeInput.value);
       draw();
     },
   });
-  const playButton = h('button', { type: 'button', class: 'button', onclick: () => (timelapse?.timer ? pauseTimelapse() : play()) }, 'Play');
+  const playButton = h('button', { type: 'button', class: 'button', onclick: () => (timelapse?.timer ? pauseTimelapse() : play()) }, tr`Play`);
   function play() {
     if (timelapse.step >= TIMELAPSE_STEPS) timelapse.step = 0;
-    playButton.textContent = 'Pause';
+    playButton.textContent = tr`Pause`;
     timelapse.timer = setInterval(() => {
       timelapse.step += 1;
       draw();
@@ -466,7 +467,7 @@ export async function mapView(space, { query }) {
     if (!timelapse) return;
     clearInterval(timelapse.timer);
     timelapse.timer = null;
-    playButton.textContent = 'Play';
+    playButton.textContent = tr`Play`;
   }
   function drawTimeBar(until) {
     timeInput.value = timelapse.step;
@@ -502,7 +503,7 @@ export async function mapView(space, { query }) {
     keepAddress();
     draw({ isNew: !map.isMoved() });
     if (kind === 'links') suggestButton.focus();
-    else tools.querySelector('[aria-label="Find a path"]').focus();
+    else tools.querySelector(`[aria-label="${CSS.escape(tr`Find a path`)}"]`).focus();
   }
   const keepAddress = () => {
     const ends = aside?.kind === 'path' ? Object.entries({ from: aside.from, to: aside.to }).filter(([, id]) => id) : [];
@@ -510,7 +511,7 @@ export async function mapView(space, { query }) {
     history.replaceState(null, '', address.size ? `${space.base}?${address}` : space.base);
   };
   const panelHead = (title) => h('div', { class: 'map-panel-head' }, h('h2', { tabindex: -1 }, title),
-    h('button', { type: 'button', class: 'button text square', 'aria-label': 'Close', title: 'Close', onclick: closeAside }, icon('close')));
+    h('button', { type: 'button', class: 'button text square', 'aria-label': tr`Close`, title: tr`Close`, onclick: closeAside }, icon('close')));
   panel.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
@@ -524,13 +525,13 @@ export async function mapView(space, { query }) {
       panel.replaceChildren();
       return {};
     }
-    panel.setAttribute('aria-label', aside.kind === 'path' ? 'Find a path' : 'Suggested links');
+    panel.setAttribute('aria-label', aside.kind === 'path' ? tr`Find a path` : tr`Suggested links`);
     return aside.kind === 'path' ? drawPath() : drawSuggestions();
   }
 
   /** The link to a star in the panel, with its sector when another star has the same name. */
   const starLink = (node) => h('a', { href: starPath(node) }, node.title,
-    (titles.get(node.title) ?? 0) > 1 && h('span', { class: 'quiet' }, ` ${space.names.pathOf(space.star(node.id)?.sectorId ?? null).join(' / ') || 'No sector'}`));
+    (titles.get(node.title) ?? 0) > 1 && h('span', { class: 'quiet' }, ` ${space.names.pathOf(space.star(node.id)?.sectorId ?? null).join(' / ') || tr`No sector`}`));
 
   /** A field to choose a star by its name. `star()` gives the one that is in it. */
   const labelOf = (star) => [star.title, space.names.pathOf(star.sectorId).join(' / ')].filter(Boolean).join(' · ');
@@ -544,7 +545,7 @@ export async function mapView(space, { query }) {
       byLabel = new Map(from.map((star) => [labelOf(star).toLowerCase(), star]));
       list.replaceChildren(...from.map((star) => h('option', { value: labelOf(star) })));
     };
-    const input = h('input', { list: list.id, autocomplete: 'off', placeholder: 'Name of a star', ...props });
+    const input = h('input', { list: list.id, autocomplete: 'off', placeholder: tr`Name of a star`, ...props });
     const star = () => {
       read();
       const typed = input.value.trim().toLowerCase();
@@ -565,11 +566,11 @@ export async function mapView(space, { query }) {
       };
       ends = { from: starField({ id: 'path-from', onchange: find }), to: starField({ id: 'path-to', onchange: find }) };
       found = h('div', { class: 'map-found', role: 'status' });
-      panel.replaceChildren(panelHead('Find a path'),
+      panel.replaceChildren(panelHead(tr`Find a path`),
         h('form', { onsubmit: (event) => { event.preventDefault(); find(); } },
-          h('div', { class: 'field' }, h('label', { for: 'path-from' }, 'From'), ends.from.input, ends.from.list),
-          h('div', { class: 'field' }, h('label', { for: 'path-to' }, 'To'), ends.to.input, ends.to.list),
-          h('button', { class: 'button primary' }, 'Find path')),
+          h('div', { class: 'field' }, h('label', { for: 'path-from' }, tr`From`), ends.from.input, ends.from.list),
+          h('div', { class: 'field' }, h('label', { for: 'path-to' }, tr`To`), ends.to.input, ends.to.list),
+          h('button', { class: 'button primary' }, tr`Find path`)),
         found);
     }
     for (const end of ['from', 'to']) {
@@ -580,23 +581,23 @@ export async function mapView(space, { query }) {
     aside.stars = null;
     if (!from || !to) {
       const typed = ['from', 'to'].find((end) => ends[end].input.value.trim() && !ends[end].star());
-      found.replaceChildren(h('p', { class: 'quiet' }, typed ? `No star is called “${ends[typed].input.value.trim()}”. Choose one from the list.` : 'Choose two stars to see how links lead from one to the other.'));
+      found.replaceChildren(h('p', { class: 'quiet' }, typed ? tr`No star is called “${ends[typed].input.value.trim()}”. Choose one from the list.` : tr`Choose two stars to see how links lead from one to the other.`));
       return {};
     }
     if (from === to) {
-      found.replaceChildren(h('p', { class: 'quiet' }, 'Choose two different stars.'));
+      found.replaceChildren(h('p', { class: 'quiet' }, tr`Choose two different stars.`));
       return {};
     }
     const path = pathBetween(from, to, neighbours);
     if (!path) {
-      found.replaceChildren(h('p', {}, `No links lead from “${from.title}” to “${to.title}”.`),
-        h('p', { class: 'quiet' }, 'See the orbit of one of them, and its suggested links.'),
-        h('button', { type: 'button', class: 'button', onclick: () => { aside = { kind: 'links' }; panel.replaceChildren(); showOrbit(from.id); } }, 'See suggested links'));
+      found.replaceChildren(h('p', {}, tr`No links lead from “${from.title}” to “${to.title}”.`),
+        h('p', { class: 'quiet' }, tr`See the orbit of one of them, and its suggested links.`),
+        h('button', { type: 'button', class: 'button', onclick: () => { aside = { kind: 'links' }; panel.replaceChildren(); showOrbit(from.id); } }, tr`See suggested links`));
       return {};
     }
     aside.stars = path;
     found.replaceChildren(
-      h('p', {}, path.length === 2 ? 'These two are linked.' : `${plural(path.length - 1, 'link')}, through ${plural(path.length - 2, 'star')}`),
+      h('p', {}, path.length === 2 ? tr`These two are linked.` : tr`${plural(path.length - 1, 'link', 'links')}, through ${plural(path.length - 2, 'star', 'stars')}`),
       h('ol', { class: 'map-way' }, path.map((node) => h('li', {}, starLink(node)))));
     return { path };
   }
@@ -606,21 +607,21 @@ export async function mapView(space, { query }) {
     const suggestions = suggestionsFor(middle, neighbours, byTag);
     const focused = panel.contains(document.activeElement) ? document.activeElement.dataset.star ?? 'head' : isLinking ? 'head' : null;
     const why = ({ through, tags }) => [
-      through.length && `Both linked to ${through.slice(0, 2).map((node) => node.title).join(through.length === 2 ? ' and ' : ', ')}${through.length > 2 ? ` and ${through.length - 2} more` : ''}`,
-      tags.length && `${through.length ? 'both' : 'Both'} have ${tags.slice(0, 2).map((tag) => `#${tag}`).join(' and ')}`,
+      through.length && tr`Both linked to ${through.slice(0, 2).map((node) => node.title).join(through.length === 2 ? tr` and ` : ', ')}${through.length > 2 ? tr` and ${through.length - 2} more` : ''}`,
+      tags.length && tr`${through.length ? tr`both` : tr`Both`} have ${tags.slice(0, 2).map((tag) => `#${tag}`).join(tr` and `)}`,
     ].filter(Boolean).join(', ');
     panel.replaceChildren(...[
-      panelHead('Suggested links'),
+      panelHead(tr`Suggested links`),
       suggestions.length
-        ? h('p', { class: 'quiet' }, `Not linked to “${middle.title}” yet, but close to it.`)
-        : h('p', { class: 'quiet' }, middle.links || middle.tags.length ? `No other star shares links or tags with “${middle.title}”.` : `Give “${middle.title}” a link or a tag first. Suggestions come from what stars have in common.`),
+        ? h('p', { class: 'quiet' }, tr`Not linked to “${middle.title}” yet, but close to it.`)
+        : h('p', { class: 'quiet' }, middle.links || middle.tags.length ? tr`No other star shares links or tags with “${middle.title}”.` : tr`Give “${middle.title}” a link or a tag first. Suggestions come from what stars have in common.`),
       suggestions.length > 0 && h('ul', { class: 'map-suggestions' }, suggestions.map((one) => {
         // Pointing at one shows what connects the two.
         const group = new Set([one.node, middle, ...one.through]);
         const on = () => map.light((node) => group.has(node));
         return h('li', { onpointerenter: on, onpointerleave: dim, onfocusin: on, onfocusout: dim },
           h('div', {}, starLink(one.node), h('span', { class: 'quiet' }, why(one))),
-          space.mayEdit && h('button', { type: 'button', class: 'button', 'data-star': one.node.id, 'aria-label': `Link to ${one.node.title}`, onclick: (event) => link(middle, one.node, event.currentTarget) }, 'Link'));
+          space.mayEdit && h('button', { type: 'button', class: 'button', 'data-star': one.node.id, 'aria-label': tr`Link to ${one.node.title}`, onclick: (event) => link(middle, one.node, event.currentTarget) }, tr`Link`));
       })),
     ].filter(Boolean));
     if (focused) ([...panel.querySelectorAll('[data-star]')].find((button) => button.dataset.star === focused) ?? panel.querySelector('h2')).focus({ preventScroll: true });
@@ -635,7 +636,7 @@ export async function mapView(space, { query }) {
     button.disabled = true;
     try {
       await api.post(`${space.path}/stars/${from.id}/links`, { to: to.id });
-      toast(`A link to “${to.title}” is at the end of “${from.title}”.`);
+      toast(tr`A link to “${to.title}” is at the end of “${from.title}”.`);
       await reload();
     } catch (error) {
       toast(error.message);
@@ -678,7 +679,7 @@ export async function mapView(space, { query }) {
     path: '/map-views',
     state: stateNow,
     apply,
-    none: 'None yet. A view keeps the filters, the star in the centre and where you look.',
+    none: tr`None yet. A view keeps the filters, the star in the centre and where you look.`,
   });
 
   /* Constellations: for the whole crew; editors make them. */
@@ -691,22 +692,22 @@ export async function mapView(space, { query }) {
     const { input: starInput, list: options, star: typedStar } = starField({ id: 'constellation-star', placeholder: '' });
     function drawPicked() {
       picked.replaceChildren(...chosen.map((star, i) => h('li', {}, star.title, h('button', {
-        type: 'button', class: 'button text square', 'aria-label': `Take out “${star.title}”`, title: 'Take out',
+        type: 'button', class: 'button text square', 'aria-label': tr`Take out “${star.title}”`, title: tr`Take out`,
         onclick: () => { chosen.splice(i, 1); drawPicked(); starInput.focus(); },
       }, icon('close', 16)))));
     }
     function addStar() {
       const star = typedStar();
-      if (!star) return toast('Choose a star from the list.');
-      if (chosen.includes(star)) return toast(`“${star.title}” is in it already.`);
+      if (!star) return toast(tr`Choose a star from the list.`);
+      if (chosen.includes(star)) return toast(tr`“${star.title}” is in it already.`);
       chosen.push(star);
       starInput.value = '';
       drawPicked();
       starInput.focus();
     }
     const { dialog } = openDialog({ class: 'ask wide', 'aria-labelledby': 'constellations-title' },
-      h('h2', { id: 'constellations-title' }, 'Constellations'),
-      h('p', {}, 'A constellation is a named line through stars, drawn on the map for the whole crew.'),
+      h('h2', { id: 'constellations-title' }, tr`Constellations`),
+      h('p', {}, tr`A constellation is a named line through stars, drawn on the map for the whole crew.`),
       list,
       space.mayEdit && h('form', {
         class: 'map-view-form',
@@ -714,7 +715,7 @@ export async function mapView(space, { query }) {
           event.preventDefault();
           try {
             await api.post(`${space.path}/constellations`, { name: name.value, stars: chosen.map((star) => star.id) });
-            toast(`“${name.value.trim()}” is on the map.`);
+            toast(tr`“${name.value.trim()}” is on the map.`);
             name.value = '';
             chosen.length = 0;
             drawPicked();
@@ -725,13 +726,13 @@ export async function mapView(space, { query }) {
           }
         },
       },
-      h('h3', {}, 'A new constellation'),
-      h('div', { class: 'field' }, h('label', { for: 'constellation-name' }, 'Name'), name),
-      h('div', { class: 'field' }, h('label', { for: 'constellation-star' }, 'Stars, in the order of the line'),
-        h('div', { class: 'in-line' }, starInput, h('button', { type: 'button', class: 'button', onclick: addStar }, 'Add star')), options),
+      h('h3', {}, tr`A new constellation`),
+      h('div', { class: 'field' }, h('label', { for: 'constellation-name' }, tr`Name`), name),
+      h('div', { class: 'field' }, h('label', { for: 'constellation-star' }, tr`Stars, in the order of the line`),
+        h('div', { class: 'in-line' }, starInput, h('button', { type: 'button', class: 'button', onclick: addStar }, tr`Add star`)), options),
       picked,
-      h('div', { class: 'form-actions' }, h('button', { class: 'button primary' }, 'Save constellation'))),
-      h('div', { class: 'form-actions' }, h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Close')));
+      h('div', { class: 'form-actions' }, h('button', { class: 'button primary' }, tr`Save constellation`))),
+      h('div', { class: 'form-actions' }, h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, tr`Close`)));
     starInput.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;
       event.preventDefault();
@@ -740,13 +741,13 @@ export async function mapView(space, { query }) {
     function drawList() {
       list.replaceChildren(...constellations.length ? constellations.map((one) => h('li', {},
         h('span', { class: 'crew-name' }, h('strong', {}, one.name),
-          h('span', { class: 'quiet' }, one.stars.map((id) => space.star(id)?.title).filter(Boolean).join(' → ') || 'Its stars are in Wreckage')),
-        space.mayEdit && confirmButton('Delete', 'Delete it?', async () => {
+          h('span', { class: 'quiet' }, one.stars.map((id) => space.star(id)?.title).filter(Boolean).join(' → ') || tr`Its stars are in Wreckage`)),
+        space.mayEdit && confirmButton(tr`Delete`, tr`Delete it?`, async () => {
           await api.del(`${space.path}/constellations/${one.id}`);
           await loadConstellations();
           drawList();
           dialog.querySelector('h2').focus();
-        }))) : [h('li', { class: 'quiet' }, space.mayEdit ? 'None yet. Make one below.' : 'None yet.')]);
+        }))) : [h('li', { class: 'quiet' }, space.mayEdit ? tr`None yet. Make one below.` : tr`None yet.`)]);
     }
     dialog.querySelector('h2').tabIndex = -1;
     drawList();
@@ -806,8 +807,8 @@ export async function mapView(space, { query }) {
   }).catch(() => {}); // Then the centre is a plain golden sun.
 
   return {
-    title: `Star Map · ${space.galaxy.name}`,
-    content: h('div', { class: 'map night' }, h('h1', { class: 'unseen' }, 'Star Map'), map.canvas, map.marker, map.card, top, timeBar, bottom, message, panel),
+    title: tr`Star Map · ${space.galaxy.name}`,
+    content: h('div', { class: 'map night' }, h('h1', { class: 'unseen' }, tr`Star Map`), map.canvas, map.marker, map.card, top, timeBar, bottom, message, panel),
     shown: () => map.redraw(),
     leave() {
       isLeft = true;

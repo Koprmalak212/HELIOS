@@ -2,6 +2,7 @@ import 'katex/dist/katex.min.css';
 import { mathProblem, mathTree } from '../../../shared/math.js';
 import { h } from '../dom.js';
 import { copyButton, problem } from './blocks.js';
+import { tr } from '../../../shared/i18n.js';
 
 // The letters of KaTeX. The content policy of HELIOS takes fonts from Google Fonts only, and that stays so: these are
 // read as files and handed to the browser, which needs no address. vite.config.js takes them out of KaTeX's own styles.
@@ -52,6 +53,6 @@ export function draw(node, { tex, isBlock }, { isInline }) {
     else node.replaceChildren(problem('math', tex, message));
     return;
   }
-  node.replaceChildren(isBlock ? h('span', { class: 'math-box', tabindex: 0, role: 'group', 'aria-label': 'Equation' }, equation) : equation,
-    copyButton('Copy LaTeX', tex, 'LaTeX copied.'));
+  node.replaceChildren(isBlock ? h('span', { class: 'math-box', tabindex: 0, role: 'group', 'aria-label': tr`Equation` }, equation) : equation,
+    copyButton(tr`Copy LaTeX`, tex, tr`LaTeX copied.`));
 }

@@ -16,9 +16,10 @@ import { ACCEPTED } from '../../../shared/picture-files.js';
 import { pictureAdder } from './pictures.js';
 import { chooseTemplate, saveAsTemplate } from './templates.js';
 import { moveDialog } from './tree-view.js';
+import { locale, tr } from '../../../shared/i18n.js';
 
 const STARTS = 4; // templates named in an empty star
-const MODES = { edit: 'Edit', split: 'Split', read: 'Read' };
+const MODES = { edit: tr`Edit`, split: tr`Split`, read: tr`Read` };
 const narrow = matchMedia('(max-width: 52rem)');
 const wide = matchMedia('(min-width: 75rem)');
 
@@ -70,12 +71,12 @@ export async function starView(space, { params: [param], query }) {
 
   /* The page the text makes */
 
-  const page = h('article', { class: 'note markdown-preview-section', 'aria-label': 'Note' });
+  const page = h('article', { class: 'note markdown-preview-section', 'aria-label': tr`Note` });
   // The other names are those of Obsidian, for themes and snippets.
   const reading = h('div', { class: 'reading markdown-preview-view markdown-rendered', tabindex: 0 }, page);
   const work = h('div', { class: 'work' });
   const format = h('div', { class: 'star-format' });
-  const startFrom = h('div', { class: 'start-from', role: 'group', 'aria-label': 'Start from a template', hidden: true });
+  const startFrom = h('div', { class: 'start-from', role: 'group', 'aria-label': tr`Start from a template`, hidden: true });
   let pageTimer = null;
   const memory = pageMemory();
 
@@ -127,7 +128,7 @@ export async function starView(space, { params: [param], query }) {
     const hadFocus = page.contains(document.activeElement) && [...page.querySelectorAll(controls)].indexOf(document.activeElement);
     memory.begin();
     page.replaceChildren(...showMarkdown(space, star(), text(), { toggle: space.mayEdit && note.isSynced && toggle, setNumber: space.mayEdit && note.isSynced && setNumber, memory, own: { id, text: text() } }));
-    if (!page.childNodes.length) page.append(h('p', { class: 'quiet' }, space.mayEdit ? 'There is no text in this star yet.' : 'Nobody has written in this star yet.'));
+    if (!page.childNodes.length) page.append(h('p', { class: 'quiet' }, space.mayEdit ? tr`There is no text in this star yet.` : tr`Nobody has written in this star yet.`));
     const goesOver = space.plugins.changesPages();
     reading.classList.toggle('plugin-changed', goesOver);
     if (goesOver && page.isConnected) space.plugins.changePage(page, star());
@@ -184,9 +185,9 @@ export async function starView(space, { params: [param], query }) {
     const templates = space.templatesNow();
     startFrom.hidden = !space.mayEdit || !note.isSynced || !templates.length || note.text.length > 0;
     if (startFrom.hidden) return;
-    startFrom.replaceChildren(h('span', { class: 'quiet' }, 'Start from'),
+    startFrom.replaceChildren(h('span', { class: 'quiet' }, tr`Start from`),
       ...templates.slice(0, STARTS).map((template) => h('button', { type: 'button', class: 'button', onclick: () => addTemplate(template) }, template.name)),
-      ...(templates.length > STARTS ? [h('button', { type: 'button', class: 'button text', onclick: askTemplate }, 'More…')] : []));
+      ...(templates.length > STARTS ? [h('button', { type: 'button', class: 'button text', onclick: askTemplate }, tr`More…`)] : []));
   }
 
   /* Editing, reading or both */
@@ -195,7 +196,7 @@ export async function starView(space, { params: [param], query }) {
     if (!space.mayEdit || !note.isSynced) return 'read';
     return mode === 'split' && narrow.matches ? 'edit' : mode;
   };
-  const modes = h('div', { class: 'modes', role: 'group', 'aria-label': 'View' }, Object.entries(MODES).map(([name, label]) => h('button', {
+  const modes = h('div', { class: 'modes', role: 'group', 'aria-label': tr`View` }, Object.entries(MODES).map(([name, label]) => h('button', {
     type: 'button', 'data-mode': name, onclick: () => setMode(name),
   }, label)));
 
@@ -211,7 +212,7 @@ export async function starView(space, { params: [param], query }) {
   }
   function drawMode() {
     const shown = shownMode();
-    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: 'Text of the star', open, addPictures, choosePictures: () => pictureInput.click(), isAlone: () => shownMode() === 'edit', setNumber, addTemplate, chooseTemplate: askTemplate, chooseDay: askDay, onSelect: drawCount });
+    if (shown !== 'read' && !editor) editor = createEditor({ space, star, note, label: tr`Text of the star`, open, addPictures, choosePictures: () => pictureInput.click(), isAlone: () => shownMode() === 'edit', setNumber, addTemplate, chooseTemplate: askTemplate, chooseDay: askDay, onSelect: drawCount });
     if (work.dataset.mode !== shown) {
       work.dataset.mode = shown;
       work.replaceChildren(...[shown !== 'read' && editor.dom, shown !== 'edit' && reading].filter(Boolean));
@@ -239,7 +240,7 @@ export async function starView(space, { params: [param], query }) {
   /* Links and tags */
 
   const panel = starPanel(space, id, loaded, text);
-  const panelButton = h('button', { type: 'button', class: 'button text square', 'aria-label': 'Outline, links and tags', title: 'Outline, links and tags', onclick: () => setPanel(panel.dom.hidden) }, icon('link'));
+  const panelButton = h('button', { type: 'button', class: 'button text square', 'aria-label': tr`Outline, links and tags`, title: tr`Outline, links and tags`, onclick: () => setPanel(panel.dom.hidden) }, icon('link'));
 
   /** Shows a heading of the outline: in the text, on the page, or both. */
   function showHeading({ key, line }) {
@@ -334,7 +335,7 @@ export async function starView(space, { params: [param], query }) {
   }
   const commentCount = h('span', { class: 'comment-count', 'aria-hidden': 'true' });
   const commentsButton = h('button', {
-    type: 'button', class: 'button text square comments-button', 'aria-label': 'Comments', title: 'Comments', 'aria-expanded': 'false',
+    type: 'button', class: 'button text square comments-button', 'aria-label': tr`Comments`, title: tr`Comments`, 'aria-expanded': 'false',
     onclick: () => showComments(comments.dom.hidden),
   }, icon('comment'), commentCount);
   const comments = commentsPanel(space, id, {
@@ -342,7 +343,7 @@ export async function starView(space, { params: [param], query }) {
     show: showAbout,
     onCount(count) {
       commentCount.textContent = count ? String(count) : '';
-      commentsButton.setAttribute('aria-label', count ? `Comments, ${count} open` : 'Comments');
+      commentsButton.setAttribute('aria-label', count ? tr`Comments, ${count} open` : tr`Comments`);
       commentsButton.title = commentsButton.getAttribute('aria-label');
     },
   });
@@ -360,7 +361,7 @@ export async function starView(space, { params: [param], query }) {
     class: 'star-title',
     value: star().title,
     maxlength: 120,
-    'aria-label': 'Title',
+    'aria-label': tr`Title`,
     readonly: !space.mayEdit,
     autocomplete: 'off',
     onkeydown: (event) => {
@@ -378,7 +379,7 @@ export async function starView(space, { params: [param], query }) {
     },
   });
   const place = h('span', {});
-  const changed = h('a', { class: 'last-change', href: `${space.starPath(id)}/history`, title: 'See the history' });
+  const changed = h('a', { class: 'last-change', href: `${space.starPath(id)}/history`, title: tr`See the history` });
   const state = h('span', { class: 'save-state' });
   const words = h('span', { class: 'star-count' });
   const characters = h('span', { class: 'star-count star-characters' });
@@ -386,8 +387,8 @@ export async function starView(space, { params: [param], query }) {
   function drawPlace() {
     const { path } = star();
     place.replaceChildren(space.mayEdit
-      ? h('button', { type: 'button', class: 'place', title: 'Move to another sector', onclick: () => moveDialog(space, star(), false) }, icon('sector', 16), path.join(' / ') || 'No sector')
-      : h('span', { class: 'place' }, icon('sector', 16), path.join(' / ') || 'No sector'));
+      ? h('button', { type: 'button', class: 'place', title: tr`Move to another sector`, onclick: () => moveDialog(space, star(), false) }, icon('sector', 16), path.join(' / ') || tr`No sector`)
+      : h('span', { class: 'place' }, icon('sector', 16), path.join(' / ') || tr`No sector`));
   }
   /* How long it is: the words and characters of the whole star, or of what is selected, as "12 of 1,234 words". */
 
@@ -408,8 +409,8 @@ export async function starView(space, { params: [param], query }) {
     whole ??= countText(text());
     const part = selected();
     const some = part && countText(part);
-    words.textContent = some ? `${some.words.toLocaleString('en')} of ${plural(whole.words, 'word')}` : plural(whole.words, 'word');
-    characters.textContent = some ? `${some.characters.toLocaleString('en')} of ${plural(whole.characters, 'character')}` : plural(whole.characters, 'character');
+    words.textContent = some ? tr`${some.words.toLocaleString(locale())} of ${plural(whole.words, 'word', 'words')}` : plural(whole.words, 'word', 'words');
+    characters.textContent = some ? tr`${some.characters.toLocaleString(locale())} of ${plural(whole.characters, 'character', 'characters')}` : plural(whole.characters, 'character', 'characters');
   }
   // A long star is counted again once the typing pauses, not at every letter.
   const countSoon = () => {
@@ -420,13 +421,13 @@ export async function starView(space, { params: [param], query }) {
   function drawState() {
     const at = note.savedAt ?? loaded.star.updatedAt;
     const by = note.savedBy ?? loaded.star.updatedBy;
-    changed.textContent = `Last change ${moment(at)}${by ? ` by ${by === space.app.user.displayName ? 'you' : by}` : ''}`;
+    changed.textContent = (!by ? tr`Last change ${moment(at)}` : by === space.app.user.displayName ? tr`Last change ${moment(at)} by you` : tr`Last change ${moment(at)} by ${by}`);
     if (!live.isOnline) {
-      state.textContent = live.hasUnsent() ? 'Offline. Keep this tab open, your changes are saved when you are back.'
-        : note.isAhead ? 'Offline. Kept on this device.' : 'Offline';
+      state.textContent = live.hasUnsent() ? tr`Offline. Keep this tab open, your changes are saved when you are back.`
+        : note.isAhead ? tr`Offline. Kept on this device.` : tr`Offline`;
     }
-    else if (!space.mayEdit) state.textContent = 'Read only';
-    else state.textContent = live.isSaved(note) ? 'Saved' : 'Saving…';
+    else if (!space.mayEdit) state.textContent = tr`Read only`;
+    else state.textContent = live.isSaved(note) ? tr`Saved` : tr`Saving…`;
     state.classList.toggle('warning', !live.isOnline);
   }
 
@@ -435,20 +436,20 @@ export async function starView(space, { params: [param], query }) {
       h('p', { class: 'star-facts' }, place, changed, words, characters, state),
       h('div', { class: 'star-tools' },
         modes,
-        h('div', { class: 'star-buttons' }, commentsButton, panelButton, h('a', { class: 'button text square', href: `${space.base}?orbit=${id}`, 'aria-label': 'See its orbit on the Star Map', title: 'See its orbit' }, icon('orbit')), menuButton({ class: 'button text square', 'aria-label': 'More for this star', title: 'More' }, icon('more'), () => [
-          ['History', () => space.app.go(`${space.starPath(id)}/history`)],
-          ['Find a path from here…', () => space.app.go(`${space.base}?from=${id}`)],
-          space.isPinned(id) ? ['Unpin from the sidebar', () => space.unpin(id)] : ['Pin to the sidebar', () => space.pin(id)],
-          space.isOwner && ['Share a read-only link', () => space.share({ star: id }, star().title)],
-          ['Print or save as PDF…', printStar],
+        h('div', { class: 'star-buttons' }, commentsButton, panelButton, h('a', { class: 'button text square', href: `${space.base}?orbit=${id}`, 'aria-label': tr`See its orbit on the Star Map`, title: tr`See its orbit` }, icon('orbit')), menuButton({ class: 'button text square', 'aria-label': tr`More for this star`, title: tr`More` }, icon('more'), () => [
+          [tr`History`, () => space.app.go(`${space.starPath(id)}/history`)],
+          [tr`Find a path from here…`, () => space.app.go(`${space.base}?from=${id}`)],
+          space.isPinned(id) ? [tr`Unpin from the sidebar`, () => space.unpin(id)] : [tr`Pin to the sidebar`, () => space.pin(id)],
+          space.isOwner && [tr`Share a read-only link`, () => space.share({ star: id }, star().title)],
+          [tr`Print or save as PDF…`, printStar],
           ...space.mayEdit ? [
-            note.isSynced && ['Add a picture or file…', () => pictureInput.click()],
-            note.isSynced && ['Insert a template…', askTemplate],
-            ['Save as a template…', () => saveAsTemplate(space, star().title, text())],
-            ['Keep a version now', () => space.keepVersion(id)],
-            ['Rename', () => { title.focus(); title.select(); }],
-            ['Move…', () => moveDialog(space, star(), false)],
-            ['Delete…', () => space.deleteStar(star()), { class: 'danger' }],
+            note.isSynced && [tr`Add a picture or file…`, () => pictureInput.click()],
+            note.isSynced && [tr`Insert a template…`, askTemplate],
+            [tr`Save as a template…`, () => saveAsTemplate(space, star().title, text())],
+            [tr`Keep a version now`, () => space.keepVersion(id)],
+            [tr`Rename`, () => { title.focus(); title.select(); }],
+            [tr`Move…`, () => moveDialog(space, star(), false)],
+            [tr`Delete…`, () => space.deleteStar(star()), { class: 'danger' }],
           ] : [],
         ])))),
     h('div', { class: 'star-body' }, h('div', { class: 'star-main' }, format, h('h1', {}, title), printedTitle, startFrom, work, printed), panel.dom, comments.dom, pictureInput));
@@ -523,7 +524,7 @@ export async function starView(space, { params: [param], query }) {
     space.on('crew', comments.crewChanged),
     live.on('refused', ({ star: refused, reason }) => {
       if (refused !== id) return;
-      if (!note.isKept) toast(reason === 'full' ? 'This star is full, so your last change was not kept. Split it into several stars.' : 'You can only read this galaxy, so your last change was not kept.');
+      if (!note.isKept) toast(reason === 'full' ? tr`This star is full, so your last change was not kept. Split it into several stars.` : tr`You can only read this galaxy, so your last change was not kept.`);
       space.app.reload();
     }),
     // It is another star than the one this device had under this number.
@@ -533,15 +534,15 @@ export async function starView(space, { params: [param], query }) {
         const to = space.hasMovedTo(id);
         if (to) return carryOn(to);
         // What was typed without a connection never reached the server, so it is not in Wreckage either.
-        if (note.isAhead && note.isKept) toast(`“${loaded.star.title}” was moved to Wreckage while you were offline. What you typed since then is kept on this device: you find it under Your galaxies.`);
+        if (note.isAhead && note.isKept) toast(tr`“${loaded.star.title}” was moved to Wreckage while you were offline. What you typed since then is kept on this device: you find it under Your galaxies.`);
         else toast(note.isAhead
-          ? `“${loaded.star.title}” was moved to Wreckage while you were offline. What you typed since then could not be kept.`
-          : `“${loaded.star.title}” was moved to Wreckage.`);
+          ? tr`“${loaded.star.title}” was moved to Wreckage while you were offline. What you typed since then could not be kept.`
+          : tr`“${loaded.star.title}” was moved to Wreckage.`);
         return space.app.go(space.base, { replace: true });
       }
       loaded.star.title = star().title;
       if (document.activeElement !== title) title.value = star().title;
-      document.title = `${star().title} · HELIOS`;
+      document.title = tr`${star().title} · HELIOS`;
       drawPlace();
       // Links can lead somewhere else now.
       panel.refresh();

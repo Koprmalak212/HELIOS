@@ -630,6 +630,8 @@ export function openDb(file) {
     // Two-step sign-in (two-step.js): the secret of the authenticator app, empty while it is off, and the step of the
     // code that was accepted last, so that no code is accepted twice.
     if (!has('users', 'two_step_secret')) db.exec('ALTER TABLE users ADD COLUMN two_step_secret TEXT; ALTER TABLE users ADD COLUMN two_step_step INTEGER;');
+    // The language of HELIOS for this person: 'en' or 'nl', or NULL for that of their browser.
+    if (!has('users', 'language')) db.exec('ALTER TABLE users ADD COLUMN language TEXT');
     if (!has('backups', 'reason')) db.exec('ALTER TABLE backups ADD COLUMN reason TEXT');
     // One of src/shared/themes.js. Of a cluster and a galaxy it is empty until an owner chooses one.
     for (const [table, kind] of [['users', "TEXT NOT NULL DEFAULT 'helios'"], ['clusters', 'TEXT'], ['galaxies', 'TEXT']]) {

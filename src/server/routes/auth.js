@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { CREW_COLORS } from '../../shared/colors.js';
 import { THEME_KEYS } from '../../shared/themes.js';
+import { LANGUAGES } from '../../shared/i18n.js';
 import { describeAgent, LOCKED } from '../accounts.js';
 import { pictureAddress } from '../profile-pictures.js';
 import { serverSettings } from '../server-settings.js';
@@ -33,6 +34,8 @@ export function publicUser(user) {
     timezone: user.timezone,
     // user, admin or superadmin: see ACCOUNT_TYPES in accounts.js.
     accountType: user.account_type,
+    // 'en' or 'nl', or null for the language of the browser: see src/shared/i18n.js.
+    language: user.language ?? null,
   };
 }
 
@@ -196,7 +199,7 @@ export function authRoutes({ db, live, push, bcryptRounds, loginLimit, registerL
 /** Everything registered after this can rely on req.user. */
 export function requireUser(db) {
   // A locked account is signed out everywhere already. This holds for a session that would still come in.
-  const byId = db.prepare(`SELECT id, email, display_name, color, theme, lat, lon, timezone, created_at, account_type FROM users
+  const byId = db.prepare(`SELECT id, email, display_name, color, theme, lat, lon, timezone, created_at, account_type, language FROM users
     WHERE id = ? AND locked_at IS NULL`);
   return (req, res, next) => {
     // A script was let in by its token already.
@@ -213,6 +216,7 @@ export function settingsRoutes({ db, live }) {
     WHERE id = @userId RETURNING *`);
 
   const setTheme = db.prepare('UPDATE users SET theme = ? WHERE id = ? RETURNING *');
+  const setLanguage = db.prepare('UPDATE users SET language = ? WHERE id = ? RETURNING *');
 
   router.put('/settings', (req, res) => {
     const input = check(req.body, {
@@ -234,6 +238,11 @@ export function settingsRoutes({ db, live }) {
   router.put('/account/theme', (req, res) => {
     const { theme } = check(req.body, { theme: oneOf(THEME_KEYS, 'Choose one of the themes.') });
     res.json({ user: publicUser(setTheme.get(theme, req.user.id)) });
+  });
+
+  router.put('/account/language', (req, res) => {
+    const { language } = check(req.body, { language: oneOf([...Object.keys(LANGUAGES), null], 'Choose one of the languages.') });
+    res.json({ user: publicUser(setLanguage.get(language, req.user.id)) });
   });
 
   return router;

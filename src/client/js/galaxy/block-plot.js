@@ -1,5 +1,6 @@
 import { AXIS, GRID, INK, INK_2, INK_3, numberText, SURFACE } from '../../../shared/plot.js';
 import { h, s } from '../dom.js';
+import { tr } from '../../../shared/i18n.js';
 
 // What graphs and charts have in common: their tree as elements, the numbers at a place, and the table under them.
 
@@ -19,12 +20,12 @@ export const legend = (items) => h('ul', { class: 'drawn-legend' }, items.map(({
 
 /** All numbers, to open under the picture. `table` is { head, rows } or a function that gives it. */
 export function numbers(table) {
-  const box = h('div', { class: 'table-box', tabindex: 0, role: 'group', 'aria-label': 'Numbers' });
+  const box = h('div', { class: 'table-box', tabindex: 0, role: 'group', 'aria-label': tr`Numbers` });
   const fill = () => {
     const { head, rows } = typeof table === 'function' ? table() : table;
     box.replaceChildren(h('table', {}, h('thead', {}, h('tr', {}, head.map((name) => h('th', { scope: 'col' }, name)))), h('tbody', {}, rows.map((row) => h('tr', {}, row.map((cell) => h('td', {}, cell)))))));
   };
-  return h('details', { ontoggle: (event) => { if (event.currentTarget.open) fill(); } }, h('summary', {}, 'Numbers'), box);
+  return h('details', { ontoggle: (event) => { if (event.currentTarget.open) fill(); } }, h('summary', {}, tr`Numbers`), box);
 }
 
 /**

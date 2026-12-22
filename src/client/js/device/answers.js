@@ -6,6 +6,7 @@ import { cleanTag, findLinks, MAX_NAME, nameKey, nameProblem, tagsOf, targetKey 
 import { ApiError } from '../api.js';
 import { newLocalId } from './mark.js';
 import { got, read, write } from './store.js';
+import { tr } from '../../../shared/i18n.js';
 
 const MAX_FOUND = 50;
 const AT_ONCE = 200;
@@ -103,17 +104,17 @@ function snippetOf(body, folded, tests, words) {
 
 /* Lighting, naming and deleting a star without a connection. Only for stars that the server does not have yet. */
 
-const taken = (title) => new ApiError(409, `There is already a star called “${title}” here.`, { name: 'Choose another name.' });
+const taken = (title) => new ApiError(409, tr`There is already a star called “${title}” here.`, { name: tr`Choose another name.` });
 function checked(tree, { title, sectorId = null }, own) {
   const name = String(title ?? '').trim().replace(/\s+/g, ' ');
-  const problem = !name ? 'Give the star a title.' : name.length > MAX_NAME ? `Keep this under ${MAX_NAME} characters.` : nameProblem(name);
+  const problem = !name ? tr`Give the star a title.` : name.length > MAX_NAME ? tr`Keep this under ${MAX_NAME} characters.` : nameProblem(name);
   if (problem) throw new ApiError(400, problem);
   if (tree.stars.some((star) => star.id !== own && star.sectorId === sectorId && nameKey(star.title) === nameKey(name))) throw taken(name);
   return { title: name, sectorId };
 }
 
 async function lightHere(user, galaxy, tree, input) {
-  if (tree.galaxy.role === 'viewer') throw new ApiError(403, 'You can read this galaxy, but not change it. Ask an owner to make you an editor.');
+  if (tree.galaxy.role === 'viewer') throw new ApiError(403, tr`You can read this galaxy, but not change it. Ask an owner to make you an editor.`);
   const { title, sectorId } = checked(tree, input);
   const at = new Date().toISOString();
   const id = newLocalId();
@@ -127,7 +128,7 @@ async function lightHere(user, galaxy, tree, input) {
 
 /** The answer to a request about a star that only this device has. */
 export async function aboutNewStar(method, user, galaxy, star, rest, body) {
-  const gone = () => new ApiError(404, 'This star could not be found. Somebody may have deleted it.');
+  const gone = () => new ApiError(404, tr`This star could not be found. Somebody may have deleted it.`);
   if (!star) throw gone();
   if (method === 'GET' && rest === '') return starAnswer(user, galaxy, star);
   if (method === 'GET' && rest === '/text') return { body: textIn(star.state) };
@@ -141,7 +142,7 @@ export async function aboutNewStar(method, user, galaxy, star, rest, body) {
     return null;
   }
   if (method === 'DELETE' && rest === '') return write(({ stars }) => got(stars.delete([user, galaxy, star.id]))).then(() => null);
-  throw new ApiError(0, 'This star has not reached HELIOS yet. That needs a connection.');
+  throw new ApiError(0, tr`This star has not reached HELIOS yet. That needs a connection.`);
 }
 
 /** The answer to a request about a kept galaxy, or undefined when only the server knows it. */
@@ -172,11 +173,11 @@ export async function answerHere(method, user, galaxy, rest, query, body) {
     const found = names.resolve(body.target, from);
     if (found) return { id: found, isNew: false };
     const path = body.target.replace(/\.md$/i, '').split('/').map((name) => name.trim()).filter((name) => name && name !== '.');
-    if (!path.length) throw new ApiError(400, 'This link has no title.');
+    if (!path.length) throw new ApiError(400, tr`This link has no title.`);
     let home = path.length > 1 ? null : from;
     for (const name of path.slice(0, -1)) {
       const sector = tree.sectors.find((one) => one.parentId === home && nameKey(one.name) === nameKey(name));
-      if (!sector) throw new ApiError(0, `There is no sector “${name}” yet, and making one needs a connection.`);
+      if (!sector) throw new ApiError(0, tr`There is no sector “${name}” yet, and making one needs a connection.`);
       home = sector.id;
     }
     return { id: await lightHere(user, galaxy, tree, { title: path.at(-1), sectorId: home }), isNew: true };
@@ -186,7 +187,7 @@ export async function answerHere(method, user, galaxy, rest, query, body) {
     const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
     const found = tree.stars.find((star) => star.title === today);
     if (found) return { id: found.id, isNew: false, carried: 0 };
-    throw new ApiError(0, 'The star of today is not there yet, and making it needs a connection. You can light a new star instead.');
+    throw new ApiError(0, tr`The star of today is not there yet, and making it needs a connection. You can light a new star instead.`);
   }
   return undefined;
 }

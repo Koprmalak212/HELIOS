@@ -3,6 +3,7 @@ import { h } from '../dom.js';
 import { emitter } from '../emitter.js';
 import { toast } from '../ui.js';
 import { runPlugin } from './plugin-host.js';
+import { tr } from '../../../shared/i18n.js';
 
 /* The plugins of a galaxy: which of them run, and what they add to its pages. See docs/PLUGINS.md. */
 
@@ -128,11 +129,11 @@ export function galaxyPlugins(space) {
       const host = running().find(({ added }) => added.block.has(language));
       if (!host) return null;
       const block = memory.keep(`plugin ${keyOf(host.plugin)} ${language} ${source}`, () => {
-        const box = h('div', { class: 'plugin-box plugin-block', role: 'group', 'aria-label': `${language}, drawn by ${host.plugin.name}` });
+        const box = h('div', { class: 'plugin-box plugin-block', role: 'group', 'aria-label': tr`${language}, drawn by ${host.plugin.name}` });
         box.start = () => {
           box.replaceChildren(h('pre', {}, h('code', {}, source)));
           host.drawBlock(box, language, source, star).catch((error) => box.replaceChildren(h('div', { class: 'drawn-problem', role: 'note' },
-            h('p', {}, h('strong', {}, `${host.plugin.name} could not show this. `), error.message), h('pre', {}, h('code', {}, source)))));
+            h('p', {}, h('strong', {}, tr`${host.plugin.name} could not show this. `), error.message), h('pre', {}, h('code', {}, source)))));
         };
         box.start();
         return box;
@@ -215,7 +216,7 @@ export function pluginPanels(space, star) {
       }
       const box = h('div', { class: 'plugin-box' });
       const start = () => host.drawPanel(box, name, star()).catch((error) => box.replaceChildren(h('p', {}, error.message)));
-      next.set(key, { node: h('section', {}, h('h2', { title: `From the plugin ${host.plugin.name}` }, label), box), box, start });
+      next.set(key, { node: h('section', {}, h('h2', { title: tr`From the plugin ${host.plugin.name}` }, label), box), box, start });
       start();
     }
     for (const [key, { node }] of shown) if (!next.has(key)) node.remove();

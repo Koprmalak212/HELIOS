@@ -218,6 +218,8 @@ Your account
   - A profile picture, also a GIF that moves, kept in HD. The people you share a galaxy or a cluster with see
     it, and a click shows it large. Without one there are your initials in your colour.
   - Change name, colour, place, timezone, email and password; delete the account.
+  - HELIOS in English or Dutch, or in the language of the browser. Errors from the server, read-only
+    pages and notifications speak it too; what people write stays as they wrote it.
   - See where you are signed in and sign out one browser or all others.
   - A new password signs you out everywhere else.
   - Password reset by a one-hour link that an admiral or the server's administrator makes (no email).
@@ -276,7 +278,7 @@ FOR WHOEVER RUNS IT
   npm run reset-link -- <email>    a link to choose a new password
   npm run account-type -- <email> <type>   user, admin or superadmin
   npm run two-step-off -- <email>  turns off two-step sign-in
-  npm test                         494 automated tests
+  npm test                         501 automated tests
   npm run map-speed                checks that the Star Map stays fast with a 14,400-star galaxy
 
 Everything is stored in the data folder; to back up, stop the app and copy that folder. Before

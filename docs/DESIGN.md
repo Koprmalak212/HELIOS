@@ -396,6 +396,13 @@ One primary button per form. Controls are 2.25rem high, and 2.75rem under a fing
 the heading is pressed, and opens above the list. Somebody without galaxies or clusters has it from the start. Deleting a star or sector asks in a dialog that says where it goes: "It moves to Wreckage, where editors can
 restore it for 30 days." On a page the question takes the place of the button, as "Delete forever" does in Wreckage. Every field has a label, and errors say what to do.
 
+### Language
+HELIOS speaks English or Dutch. Every text a person reads is one whole sentence in `tr`, with what is filled in as `${...}`, so that
+Dutch can put it where its grammar wants it; a sentence is never put together from English words around a name, and a count gets a
+sentence of its own for one and for more. The Dutch says "je", and the words of the theme stay space: ster, sterrenstelsel, sector,
+sterrenbeeld, bemanning, Sterrenkaart, Wrakstukken, de Brug, aansteken. In Settings each language is named in itself, and in Dutch the
+heading also says "Language" (`lang="en"`, in `ink-2`), the way back for somebody who chose one they cannot read.
+
 ### Backups
 One list in one card, with lines between the rows, and "Make a backup" as the gold button. A backup is called by the name somebody gave it, or
 by its moment. Its page starts with what can be done with all of it, in quiet buttons, and then what changed since, by sector. Each row says
@@ -518,6 +525,7 @@ moves, and the map appears in its final form.
 - **Do** keep text at 4.5:1 or more, and targets at 2.75rem on a touch screen.
 - **Do** give everything that can be dragged a way with the keyboard as well.
 - **Do** build every node with `h()`, so that nothing a user typed becomes HTML.
+- **Do** put every text in `tr` as a whole sentence, and give it Dutch in `src/shared/words/nl.js`: a test finds the ones without.
 - **Don't** use group colours in the interface, or gold for a group.
 - **Don't** put a box around a part of a page, or a box in a box, or glow on controls.
 - **Don't** give a button an outline: gold when it is the one thing to do, filled when it is not, only text in a row.

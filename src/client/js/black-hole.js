@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { isStill } from './motion.js';
 import { cool, EDGE, findSun, NOISE, painter, sunNow, usePhoto } from './sun-show.js';
+import { tr } from '../../shared/i18n.js';
 
 // The way in of a super admin, instead of the solar wave. A black hole opens next to the sun, bends its light, and tears
 // it into a stream that winds into it, hotter the closer it gets. The page falls in after it, the hole grows over the
@@ -85,12 +86,12 @@ async function prepare() {
 
 /** What is said in the dark. The bar fills while access is unlocked, and then the words say so. */
 function message() {
-  const line = h('span', {}, 'Unlocking full access');
+  const line = h('span', {}, tr`Unlocking full access`);
   const node = h('div', { class: 'black-hole-message', role: 'status' },
-    h('p', { class: 'black-hole-title' }, 'Admiral on the bridge'),
+    h('p', { class: 'black-hole-title' }, tr`Admiral on the bridge`),
     h('p', { class: 'black-hole-line' }, line, h('span', { class: 'black-hole-bar' }, h('span'))));
   const timer = setTimeout(() => {
-    line.textContent = 'Full access unlocked';
+    line.textContent = tr`Full access unlocked`;
     node.classList.add('is-unlocked');
   }, UNLOCKED);
   return { node, stop: () => clearTimeout(timer) };

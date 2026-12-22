@@ -4,6 +4,7 @@ import { dateTimeIn, plainDate, plural, timeIn, todayIn } from '../format.js';
 import { problem } from './blocks.js';
 import { drawFromStars } from './galaxy-stars.js';
 import { showWords } from './markdown-view.js';
+import { tr } from '../../../shared/i18n.js';
 
 /* A table or a list of stars that a ```dataview block asks for. */
 
@@ -35,14 +36,14 @@ export function draw(node, { source }, { space, star }) {
     const more = rows.length > some.length && h('button', { type: 'button', class: 'button text', onclick: () => {
       shown += PAGE * 5;
       drawRows({ kind, head, rows });
-    } }, `Show ${Math.min(PAGE * 5, rows.length - some.length)} more`);
-    if (!rows.length) return node.replaceChildren(h('p', { class: 'quiet' }, 'No star fits this query.'));
+    } }, tr`Show ${Math.min(PAGE * 5, rows.length - some.length)} more`);
+    if (!rows.length) return node.replaceChildren(h('p', { class: 'quiet' }, tr`No star fits this query.`));
     const list = kind === 'list'
       ? h('ul', {}, some.map(({ cells }) => h('li', {}, cells.flatMap((value, i) => [i > 0 && ': ', show(value)]))))
-      : h('div', { class: 'table-box', tabindex: 0, role: 'group', 'aria-label': 'Table of stars' }, h('table', {},
+      : h('div', { class: 'table-box', tabindex: 0, role: 'group', 'aria-label': tr`Table of stars` }, h('table', {},
         h('thead', {}, h('tr', {}, head.map((name) => h('th', { scope: 'col' }, name)))),
         h('tbody', {}, some.map(({ cells }) => h('tr', {}, cells.map((value) => h('td', {}, show(value))))))));
-    node.replaceChildren(...[list, h('div', { class: 'drawn-tools' }, h('span', { class: 'query-count' }, plural(rows.length, rows[0].star ? 'star' : 'group')), more)].filter(Boolean));
+    node.replaceChildren(...[list, h('div', { class: 'drawn-tools' }, h('span', { class: 'query-count' }, (rows[0].star ? plural(rows.length, 'star', 'stars') : plural(rows.length, 'group', 'groups'))), more)].filter(Boolean));
   }
 
   const { timezone } = space.app.user ?? {};
@@ -61,7 +62,7 @@ export function draw(node, { source }, { space, star }) {
         wrong(error);
       }
     },
-    waiting: () => node.replaceChildren(h('p', { class: 'quiet' }, 'Looking through the stars…')),
+    waiting: () => node.replaceChildren(h('p', { class: 'quiet' }, tr`Looking through the stars…`)),
     failed: wrong,
   });
 }

@@ -1,6 +1,7 @@
 import { emitter } from '../emitter.js';
 import { setFolders } from './mark.js';
 import { got } from './store.js';
+import { tr } from '../../../shared/i18n.js';
 
 /** Files of one galaxy that stay: those of the last days on which it changed. */
 const KEPT = 5;
@@ -46,7 +47,7 @@ async function pour(body, handle) {
       bytes += part.value.length;
       last = Uint8Array.from([...last, ...part.value.slice(-END)]).slice(-END);
     }
-    if (!isEnd(last)) throw new Incomplete('The download ended too early.');
+    if (!isEnd(last)) throw new Incomplete(tr`The download ended too early.`);
     await out.close();
   } catch (error) {
     await Promise.allSettled([reader.cancel(), out?.abort()]);
@@ -137,7 +138,7 @@ export function folderBackups({ store, fetch, locks, now, pick, person }) {
     if (response.status === 304) return { checkedAt: moment(), problem: null };
     if (response.status === 401) return {};
     if ([403, 404].includes(response.status)) return { problem: 'closed' };
-    if (!response.ok) throw new Incomplete(`HELIOS answered ${response.status}.`);
+    if (!response.ok) throw new Incomplete(tr`HELIOS answered ${response.status}.`);
 
     const base = nameIn(response);
     let bytes;

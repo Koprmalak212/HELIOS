@@ -7,11 +7,13 @@ import { graphSvg, heightFor, pointsOf, readGraph } from '../shared/graph.js';
 import { embedState, render, sectionOf } from '../shared/markdown.js';
 import { AUDIO_KINDS, KIND_NAMES } from '../shared/picture-files.js';
 import { el, numberText, SERIES, toHtml } from '../shared/plot.js';
+import { language, tr } from '../shared/i18n.js';
 import { nameKey } from '../shared/syntax.js';
 import { mathHtml } from './math-html.js';
 
 // The page somebody without an account sees through a read-only link. It is made on the server as plain HTML:
-// no script, no live connection, nothing about the crew. Every piece of text is escaped.
+// no script, no live connection, nothing about the crew. Every piece of text is escaped. It is in the language of the
+// browser that asks for it: see pageIn() in speech.js.
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const VOID = new Set(['br', 'hr']);
@@ -42,12 +44,12 @@ function graphHtml({ source, first, given }) {
   const key = (i) => el('svg', { viewBox: '0 0 14 14', width: 14, height: 14, 'aria-hidden': 'true' }, el('path', { d: 'M1 7h12', stroke: SERIES[i], 'stroke-width': 2, 'stroke-linecap': 'round' }));
   const numbers = graph.sliders.map(({ name, value }) => `${name} = ${numberText(value)}`).join(', ');
   return titleHtml(graph.title) + legendHtml(graph.functions.map(({ name }, i) => ({ name, mark: key(i) }))) + bothWidths((width) => graphSvg(graph, view, width, 320))
-    + (numbers && `<p class="quiet">With ${escape(numbers)}.</p>`) + tableHtml({ head: ['x', ...graph.functions.map((one) => one.name)], rows: pointsOf(graph, view.x).map((row) => row.map(numberText)) });
+    + (numbers && `<p class="quiet">${escape(tr`With ${numbers}.`)}</p>`) + tableHtml({ head: ['x', ...graph.functions.map((one) => one.name)], rows: pointsOf(graph, view.x).map((row) => row.map(numberText)) });
 }
 function chartHtml(source, tables) {
   const chart = readChart(source);
   // What the galaxy has is for its crew.
-  if (chart.from === 'stars') return `${titleHtml(chart.title)}<p class="quiet">This chart counts the stars of the galaxy, so only its crew can see it.</p>`;
+  if (chart.from === 'stars') return `${titleHtml(chart.title)}<p class="quiet">${escape(tr`This chart counts the stars of the galaxy, so only its crew can see it.`)}</p>`;
   const data = seriesOf(chart, chart.rows ?? tableFor(chart, tables));
   return titleHtml(data.title) + legendHtml(drawChart(data, WIDTHS.wide).legend) + bothWidths((width) => drawChart(data, width).svg) + tableHtml(tableOf(data));
 }
@@ -55,7 +57,7 @@ function chartHtml(source, tables) {
 function drawnHtml(tag, attrs, budget) {
   const { source, tables } = attrs;
   // What the galaxy has is for its crew.
-  if (tag === 'query') return '<p class="quiet">This list is made from the stars of the galaxy, so only its crew can see it.</p>';
+  if (tag === 'query') return `<p class="quiet">${escape(tr`This list is made from the stars of the galaxy, so only its crew can see it.`)}</p>`;
   budget.drawings -= 1;
   const code = `<pre><code>${escape(source)}</code></pre>`;
   if (tag === 'mermaid' || budget.drawings < 0) return code;
@@ -63,7 +65,7 @@ function drawnHtml(tag, attrs, budget) {
     return `<div class="drawn">${tag === 'graph' ? graphHtml(attrs) : chartHtml(source, tables)}</div>`;
   } catch (error) {
     if (!(error instanceof SourceError)) throw error;
-    return `<p class="quiet">This ${tag} cannot be shown. ${escape(error.message)}</p>${code}`;
+    return `<p class="quiet">${escape(tag === 'graph' ? tr`This graph cannot be shown. ${error.message}` : tr`This chart cannot be shown. ${error.message}`)}</p>${code}`;
   }
 }
 
@@ -118,12 +120,12 @@ function nodesHtml(nodes, from, { chain = [`${from.id}#`], budget = { embeds: MO
     if (tag === 'callout') return callout(node);
     if (tag === 'math') return math(attrs);
     if (tag === 'board') return board(node);
-    if (tag === 'drawing') return `<p class="quiet">A drawing made in Excalidraw. These are the words in it.</p><ul>${(node.children ?? []).map((words) => `<li>${escape(words)}</li>`).join('')}</ul>`;
+    if (tag === 'drawing') return `<p class="quiet">${escape(tr`A drawing made in Excalidraw. These are the words in it.`)}</p><ul>${(node.children ?? []).map((words) => `<li>${escape(words)}</li>`).join('')}</ul>`;
     if (attrs.source !== undefined) return drawnHtml(tag, attrs, budget);
     const inner = part(node.children ?? []);
     if (isTight) return inner;
     if (tag === 'answer') return inner && ` <span class="answer${attrs.isExtra ? ' extra' : ''}">${attrs.isExtra ? '= ' : ''}${inner}</span>`;
-    if (tag === 'task-box') return `<input type="checkbox" disabled aria-label="Done"${attrs.checked ? ' checked' : ''}>`;
+    if (tag === 'task-box') return `<input type="checkbox" disabled aria-label="${escape(tr`Done`)}"${attrs.checked ? ' checked' : ''}>`;
     if (tag === 'due') return `<time datetime="${attrs.due}">(${new Date(`${attrs.due}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })})</time>`;
     if (tag === 'field') return `<span class="field">${attrs.isHidden ? '' : `<span class="quiet">${escape(attrs.key)}:</span> `}${inner}</span>`;
     if (tag === 'repeat') return `<span class="quiet">(${inner})</span>`;
@@ -224,7 +226,7 @@ export const PUBLIC_HEADERS = {
 /** A whole page. `body` is HTML that was made here. */
 export function page({ title, eyebrow, body }) {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${language()}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -237,7 +239,7 @@ export function page({ title, eyebrow, body }) {
 <main>
 <header>${eyebrow ? `<p>${escape(eyebrow)}</p>` : ''}<h1>${escape(title)}</h1></header>
 ${body}
-<footer>A read-only page, shared from HELIOS.</footer>
+<footer>${escape(tr`A read-only page, shared from HELIOS.`)}</footer>
 </main>
 </body>
 </html>

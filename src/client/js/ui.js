@@ -1,4 +1,5 @@
 import { h, s } from './dom.js';
+import { tr } from '../../shared/i18n.js';
 
 let nextId = 0;
 export const uniqueId = (prefix) => `${prefix}-${nextId += 1}`;
@@ -77,7 +78,7 @@ export function field(label, control, { hint, optional } = {}) {
   const hintId = hint && `${control.id}-hint`;
   if (hintId) control.setAttribute('aria-describedby', hintId);
   return h('div', { class: 'field' },
-    h('label', { for: control.id }, label, optional && h('span', { class: 'quiet' }, ' (optional)')),
+    h('label', { for: control.id }, label, optional && h('span', { class: 'quiet' }, tr` (optional)`)),
     control,
     hint && h('p', { class: 'hint', id: hintId }, hint));
 }
@@ -87,7 +88,7 @@ export async function copy(text, done) {
     await navigator.clipboard.writeText(text);
     toast(done);
   } catch {
-    toast('Your browser did not allow copying. Select the text and copy it yourself.');
+    toast(tr`Your browser did not allow copying. Select the text and copy it yourself.`);
   }
 }
 
@@ -140,7 +141,7 @@ function clearProblem(form, input) {
  * A form that sends its values to `submit`. While that runs the button is off, and if it
  * fails the message appears by the fields while everything typed stays in place.
  */
-export function form({ submit, action, busy = 'Saving…', extra, guard = false, primary = true, ...props }, ...children) {
+export function form({ submit, action, busy = tr`Saving…`, extra, guard = false, primary = true, ...props }, ...children) {
   const button = h('button', { class: primary ? 'button primary' : 'button' }, action);
   const node = h('form', {
     novalidate: true,
@@ -159,7 +160,7 @@ export function form({ submit, action, busy = 'Saving…', extra, guard = false,
       } catch (error) {
         if (error.status === undefined) console.error(error);
         showProblem(node, error.status === undefined
-          ? { message: 'Something went wrong. Reload the page and try again.' } : error);
+          ? { message: tr`Something went wrong. Reload the page and try again.` } : error);
       } finally {
         button.disabled = false;
         button.textContent = action;
@@ -241,7 +242,7 @@ export function confirmButton(label, question, action) {
     no.focus();
   } }, label);
   const reset = () => { box.replaceChildren(ask); ask.focus(); };
-  const no = h('button', { type: 'button', class: 'button text', onclick: reset }, 'Keep');
+  const no = h('button', { type: 'button', class: 'button text', onclick: reset }, tr`Keep`);
   const yes = h('button', { type: 'button', class: 'button text danger', onclick: async () => {
     yes.disabled = true;
     try {
@@ -325,7 +326,7 @@ export async function ask(title, body, action) {
     h('h2', {}, title), h('p', {}, body),
     h('div', { class: 'form-actions' },
       h('button', { type: 'button', class: 'button primary', onclick: () => { isYes = true; dialog.close(); } }, action),
-      h('button', { type: 'button', class: 'button text', autofocus: true, onclick: () => dialog.close() }, 'Cancel')));
+      h('button', { type: 'button', class: 'button text', autofocus: true, onclick: () => dialog.close() }, tr`Cancel`)));
   await closed;
   return isYes;
 }

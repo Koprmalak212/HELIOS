@@ -1,3 +1,4 @@
+import { tr } from '../../../shared/i18n.js';
 // The database on this device (IndexedDB). Everything in it belongs to one person, whose id comes first in every key.
 const NAME = 'helios';
 const VERSION = 1;
@@ -44,7 +45,7 @@ async function run(mode, work) {
   const transaction = db.transaction(['answers', 'galaxies', 'stars'], mode, { durability: 'strict' });
   const finished = new Promise((done, failed) => {
     transaction.oncomplete = done;
-    transaction.onabort = () => failed(transaction.error ?? new Error('The device did not keep it.'));
+    transaction.onabort = () => failed(transaction.error ?? new Error(tr`The device did not keep it.`));
   });
   finished.catch(() => {});
   let result;

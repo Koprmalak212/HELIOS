@@ -195,6 +195,20 @@ copy the folder to another device too. To put one back:
   stays in your account. A comma works as the decimal sign.
 - Timezone. It decides when a new daily star starts and which sky you see.
 - Theme: how HELIOS looks for you, on every device where you sign in. See 4.14.2.
+- Language: English or Dutch (Nederlands), or "Like this browser", the first of the two that the
+  browser asks for, and English when it asks for neither. It belongs to the account, so it is the
+  same on every device where you sign in, and "Save language" starts the page again in it.
+    - Each language is named in itself, and in Dutch the heading also says "Language", for somebody
+      who chose one they cannot read.
+    - Everything HELIOS says is in it: the pages, messages and errors from the server, the editor's
+      own search panel (Ctrl+F) and what it tells a screen reader, and notifications. Dates and
+      numbers are written as the language writes them: "18 december 17:05" in Dutch.
+    - What people wrote stays as they wrote it, and so does what HELIOS writes into notes or files:
+      the name of a new star or sector ("Untitled", "New sector"), the text of a new daily, weekly or
+      monthly star and the names of months and days that templates fill in, the READ ME in a backup
+      file, and the messages that plugins and diagrams make inside their frame.
+    - Before signing in, the sign-in page speaks the language that was chosen last on this device,
+      or else that of the browser.
 - Password: the current password and a new one. Every other browser where the account is signed
   in is signed out, and every token for scripts is revoked. This one stays signed in with a new
   session, so a copy of its cookie stops working too; its other tabs carry on by themselves. A reset link that was made before stops
@@ -736,6 +750,8 @@ The orbit view (/g/<id>?orbit=<star id>):
   about the crew (no names, no colours, no times), not the galaxy's name. Tags are words, not links.
 - A star or sector in Wreckage is not shown; its link works again when it is restored, and goes
   when it is deleted for good. Settings says so next to the link.
+- The page is in the language of whoever opens it, the one their browser asks for (English or
+  Dutch), and the text of the star as it was written.
 - Search engines are told not to index or follow these pages (a header and a meta tag), the
   address is not passed on to other sites, and the page cannot be shown in a frame.
 
@@ -1301,6 +1317,8 @@ Nobody governs a super admin or their own account on the admin page.
   a GIF moves in the bar at the top, and stands still in the comments next to the text.
 - It works on a phone: the sidebar becomes a drawer, the links panel opens over the note, and
   forms are one column. WCAG 2.2 AA is the target for accessibility.
+- In English or Dutch, as each person chooses in Settings (4.3). The Dutch says "je", and keeps the
+  words of the theme: ster, sterrenstelsel, sector, bemanning, Sterrenkaart, Wrakstukken, de Brug.
 
 
 9. SECURITY AND PRIVACY
@@ -1465,12 +1483,17 @@ Files:
       plugin/          what runs in that frame: frame.js, and runtime.js with the API of plugins
       validate.js      checking input
       time.js          dates in the user's timezone
+      speech.js        the language of whoever asks: errors, read-only pages, notifications
       routes/          the API, one file per subject
     shared/            used by the server and the browser: the grammar of links and tags, which star
                        a link leads to, markdown, colours, the names of the themes, and the messages of
                        the live connection
+      i18n.js          the languages: tr`...` around every text, with the English as the key
+      words/nl.js      HELIOS in Dutch: each English text and how it is said in Dutch
     client/            the front end, built by Vite into dist/
-      js/views/        sign in, galaxies, settings (with notifications), joining, the inbox, admin
+      js/views/        sign in, galaxies, settings (with notifications and the language), joining,
+                       the inbox, admin
+      js/boot.js       starts the page: puts the words of the language in place, then the rest
       js/galaxy/       everything inside a galaxy: tree, editor, live connection, Star Map, history,
                        crew, search, find and replace, Warp, backups
       js/device/       what is kept on a device: galaxies for working offline, and backups in a folder
@@ -1490,6 +1513,7 @@ Files:
 Data model (SQLite):
 
   users          email, password hash, display name, colour, location, timezone, theme, the
+                 language (empty for that of the browser), the
                  account type (user, admin or super admin), when it was locked, the secret
                  of two-step sign-in and the step of its last code, and the
                  name of the profile picture. Its files are in data/pictures/people/<user>: large and small
@@ -1566,6 +1590,9 @@ The text, links, tags and search index of a star all come from its live document
 source of its text. Importing, restoring and rewriting links after a rename are edits to that
 document, so they reach everybody who has the star open.
 
+An error is {error, fields}: a message, and one for each field that is wrong. They are in the language
+of the account, or else the one the browser asks for (Accept-Language).
+
 The API (everything under /api; everything except signing in needs a session, or under
 /api/galaxies/<g> a token for scripts, see 4.17):
 
@@ -1579,6 +1606,7 @@ The API (everything under /api; everything except signing in needs a session, or
     GET    /me                                who is signed in
     PUT    /settings                          name, colour, location, timezone
     PUT    /account/theme                     {theme}: the key of one of the themes
+    PUT    /account/language                  {language}: en, nl, or null for that of the browser
     PUT    /account/picture                   your profile picture, the bytes are the body
     DELETE /account/picture                   back to your initials
     GET    /people/:id/picture/:name/:version  somebody's picture: small, large, small-still or
@@ -1825,7 +1853,7 @@ The API (everything under /api; everything except signing in needs a session, or
 12. TESTS
 ---------
 
-494 tests in 65 files, run with "npm test". Each runs on its own temporary database. They cover
+501 tests in 66 files, run with "npm test". Each runs on its own temporary database. They cover
 accounts and sign-in, galaxies and crew, links and tags, writing together over the live connection,
 the Star Map data, timezone places, the seed, stars and sectors, the sun photograph, the grammar of
 links and tags, import and export, the history, find and replace, Wreckage, backups (what is in them, what stays, comparing, putting back,
@@ -1834,7 +1862,9 @@ constellations, the rules of follow mode, daily stars with
 their template, carried tasks and month, properties, unlinked mentions, the formatting commands and / menu,
 what the service worker keeps, tokens for scripts with what they can and cannot reach, and
 webhooks: refused local addresses, signed batches, retries and turning off, themes and snippets, whether
-every text in every theme can be read, plugins: who installs them, what they may reach, changed packages, the policy of their frame, and the files and places of the sky. All pass.
+every text in every theme can be read, plugins: who installs them, what they may reach, changed packages, the policy of their frame, and the files and places of the sky, and the languages: that every text of the code has
+Dutch with the same things filled in, and that errors and read-only pages come in the language of
+whoever asks. All pass.
 
 
 13. WHAT IS NOT BUILT

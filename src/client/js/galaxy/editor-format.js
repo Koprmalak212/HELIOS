@@ -4,6 +4,7 @@ import { startCompletion } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import { EditorSelection } from '@codemirror/state';
 import { dayIn, isTaskLine, QUICK_DAYS, repeatIn } from '../../../shared/tasks.js';
+import { tr } from '../../../shared/i18n.js';
 
 /* Marks around words: **bold**, *italic*, ~~strikethrough~~, `code` */
 
@@ -221,31 +222,31 @@ export const commands = {
 /* The / menu */
 
 const ITEMS = [
-  { label: 'Heading 1', hint: '#', keys: ['h1', 'title'], run: commands.h1 },
-  { label: 'Heading 2', hint: '##', keys: ['h2', 'subtitle'], run: commands.h2 },
-  { label: 'Heading 3', hint: '###', keys: ['h3'], run: commands.h3 },
-  { label: 'Bulleted list', hint: '-', keys: ['bullet', 'unordered', 'ul'], run: commands.bullet },
-  { label: 'Numbered list', hint: '1.', keys: ['ordered', 'ol'], run: commands.number },
-  { label: 'Task', hint: '- [ ]', keys: ['checkbox', 'to-do'], run: commands.task },
-  { label: 'Due day…', hint: '📅', keys: ['due', 'deadline', 'reminder'], run: (view, tools) => tools.chooseDay((due) => change((state) => setDue(state, due))(view)) },
-  ...QUICK_DAYS.map(([label, dayOf]) => ({ label: `Due ${label === 'Monday' ? label : label.toLowerCase()}`, hint: '📅', keys: ['next'], isExtra: true, run: (view, tools) => change((state) => setDue(state, dayOf(tools.today())))(view) })),
-  { label: 'Repeat', hint: '🔁 every week', keys: ['recurring', 'recurrence', 'every', 'again'], run: change(setRepeat) },
-  { label: 'Quote', hint: '>', keys: ['blockquote', 'citation'], run: commands.quote },
-  { label: 'Code block', hint: '```', keys: ['fence', 'snippet'], run: commands.codeBlock },
-  { label: 'Divider', hint: '---', keys: ['line', 'rule', 'hr', 'separator'], run: commands.divider },
-  { label: 'Table', hint: '| |', keys: ['grid', 'columns'], run: commands.table },
-  { label: 'Callout', hint: '> [!note]', keys: ['note', 'tip', 'warning', 'info', 'admonition'], run: commands.callout },
-  { label: 'Math', hint: '$$', keys: ['equation', 'latex', 'tex', 'katex', 'chemistry'], run: commands.math },
-  { label: 'Diagram', hint: 'mermaid', keys: ['mermaid', 'flowchart', 'sequence', 'mindmap', 'gantt', 'timeline'], run: commands.diagram },
-  { label: 'Graph', hint: 'y = f(x)', keys: ['function', 'plot', 'formula'], run: commands.graph },
-  { label: 'Calculation', hint: '2 + 3 =', keys: ['sum', 'calculator', 'answer'], run: commands.sum },
-  { label: 'Chart', hint: 'bar, line, pie', keys: ['bar', 'line', 'pie', 'scatter', 'data', 'csv'], run: commands.chart },
-  { label: 'List of stars', hint: 'dataview', keys: ['dataview', 'query', 'table', 'stars'], run: commands.query },
-  { label: 'Link to a star', hint: '[[ ]]', keys: ['wiki', 'star'], run: commands.link },
-  { label: 'Embed a star', hint: '![[ ]]', keys: ['star', 'transclude', 'include', 'show'], run: commands.embed },
-  { label: 'Today’s date', hint: 'YYYY-MM-DD', keys: ['date', 'day'], run: (view, tools) => change((state) => insertText(state, tools.today()))(view) },
-  { label: 'Template…', hint: 'from this galaxy', keys: ['template', 'snippet'], run: (view, tools) => tools.chooseTemplate() },
-  { label: 'Picture or file', hint: 'from your device', keys: ['image', 'photo', 'upload', 'file', 'pdf', 'attachment', 'audio', 'sound', 'document'], run: (view, tools) => tools.choosePictures(), needsPictures: true },
+  { label: tr`Heading 1`, hint: '#', keys: ['h1', 'title'], run: commands.h1 },
+  { label: tr`Heading 2`, hint: '##', keys: ['h2', 'subtitle'], run: commands.h2 },
+  { label: tr`Heading 3`, hint: '###', keys: ['h3'], run: commands.h3 },
+  { label: tr`Bulleted list`, hint: '-', keys: ['bullet', 'unordered', 'ul'], run: commands.bullet },
+  { label: tr`Numbered list`, hint: '1.', keys: ['ordered', 'ol'], run: commands.number },
+  { label: tr`Task`, hint: '- [ ]', keys: ['checkbox', 'to-do'], run: commands.task },
+  { label: tr`Due day…`, hint: '📅', keys: ['due', 'deadline', 'reminder'], run: (view, tools) => tools.chooseDay((due) => change((state) => setDue(state, due))(view)) },
+  ...QUICK_DAYS.map(([, dayOf, label]) => ({ label, hint: '📅', keys: ['next'], isExtra: true, run: (view, tools) => change((state) => setDue(state, dayOf(tools.today())))(view) })),
+  { label: tr`Repeat`, hint: tr`🔁 every week`, keys: ['recurring', 'recurrence', 'every', 'again'], run: change(setRepeat) },
+  { label: tr`Quote`, hint: '>', keys: ['blockquote', 'citation'], run: commands.quote },
+  { label: tr`Code block`, hint: '```', keys: ['fence', 'snippet'], run: commands.codeBlock },
+  { label: tr`Divider`, hint: '---', keys: ['line', 'rule', 'hr', 'separator'], run: commands.divider },
+  { label: tr`Table`, hint: '| |', keys: ['grid', 'columns'], run: commands.table },
+  { label: tr`Callout`, hint: '> [!note]', keys: ['note', 'tip', 'warning', 'info', 'admonition'], run: commands.callout },
+  { label: tr`Math`, hint: '$$', keys: ['equation', 'latex', 'tex', 'katex', 'chemistry'], run: commands.math },
+  { label: tr`Diagram`, hint: 'mermaid', keys: ['mermaid', 'flowchart', 'sequence', 'mindmap', 'gantt', 'timeline'], run: commands.diagram },
+  { label: tr`Graph`, hint: 'y = f(x)', keys: ['function', 'plot', 'formula'], run: commands.graph },
+  { label: tr`Calculation`, hint: '2 + 3 =', keys: ['sum', 'calculator', 'answer'], run: commands.sum },
+  { label: tr`Chart`, hint: tr`bar, line, pie`, keys: ['bar', 'line', 'pie', 'scatter', 'data', 'csv'], run: commands.chart },
+  { label: tr`List of stars`, hint: 'dataview', keys: ['dataview', 'query', 'table', 'stars'], run: commands.query },
+  { label: tr`Link to a star`, hint: '[[ ]]', keys: ['wiki', 'star'], run: commands.link },
+  { label: tr`Embed a star`, hint: '![[ ]]', keys: ['star', 'transclude', 'include', 'show'], run: commands.embed },
+  { label: tr`Today’s date`, hint: 'YYYY-MM-DD', keys: ['date', 'day'], run: (view, tools) => change((state) => insertText(state, tools.today()))(view) },
+  { label: tr`Template…`, hint: tr`from this galaxy`, keys: ['template', 'snippet'], run: (view, tools) => tools.chooseTemplate() },
+  { label: tr`Picture or file`, hint: tr`from your device`, keys: ['image', 'photo', 'upload', 'file', 'pdf', 'attachment', 'audio', 'sound', 'document'], run: (view, tools) => tools.choosePictures(), needsPictures: true },
 ];
 
 /** The / that opens the menu: at the start of a line or after a space, with letters or digits after it. */

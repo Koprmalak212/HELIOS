@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { tr } from '../../shared/i18n.js';
 
 // Whether the sun, the sky, the maps and moving profile pictures may move.
 
@@ -22,7 +23,7 @@ REDUCED.addEventListener('change', changed);
 
 /** Stops and starts everything that moves. With reduced motion there is nothing to stop. */
 export function pauseButton() {
-  const label = () => (paused ? 'Play animation' : 'Pause animation');
+  const label = () => (paused ? tr`Play animation` : tr`Pause animation`);
   const button = h('button', { type: 'button', class: 'button text', hidden: REDUCED.matches, onclick: () => {
     paused = !paused;
     button.textContent = label();

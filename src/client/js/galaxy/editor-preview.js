@@ -7,6 +7,7 @@ import { keymap, showTooltip, tooltips, ViewPlugin } from '@codemirror/view';
 import { render, renderWords } from '../../../shared/markdown.js';
 import { h } from '../dom.js';
 import { pageMemory, showNodes } from './markdown-view.js';
+import { tr } from '../../../shared/i18n.js';
 
 const PAUSE = 250;
 /** How long the last drawing stays while the next one is made. */
@@ -43,7 +44,7 @@ export function blockPreview({ space, star, isWanted }) {
   function create(view) {
     const memory = pageMemory();
     const dom = h('div', {
-      class: 'cm-preview note', role: 'region', 'aria-label': 'Preview',
+      class: 'cm-preview note', role: 'region', 'aria-label': tr`Preview`,
       // A click in the card leaves the cursor in the text, unless it is on something that works.
       onmousedown: (event) => { if (!event.target.closest('a, button, summary, [tabindex]')) event.preventDefault(); },
     });

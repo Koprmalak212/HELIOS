@@ -1,12 +1,13 @@
 // Draws the charts of chart.js: bars, lines, points and pies, as a tree of SVG (see plot.js).
 import { MOST_BARS } from './chart.js';
 import { AXIS, el, FONT, GRID, INK_3, label, numberText, px, SERIES, shorten, SURFACE, svg, ticksFor, tickText, widthOf } from './plot.js';
+import { tr } from './i18n.js';
 
 /** Parts of a pie. With more, the smallest ones together are one part. */
 const MOST_SLICES = 6;
 
-const KIND = { bar: 'Bar chart', line: 'Line chart', scatter: 'Scatter chart', pie: 'Pie chart' };
-export const chartName = ({ type, title, names, series }) => `${KIND[type]}${title ? `: ${title}` : ''}. ${series.map((one) => one.name).join(', ')}, ${names.length} ${names.length === 1 ? 'row' : 'rows'}`;
+const KIND = { bar: tr`Bar chart`, line: tr`Line chart`, scatter: tr`Scatter chart`, pie: tr`Pie chart` };
+export const chartName = ({ type, title, names, series }) => `${KIND[type]}${title ? `: ${title}` : ''}. ${series.map((one) => one.name).join(', ')}, ${names.length === 1 ? tr`1 row` : tr`${names.length} rows`}`;
 
 const line = (x1, y1, x2, y2, stroke) => el('line', { x1: px(x1), y1: px(y1), x2: px(x2), y2: px(y2), stroke, 'stroke-width': 1 });
 const valuesIn = ({ series }) => series.flatMap((one) => one.values).filter((value) => value !== null);
@@ -183,7 +184,7 @@ function scatter(data, width) {
 function pie(data, width) {
   const all = data.names.map((name, i) => ({ name, value: data.series[0].values[i] ?? 0 })).filter((one) => one.value > 0).sort((a, b) => b.value - a.value);
   const rest = all.length > MOST_SLICES ? all.slice(MOST_SLICES - 1) : [];
-  const slices = rest.length ? [...all.slice(0, MOST_SLICES - 1), { name: `${rest.length} others`, value: rest.reduce((sum, one) => sum + one.value, 0) }] : all;
+  const slices = rest.length ? [...all.slice(0, MOST_SLICES - 1), { name: tr`${rest.length} others`, value: rest.reduce((sum, one) => sum + one.value, 0) }] : all;
   const total = slices.reduce((sum, one) => sum + one.value, 0);
   const isNarrow = width < 420;
   const r = isNarrow ? Math.min(100, width / 2 - 10) : 110;

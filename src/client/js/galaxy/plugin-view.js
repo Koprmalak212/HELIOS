@@ -1,4 +1,5 @@
 import { h, s } from '../dom.js';
+import { tr } from '../../../shared/i18n.js';
 
 /* What a plugin shows. It runs without a page and only describes elements, as trees of { i, t, a, s, e, c }: an id, a tag,
    attributes, styles, the events it listens to and what is inside. Here they become real elements, and only those on
@@ -153,7 +154,7 @@ export function pluginView(root, { prefix, send, markdown, openStar, openSite, r
     if (tree === null || typeof tree !== 'object') return null;
     const real = refs?.[tree.r];
     if (!real) count += 1;
-    if (count > MOST_NODES || deep > MOST_DEEP) throw new Error(`It showed too much at once: at most ${MOST_NODES} elements.`);
+    if (count > MOST_NODES || deep > MOST_DEEP) throw new Error(tr`It showed too much at once: at most ${MOST_NODES} elements.`);
     if (real && tree.u) return real.node;
     const tag = String(tree.t).toLowerCase();
     if (NEVER.has(tag)) return null;
@@ -173,7 +174,7 @@ export function pluginView(root, { prefix, send, markdown, openStar, openSite, r
     const made = list.map((one) => {
       if (typeof one !== 'string') return build(one);
       size += one.length;
-      if (size > MOST_TEXT) throw new Error('It showed too much text at once.');
+      if (size > MOST_TEXT) throw new Error(tr`It showed too much text at once.`);
       return one;
     });
     const kept = new Set(made);

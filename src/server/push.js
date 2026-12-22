@@ -117,14 +117,16 @@ export function pushNotifications({ db, now = () => new Date(), subject = proces
     return result;
   }
 
-  /** What one notification says, and where clicking it goes. */
-  function told(row) {
-    const who = row.actor ?? 'A former member';
-    const what = row.kind === 'mention' ? 'mentioned you' : 'answered your comment';
+  /** What one notification says, in the language of whoever reads it, and where clicking it goes. */
+  function told(row, say) {
+    const who = row.actor ?? say('A former member');
     const excerpt = row.body.length > 200 ? `${row.body.slice(0, 199)}…` : row.body;
+    let title;
+    if (row.kind === 'mention') title = row.starId === null ? say(`${who} mentioned you`) : say(`${who} mentioned you in “${row.starTitle}”`);
+    else title = row.starId === null ? say(`${who} answered your comment`) : say(`${who} answered your comment in “${row.starTitle}”`);
     return {
       tag: `helios-${row.id}`,
-      title: row.starId === null ? `${who} ${what}` : `${who} ${what} in “${row.starTitle}”`,
+      title,
       body: `${row.galaxyName}: ${excerpt}`,
       url: row.starId === null ? '/inbox' : `/g/${row.galaxyId}/star/${row.starId}?comment=${row.commentId}`,
     };
@@ -152,12 +154,12 @@ export function pushNotifications({ db, now = () => new Date(), subject = proces
       return tell(userId, sid);
     },
     /** What a browser shows, once: after this it only hears of what is newer. */
-    news: db.transaction((userId, endpoint) => {
+    news: db.transaction((userId, endpoint, say = (text) => text) => {
       const kept = URL.canParse(endpoint ?? '') ? new URL(endpoint).href : '';
       const mine = subscription.get(kept, userId);
       if (!mine) return [];
-      const found = news.all({ user: userId, through: mine.through }).map(told);
-      if (mine.testAt) found.unshift({ tag: 'helios-test', title: 'Notifications work', body: 'This is how HELIOS tells you about a mention or an answer.', url: '/settings' });
+      const found = news.all({ user: userId, through: mine.through }).map((row) => told(row, say));
+      if (mine.testAt) found.unshift({ tag: 'helios-test', title: say('Notifications work'), body: say('This is how HELIOS tells you about a mention or an answer.'), url: '/settings' });
       shown.run(newest.get(userId), kept);
       return found;
     }),

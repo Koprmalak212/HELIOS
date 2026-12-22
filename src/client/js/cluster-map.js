@@ -4,6 +4,7 @@ import { h } from './dom.js';
 import { drawStreaks, farLayers, gasFor, glintSprite, milkyWay, painted, seeded, twinklers, withAlpha } from './galaxy/map-sky.js';
 import { isStill } from './motion.js';
 import { themeColors } from './theme.js';
+import { tr } from '../../shared/i18n.js';
 
 /* The Cluster Map: the galaxies of a cluster as they hang together in space. Every galaxy is a link with its name, and
    a canvas behind the links draws the galaxies, the light between them and the sky. */
@@ -111,7 +112,7 @@ export function clusterMap({ id, name, galaxies, pairs, caption, about, open }) 
   const most = Math.max(1, ...pairs.map((pair) => pair.total));
   // Stars are light on dark, also when the page is not.
   const node = h('div', { class: 'cluster-map night' }, canvas,
-    h('ul', { 'aria-label': `Galaxies of ${name}` }, bodies.map((body) => h('li', {}, body.link))), card);
+    h('ul', { 'aria-label': tr`Galaxies of ${name}` }, bodies.map((body) => h('li', {}, body.link))), card);
 
   let size = { width: 0, height: 0, dense: 1 };
   let hovered = null;

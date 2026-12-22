@@ -2,6 +2,7 @@
 import { calculator, readMeaning } from './calc.js';
 import { compile, SourceError } from './formula.js';
 import { AXIS, el, FONT, GRID, INK_3, label, numberText, px, SERIES, svg, ticksFor, tickText, widthOf } from './plot.js';
+import { tr } from './i18n.js';
 
 const MOST_FUNCTIONS = 6;
 const FAR = 1e9;
@@ -69,7 +70,7 @@ export function readGraph(source, { first = 0, given = [], values = {}, above = 
   const constant = (text) => {
     const { at, uses: own } = compile(text, { names: names.names });
     use([...own].map((one) => names.names.get(one)));
-    if (!Number.isFinite(at())) fail(`“${text.trim()}” is not a number.`);
+    if (!Number.isFinite(at())) fail(tr`“${text.trim()}” is not a number.`);
     return at();
   };
   const add = (name, text) => {
@@ -85,8 +86,8 @@ export function readGraph(source, { first = 0, given = [], values = {}, above = 
     if (title) [, graph.title] = title;
     else if (range) {
       const ends = [constant(range[2]), constant(range[3])];
-      if (!(ends[0] < ends[1])) fail(`“${text}” should go from a smaller number to a larger one.`);
-      if (Math.max(...ends.map(Math.abs)) > FAR || ends[1] - ends[0] < 1e-9) fail(`“${text}” is a range HELIOS cannot draw.`);
+      if (!(ends[0] < ends[1])) fail(tr`“${text}” should go from a smaller number to a larger one.`);
+      if (Math.max(...ends.map(Math.abs)) > FAR || ends[1] - ends[0] < 1e-9) fail(tr`“${text}” is a range HELIOS cannot draw.`);
       graph[range[1].toLowerCase()] = ends;
     } else if (named) {
       add(text, named[1]);
@@ -94,12 +95,12 @@ export function readGraph(source, { first = 0, given = [], values = {}, above = 
       if (meaning?.params) learn(text, first + row);
     } else if (meaning && !meaning.params && meaning.name !== 'x') {
       use(learn(text, first + row).from);
-    } else if (/=/.test(text)) fail(`“${text}” should start with y = or f(x) =.`);
+    } else if (/=/.test(text)) fail(tr`“${text}” should start with y = or f(x) =.`);
     // "graph: sin(x)" without y = is clear enough.
     else add(`y = ${text}`, text);
   }
-  if (!graph.functions.length) fail('Write a formula, such as y = sin(x), x from -10 to 10.');
-  if (graph.functions.length > MOST_FUNCTIONS) fail(`A graph can have ${MOST_FUNCTIONS} functions at most.`);
+  if (!graph.functions.length) fail(tr`Write a formula, such as y = sin(x), x from -10 to 10.`);
+  if (graph.functions.length > MOST_FUNCTIONS) fail(tr`A graph can have ${MOST_FUNCTIONS} functions at most.`);
   return graph;
 }
 
@@ -181,7 +182,7 @@ export function graphSvg(graph, view, width, height) {
   const largest = ({ ticks }) => Math.max(...ticks.map(Math.abs));
   const inside = (at, size) => at >= 0 && at <= size;
   const line = (x1, y1, x2, y2, stroke) => el('line', { x1: px(x1), y1: px(y1), x2: px(x2), y2: px(y2), stroke, 'stroke-width': 1 });
-  const name = `Graph of ${graph.functions.map((one) => one.name).join(' and ')}, x from ${numberText(view.x[0])} to ${numberText(view.x[1])}`;
+  const name = tr`Graph of ${graph.functions.map((one) => one.name).join(tr` and `)}, x from ${numberText(view.x[0])} to ${numberText(view.x[1])}`;
   return svg(width, height, graph.title ? `${graph.title}. ${name}` : name,
     // A picture in the picture cuts off what is outside it.
     el('svg', { x: frame.left, y: frame.top, width: px(frame.width), height: px(frame.height) },

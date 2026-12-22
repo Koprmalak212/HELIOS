@@ -6,6 +6,7 @@ import { emitter } from '../emitter.js';
 import { aboutNewStar, aheadOf, answerHere, keptAnswer, starHere, textIn, withNewStars, WORTH_KEEPING } from './answers.js';
 import { isLocal, mark, newLocalId, setMark } from './mark.js';
 import { allOf, forgetAll, got, read, write } from './store.js';
+import { tr } from '../../../shared/i18n.js';
 
 /** How long the server may take to answer before this device answers, as long as there is no live connection. */
 const PATIENCE = 4000;
@@ -149,7 +150,7 @@ export function openDevice() {
     if (local && isLocal(Number(local[2]))) {
       const star = await settledStar(galaxy, Number(local[2]));
       if (star?.moved) return send(`/galaxies/${galaxy}/${local[1]}/${star.moved}${local[3]}${search && `?${search}`}`);
-      if (local[1] === 'pins') throw new ApiError(0, 'This star has not reached HELIOS yet. Pinning it needs a connection.');
+      if (local[1] === 'pins') throw new ApiError(0, tr`This star has not reached HELIOS yet. Pinning it needs a connection.`);
       return aboutNewStar(method, user, galaxy, star, local[3], body);
     }
     if (!keeps(galaxy)) return send();

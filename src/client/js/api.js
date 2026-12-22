@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n.js';
 export class ApiError extends Error {
   constructor(status, message, fields = {}) {
     super(message);
@@ -6,7 +7,7 @@ export class ApiError extends Error {
   }
 }
 
-const unreachable = () => new ApiError(0, 'HELIOS cannot be reached. Check your connection and try again.');
+const unreachable = () => new ApiError(0, tr`HELIOS cannot be reached. Check your connection and try again.`);
 /** What a proxy in front of HELIOS says when HELIOS itself is not there. */
 const FROM_A_PROXY = [502, 503, 504];
 
@@ -26,7 +27,7 @@ export async function request(method, path, body, type = 'application/json') {
   const data = await response.json().catch(() => null);
   if (data === null && FROM_A_PROXY.includes(response.status)) throw unreachable();
   if (!response.ok || data === null) {
-    throw new ApiError(response.status, data?.error ?? 'Something went wrong. Try again in a moment.', data?.fields);
+    throw new ApiError(response.status, data?.error ?? tr`Something went wrong. Try again in a moment.`, data?.fields);
   }
   return data;
 }
@@ -48,7 +49,7 @@ function upload(path, body, type, onSent) {
       const data = sending.response;
       if (sending.status === 204) return done(null);
       if (sending.status < 200 || sending.status > 299 || data === null) {
-        return failed(new ApiError(sending.status, data?.error ?? 'Something went wrong. Try again in a moment.', data?.fields));
+        return failed(new ApiError(sending.status, data?.error ?? tr`Something went wrong. Try again in a moment.`, data?.fields));
       }
       done(data);
     };

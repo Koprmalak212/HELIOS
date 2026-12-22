@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { h } from './dom.js';
 import { icon } from './ui.js';
+import { tr } from '../../shared/i18n.js';
 
 // The bell in the header: how many mentions, replies and reminders are new. It asks the server on every page, when the
 // live connection of a galaxy says that something came in, and now and then on a page that stays open: a task is due
@@ -9,7 +10,7 @@ import { icon } from './ui.js';
 let unread = 0;
 
 function draw(link) {
-  link.setAttribute('aria-label', unread ? `Inbox, ${unread} new` : 'Inbox');
+  link.setAttribute('aria-label', unread ? tr`Inbox, ${unread} new` : tr`Inbox`);
   link.title = link.getAttribute('aria-label');
   const count = link.querySelector('.inbox-count');
   count.textContent = unread > 99 ? '99+' : String(unread);

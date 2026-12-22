@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { tr } from '../../shared/i18n.js';
 
 /** Signing out: this browser shows no notifications any more, so that whoever signs in next does not get them. */
 export const forgetPush = () => Promise.resolve(navigator.serviceWorker?.getRegistration())
@@ -22,7 +23,7 @@ export function keepShell() {
   const offer = (worker) => {
     if (document.querySelector('.update-note')) return;
     const note = h('div', { class: 'update-note', role: 'status' },
-      h('span', {}, 'A new version of HELIOS is ready.'),
+      h('span', {}, tr`A new version of HELIOS is ready.`),
       h('button', {
         type: 'button',
         class: 'button',
@@ -30,8 +31,8 @@ export function keepShell() {
           isReloading = true;
           worker.postMessage({ type: 'skip-waiting' });
         },
-      }, 'Reload'),
-      h('button', { type: 'button', class: 'button text', onclick: () => note.remove() }, 'Later'));
+      }, tr`Reload`),
+      h('button', { type: 'button', class: 'button text', onclick: () => note.remove() }, tr`Later`));
     document.body.append(note);
   };
   navigator.serviceWorker.register('/sw.js').then((registration) => {

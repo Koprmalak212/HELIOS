@@ -4,9 +4,10 @@ import { bookmarklet, clippedText, markdownOf, pageAddress, readClip, titleOf } 
 import { h } from '../dom.js';
 import { todayIn } from '../format.js';
 import { copy, emptyPage, field, form, toast } from '../ui.js';
+import { tr } from '../../../shared/i18n.js';
 
 const LAST = 'helios.clip-galaxy';
-const HOME = 'Clippings'; // the sector that clippings go to until you choose another
+const HOME = tr`Clippings`; // the sector that clippings go to until you choose another
 const MADE = 'new';
 /** Above this a text does not fit in one request with the title. It goes after it, on its own. */
 const IN_ONE = 60_000;
@@ -24,8 +25,8 @@ export async function clipView(app) {
   const mine = galaxies.filter(({ role }) => role !== 'viewer');
   if (!mine.length) {
     return {
-      title: 'Clip a web page',
-      content: h('div', { class: 'narrow' }, emptyPage('There is no galaxy to clip to', 'A clipping becomes a star in a galaxy where you can write. Make one first, and use the bookmark again.', h('a', { class: 'button primary', href: '/' }, 'Go to your galaxies'))),
+      title: tr`Clip a web page`,
+      content: h('div', { class: 'narrow' }, emptyPage(tr`There is no galaxy to clip to`, tr`A clipping becomes a star in a galaxy where you can write. Make one first, and use the bookmark again.`, h('a', { class: 'button primary', href: '/' }, tr`Go to your galaxies`))),
     };
   }
   let body = clip.text;
@@ -54,8 +55,8 @@ export async function clipView(app) {
       const pathOf = (one) => (one ? [...pathOf(byId.get(one.parentId)), one.name] : []);
       const home = found.sectors.find((one) => one.parentId === null && nameKey(one.name) === nameKey(HOME));
       sector.replaceChildren(...[
-        !home && h('option', { value: MADE }, `${HOME} (a new sector)`),
-        h('option', { value: '' }, 'No sector'),
+        !home && h('option', { value: MADE }, tr`${HOME} (a new sector)`),
+        h('option', { value: '' }, tr`No sector`),
         ...found.sectors.map((one) => [one.id, pathOf(one).join(' / ')]).sort((a, b) => a[1].localeCompare(b[1])).map(([value, name]) => h('option', { value }, name)),
       ].filter(Boolean));
       sector.value = home ? String(home.id) : MADE;
@@ -78,9 +79,9 @@ export async function clipView(app) {
     await loading;
     const path = `/galaxies/${galaxy.value}`;
     const title = values.title.trim().replace(/\s+/g, ' ');
-    const wrong = !title ? { title: 'Give the star a title.' } : nameProblem(title) ? { title: nameProblem(title) }
-      : values.url.trim() && !pageAddress(values.url) ? { url: 'Enter an address like https://example.com/page, or leave it empty.' } : null;
-    if (wrong) throw new ApiError(400, 'Please check the marked field.', wrong);
+    const wrong = !title ? { title: tr`Give the star a title.` } : nameProblem(title) ? { title: nameProblem(title) }
+      : values.url.trim() && !pageAddress(values.url) ? { url: tr`Enter an address like https://example.com/page, or leave it empty.` } : null;
+    if (wrong) throw new ApiError(400, tr`Please check the marked field.`, wrong);
     let sectorId = Number(sector.value) || null;
     if (sector.value === MADE) {
       sectorId = (await api.post(`${path}/sectors`, { name: HOME, parentId: null })).id;
@@ -95,37 +96,37 @@ export async function clipView(app) {
     // What was clipped does not stay in the address, nor in the history of the browser.
     history.replaceState(null, '', '/clip');
     const name = mine.find((one) => String(one.id) === galaxy.value).name;
-    const heading = h('h1', { tabindex: -1 }, 'Clipped');
+    const heading = h('h1', { tabindex: -1 }, tr`Clipped`);
     content.replaceChildren(
       h('div', { class: 'page-head' }, heading),
-      h('p', {}, '“', title, '” is a star in ', name, sectorId ? `, in ${sector.selectedOptions[0].textContent}` : '', '.'),
+      h('p', {}, '“', title, tr`” is a star in `, name, sectorId ? tr`, in ${sector.selectedOptions[0].textContent}` : '', '.'),
       h('div', { class: 'form-actions' },
-        h('a', { class: 'button primary', href: `/g/${galaxy.value}/star/${id}` }, 'Open the star'),
+        h('a', { class: 'button primary', href: `/g/${galaxy.value}/star/${id}` }, tr`Open the star`),
         // Only a window that the bookmark opened can be closed from here.
-        window.opener && h('button', { type: 'button', class: 'button text', onclick: () => window.close() }, 'Close this window')));
+        window.opener && h('button', { type: 'button', class: 'button text', onclick: () => window.close() }, tr`Close this window`)));
     heading.focus();
   }
 
   const content = h('div', { class: 'narrow clip-page' },
-    h('div', { class: 'page-head' }, h('h1', {}, 'Clip a web page')),
-    !isFilled && h('p', { class: 'page-intro' }, 'Paste what you want to keep. With the bookmark from ', h('a', { href: '/settings#web-clipper' }, 'Settings'), ' this fills itself in.'),
-    clip.isCut && h('p', { class: 'page-intro' }, 'This page is very long, so only its first part came along. Select a part of it to clip just that.'),
-    form({ action: 'Clip', busy: 'Clipping…', guard: true, submit: save },
-      field('Title', h('input', { name: 'title', value: starTitle(title), maxlength: MAX_NAME, autocomplete: 'off', autofocus: !isFilled })),
-      field('Address', h('input', { name: 'url', type: 'url', value: clip.url ?? '', autocomplete: 'off', placeholder: 'https://' })),
-      h('div', { class: 'pair' }, field('Galaxy', galaxy), field('Sector', sector)),
-      field('Text', h('textarea', { name: 'text', rows: 14 }, body), { hint: 'In markdown. Change it before you clip, or later in the star.' })));
-  return { title: 'Clip a web page', content };
+    h('div', { class: 'page-head' }, h('h1', {}, tr`Clip a web page`)),
+    !isFilled && h('p', { class: 'page-intro' }, tr`Paste what you want to keep. With the bookmark from `, h('a', { href: '/settings#web-clipper' }, tr`Settings`), tr` this fills itself in.`),
+    clip.isCut && h('p', { class: 'page-intro' }, tr`This page is very long, so only its first part came along. Select a part of it to clip just that.`),
+    form({ action: tr`Clip`, busy: tr`Clipping…`, guard: true, submit: save },
+      field(tr`Title`, h('input', { name: 'title', value: starTitle(title), maxlength: MAX_NAME, autocomplete: 'off', autofocus: !isFilled })),
+      field(tr`Address`, h('input', { name: 'url', type: 'url', value: clip.url ?? '', autocomplete: 'off', placeholder: 'https://' })),
+      h('div', { class: 'pair' }, field(tr`Galaxy`, galaxy), field(tr`Sector`, sector)),
+      field(tr`Text`, h('textarea', { name: 'text', rows: 14 }, body), { hint: tr`In markdown. Change it before you clip, or later in the star.` })));
+  return { title: tr`Clip a web page`, content };
 }
 
 /** Where you get the bookmark, on the Settings page. */
 export function clipperCard() {
   const code = bookmarklet(location.origin);
   return h('section', { class: 'card', 'aria-labelledby': 'web-clipper' },
-    h('h2', { id: 'web-clipper' }, 'Web clipper'),
-    h('p', {}, 'Drag this button to your bookmarks bar. Click it there on any web page to keep the text you selected, or else the whole article, as a star.'),
+    h('h2', { id: 'web-clipper' }, tr`Web clipper`),
+    h('p', {}, tr`Drag this button to your bookmarks bar. Click it there on any web page to keep the text you selected, or else the whole article, as a star.`),
     h('div', { class: 'form-actions' },
-      h('a', { class: 'button clip-bookmark', href: code, onclick: (event) => { event.preventDefault(); toast('Drag it to your bookmarks bar. It works from there.'); } }, 'Clip to HELIOS'),
-      h('button', { type: 'button', class: 'button text', onclick: () => copy(code, 'Copied. Make a bookmark and paste this as its address.') }, 'Copy its code')),
-    h('p', { class: 'hint' }, 'It works while you are signed in here, and keeps nothing before you press Clip. Without it, you can ', h('a', { href: '/clip' }, 'clip a page by hand'), '.'));
+      h('a', { class: 'button clip-bookmark', href: code, onclick: (event) => { event.preventDefault(); toast(tr`Drag it to your bookmarks bar. It works from there.`); } }, tr`Clip to HELIOS`),
+      h('button', { type: 'button', class: 'button text', onclick: () => copy(code, tr`Copied. Make a bookmark and paste this as its address.`) }, tr`Copy its code`)),
+    h('p', { class: 'hint' }, tr`It works while you are signed in here, and keeps nothing before you press Clip. Without it, you can `, h('a', { href: '/clip' }, tr`clip a page by hand`), '.'));
 }

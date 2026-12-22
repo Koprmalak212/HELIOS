@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { plural } from '../format.js';
 import { empty, icon } from '../ui.js';
+import { locale, tr } from '../../../shared/i18n.js';
 
 const PAGE = 50; // rows shown at a time in each part
 const IDS = { broken: 'broken-links', orphans: 'orphan-stars', duplicates: 'shared-titles' };
@@ -10,7 +11,7 @@ const IDS = { broken: 'broken-links', orphans: 'orphan-stars', duplicates: 'shar
 /** Why a broken link cannot become a star as it is written, or null. */
 function problemOf(target) {
   const names = target.replace(/\.md$/i, '').split('/').map((name) => name.trim()).filter((name) => name && name !== '.');
-  return names.length ? names.map(nameProblem).find(Boolean) ?? null : 'It has no title.';
+  return names.length ? names.map(nameProblem).find(Boolean) ?? null : tr`It has no title.`;
 }
 
 /** Links that lead nowhere, stars that nothing links to, and titles that more than one star has. */
@@ -18,12 +19,12 @@ export async function linkHealthView(space) {
   let found = await api.get(`${space.path}/link-health`);
   let isLeft = false;
   const limits = { broken: PAGE, orphans: PAGE, duplicates: PAGE };
-  const heading = h('h1', { tabindex: -1 }, 'Link health');
+  const heading = h('h1', { tabindex: -1 }, tr`Link health`);
   const summary = h('p', { class: 'page-intro', role: 'status' });
   const parts = h('div', { class: 'tasks-list health' });
 
   const starLink = (id) => h('a', { href: space.starPath(id) }, space.star(id).title);
-  const placeOf = (id) => space.star(id).path.join(' / ') || 'At the top';
+  const placeOf = (id) => space.star(id).path.join(' / ') || tr`At the top`;
 
   function brokenRow({ target, stars, count }) {
     const here = stars.filter((id) => space.star(id));
@@ -33,16 +34,16 @@ export async function linkHealthView(space) {
     return h('li', {},
       h('div', { class: 'health-text' },
         h('strong', { class: 'unlit-name' }, target),
-        h('span', { class: 'quiet' }, 'In ', here.slice(0, 3).map((id, i) => [i > 0 && ', ', starLink(id)]), more > 0 && ` and ${plural(more, 'more star')}`),
-        problem && h('span', { class: 'quiet' }, `This cannot be the title of a star. ${problem}`)),
-      space.mayEdit && !problem && h('button', { type: 'button', class: 'button', 'aria-label': `Light “${target}”`, onclick: async (event) => {
+        h('span', { class: 'quiet' }, tr`In `, here.slice(0, 3).map((id, i) => [i > 0 && ', ', starLink(id)]), more > 0 && tr` and ${plural(more, tr`more star`, tr`more stars`)}`),
+        problem && h('span', { class: 'quiet' }, tr`This cannot be the title of a star. ${problem}`)),
+      space.mayEdit && !problem && h('button', { type: 'button', class: 'button', 'aria-label': tr`Light “${target}”`, onclick: async (event) => {
         const { currentTarget: button } = event;
         const at = [...parts.querySelectorAll('#broken-links button')].indexOf(button);
         button.disabled = true;
         await space.lightFromLink(target, here[0]);
         await reload();
         ([...parts.querySelectorAll('#broken-links li button')][at] ?? heading).focus();
-      } }, 'Light'));
+      } }, tr`Light`));
   }
   const orphanRow = (id) => space.star(id) && h('li', {}, h('div', { class: 'health-text' }, starLink(id), h('span', { class: 'quiet' }, placeOf(id))));
   function sharedRow({ title, stars }) {
@@ -56,7 +57,7 @@ export async function linkHealthView(space) {
     if (!total) return null;
     const shown = rows.slice(0, limits[name]);
     return h('section', { id: IDS[name], 'aria-labelledby': `${IDS[name]}-title` },
-      h('h2', { id: `${IDS[name]}-title` }, title, h('span', { class: 'quiet' }, total.toLocaleString('en'))),
+      h('h2', { id: `${IDS[name]}-title` }, title, h('span', { class: 'quiet' }, total.toLocaleString(locale()))),
       h('p', { class: 'hint' }, about),
       h('ul', {}, shown.map(draw)),
       rows.length > shown.length && h('button', { type: 'button', class: 'button', onclick: () => {
@@ -64,31 +65,31 @@ export async function linkHealthView(space) {
         limits[name] += PAGE;
         redraw();
         parts.querySelector(`#${IDS[name]} > ul > li:nth-child(${at + 1}) :is(a, button)`)?.focus();
-      } }, `Show ${Math.min(PAGE, rows.length - shown.length)} more`),
-      rows.length === shown.length && total > rows.length && h('p', { class: 'hint' }, `The first ${rows.length} of ${total.toLocaleString('en')} are here. The rest follow when these are done.`));
+      } }, tr`Show ${Math.min(PAGE, rows.length - shown.length)} more`),
+      rows.length === shown.length && total > rows.length && h('p', { class: 'hint' }, tr`The first ${rows.length} of ${total.toLocaleString(locale())} are here. The rest follow when these are done.`));
   }
 
   function redraw() {
     const { broken, orphans, duplicates } = found;
     const counts = [
-      broken.total && ['broken', plural(broken.total, 'broken link')],
-      orphans.total && ['orphans', plural(orphans.total, 'orphan star')],
-      duplicates.total && ['duplicates', plural(duplicates.total, 'shared title')],
+      broken.total && ['broken', plural(broken.total, tr`broken link`, tr`broken links`)],
+      orphans.total && ['orphans', plural(orphans.total, tr`orphan star`, tr`orphan stars`)],
+      duplicates.total && ['duplicates', plural(duplicates.total, tr`shared title`, tr`shared titles`)],
     ].filter(Boolean);
     summary.replaceChildren(...counts.flatMap(([name, words], i) => [i ? ', ' : '', h('a', { href: `#${IDS[name]}` }, words)]));
     summary.hidden = !counts.length;
     if (!counts.length) {
       parts.replaceChildren(space.stars.length
-        ? empty('Every link leads somewhere', 'All stars are linked, and no two have the same title. What breaks later is listed here.')
-        : empty('No stars yet', 'Broken links, stars without links and titles that are used twice are listed here.'));
+        ? empty(tr`Every link leads somewhere`, tr`All stars are linked, and no two have the same title. What breaks later is listed here.`)
+        : empty(tr`No stars yet`, tr`Broken links, stars without links and titles that are used twice are listed here.`));
       return;
     }
     parts.replaceChildren(...[
-      part('broken', 'Broken links', space.mayEdit
-        ? 'They lead to a star that is not there. Light it, or open the star and change the link.'
-        : 'They lead to a star that is not there.', { total: broken.total, rows: broken.links }, brokenRow),
-      part('orphans', 'Orphan stars', 'No link leads to or from them. The panel next to a star finds where others already name it.', { total: orphans.total, rows: orphans.stars }, orphanRow),
-      part('duplicates', 'Shared titles', 'A plain link goes to the star in the same sector, or else to the highest one. Name the sector to be sure, as in [[Moons/Titan]].',
+      part('broken', tr`Broken links`, space.mayEdit
+        ? tr`They lead to a star that is not there. Light it, or open the star and change the link.`
+        : tr`They lead to a star that is not there.`, { total: broken.total, rows: broken.links }, brokenRow),
+      part('orphans', tr`Orphan stars`, tr`No link leads to or from them. The panel next to a star finds where others already name it.`, { total: orphans.total, rows: orphans.stars }, orphanRow),
+      part('duplicates', tr`Shared titles`, tr`A plain link goes to the star in the same sector, or else to the highest one. Name the sector to be sure, as in [[Moons/Titan]].`,
         { total: duplicates.total, rows: duplicates.titles }, sharedRow),
     ].filter(Boolean));
   }
@@ -116,7 +117,7 @@ export async function linkHealthView(space) {
 
   redraw();
   return {
-    title: `Link health · ${space.galaxy.name}`,
+    title: tr`Link health · ${space.galaxy.name}`,
     content: h('div', { class: 'page' }, h('div', { class: 'page-head' }, heading), summary, parts),
     leave() {
       isLeft = true;

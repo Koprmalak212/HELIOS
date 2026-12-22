@@ -271,6 +271,8 @@ Try it yourself: `npm run seed-stress` adds this galaxy in about two minutes. Th
   [Works with Obsidian](#works-with-obsidian).
 - **Webhooks**: owners get a signed POST when stars are created, changed, deleted or restored (titles, never text);
   local addresses only when the server allows them.
+- **English or Nederlands**: choose the language in Settings, or let HELIOS follow your browser. Errors, read-only pages and
+  notifications speak it too; what people write stays as they wrote it.
 - **Profile pictures**: a photo or a moving GIF in place of your initials, kept in HD. The people you share a galaxy or a cluster
   with see it next to your name, in your comments and in the bar, and a click shows it large.
 - **Admins**: every account is a user, an admin or a super admin. Admins see every account, sign people out and lock
@@ -369,7 +371,7 @@ from HELIOS itself.
 ## How it is built
 
 A Node.js server with an HTTP API and one live connection per tab, a SQLite database, and a front end in plain
-JavaScript. 494 automated tests cover it, and the Star Map is checked for speed with a galaxy of
+JavaScript. 501 automated tests cover it, and the Star Map is checked for speed with a galaxy of
 14,400 stars. A real galaxy of that size comes with it as well: the "Minecraft Wiki STRESS TEST", 14,401 pages of the
 Minecraft Wiki as stars with about 190,000 links between them.
 
@@ -394,7 +396,7 @@ flowchart LR
 | --- | --- |
 | `src/client/` | the front end: pages, the editor and the Star Map |
 | `src/server/` | the server: routes, live editing, the database |
-| `src/shared/` | code both use: markdown, links, colours |
+| `src/shared/` | code both use: markdown, links, colours, and the Dutch words |
 | `scripts/` | the demo galaxy, the stress test galaxy, password links, account types, turning off two-step sign-in, the speed check of the map, the sky from NASA's catalogues |
 | `test/` | the automated tests |
 | `docs/` | the full tour, the plan, the design, how plugins work with an example, and the screenshots |

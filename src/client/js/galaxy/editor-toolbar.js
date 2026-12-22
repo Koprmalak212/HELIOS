@@ -3,18 +3,19 @@ import { keymap } from '@codemirror/view';
 import { h } from '../dom.js';
 import { icon } from '../ui.js';
 import { commands } from './editor-format.js';
+import { tr } from '../../../shared/i18n.js';
 
 const KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 const BUTTONS = [
-  ['bold', 'Bold', 'bold', `${KEY}B`],
-  ['italic', 'Italic', 'italic', `${KEY}I`],
-  ['heading', 'Heading: 1, 2, 3 and off again', 'heading'],
-  ['bullet', 'Bulleted list', 'list'],
-  ['number', 'Numbered list', 'listNumbered'],
-  ['task', 'Task', 'task'],
-  ['quote', 'Quote', 'quote'],
-  ['code', 'Code', 'code'],
-  ['link', 'Link to a star', 'link'],
+  ['bold', tr`Bold`, 'bold', `${KEY}B`],
+  ['italic', tr`Italic`, 'italic', `${KEY}I`],
+  ['heading', tr`Heading: 1, 2, 3 and off again`, 'heading'],
+  ['bullet', tr`Bulleted list`, 'list'],
+  ['number', tr`Numbered list`, 'listNumbered'],
+  ['task', tr`Task`, 'task'],
+  ['quote', tr`Quote`, 'quote'],
+  ['code', tr`Code`, 'code'],
+  ['link', tr`Link to a star`, 'link'],
 ];
 
 /** A row of buttons for the text, for the page to put above the title. Arrow keys move between them; Tab leaves the row. Type / in the text for more. */
@@ -36,7 +37,7 @@ export function toolbar(view) {
   return h('div', {
     class: 'format-bar',
     role: 'toolbar',
-    'aria-label': 'Formatting',
+    'aria-label': tr`Formatting`,
     onkeydown: (event) => {
       const at = buttons.indexOf(document.activeElement);
       if (at < 0) return;
@@ -45,7 +46,7 @@ export function toolbar(view) {
       event.preventDefault();
       move((to + buttons.length) % buttons.length);
     },
-  }, buttons, h('span', { class: 'format-hint', 'aria-hidden': 'true' }, 'Type / for more'));
+  }, buttons, h('span', { class: 'format-hint', 'aria-hidden': 'true' }, tr`Type / for more`));
 }
 
 /** The keys for bold and italic. */

@@ -4,6 +4,7 @@ import { h } from '../dom.js';
 import { moment } from '../format.js';
 import { REACTION, REACTIONS } from '../../../shared/reactions.js';
 import { confirmButton, icon, menuButton, toast } from '../ui.js';
+import { tr } from '../../../shared/i18n.js';
 
 const MAX_COMMENT = 4000;
 
@@ -30,7 +31,7 @@ function withMentions(body, crew) {
  */
 function commentBox(crew, { label, placeholder, value = '' }) {
   const id = `mentions-${Math.random().toString(36).slice(2, 8)}`;
-  const options = h('ul', { class: 'mention-list', role: 'listbox', id, hidden: true, 'aria-label': 'People in the crew' });
+  const options = h('ul', { class: 'mention-list', role: 'listbox', id, hidden: true, 'aria-label': tr`People in the crew` });
   // A text box cannot say it is expanded, as a combobox can, and a textarea cannot be a combobox. The chosen person
   // is announced through aria-activedescendant.
   const box = h('textarea', {
@@ -122,16 +123,16 @@ export function commentsPanel(space, id, { about, show, onCount }) {
   }
 
   function writer(row) {
-    const author = { name: 'Former member', ...row.author, color: row.author?.color ?? 'var(--ink-3)' };
+    const author = { name: tr`Former member`, ...row.author, color: row.author?.color ?? 'var(--ink-3)' };
     return h('div', { class: 'comment-who' },
       avatar(author, { isCalm: true }),
       h('strong', {}, author.name),
-      author.isFromBackup && h('span', { class: 'quiet' }, 'from a backup'),
-      h('span', { class: 'quiet' }, `${moment(row.createdAt)}${row.editedAt ? ', changed' : ''}`));
+      author.isFromBackup && h('span', { class: 'quiet' }, tr`from a backup`),
+      h('span', { class: 'quiet' }, `${moment(row.createdAt)}${row.editedAt ? tr`, changed` : ''}`));
   }
 
   const editForm = (row) => kept(`edit-${row.id}`, () => {
-    const { box, dom: field } = commentBox(() => crew, { label: 'Change the comment', value: row.body });
+    const { box, dom: field } = commentBox(() => crew, { label: tr`Change the comment`, value: row.body });
     const done = () => { editing = null; draw(); };
     queueMicrotask(() => box.focus());
     return h('form', {
@@ -142,14 +143,14 @@ export function commentsPanel(space, id, { about, show, onCount }) {
       },
       onkeydown: (event) => { if (event.key === 'Escape') { event.preventDefault(); done(); } },
     }, field, h('div', { class: 'form-actions' },
-      h('button', { class: 'button' }, 'Save'),
-      h('button', { type: 'button', class: 'button text', onclick: done }, 'Cancel')));
+      h('button', { class: 'button' }, tr`Save`),
+      h('button', { type: 'button', class: 'button text', onclick: done }, tr`Cancel`)));
   });
 
   /** Who gave a reaction, "you" first: "you, Sam and Denis". */
   const whoGave = ({ isYours, others }) => {
-    const names = [...(isYours ? ['you'] : []), ...others];
-    return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+    const names = [...(isYours ? [tr`you`] : []), ...others];
+    return names.length > 1 ? tr`${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
   };
   const toggle = (row, key, isYours) => send(() => (isYours ? api.del : api.put)(`${space.path}/comments/${row.id}/reactions/${key}`));
 
@@ -158,16 +159,16 @@ export function commentsPanel(space, id, { about, show, onCount }) {
     if (!row.reactions?.length) return null;
     return h('div', { class: 'reactions' }, row.reactions.map((given) => {
       const { emoji, name } = REACTION[given.key] ?? { emoji: '?', name: given.key };
-      const about = `${name}: ${whoGave(given)}`;
+      const about = tr`${name}, given by ${whoGave(given)}`;
       const content = [h('span', { class: 'reaction-emoji', 'aria-hidden': 'true' }, emoji), h('span', {}, given.count)];
       return space.mayEdit
-        ? h('button', { type: 'button', class: 'reaction', 'aria-pressed': String(given.isYours), title: about, 'aria-label': `${about}. ${given.isYours ? 'Take yours back' : 'Give it too'}`, onclick: () => toggle(row, given.key, given.isYours) }, content)
+        ? h('button', { type: 'button', class: 'reaction', 'aria-pressed': String(given.isYours), title: about, 'aria-label': `${about}. ${given.isYours ? tr`Take yours back` : tr`Give it too`}`, onclick: () => toggle(row, given.key, given.isYours) }, content)
         : h('span', { class: 'reaction', title: about, role: 'img', 'aria-label': about }, content);
     }));
   }
 
   /** Gives a reaction, or takes one back that is yours, from a menu of the set. */
-  const reactionMenu = (row) => menuButton({ class: 'button text square reaction-add', 'aria-label': 'React', title: 'React' }, icon('smile', 16),
+  const reactionMenu = (row) => menuButton({ class: 'button text square reaction-add', 'aria-label': tr`React`, title: tr`React` }, icon('smile', 16),
     () => REACTIONS.map(({ key, emoji, name }) => {
       const isYours = row.reactions?.some((given) => given.key === key && given.isYours) ?? false;
       return [h('span', {}, h('span', { class: 'menu-emoji', 'aria-hidden': 'true' }, emoji), name), () => toggle(row, key, isYours),
@@ -178,8 +179,8 @@ export function commentsPanel(space, id, { about, show, onCount }) {
     const isOwner = space.galaxy.role === 'owner';
     const actions = [
       space.mayEdit && reactionMenu(row),
-      row.isYours && space.mayEdit && h('button', { type: 'button', class: 'button text', onclick: () => { editing = row.id; draw(); } }, 'Change'),
-      ((row.isYours && space.mayEdit) || isOwner) && confirmButton('Delete', row.replies?.length ? 'With its answers?' : 'Delete it?', async () => {
+      row.isYours && space.mayEdit && h('button', { type: 'button', class: 'button text', onclick: () => { editing = row.id; draw(); } }, tr`Change`),
+      ((row.isYours && space.mayEdit) || isOwner) && confirmButton(tr`Delete`, row.replies?.length ? tr`With its answers?` : tr`Delete it?`, async () => {
         await api.del(`${space.path}/comments/${row.id}`);
         await load();
       }),
@@ -193,14 +194,14 @@ export function commentsPanel(space, id, { about, show, onCount }) {
 
   function aboutLine(thread) {
     if (!thread.quote && !thread.heading) return null;
-    const label = thread.quote ? `“${thread.quote.length > 140 ? `${thread.quote.slice(0, 139)}…` : thread.quote}”` : `Under “${thread.heading}”`;
-    return h('button', { type: 'button', class: 'thread-about', title: 'Show it in the note', onclick: () => {
-      if (!show(thread)) toast('The text this is about is not in the star any more.');
+    const label = thread.quote ? `“${thread.quote.length > 140 ? `${thread.quote.slice(0, 139)}…` : thread.quote}”` : tr`Under “${thread.heading}”`;
+    return h('button', { type: 'button', class: 'thread-about', title: tr`Show it in the note`, onclick: () => {
+      if (!show(thread)) toast(tr`The text this is about is not in the star any more.`);
     } }, label);
   }
 
   const replyForm = (thread) => kept(`reply-${thread.id}`, () => {
-    const { box, dom: field } = commentBox(() => crew, { label: 'Answer', placeholder: 'Answer. Type @ to name somebody.' });
+    const { box, dom: field } = commentBox(() => crew, { label: tr`Answer`, placeholder: tr`Answer. Type @ to name somebody.` });
     queueMicrotask(() => box.focus());
     const done = () => { replyingTo = null; draw(); };
     return h('form', {
@@ -211,8 +212,8 @@ export function commentsPanel(space, id, { about, show, onCount }) {
       },
       onkeydown: (event) => { if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); done(); } },
     }, field, h('div', { class: 'form-actions' },
-      h('button', { class: 'button' }, 'Answer'),
-      h('button', { type: 'button', class: 'button text', onclick: done }, 'Cancel')));
+      h('button', { class: 'button' }, tr`Answer`),
+      h('button', { type: 'button', class: 'button text', onclick: done }, tr`Cancel`)));
   });
 
   function threadView(thread) {
@@ -220,23 +221,23 @@ export function commentsPanel(space, id, { about, show, onCount }) {
       aboutLine(thread),
       comment(thread),
       thread.replies.length > 0 && h('div', { class: 'replies' }, thread.replies.map(comment)),
-      thread.resolvedAt && h('p', { class: 'quiet thread-state' }, `Resolved by ${thread.resolvedBy ?? 'a former member'}, ${moment(thread.resolvedAt)}`),
+      thread.resolvedAt && h('p', { class: 'quiet thread-state' }, tr`Resolved by ${thread.resolvedBy ?? tr`a former member`}, ${moment(thread.resolvedAt)}`),
       replyingTo === thread.id ? replyForm(thread) : space.mayEdit && h('div', { class: 'comment-actions' },
-        !thread.resolvedAt && h('button', { type: 'button', class: 'button text', onclick: () => { replyingTo = thread.id; draw(); } }, 'Answer'),
+        !thread.resolvedAt && h('button', { type: 'button', class: 'button text', onclick: () => { replyingTo = thread.id; draw(); } }, tr`Answer`),
         h('button', {
           type: 'button', class: 'button text',
           onclick: () => send(() => api.post(`${space.path}/comments/${thread.id}/${thread.resolvedAt ? 'reopen' : 'resolve'}`)),
-        }, thread.resolvedAt ? 'Open again' : 'Resolve')));
+        }, thread.resolvedAt ? tr`Open again` : tr`Resolve`)));
   }
 
   function newThread() {
-    const { box, dom: field } = commentBox(() => crew, { label: 'New comment', placeholder: 'Comment. Select text in the note first to comment on it. Type @ to name somebody.' });
+    const { box, dom: field } = commentBox(() => crew, { label: tr`New comment`, placeholder: tr`Comment. Select text in the note first to comment on it. Type @ to name somebody.` });
     const aboutChip = h('p', { class: 'comment-about', hidden: true });
     const drawAbout = () => {
-      const text = draft.quote ? `About “${draft.quote.length > 80 ? `${draft.quote.slice(0, 79)}…` : draft.quote}”` : draft.heading && `Under “${draft.heading}”`;
+      const text = draft.quote ? tr`About “${draft.quote.length > 80 ? `${draft.quote.slice(0, 79)}…` : draft.quote}”` : draft.heading && tr`Under “${draft.heading}”`;
       aboutChip.hidden = !text;
       aboutChip.replaceChildren(...[h('span', {}, text || ''), text && h('button', {
-        type: 'button', class: 'button text square', 'aria-label': 'About the whole star instead', title: 'About the whole star instead',
+        type: 'button', class: 'button text square', 'aria-label': tr`About the whole star instead`, title: tr`About the whole star instead`,
         onclick: () => { draft = { quote: null, heading: null }; drawAbout(); box.focus(); },
       }, icon('close', 16))].filter(Boolean));
     };
@@ -256,7 +257,7 @@ export function commentsPanel(space, id, { about, show, onCount }) {
           drawAbout();
         });
       },
-    }, aboutChip, field, h('div', { class: 'form-actions' }, h('button', { class: 'button' }, 'Comment')));
+    }, aboutChip, field, h('div', { class: 'form-actions' }, h('button', { class: 'button' }, tr`Comment`)));
   }
 
   const form = space.mayEdit ? newThread() : null;
@@ -273,9 +274,9 @@ export function commentsPanel(space, id, { about, show, onCount }) {
     const focused = !typing && list.contains(active) && active.closest('[data-thread]');
     const focusedLabel = focused && active.textContent;
     list.replaceChildren(...[
-      ...open.length ? open.map(threadView) : [h('p', { class: 'quiet' }, space.mayEdit ? 'No open comments. Write one above.' : 'No open comments.')],
+      ...open.length ? open.map(threadView) : [h('p', { class: 'quiet' }, space.mayEdit ? tr`No open comments. Write one above.` : tr`No open comments.`)],
       resolved.length > 0 && h('details', { class: 'resolved-threads', open: isResolvedOpen, ontoggle: (event) => { isResolvedOpen = event.currentTarget.open; } },
-        h('summary', {}, `Resolved (${resolved.length})`), resolved.map(threadView)),
+        h('summary', {}, tr`Resolved (${resolved.length})`), resolved.map(threadView)),
     ].filter(Boolean));
     if (typing?.active.isConnected) {
       typing.active.focus();
@@ -301,7 +302,7 @@ export function commentsPanel(space, id, { about, show, onCount }) {
   }
 
   dom.append(h('section', {},
-    h('h2', { id: `comments-title-${id}` }, 'Comments'),
+    h('h2', { id: `comments-title-${id}` }, tr`Comments`),
     form,
     list));
   load();
@@ -323,7 +324,7 @@ export function commentsPanel(space, id, { about, show, onCount }) {
         draw();
       }
       const target = dom.querySelector(`#comment-${commentId}`);
-      if (!target) return toast('This comment is not there any more.');
+      if (!target) return toast(tr`This comment is not there any more.`);
       target.classList.add('is-shown');
       target.scrollIntoView({ block: 'center' });
       target.setAttribute('tabindex', '-1');

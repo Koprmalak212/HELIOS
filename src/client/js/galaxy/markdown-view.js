@@ -7,6 +7,7 @@ import { dueChip } from '../due.js';
 import { todayIn } from '../format.js';
 import { icon } from '../ui.js';
 import { drawnBlock } from './blocks.js';
+import { tr } from '../../../shared/i18n.js';
 
 /** Stars shown inside one page at most. The rest are links. */
 const MOST_EMBEDS = 50;
@@ -15,9 +16,9 @@ function starLink(space, star, { target, heading }, children) {
   // [[#Heading]] is a place in the note itself.
   const id = target ? space.names.resolve(target, star.sectorId) : star.id;
   if (id) return h('a', { class: 'star-link internal-link', href: `${space.starPath(id)}${heading ? `#${encodeURIComponent(heading)}` : ''}` }, children);
-  if (!space.mayEdit) return h('span', { class: 'star-link missing', title: 'This star does not exist yet' }, children);
+  if (!space.mayEdit) return h('span', { class: 'star-link missing', title: tr`This star does not exist yet` }, children);
   return h('button', {
-    type: 'button', class: 'star-link missing', title: 'This star does not exist yet. Click to light it.', onclick: () => space.follow(target, star.id),
+    type: 'button', class: 'star-link missing', title: tr`This star does not exist yet. Click to light it.`, onclick: () => space.follow(target, star.id),
   }, children);
 }
 
@@ -46,8 +47,8 @@ function fileCard(space, { name, kind, label }) {
       icon(isSound ? 'sound' : 'file', 20),
       h('span', { class: 'file-text' },
         h('a', { class: 'file-name', ...kind === 'pdf' || isSound ? { href: src, target: '_blank', rel: 'noopener' } : save }, label),
-        h('span', { class: 'file-kind' }, isSound ? `${KIND_NAMES[kind]} sound` : kind === 'pdf' ? 'PDF · opens in a new tab' : `${KIND_NAMES[kind]} · saved to your device`)),
-      h('a', { class: 'button text square', ...save, title: 'Save', 'aria-label': `Save “${label}”` }, icon('download', 18))),
+        h('span', { class: 'file-kind' }, isSound ? tr`${KIND_NAMES[kind]} sound` : kind === 'pdf' ? tr`PDF · opens in a new tab` : tr`${KIND_NAMES[kind]} · saved to your device`)),
+      h('a', { class: 'button text square', ...save, title: tr`Save`, 'aria-label': tr`Save “${label}”` }, icon('download', 18))),
     isSound && h('audio', { controls: true, preload: 'metadata', src, 'aria-label': label }));
 }
 
@@ -91,7 +92,7 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
     if (!id) return h('p', {}, link());
     const key = `${id}#${nameKey(heading)}`;
     const state = embedState(chain, key);
-    if (state === 'around') return h('p', { class: 'embed-stop' }, link(), h('span', { class: 'quiet' }, ' is around this text already, so it is not shown again.'));
+    if (state === 'around') return h('p', { class: 'embed-stop' }, link(), h('span', { class: 'quiet' }, tr` is around this text already, so it is not shown again.`));
     if (state === 'deep' || budget.left < 1) return h('p', {}, link());
     budget.left -= 1;
 
@@ -100,14 +101,14 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
     const fill = (text) => {
       const nodes = render(text);
       const part = heading ? sectionOf(nodes, heading) : nodes;
-      if (!part) words.replaceChildren(h('p', { class: 'quiet' }, `There is no heading “${heading.replace(/^\^/, '')}” in this star.`));
-      else if (!part.length) words.replaceChildren(h('p', { class: 'quiet' }, 'There is no text in this star yet.'));
+      if (!part) words.replaceChildren(h('p', { class: 'quiet' }, tr`There is no heading “${heading.replace(/^\^/, '')}” in this star.`));
+      else if (!part.length) words.replaceChildren(h('p', { class: 'quiet' }, tr`There is no text in this star yet.`));
       else words.replaceChildren(...part.map(builder(space, shown, { memory, own, isPlain, inside: { chain: [...chain, key], budget } })).flat(Infinity));
     };
     const here = own?.id === id ? own.text : space.texts.get(id);
     if (here !== null) fill(here);
     else {
-      words.append(h('p', { class: 'quiet' }, 'Loading…'));
+      words.append(h('p', { class: 'quiet' }, tr`Loading…`));
       space.texts.load(id).then(fill, (error) => words.replaceChildren(h('p', { class: 'quiet' }, error.message)));
     }
     const name = [shown.title, heading.replace(/^\^.*/, '')].filter(Boolean).join(' › ');
@@ -130,8 +131,8 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
     const lane = ({ children: [head, ...rest] }) => h('section', { class: 'kanban-lane' },
       h('header', {}, build(head), h('span', { class: 'quiet' }, String(rest.filter(({ tag }) => tag === 'ul').reduce((sum, { children: cards }) => sum + cards.length, 0)))), rest.map(build));
     const [lanes, archive] = [false, true].map((isArchive) => children.filter(({ attrs }) => attrs.isArchive === isArchive));
-    return [h('div', { class: 'kanban', tabindex: 0, role: 'group', 'aria-label': 'Board' }, lanes.map(lane)),
-      archive.length > 0 && h('details', { class: 'kanban-archive' }, h('summary', {}, 'Archive'), archive.map((one) => one.children.slice(1).map(build)))].filter(Boolean);
+    return [h('div', { class: 'kanban', tabindex: 0, role: 'group', 'aria-label': tr`Board` }, lanes.map(lane)),
+      archive.length > 0 && h('details', { class: 'kanban-archive' }, h('summary', {}, tr`Archive`), archive.map((one) => one.children.slice(1).map(build)))].filter(Boolean);
   }
 
   function build(node) {
@@ -147,11 +148,11 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
     const children = (node.children ?? []).map(build);
     if (isTight) return children;
     if (tag === 'embed') return embed(attrs, children);
-    if (tag === 'task-box') return h('input', { type: 'checkbox', checked: attrs.checked, disabled: !toggle, 'aria-label': 'Done', 'data-line': inside ? null : attrs.line, onchange: () => toggle(attrs.line) });
+    if (tag === 'task-box') return h('input', { type: 'checkbox', checked: attrs.checked, disabled: !toggle, 'aria-label': tr`Done`, 'data-line': inside ? null : attrs.line, onchange: () => toggle(attrs.line) });
     if (tag === 'due') return h('span', { class: 'day' }, icon('calendar', 14), dueChip(attrs.due, todayIn(space.app?.user?.timezone), attrs.isDone));
     if (tag === 'field') return h('span', { class: 'note-field', title: attrs.isHidden ? attrs.key : null }, !attrs.isHidden && [h('span', { class: 'note-field-key' }, attrs.key), ' '], children);
     if (tag === 'drawing') {
-      return h('section', { class: 'drawing' }, h('p', {}, h('strong', {}, 'A drawing made in Excalidraw. '), 'HELIOS keeps it as it is, and shows only the words in it.'),
+      return h('section', { class: 'drawing' }, h('p', {}, h('strong', {}, tr`A drawing made in Excalidraw. `), tr`HELIOS keeps it as it is, and shows only the words in it.`),
         children.length > 0 && h('ul', {}, children.map((words) => h('li', {}, words))));
     }
     if (tag === 'repeat') return h('span', { class: 'day' }, icon('repeat', 14), h('span', { class: 'task-due' }, children));
@@ -160,7 +161,7 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
     if (tag === 'picture') {
       return h('img', {
         class: 'picture', src: `/api${space.path}/pictures/${attrs.name}`, alt: attrs.alt, loading: 'lazy', decoding: 'async',
-        onerror: (event) => event.currentTarget.replaceWith(h('span', { class: 'picture-gone' }, `Picture${attrs.alt ? ` “${attrs.alt}”` : ''} ${space.live.isOnline ? 'is not there any more' : 'needs a connection'}`)),
+        onerror: (event) => event.currentTarget.replaceWith(h('span', { class: 'picture-gone' }, tr`Picture${attrs.alt ? ` “${attrs.alt}”` : ''} ${space.live.isOnline ? tr`is not there any more` : tr`needs a connection`}`)),
       });
     }
     if (tag === 'attachment') return fileCard(space, attrs);
@@ -169,7 +170,7 @@ function builder(space, star, { toggle, setNumber, memory = pageMemory(), own = 
       return h('a', { class: 'file-link', href: `/api${space.path}/pictures/${attrs.name}`, ...isShown ? { target: '_blank', rel: 'noopener' } : { download: '' } }, children);
     }
     // A wide table scrolls by itself.
-    if (tag === 'table') return h('div', { class: 'table-box', tabindex: 0, role: 'group', 'aria-label': 'Table' }, h('table', {}, children));
+    if (tag === 'table') return h('div', { class: 'table-box', tabindex: 0, role: 'group', 'aria-label': tr`Table` }, h('table', {}, children));
     if (tag === 'a') return h('a', { ...attrs, class: 'external-link' }, children);
     // A link to a heading leads to the one of the star itself, not to one in a star it shows.
     return h(tag, inside ? { ...attrs, 'data-heading': null } : attrs, children);

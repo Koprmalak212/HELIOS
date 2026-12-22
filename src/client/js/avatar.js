@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { isStill, onStill } from './motion.js';
 import { openDialog } from './ui.js';
+import { tr } from '../../shared/i18n.js';
 
 // A person: their profile picture, or else their initials, always with their colour around it.
 
@@ -46,13 +47,13 @@ export function avatar({ name, color, picture }, { isCalm = false, ...props } = 
 
 /** The whole picture, as large as it is, or as large as fits. */
 export function showPicture({ name, picture }) {
-  const image = photo(picture, 'large', { alt: `Profile picture of ${name}` });
-  const { dialog } = openDialog({ class: 'picture-window', 'aria-label': `Profile picture of ${name}` }, image,
-    h('div', {}, h('strong', {}, name), h('button', { type: 'button', class: 'button', autofocus: true, onclick: () => dialog.close() }, 'Close')));
-  image.addEventListener('error', () => image.replaceWith(h('p', {}, 'This picture cannot be shown now.')));
+  const image = photo(picture, 'large', { alt: tr`Profile picture of ${name}` });
+  const { dialog } = openDialog({ class: 'picture-window', 'aria-label': tr`Profile picture of ${name}` }, image,
+    h('div', {}, h('strong', {}, name), h('button', { type: 'button', class: 'button', autofocus: true, onclick: () => dialog.close() }, tr`Close`)));
+  image.addEventListener('error', () => image.replaceWith(h('p', {}, tr`This picture cannot be shown now.`)));
 }
 
 /** A person in a list: their picture opens large. Initials stay what they are. */
 export const avatarButton = (person, props) => (person.picture
-  ? h('button', { type: 'button', class: 'avatar-button', title: 'Show the picture', 'aria-label': `Show the picture of ${person.name}`, onclick: () => showPicture(person) }, avatar(person, props))
+  ? h('button', { type: 'button', class: 'avatar-button', title: tr`Show the picture`, 'aria-label': tr`Show the picture of ${person.name}`, onclick: () => showPicture(person) }, avatar(person, props))
   : avatar(person, props));

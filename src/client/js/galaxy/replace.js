@@ -2,8 +2,9 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { plural } from '../format.js';
 import { emptyPage, field, form, icon } from '../ui.js';
+import { tr } from '../../../shared/i18n.js';
 
-const times = (count) => plural(count, 'time');
+const times = (count) => plural(count, 'time', 'times');
 
 /**
  * Find and replace in all stars of a galaxy, for editors and owners. First a list of where the text is, with a few lines
@@ -12,10 +13,10 @@ const times = (count) => plural(count, 'time');
 export function replaceView(space, { query }) {
   if (!space.mayEdit) {
     return {
-      title: 'Find and replace',
-      content: h('div', { class: 'narrow' }, emptyPage('Find and replace is for editors',
-        'Only editors and owners can change the text of the stars in this galaxy.',
-        h('a', { class: 'button', href: `${space.base}/search` }, 'Search instead'))),
+      title: tr`Find and replace`,
+      content: h('div', { class: 'narrow' }, emptyPage(tr`Find and replace is for editors`,
+        tr`Only editors and owners can change the text of the stars in this galaxy.`,
+        h('a', { class: 'button', href: `${space.base}/search` }, tr`Search instead`))),
     };
   }
   const findInput = h('input', { name: 'find', value: query.get('q') ?? '', maxlength: 200, autocomplete: 'off', spellcheck: 'false', autofocus: true });
@@ -40,8 +41,8 @@ export function replaceView(space, { query }) {
     inserts.length = 0;
     if (!stars.length) {
       results.replaceChildren(h('p', { class: 'replace-summary' }, inLinks
-        ? `“${asked.find}” is only inside links or the names of pictures, which stay as they are. Renaming a star changes the links to it.`
-        : `“${asked.find}” is in none of the stars of ${space.galaxy.name}.`));
+        ? tr`“${asked.find}” is only inside links or the names of pictures, which stay as they are. Renaming a star changes the links to it.`
+        : tr`“${asked.find}” is in none of the stars of ${space.galaxy.name}.`));
       return;
     }
     const replaceButton = h('button', { type: 'button', class: 'button primary' });
@@ -50,23 +51,23 @@ export function replaceView(space, { query }) {
     const chosen = () => stars.filter((_, i) => boxes[i].checked);
     function count() {
       const now = chosen();
-      replaceButton.textContent = `Replace in ${plural(now.length, 'star')}`;
+      replaceButton.textContent = tr`Replace in ${plural(now.length, 'star', 'stars')}`;
       replaceButton.disabled = !now.length;
     }
     function ask() {
       const now = chosen();
-      const yes = h('button', { type: 'button', class: 'button primary', onclick: () => replace(now, yes) }, 'Replace');
-      const no = h('button', { type: 'button', class: 'button text', onclick: () => { actions.replaceChildren(replaceButton); replaceButton.focus(); } }, 'Keep');
+      const yes = h('button', { type: 'button', class: 'button primary', onclick: () => replace(now, yes) }, tr`Replace`);
+      const no = h('button', { type: 'button', class: 'button text', onclick: () => { actions.replaceChildren(replaceButton); replaceButton.focus(); } }, tr`Keep`);
       const sum = now.reduce((all, star) => all + star.times, 0);
       actions.replaceChildren(h('p', { class: 'replace-ask' },
-        `Replace ${times(sum)} in ${plural(now.length, 'star')}? HELIOS makes a backup of the galaxy first.`), yes, no);
+        tr`Replace ${times(sum)} in ${plural(now.length, 'star', 'stars')}? HELIOS makes a backup of the galaxy first.`), yes, no);
       yes.focus();
     }
     replaceButton.onclick = ask;
     actions.append(replaceButton);
 
     const rows = stars.map((star, i) => {
-      const box = h('input', { type: 'checkbox', checked: true, 'aria-label': `Replace in ${star.title}`, onchange: count });
+      const box = h('input', { type: 'checkbox', checked: true, 'aria-label': tr`Replace in ${star.title}`, onchange: count });
       boxes.push(box);
       const place = space.star(star.id)?.path ?? [];
       return h('li', { class: 'replace-star' },
@@ -81,15 +82,15 @@ export function replaceView(space, { query }) {
             inserts.push(insert);
             return h('p', { class: 'replace-line' }, before, h('del', {}, found), insert, after);
           }),
-          star.times > star.excerpts.length && h('p', { class: 'quiet replace-more' }, `And ${times(star.times - star.excerpts.length)} more.`)));
+          star.times > star.excerpts.length && h('p', { class: 'quiet replace-more' }, tr`And ${times(star.times - star.excerpts.length)} more.`)));
     });
-    const all = h('button', { type: 'button', class: 'button text', onclick: () => { boxes.forEach((box) => { box.checked = true; }); count(); } }, 'Choose all');
-    const none = h('button', { type: 'button', class: 'button text', onclick: () => { boxes.forEach((box) => { box.checked = false; }); count(); } }, 'Choose none');
+    const all = h('button', { type: 'button', class: 'button text', onclick: () => { boxes.forEach((box) => { box.checked = true; }); count(); } }, tr`Choose all`);
+    const none = h('button', { type: 'button', class: 'button text', onclick: () => { boxes.forEach((box) => { box.checked = false; }); count(); } }, tr`Choose none`);
     results.replaceChildren(
       h('div', { class: 'replace-head' },
-        h('p', { class: 'replace-summary' }, `“${asked.find}” is ${times(total)} in ${plural(starCount, 'star')}`,
-          inLinks ? `, and ${times(inLinks)} inside links or the names of pictures, which stay as they are. Renaming a star changes the links to it.` : '.',
-          hasMore && ` The first ${stars.length} are here: replace in these, then find again for the rest.`),
+        h('p', { class: 'replace-summary' }, tr`“${asked.find}” is ${times(total)} in ${plural(starCount, 'star', 'stars')}`,
+          inLinks ? tr`, and ${times(inLinks)} inside links or the names of pictures, which stay as they are. Renaming a star changes the links to it.` : '.',
+          hasMore && tr` The first ${stars.length} are here: replace in these, then find again for the rest.`),
         h('div', { class: 'replace-choose' }, all, none)),
       h('ul', { class: 'replace-list' }, rows),
       actions);
@@ -98,22 +99,22 @@ export function replaceView(space, { query }) {
 
   async function replace(stars, button) {
     button.disabled = true;
-    button.textContent = 'Replacing…';
+    button.textContent = tr`Replacing…`;
     try {
       const done = await api.post(`${space.path}/replace`, { ...asked, stars: stars.map(({ id }) => id) });
       if (isLeft) return;
       status.replaceChildren(...[
         h('p', {}, done.changed.length
-          ? `Replaced ${times(done.times)} in ${plural(done.changed.length, 'star')}.`
-          : 'Nothing was replaced: the text is no longer in those stars.'),
-        done.tooLong.length > 0 && h('p', {}, `Too long after replacing, so left as they were: ${done.tooLong.map(({ title }) => title).join(', ')}.`),
-        done.backup && h('p', { class: 'quiet' }, 'The galaxy as it was is in ', h('a', { href: `${space.base}/backups/${done.backup}` }, 'Backups'), ', to put back one star or all of them.'),
+          ? tr`Replaced ${times(done.times)} in ${plural(done.changed.length, 'star', 'stars')}.`
+          : tr`Nothing was replaced: the text is no longer in those stars.`),
+        done.tooLong.length > 0 && h('p', {}, tr`Too long after replacing, so left as they were: ${done.tooLong.map(({ title }) => title).join(', ')}.`),
+        done.backup && h('p', { class: 'quiet' }, tr`The galaxy as it was is in `, h('a', { href: `${space.base}/backups/${done.backup}` }, tr`Backups`), tr`, to put back one star or all of them.`),
       ].filter(Boolean));
       status.scrollIntoView({ block: 'nearest' });
       await look(asked);
     } catch (error) {
       button.disabled = false;
-      button.textContent = 'Replace';
+      button.textContent = tr`Replace`;
       results.querySelector('.replace-ask')?.after(h('p', { class: 'form-error' }, error.message));
     }
   }
@@ -121,12 +122,12 @@ export function replaceView(space, { query }) {
   const stale = () => {
     if (!asked) return;
     asked = null;
-    results.replaceChildren(h('p', { class: 'quiet' }, 'Press Find to see where it is now.'));
+    results.replaceChildren(h('p', { class: 'quiet' }, tr`Press Find to see where it is now.`));
   };
   const finder = form({
     class: 'replace-form',
-    action: 'Find',
-    busy: 'Finding…',
+    action: tr`Find`,
+    busy: tr`Finding…`,
     primary: false,
     submit: async (values) => {
       status.replaceChildren();
@@ -134,9 +135,9 @@ export function replaceView(space, { query }) {
     },
   },
   h('div', { class: 'replace-fields' },
-    field('Find', findInput),
-    field('Replace with', withInput, { hint: 'Leave it empty to remove the text.' })),
-  h('div', { class: 'replace-options' }, option('matchCase', 'Match case'), option('wholeWord', 'Whole words only')));
+    field(tr`Find`, findInput),
+    field(tr`Replace with`, withInput, { hint: tr`Leave it empty to remove the text.` })),
+  h('div', { class: 'replace-options' }, option('matchCase', tr`Match case`), option('wholeWord', tr`Whole words only`)));
   // What replaces the text can change without finding again; anything else makes the list out of date.
   finder.addEventListener('input', (event) => {
     if (event.target !== withInput) return stale();
@@ -146,11 +147,11 @@ export function replaceView(space, { query }) {
   });
 
   return {
-    title: 'Find and replace',
+    title: tr`Find and replace`,
     content: h('div', { class: 'page' },
-      h('div', { class: 'page-head' }, h('h1', {}, 'Find and replace'),
-        h('a', { class: 'button text', href: `${space.base}/search` }, icon('search', 18), 'Search')),
-      h('p', { class: 'page-intro' }, `In the text of every star of ${space.galaxy.name}, not in titles or links. You choose the stars before anything changes.`),
+      h('div', { class: 'page-head' }, h('h1', {}, tr`Find and replace`),
+        h('a', { class: 'button text', href: `${space.base}/search` }, icon('search', 18), tr`Search`)),
+      h('p', { class: 'page-intro' }, tr`In the text of every star of ${space.galaxy.name}, not in titles or links. You choose the stars before anything changes.`),
       finder, status, results),
     shown: () => { if (findInput.value) finder.requestSubmit(); },
     leave: () => { isLeft = true; },

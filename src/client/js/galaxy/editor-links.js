@@ -5,6 +5,7 @@ import { Decoration, EditorView, keymap, ViewPlugin } from '@codemirror/view';
 import { styleTags, tags } from '@lezer/highlight';
 import { beforeTag, cleanTag, frontmatter, MATH_HERE, nameProblem, readWiki, TAG_HERE, WIKI_HERE } from '../../../shared/syntax.js';
 import { search } from './match.js';
+import { tr } from '../../../shared/i18n.js';
 
 const OPEN_KEY = navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl';
 const at = (pattern, cx, pos) => {
@@ -135,7 +136,7 @@ const linkMarks = (space, star) => ViewPlugin.fromClass(class {
           const found = link.target && star() && space.names.resolve(link.target, star().sectorId);
           marks.push(Decoration.mark({
             class: link.target && !found ? 'cm-star-link missing' : 'cm-star-link',
-            attributes: { title: found || !link.target ? `${OPEN_KEY}+click to open` : `This star does not exist yet. ${OPEN_KEY}+click to light it.` },
+            attributes: { title: found || !link.target ? tr`${OPEN_KEY}+click to open` : tr`This star does not exist yet. ${OPEN_KEY}+click to light it.` },
           }).range(node.from, node.to));
         },
       });
@@ -163,8 +164,8 @@ function suggestions(space, star, more) {
     }));
     if (words && !nameProblem(words) && !space.names.resolve(words, star()?.sectorId ?? null)) {
       options.push({
-        label: `Light “${words}”`,
-        detail: 'new star',
+        label: tr`Light “${words}”`,
+        detail: tr`new star`,
         apply(view, completion, from, to) {
           insertLink(words)(view, completion, from, to);
           space.lightFromLink(words, star().id);

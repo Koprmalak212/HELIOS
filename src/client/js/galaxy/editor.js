@@ -17,6 +17,18 @@ import { isPlain, redrawLinks, starExtensions, starSyntax } from './editor-links
 import { quietMarks } from './editor-marks.js';
 import { blockPreview } from './editor-preview.js';
 import { picturesIn } from './pictures.js';
+import { tr } from '../../../shared/i18n.js';
+
+/** What CodeMirror itself says: in its search panel (Ctrl+F in a note), and to screen readers. $ is what it fills in. */
+const editorWords = () => EditorState.phrases.of({
+  Find: tr`Find`, Replace: tr`Replace`, next: tr`next`, previous: tr`previous`, all: tr`all`, 'match case': tr`match case`,
+  regexp: tr`regexp`, 'by word': tr`by word`, replace: tr`replace`, 'replace all': tr`replace all`, close: tr`close`,
+  'Go to line': tr`Go to line`, go: tr`go`, 'current match': tr`current match`, 'on line': tr`on line`,
+  'replaced $ matches': tr('replaced $ matches'), 'replaced match on line $': tr('replaced match on line $'),
+  'Control character': tr`Control character`, 'Selection deleted': tr`Selection deleted`, Completions: tr`Completions`,
+  'folded code': tr`folded code`, unfold: tr`unfold`, to: tr`to`, 'Folded lines': tr`Folded lines`, 'Unfolded lines': tr`Unfolded lines`,
+  'Fold line': tr`Fold line`, 'Unfold line': tr`Unfold line`,
+});
 
 const look = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--ink)', fontSize: '1.125rem' },
@@ -93,13 +105,14 @@ export function createEditor({ space, star, note, label, open, addPictures, choo
         EditorView.cspNonce.of(document.querySelector('meta[property=csp-nonce]')?.nonce ?? ''),
         // Positions have to be the same here and in the shared text, so nothing else may count as a line end.
         EditorState.lineSeparator.of('\n'),
+        editorWords(),
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'true', autocorrect: 'on', autocapitalize: 'sentences' }),
         drawSelection(),
         dropCursor(),
         highlightSelectionMatches({ minSelectionLength: 3 }),
         indentUnit.of('    '),
-        placeholder('Write in markdown…'),
+        placeholder(tr`Write in markdown…`),
         starExtensions({ space, star, open, more: [slashMenu(tools), pluginSuggestions(space)] }),
         EditorView.updateListener.of(({ docChanged, selectionSet, changes }) => {
           if (docChanged) for (const one of snapshots) one.changes = one.changes.compose(changes);

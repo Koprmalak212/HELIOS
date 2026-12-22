@@ -4,6 +4,7 @@ import { FILE_PATH, PICTURE_KINDS } from './picture-files.js';
 import { sumReader } from './sums.js';
 import { dayIn, repeatIn } from './tasks.js';
 import { beforeTag, cleanTag, FIELD_HERE, FIELD_LINE, frontmatter, MATH_HERE, nameKey, readWiki, ROUND_FIELD_HERE, ROUND_FIELD_START, TAG_HERE, WIKI_HERE } from './syntax.js';
+import { tr } from './i18n.js';
 
 // Markdown becomes a tree of plain objects, { tag, attrs, children }, with only the elements and
 // attributes below. There is no HTML string at any point, so nothing in a note can turn into markup.
@@ -150,7 +151,7 @@ function inline(tokens, { mayEmbed = false } = {}) {
       add(kind in PICTURE_KINDS ? { tag: 'picture', attrs: { name, alt } } : { tag: 'attachment', attrs: { name, kind, label: alt || name } });
     } else if (token.type === 'image') {
       // Loading a picture from another site would tell that site who reads the note.
-      add(anchor(token.attrGet('src'), [`Picture: ${textOf(inline(token.children)) || token.attrGet('src')}`]));
+      add(anchor(token.attrGet('src'), [tr`Picture: ${textOf(inline(token.children)) || token.attrGet('src')}`]));
     } else if (token.nesting === 1) open.push({ token, children: [] });
     else if (token.nesting === -1 && open.length > 1) {
       const { token: opener, children } = open.pop();

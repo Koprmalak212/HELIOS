@@ -5,6 +5,7 @@ import { moment, plural } from '../format.js';
 import { empty, icon, openDialog, toast } from '../ui.js';
 import { boardView, newBoardDialog } from './board.js';
 import { savedViewsDialog } from './saved-views.js';
+import { locale, tr } from '../../../shared/i18n.js';
 
 const PAGE = 200; // rows shown at a time
 const FIRST_COLUMNS = 3; // properties shown before you choose
@@ -65,18 +66,18 @@ export async function propertiesView(space) {
     return star.properties[column.slice(2)];
   };
   const columns = () => [
-    ['title', 'Title'], ['sector', 'Sector'], ['tags', 'Tags'],
+    ['title', tr`Title`], ['sector', tr`Sector`], ['tags', tr`Tags`],
     ...chosen.filter((key) => known().has(key)).map((key) => [`p:${key}`, key]),
-    ['updated', 'Changed'],
+    ['updated', tr`Changed`],
   ];
 
-  const search = h('input', { type: 'search', placeholder: 'Filter by title', 'aria-label': 'Filter by title', oninput: () => { filter.text = search.value.trim().toLowerCase(); limit = PAGE; draw(); } });
-  const sectorSelect = h('select', { 'aria-label': 'Sector', onchange: () => { filter.sector = sectorSelect.value; limit = PAGE; draw(); } });
-  const tagSelect = h('select', { 'aria-label': 'Tag', onchange: () => { filter.tag = tagSelect.value; limit = PAGE; draw(); } });
-  const groupSelect = h('select', { 'aria-label': 'Columns by', onchange: () => chooseGroup() });
+  const search = h('input', { type: 'search', placeholder: tr`Filter by title`, 'aria-label': tr`Filter by title`, oninput: () => { filter.text = search.value.trim().toLowerCase(); limit = PAGE; draw(); } });
+  const sectorSelect = h('select', { 'aria-label': tr`Sector`, onchange: () => { filter.sector = sectorSelect.value; limit = PAGE; draw(); } });
+  const tagSelect = h('select', { 'aria-label': tr`Tag`, onchange: () => { filter.tag = tagSelect.value; limit = PAGE; draw(); } });
+  const groupSelect = h('select', { 'aria-label': tr`Columns by`, onchange: () => chooseGroup() });
   const columnsButton = h('button', { type: 'button', class: 'button', onclick: () => chooseColumns() }, icon('table', 18), h('span', {}));
-  const viewsButton = h('button', { type: 'button', class: 'button', onclick: () => views() }, 'Saved views');
-  const layouts = h('div', { class: 'modes', role: 'group', 'aria-label': 'Layout' }, [['table', 'Table'], ['board', 'Board']].map(([name, label]) => h('button', {
+  const viewsButton = h('button', { type: 'button', class: 'button', onclick: () => views() }, tr`Saved views`);
+  const layouts = h('div', { class: 'modes', role: 'group', 'aria-label': tr`Layout` }, [['table', tr`Table`], ['board', tr`Board`]].map(([name, label]) => h('button', {
     type: 'button',
     'data-layout': name,
     onclick: () => {
@@ -101,14 +102,14 @@ export async function propertiesView(space) {
 
   function drawFilters() {
     const sectors = space.sectors.map((sector) => [sector.id, sectorPath(sector.id)]).sort((a, b) => a[1].localeCompare(b[1]));
-    sectorSelect.replaceChildren(h('option', { value: '' }, 'All sectors'), ...sectors.map(([id, name]) => h('option', { value: String(id) }, name)));
+    sectorSelect.replaceChildren(h('option', { value: '' }, tr`All sectors`), ...sectors.map(([id, name]) => h('option', { value: String(id) }, name)));
     sectorSelect.value = filter.sector;
     const tags = [...new Set(stars.flatMap((star) => star.tags))].sort((a, b) => a.localeCompare(b));
-    tagSelect.replaceChildren(h('option', { value: '' }, 'All tags'), ...tags.map((tag) => h('option', { value: tag }, `#${tag}`)));
+    tagSelect.replaceChildren(h('option', { value: '' }, tr`All tags`), ...tags.map((tag) => h('option', { value: tag }, `#${tag}`)));
     tagSelect.value = filter.tag;
     // A board can go by a property that no star has yet.
     const groups = [...new Set([...keys.map(({ key }) => key), ...board.group ? [board.group] : []])];
-    groupSelect.replaceChildren(...groups.map((key) => h('option', { value: key }, `Columns by ${key}`)), space.mayEdit ? h('option', { value: NEW_BOARD }, 'Another property…') : '');
+    groupSelect.replaceChildren(...groups.map((key) => h('option', { value: key }, tr`Columns by ${key}`)), space.mayEdit ? h('option', { value: NEW_BOARD }, tr`Another property…`) : '');
     groupSelect.value = board.group ?? '';
   }
 
@@ -138,23 +139,23 @@ export async function propertiesView(space) {
   function draw() {
     const isBoard = board.layout === 'board';
     for (const button of layouts.children) button.setAttribute('aria-pressed', String(button.dataset.layout === board.layout));
-    columnsButton.lastChild.textContent = isBoard ? 'On the cards' : 'Columns';
+    columnsButton.lastChild.textContent = isBoard ? tr`On the cards` : tr`Columns`;
     groupSelect.hidden = !isBoard || !board.group;
     const rows = rowsNow();
-    count.textContent = rows.length === stars.length ? plural(stars.length, 'star') : `${plural(rows.length, 'star')} of ${stars.length.toLocaleString('en')}`;
-    const part = !stars.length ? empty('No stars yet', 'Stars appear here with their properties.')
+    count.textContent = rows.length === stars.length ? plural(stars.length, 'star', 'stars') : tr`${plural(rows.length, 'star', 'stars')} of ${stars.length.toLocaleString(locale())}`;
+    const part = !stars.length ? empty(tr`No stars yet`, tr`Stars appear here with their properties.`)
       : !isBoard ? tableBox
         : board.group ? lanes.box
-          : empty('No board yet', space.mayEdit
-            ? 'A board puts the stars in columns by one of their properties, like “status: draft”. Moving a star changes that line in its note.'
-            : 'A board puts the stars in columns by one of their properties, like “status: draft”. No star has any yet.',
-          ...space.mayEdit ? [h('button', { type: 'button', class: 'button primary', onclick: newBoard }, 'Make a board')] : []);
+          : empty(tr`No board yet`, space.mayEdit
+            ? tr`A board puts the stars in columns by one of their properties, like “status: draft”. Moving a star changes that line in its note.`
+            : tr`A board puts the stars in columns by one of their properties, like “status: draft”. No star has any yet.`,
+          ...space.mayEdit ? [h('button', { type: 'button', class: 'button primary', onclick: newBoard }, tr`Make a board`)] : []);
     if (content.firstChild !== part) content.replaceChildren(part);
     if (isBoard) {
       more.replaceChildren();
       if (stars.length && board.group) {
         const drawn = lanes.draw({ key: board.group, stars, shown: rows, order: board.lanes[board.group] ?? [], fields: chosen });
-        if (drawn?.more) more.replaceChildren(h('p', { class: 'quiet' }, `“${board.group}” has ${plural(drawn.more, 'more value')} than fit on a board. The ones used most are here.`));
+        if (drawn?.more) more.replaceChildren(h('p', { class: 'quiet' }, tr`“${board.group}” has ${plural(drawn.more, tr`more value`, tr`more values`)} than fit on a board. The ones used most are here.`));
       }
     } else drawTable(rows);
   }
@@ -162,7 +163,7 @@ export async function propertiesView(space) {
   function drawTable(rows) {
     const list = columns();
     table.replaceChildren(
-      h('caption', { class: 'visually-hidden' }, 'Stars with their properties. The column headings sort.'),
+      h('caption', { class: 'visually-hidden' }, tr`Stars with their properties. The column headings sort.`),
       h('thead', {}, h('tr', {}, list.map(([key, label]) => {
         const isSorted = sort.by === key;
         return h('th', { scope: 'col', 'aria-sort': isSorted ? (sort.isUp ? 'ascending' : 'descending') : 'none' },
@@ -176,16 +177,16 @@ export async function propertiesView(space) {
         return h('td', {}, shown(value(star, key)));
       })))),
     );
-    more.replaceChildren(...rows.length > limit ? [h('button', { type: 'button', class: 'button', onclick: () => { limit += PAGE; draw(); } }, `Show ${Math.min(PAGE, rows.length - limit)} more`)] : []);
+    more.replaceChildren(...rows.length > limit ? [h('button', { type: 'button', class: 'button', onclick: () => { limit += PAGE; draw(); } }, tr`Show ${Math.min(PAGE, rows.length - limit)} more`)] : []);
   }
 
   function chooseColumns() {
     const isBoard = board.layout === 'board';
     const boxes = keys.map(({ key, count: uses }) => h('label', { class: 'check' },
-      h('input', { type: 'checkbox', value: key, checked: chosen.includes(key) }), key, h('span', { class: 'quiet' }, ` ${plural(uses, 'star')}`)));
+      h('input', { type: 'checkbox', value: key, checked: chosen.includes(key) }), key, h('span', { class: 'quiet' }, ` ${plural(uses, 'star', 'stars')}`)));
     const { dialog } = openDialog({ class: 'ask', 'aria-labelledby': 'columns-title' },
-      h('h2', { id: 'columns-title' }, isBoard ? 'On the cards' : 'Columns'),
-      keys.length ? h('p', {}, isBoard ? 'Which properties to show on a card, besides the title and the sector.' : 'Which properties to show, besides the title, sector, tags and when it changed.') : h('p', {}, 'No star has properties yet.'),
+      h('h2', { id: 'columns-title' }, isBoard ? tr`On the cards` : tr`Columns`),
+      keys.length ? h('p', {}, isBoard ? tr`Which properties to show on a card, besides the title and the sector.` : tr`Which properties to show, besides the title, sector, tags and when it changed.`) : h('p', {}, tr`No star has properties yet.`),
       h('form', {
         class: 'column-choice',
         onsubmit: (event) => {
@@ -199,8 +200,8 @@ export async function propertiesView(space) {
       },
       h('div', { class: 'column-list' }, boxes),
       h('div', { class: 'form-actions' },
-        h('button', { class: 'button primary' }, 'Show these'),
-        h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Cancel'))));
+        h('button', { class: 'button primary' }, tr`Show these`),
+        h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, tr`Cancel`))));
     (boxes[0]?.querySelector('input') ?? dialog.querySelector('button'))?.focus();
   }
 
@@ -244,7 +245,7 @@ export async function propertiesView(space) {
       keys = keysOf(stars);
       drawFilters();
       draw();
-      if (isByMenu) toast(to ? `“${star.title}” is in “${to}” now.` : `“${star.title}” has no ${key} now.`);
+      if (isByMenu) toast(to ? tr`“${star.title}” is in “${to}” now.` : tr`“${star.title}” has no ${key} now.`);
     } catch (error) {
       replace(star);
       draw();
@@ -257,7 +258,7 @@ export async function propertiesView(space) {
 
   const views = () => savedViewsDialog(space, {
     path: '/property-views',
-    none: 'None yet. A view keeps the layout, the columns, their order and the filters.',
+    none: tr`None yet. A view keeps the layout, the columns, their order and the filters.`,
     state: () => ({
       layout: board.layout,
       columns: chosen,
@@ -319,10 +320,10 @@ export async function propertiesView(space) {
   drawFilters();
   draw();
   return {
-    title: `Properties · ${space.galaxy.name}`,
+    title: tr`Properties · ${space.galaxy.name}`,
     content: h('div', { class: 'page wide-page properties-page' },
-      h('div', { class: 'page-head' }, h('h1', {}, 'Properties'), h('div', { class: 'page-tools' }, layouts, viewsButton, columnsButton)),
-      h('p', { class: 'quiet' }, 'Properties are the lines between --- at the top of a note, like “status: draft”. A line “status:: draft” in the text counts too.'),
+      h('div', { class: 'page-head' }, h('h1', {}, tr`Properties`), h('div', { class: 'page-tools' }, layouts, viewsButton, columnsButton)),
+      h('p', { class: 'quiet' }, tr`Properties are the lines between --- at the top of a note, like “status: draft”. A line “status:: draft” in the text counts too.`),
       h('div', { class: 'properties-filters' }, groupSelect, search, sectorSelect, tagSelect, count),
       content,
       more),

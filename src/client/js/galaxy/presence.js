@@ -1,6 +1,7 @@
 import { avatar, showPicture } from '../avatar.js';
 import { h } from '../dom.js';
 import { icon, openMenu } from '../ui.js';
+import { tr } from '../../../shared/i18n.js';
 
 const MOST = 5;
 
@@ -20,8 +21,8 @@ export function othersOnline(space) {
 function chip(space, person) {
   const star = space.star(person.star);
   const isFollowed = space.following?.userId === person.userId;
-  const doing = person.isEditing ? 'writes in' : 'is in';
-  const label = `${star ? `${person.name} ${doing} ${star.title}` : `${person.name} is here`}${isFollowed ? ', you follow them' : ''}`;
+  const doing = person.isEditing ? tr`writes in` : tr`is in`;
+  const label = `${star ? `${person.name} ${doing} ${star.title}` : tr`${person.name} is here`}${isFollowed ? tr`, you follow them` : ''}`;
   const content = [avatar(person), h('span', { class: 'chip-text' }, h('strong', {}, person.name), star && h('span', {}, star.title))];
   const node = h('button', {
     type: 'button',
@@ -30,9 +31,9 @@ function chip(space, person) {
     'aria-label': label,
     'aria-haspopup': 'menu',
     onclick: () => openMenu(node, [
-      star && [`Go to “${star.title}”`, () => space.app.go(space.starPath(star.id))],
-      isFollowed ? [`Stop following ${person.name}`, () => space.unfollowPerson()] : [`Follow ${person.name}`, () => space.followPerson(person.userId)],
-      person.picture && ['Show the picture', () => showPicture(person)],
+      star && [tr`Go to “${star.title}”`, () => space.app.go(space.starPath(star.id))],
+      isFollowed ? [tr`Stop following ${person.name}`, () => space.unfollowPerson()] : [tr`Follow ${person.name}`, () => space.followPerson(person.userId)],
+      person.picture && [tr`Show the picture`, () => showPicture(person)],
     ], { back: node }),
   }, content);
   node.style.setProperty('--person', person.color);
@@ -41,7 +42,7 @@ function chip(space, person) {
 
 /** Who else is in the galaxy right now, and in which star. */
 export function presenceBar(space) {
-  const list = h('ul', { class: 'presence', 'aria-label': 'Online now' });
+  const list = h('ul', { class: 'presence', 'aria-label': tr`Online now` });
   function draw() {
     const others = othersOnline(space);
     const focused = list.contains(document.activeElement) ? [...list.querySelectorAll('.chip')].indexOf(document.activeElement) : -1;
@@ -59,7 +60,7 @@ export function presenceBar(space) {
 /** While you follow somebody: whom, where they are, and a way to stop. */
 export function followNote(space) {
   const text = h('span', { role: 'status' });
-  const stop = h('button', { type: 'button', class: 'button text', onclick: () => space.unfollowPerson() }, 'Stop following');
+  const stop = h('button', { type: 'button', class: 'button text', onclick: () => space.unfollowPerson() }, tr`Stop following`);
   const note = h('div', { class: 'follow-note', hidden: true }, icon('crew', 18), text, stop);
   let wasFollowing = false;
   function draw() {
@@ -75,7 +76,7 @@ export function followNote(space) {
     wasFollowing = true;
     note.style.setProperty('--person', person.color);
     const star = space.star(person.star);
-    text.textContent = star ? `Following ${person.name} · ${star.title}` : `Following ${person.name} · not in a star now`;
+    text.textContent = star ? tr`Following ${person.name} · ${star.title}` : tr`Following ${person.name} · not in a star now`;
   }
   space.on('follow', draw);
   space.on('tree', draw);

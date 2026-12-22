@@ -4,9 +4,10 @@ import { moment } from '../format.js';
 import { empty, icon, toast } from '../ui.js';
 import { changedLines } from './changed-lines.js';
 import { showMarkdown } from './markdown-view.js';
+import { locale, tr } from '../../../shared/i18n.js';
 
-const REASON = { manual: 'Kept on purpose', restore: 'Before a restore' };
-const names = new Intl.ListFormat('en-GB');
+const REASON = { manual: tr`Kept on purpose`, restore: tr`Before a restore` };
+const names = new Intl.ListFormat(locale());
 
 /** Earlier versions of a star: a list, the text of one, and what would change if you restore it. */
 export async function historyView(space, { params: [param], query }) {
@@ -20,7 +21,7 @@ export async function historyView(space, { params: [param], query }) {
   let asked = 0;
   let isLeft = false;
 
-  const list = h('ul', { class: 'versions', 'aria-label': 'Versions' });
+  const list = h('ul', { class: 'versions', 'aria-label': tr`Versions` });
   const body = h('div', { class: 'version', tabindex: -1 });
 
   function drawList() {
@@ -28,29 +29,29 @@ export async function historyView(space, { params: [param], query }) {
       type: 'button', 'aria-current': shown?.id === version.id && 'true', onclick: () => choose(version.id),
     },
     h('strong', {}, moment(version.savedAt)),
-    h('span', {}, version.people.length ? names.format(version.people) : 'Unknown'),
+    h('span', {}, version.people.length ? names.format(version.people) : tr`Unknown`),
     REASON[version.reason] && h('span', { class: 'reason' }, REASON[version.reason])))));
   }
 
   function textPage() {
     const nodes = showMarkdown(space, now, shown.body);
-    return h('article', { class: 'note', 'aria-label': 'Text of this version' }, nodes.length ? nodes : h('p', { class: 'quiet' }, 'The star was empty.'));
+    return h('article', { class: 'note', 'aria-label': tr`Text of this version` }, nodes.length ? nodes : h('p', { class: 'quiet' }, tr`The star was empty.`));
   }
 
   function changesPage({ isForward = false } = {}) {
     const changes = isForward ? changedLines(shown.body, now.body) : changedLines(now.body, shown.body);
-    if (!changes) return h('p', { class: 'version-note' }, 'This is the same as the star is now.');
+    if (!changes) return h('p', { class: 'version-note' }, tr`This is the same as the star is now.`);
     return [
       h('p', { class: 'version-note' }, isForward
-        ? 'Since this version, the lines with + were added and the lines with − were taken out.'
-        : 'Restoring brings back the lines with + and removes the lines with −.'),
+        ? tr`Since this version, the lines with + were added and the lines with − were taken out.`
+        : tr`Restoring brings back the lines with + and removes the lines with −.`),
       changes,
     ];
   }
 
   function drawVersion() {
     if (!shown) return;
-    const modes = h('div', { class: 'modes', role: 'group', 'aria-label': 'View' }, [['text', 'Text'], isSince && ['since', 'What changed since'], ['changes', 'Compare with now']].filter(Boolean).map(([name, label]) => h('button', {
+    const modes = h('div', { class: 'modes', role: 'group', 'aria-label': tr`View` }, [['text', tr`Text`], isSince && ['since', tr`What changed since`], ['changes', tr`Compare with now`]].filter(Boolean).map(([name, label]) => h('button', {
       type: 'button', 'aria-pressed': String(mode === name), onclick: async () => {
         mode = name;
         await choose(shown.id, { isQuiet: true });
@@ -63,9 +64,9 @@ export async function historyView(space, { params: [param], query }) {
       await space.settled();
       if (await space.attempt(() => api.post(`${path}/${shown.id}/restore`))) {
         space.app.go(space.starPath(id));
-        toast('Restored. The text from before is in the history too.');
+        toast(tr`Restored. The text from before is in the history too.`);
       } else restore.disabled = false;
-    } }, 'Restore');
+    } }, tr`Restore`);
     body.replaceChildren(h('div', { class: 'version-head' }, modes, restore || null), ...[mode === 'text' ? textPage() : changesPage({ isForward: mode === 'since' })].flat());
   }
 
@@ -105,7 +106,7 @@ export async function historyView(space, { params: [param], query }) {
     space.live.on('versions', ({ star }) => { if (star === id) reload(); }),
     space.on('tree', () => {
       if (space.star(id)) return;
-      toast(`“${now.title}” was moved to Wreckage.`);
+      toast(tr`“${now.title}” was moved to Wreckage.`);
       space.app.go(space.base, { replace: true });
     }),
   ];
@@ -116,15 +117,15 @@ export async function historyView(space, { params: [param], query }) {
   }
 
   return {
-    title: `History of ${now.title}`,
+    title: tr`History of ${now.title}`,
     content: h('div', { class: 'history' },
       h('header', { class: 'history-head' },
-        h('a', { class: 'button text square', href: space.starPath(id), 'aria-label': 'Back to the star', title: 'Back to the star' }, icon('back')),
-        h('h1', {}, `History of ${now.title}`),
-        space.mayEdit && h('button', { type: 'button', class: 'button', onclick: () => space.keepVersion(id) }, 'Keep a version now')),
+        h('a', { class: 'button text square', href: space.starPath(id), 'aria-label': tr`Back to the star`, title: tr`Back to the star` }, icon('back')),
+        h('h1', {}, tr`History of ${now.title}`),
+        space.mayEdit && h('button', { type: 'button', class: 'button', onclick: () => space.keepVersion(id) }, tr`Keep a version now`)),
       versions.length
         ? h('div', { class: 'history-body' }, list, body)
-        : h('div', { class: 'narrow' }, empty('No versions yet', 'HELIOS keeps one every few minutes while somebody writes, and when they are done.'))),
+        : h('div', { class: 'narrow' }, empty(tr`No versions yet`, tr`HELIOS keeps one every few minutes while somebody writes, and when they are done.`))),
     leave() {
       isLeft = true;
       asked += 1;

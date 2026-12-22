@@ -8,23 +8,25 @@ import { plural } from '../format.js';
 import { refreshInbox } from '../inbox.js';
 import { empty, icon, toast, uniqueId } from '../ui.js';
 import { showWords } from './markdown-view.js';
+import { locale, tr } from '../../../shared/i18n.js';
 
 const PAGE = 200; // tasks shown at a time
 const GROUP_BY = 'helios.tasks-by';
-const WAYS = { day: 'By day', star: 'By star' };
+const WAYS = { day: tr`By day`, star: tr`By star` };
 const DAILY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** The heading a task goes under when the list is by day. */
+/** The heading a task goes under when the list is by day, as a key: see DAY_TITLES. */
 export function dayGroup(due, today) {
-  if (!due) return 'No day';
-  if (due < today) return 'Overdue';
-  if (due === today) return 'Today';
-  if (due === dayAfter(today, 1)) return 'Tomorrow';
-  return due <= dayAfter(today, 7) ? 'In the next 7 days' : 'Later';
+  if (!due) return 'none';
+  if (due < today) return 'late';
+  if (due === today) return 'today';
+  if (due === dayAfter(today, 1)) return 'tomorrow';
+  return due <= dayAfter(today, 7) ? 'week' : 'later';
 }
 /** Under these headings the day itself says something more. */
-const SHOWS_DAY = new Set(['Overdue', 'In the next 7 days', 'Later']);
-const DAYS = ['Overdue', 'Today', 'Tomorrow', 'In the next 7 days', 'Later', 'No day'];
+const SHOWS_DAY = new Set(['late', 'week', 'later']);
+const DAYS = ['late', 'today', 'tomorrow', 'week', 'later', 'none'];
+const DAY_TITLES = () => ({ late: tr`Overdue`, today: tr`Today`, tomorrow: tr`Tomorrow`, week: tr`In the next 7 days`, later: tr`Later`, none: tr`No day` });
 
 /** Every open task in the galaxy, to tick off without opening its star. */
 export async function tasksView(space) {
@@ -41,8 +43,8 @@ export async function tasksView(space) {
   const places = new Map();
   const openTwins = (task) => tasks.filter((one) => one !== task && !one.isDone && one.star === task.star && one.text === task.text).length;
 
-  const search = h('input', { type: 'search', placeholder: 'Filter tasks', 'aria-label': 'Filter tasks', oninput: () => { filter.text = search.value.trim().toLowerCase(); limit = PAGE; draw(); } });
-  const sectorSelect = h('select', { 'aria-label': 'Sector', onchange: () => { filter.sector = sectorSelect.value; limit = PAGE; draw(); } });
+  const search = h('input', { type: 'search', placeholder: tr`Filter tasks`, 'aria-label': tr`Filter tasks`, oninput: () => { filter.text = search.value.trim().toLowerCase(); limit = PAGE; draw(); } });
+  const sectorSelect = h('select', { 'aria-label': tr`Sector`, onchange: () => { filter.sector = sectorSelect.value; limit = PAGE; draw(); } });
   const doneBox = h('input', { type: 'checkbox', onchange: () => { isShowingDone = doneBox.checked; reload(); } });
   const allBox = h('input', { type: 'checkbox', checked: remindAll, onchange: async () => {
     const all = allBox.checked;
@@ -50,7 +52,7 @@ export async function tasksView(space) {
     try {
       await api.put(`${space.path}/tasks/reminders`, { all });
       remindAll = all;
-      toast(all ? 'From now on, every task here is in your inbox on the day it is due.' : 'Only the tasks you set a reminder for come to your inbox.');
+      toast(all ? tr`From now on, every task here is in your inbox on the day it is due.` : tr`Only the tasks you set a reminder for come to your inbox.`);
       refreshInbox();
     } catch (error) {
       toast(error.message);
@@ -59,7 +61,7 @@ export async function tasksView(space) {
     allBox.disabled = false;
     allBox.focus();
   } });
-  const ways = h('div', { class: 'modes', role: 'group', 'aria-label': 'Group tasks' }, Object.entries(WAYS).map(([name, label]) => h('button', {
+  const ways = h('div', { class: 'modes', role: 'group', 'aria-label': tr`Group tasks` }, Object.entries(WAYS).map(([name, label]) => h('button', {
     type: 'button', 'data-way': name, onclick: () => {
       way = name;
       localStorage.setItem(GROUP_BY, name);
@@ -70,8 +72,8 @@ export async function tasksView(space) {
   const list = h('div', { class: 'tasks-list' });
 
   /* A new task goes into today's star, where the daily list is. */
-  const words = h('input', { name: 'task', 'aria-label': 'New task', placeholder: 'Add a task to today’s star', autocomplete: 'off', maxlength: 500, enterkeyhint: 'done' });
-  const newDay = h('input', { name: 'due', type: 'date', 'aria-label': 'Day it is due', title: 'Day it is due', min: '1900-01-01', max: '2200-12-31' });
+  const words = h('input', { name: 'task', 'aria-label': tr`New task`, placeholder: tr`Add a task to today’s star`, autocomplete: 'off', maxlength: 500, enterkeyhint: 'done' });
+  const newDay = h('input', { name: 'due', type: 'date', 'aria-label': tr`Day it is due`, title: tr`Day it is due`, min: '1900-01-01', max: '2200-12-31' });
   const add = h('form', {
     class: 'task-add',
     onsubmit: async (event) => {
@@ -92,11 +94,11 @@ export async function tasksView(space) {
       words.disabled = false;
       words.focus();
     },
-  }, words, newDay, h('button', { class: 'button primary' }, 'Add task'));
+  }, words, newDay, h('button', { class: 'button primary' }, tr`Add task`));
 
   function drawSectors() {
     const sectors = space.sectors.map((sector) => [sector.id, space.names.pathOf(sector.id).join(' / ')]).sort((a, b) => a[1].localeCompare(b[1]));
-    sectorSelect.replaceChildren(h('option', { value: '' }, 'All sectors'), ...sectors.map(([id, name]) => h('option', { value: String(id) }, name)));
+    sectorSelect.replaceChildren(h('option', { value: '' }, tr`All sectors`), ...sectors.map(([id, name]) => h('option', { value: String(id) }, name)));
     if (!sectors.some(([id]) => String(id) === filter.sector)) filter.sector = '';
     sectorSelect.value = filter.sector;
     sectorSelect.hidden = !sectors.length;
@@ -141,7 +143,7 @@ export async function tasksView(space) {
   function dayButton(task, isDayShown) {
     if (task.isDone) return task.due && isDayShown && dueChip(task.due, today, true);
     if (!task.due && !space.mayEdit) return null;
-    const label = !task.due ? 'Set a day' : `${dueWords(task.due, today)}${task.remind === undefined ? '' : ', with a reminder'}. Change`;
+    const label = !task.due ? tr`Set a day` : tr`${dueWords(task.due, today)}${task.remind === undefined ? '' : tr`, with a reminder`}. Change`;
     return h('button', { type: 'button', class: 'task-day', 'data-task': `${task.star} ${task.line}`, 'aria-label': label, title: task.due ? null : label, onclick: () => changeDay(task) },
       task.remind !== undefined && icon('bell', 16), task.due && isDayShown ? dueChip(task.due, today) : icon('calendar', 18));
   }
@@ -166,14 +168,15 @@ export async function tasksView(space) {
   let shown = [];
   const drawCount = () => {
     const open = shown.filter((task) => !task.isDone).length;
-    count.textContent = `${open ? plural(open, 'open task') : 'No open tasks'}${shown.length > open ? `, ${(shown.length - open).toLocaleString('en')} done` : ''}${hasMore ? '. Only the stars that changed last are in this list' : ''}`;
+    count.textContent = `${open ? plural(open, tr`open task`, tr`open tasks`) : tr`No open tasks`}${shown.length > open ? tr`, ${(shown.length - open).toLocaleString(locale())} done` : ''}${hasMore ? tr`. Only the stars that changed last are in this list` : ''}`;
   };
 
-  /** [[heading, tasks, star]], in the order of the page. */
+  /** [[heading, tasks, star, day]], in the order of the page. */
   function groups() {
     if (way === 'day') {
       const byDay = Map.groupBy(shown.toSorted((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9')), (task) => dayGroup(task.due, today));
-      return DAYS.filter((day) => byDay.has(day)).map((day) => [day, byDay.get(day)]);
+      const titles = DAY_TITLES();
+      return DAYS.filter((day) => byDay.has(day)).map((day) => [titles[day], byDay.get(day), undefined, day]);
     }
     const byStar = [...Map.groupBy(shown, (task) => task.star)].map(([id, of]) => [space.star(id).title, of, id]);
     // Daily stars first, the newest on top; then the stars that changed last, as they came.
@@ -189,29 +192,29 @@ export async function tasksView(space) {
     shown = all.filter(isShown);
     drawCount();
     if (!all.length) {
-      list.replaceChildren(empty('No open tasks', space.mayEdit ? 'Type - [ ] in a star to make a task. Every task in this galaxy comes together here.' : 'Tasks in the stars of this galaxy come together here.'));
+      list.replaceChildren(empty(tr`No open tasks`, space.mayEdit ? tr`Type - [ ] in a star to make a task. Every task in this galaxy comes together here.` : tr`Tasks in the stars of this galaxy come together here.`));
       return;
     }
     if (!shown.length) {
-      list.replaceChildren(h('p', { class: 'quiet' }, 'No task matches these filters.'), h('button', { type: 'button', class: 'button', onclick: () => {
+      list.replaceChildren(h('p', { class: 'quiet' }, tr`No task matches these filters.`), h('button', { type: 'button', class: 'button', onclick: () => {
         Object.assign(filter, { text: '', sector: '' });
         search.value = '';
         sectorSelect.value = '';
         draw();
         search.focus();
-      } }, 'Clear filters'));
+      } }, tr`Clear filters`));
       return;
     }
     let left = limit;
-    list.replaceChildren(...groups().map(([title, of, star]) => {
+    list.replaceChildren(...groups().map(([title, of, star, day]) => {
       const rows = of.slice(0, left);
       left -= rows.length;
       const open = of.filter((task) => !task.isDone).length;
-      return rows.length > 0 && h('section', { class: title === 'Overdue' ? 'late' : undefined },
-        h('h2', {}, star ? h('a', { href: space.starPath(star) }, title) : title, h('span', { class: 'quiet', 'aria-label': plural(open, 'open task') }, String(open))),
+      return rows.length > 0 && h('section', { class: day === 'late' ? 'late' : undefined },
+        h('h2', {}, star ? h('a', { href: space.starPath(star) }, title) : title, h('span', { class: 'quiet', 'aria-label': plural(open, tr`open task`, tr`open tasks`) }, String(open))),
         h('ul', {}, rows.map((task) => row(task, !star))));
     }).filter(Boolean));
-    if (shown.length > limit) list.append(h('button', { type: 'button', class: 'button', onclick: () => { limit += PAGE; draw(); } }, `Show ${Math.min(PAGE, shown.length - limit)} more`));
+    if (shown.length > limit) list.append(h('button', { type: 'button', class: 'button', onclick: () => { limit += PAGE; draw(); } }, tr`Show ${Math.min(PAGE, shown.length - limit)} more`));
   }
 
   let timer;
@@ -241,12 +244,12 @@ export async function tasksView(space) {
   drawSectors();
   draw();
   return {
-    title: `Tasks · ${space.galaxy.name}`,
+    title: tr`Tasks · ${space.galaxy.name}`,
     content: h('div', { class: 'page tasks-page' },
-      h('div', { class: 'page-head' }, h('h1', {}, 'Tasks'), ways),
+      h('div', { class: 'page-head' }, h('h1', {}, tr`Tasks`), ways),
       space.mayEdit && add,
-      h('div', { class: 'properties-filters' }, search, sectorSelect, h('label', { class: 'check' }, doneBox, 'Show done'),
-        h('label', { class: 'check', title: 'Every task with a day comes to your inbox on that day' }, allBox, 'Remind me of every task')),
+      h('div', { class: 'properties-filters' }, search, sectorSelect, h('label', { class: 'check' }, doneBox, tr`Show done`),
+        h('label', { class: 'check', title: tr`Every task with a day comes to your inbox on that day` }, allBox, tr`Remind me of every task`)),
       count,
       list),
     leave() {

@@ -8,6 +8,7 @@ import { drawingKey } from './blocks.js';
 import { drawnIn, OPENS } from './drawn-in.js';
 import { drawings, released } from './editor-marks.js';
 import { answerNode, showNodes } from './markdown-view.js';
+import { tr } from '../../../shared/i18n.js';
 
 /** How long after the last letter a note is read again: a long one takes longer to read. */
 const PAUSE = 80;
@@ -58,7 +59,7 @@ export function drawnBlocks({ space, star, isWanted, setNumber }) {
       };
       const dom = h('div', { class: 'cm-drawn note', 'data-kind': block.kind, onclick: (event) => { if (block.kind === 'math' && dom.classList.contains('hidden-source') && !event.target.closest('button')) edit(event); } },
         h('p', { class: 'cm-drawn-why', hidden: true }),
-        h('button', { type: 'button', class: 'button text cm-drawn-edit', onclick: edit }, 'Edit'));
+        h('button', { type: 'button', class: 'button text cm-drawn-edit', onclick: edit }, tr`Edit`));
       const size = new ResizeObserver(([entry]) => {
         const box = boxes.get(block.id);
         if (box && entry.contentRect.height) box.height = entry.target.offsetHeight;

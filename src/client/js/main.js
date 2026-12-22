@@ -8,6 +8,7 @@ import { band } from './sky.js';
 import { burst, gather, prepareSun } from './sun-show.js';
 import { inboxLink, refreshInbox } from './inbox.js';
 import { forgetPush, keepExtras, keepShell } from './offline.js';
+import { keepLanguage } from './language.js';
 import { setMine, setPlace } from './theme.js';
 import { ask, emptyPage, forgetUnsavedWork, hasUnsavedWork, icon } from './ui.js';
 import { adminView } from './views/admin.js';
@@ -19,6 +20,7 @@ import { inboxView } from './views/inbox.js';
 import { joinView } from './views/join.js';
 import { resetView } from './views/reset.js';
 import { settingsView } from './views/settings.js';
+import { language, tr } from '../../shared/i18n.js';
 
 const ROUTES = [
   [/^\/login$/, loginView, { open: true }],
@@ -120,8 +122,8 @@ function drawFrame({ nav, sky = band, isGalaxy } = {}, rest = '/') {
   if (!app.user) return bar.replaceChildren(dome());
   bar.replaceChildren(sky(app.user), h('header', { class: 'bar' },
     brand(),
-    h('nav', { 'aria-label': 'Main' }, [
-      ['/', 'Galaxies', 'star'], ['/clusters', 'Clusters', 'cluster'], ['/settings', 'Settings', 'settings'], isAdmin(app.user) && ['/admin', 'Bridge', 'shield'],
+    h('nav', { 'aria-label': tr`Main` }, [
+      ['/', tr`Galaxies`, 'star'], ['/clusters', tr`Clusters`, 'cluster'], ['/settings', tr`Settings`, 'settings'], isAdmin(app.user) && ['/admin', tr`Bridge`, 'shield'],
     ].filter(Boolean).map(([href, label, name]) => h('a', {
       href, 'aria-current': href === nav && 'page',
     }, icon(name), h('span', {}, label)))),
@@ -148,7 +150,7 @@ async function show({ keepScroll = false, through } = {}) {
   if (!through) main.setAttribute('aria-busy', 'true');
   let frame = options;
   let content;
-  let title = 'Not found';
+  let title = tr`Not found`;
   let shown;
   let leaveNew;
   let theme = null; // of what the page is about, as a cluster. A galaxy puts its own on.
@@ -156,8 +158,8 @@ async function show({ keepScroll = false, through } = {}) {
     if (view) {
       ({ title, content, shown, theme, leave: leaveNew } = await view(app, { params: pathname.match(pattern).slice(1), query: new URLSearchParams(search) }));
     } else {
-      content = emptyPage('There is nothing at this address', 'The link may be old or mistyped.',
-        h('a', { class: 'button', href: '/' }, 'Go to your galaxies'));
+      content = emptyPage(tr`There is nothing at this address`, tr`The link may be old or mistyped.`,
+        h('a', { class: 'button', href: '/' }, tr`Go to your galaxies`));
     }
   } catch (error) {
     if (error.status === 401) {
@@ -165,12 +167,12 @@ async function show({ keepScroll = false, through } = {}) {
       return;
     }
     if (error.status === undefined) console.error(error);
-    title = 'Could not load';
-    content = h('div', { class: 'narrow' }, emptyPage(error.status === 404 ? 'This could not be found' : 'This page could not be loaded',
-      error.status === undefined ? 'Something went wrong.' : error.message,
+    title = tr`Could not load`;
+    content = h('div', { class: 'narrow' }, emptyPage(error.status === 404 ? tr`This could not be found` : tr`This page could not be loaded`,
+      error.status === undefined ? tr`Something went wrong.` : error.message,
       error.status === 404
-        ? h('a', { class: 'button', href: '/' }, 'Go to your galaxies')
-        : h('button', { type: 'button', class: 'button', onclick: () => show() }, 'Try again')));
+        ? h('a', { class: 'button', href: '/' }, tr`Go to your galaxies`)
+        : h('button', { type: 'button', class: 'button', onclick: () => show() }, tr`Try again`)));
     // A galaxy that could not be opened has no frame of its own.
     if (frame?.isGalaxy && workspace?.id !== Number(pathname.split('/')[2])) frame = {};
   }
@@ -190,7 +192,7 @@ async function show({ keepScroll = false, through } = {}) {
     }
     setMine(app.user?.theme);
     drawFrame(frame, pathname.replace(/^\/g\/\d+/, '') || '/');
-    document.title = `${title} · HELIOS`;
+    document.title = tr`${title} · HELIOS`;
     main.removeAttribute('aria-busy');
     main.replaceChildren(content);
     if (app.user) refreshInbox();
@@ -222,7 +224,15 @@ function go(path, { replace = false, through } = {}) {
 /** Whether somebody may open the admin page: see ACCOUNT_TYPES in src/server/accounts.js. */
 const isAdmin = (user) => user.accountType === 'admin' || user.accountType === 'superadmin';
 
+/** The account speaks another language than this page: the page starts again in it. */
+function inOwnLanguage(user) {
+  if (!user || !keepLanguage(user.language, language())) return false;
+  location.reload();
+  return true;
+}
+
 async function signedIn(user, through, home = '/') {
+  if (inOwnLanguage(user)) return;
   app.user = user;
   localStorage.removeItem(SIGN_OUT);
   if (isMarked()) {
@@ -240,9 +250,9 @@ async function signedIn(user, through, home = '/') {
 
 /** Whether it is all right to go to that address, as far as unsaved text is concerned. */
 function mayLeave(path = '/') {
-  if (hasUnsavedWork() && !confirm('You have not saved what you wrote. Leave anyway?')) return false;
+  if (hasUnsavedWork() && !confirm(tr`You have not saved what you wrote. Leave anyway?`)) return false;
   const isInside = workspace && `${path}/`.startsWith(`/g/${workspace.id}/`);
-  return isInside || !workspace?.hasUnsent() || confirm('You are offline, and your last changes have not reached HELIOS yet. Leave and lose them?');
+  return isInside || !workspace?.hasUnsent() || confirm(tr`You are offline, and your last changes have not reached HELIOS yet. Leave and lose them?`);
 }
 
 /** Whether the cookie of this browser still belongs to a session. */
@@ -269,8 +279,8 @@ async function mayForget() {
   await Promise.race([deliver(), new Promise((done) => { setTimeout(done, 3000); })]);
   const { waiting, stuck } = await app.device.unsent();
   const count = waiting.length + stuck.length;
-  return !count || ask('Sign out and lose your changes?',
-    `${count === 1 ? 'One star has' : `${count} stars have`} text that is only on this device, because HELIOS ${waiting.length ? 'cannot be reached' : 'could not take it'}. Signing out removes it.`, 'Sign out and lose it');
+  return !count || ask(tr`Sign out and lose your changes?`,
+    tr`${count === 1 ? tr`One star has` : tr`${count} stars have`} text that is only on this device, because HELIOS ${waiting.length ? tr`cannot be reached` : tr`could not take it`}. Signing out removes it.`, tr`Sign out and lose it`);
 }
 
 async function signOut() {
@@ -324,6 +334,7 @@ try {
   if (localStorage.getItem(SIGN_OUT)) await api.post('/logout').then(() => localStorage.removeItem(SIGN_OUT), () => {});
   if (isMarked()) await openDevice().catch((error) => console.warn(error));
   [{ user: app.user }] = await Promise.all([api.get('/me'), placesReady]);
+  if (inOwnLanguage(app.user)) await new Promise(() => {});
   deliver();
   await show();
   // For the wave when signing out, which is possible on every page. Later, because it takes a moment
@@ -333,9 +344,9 @@ try {
 } catch (error) {
   const isOffline = error.status === 0;
   main.replaceChildren(isOffline
-    ? emptyPage('You are offline', 'Your galaxies are kept on the server, so HELIOS needs a connection to show them. They open as soon as the server can be reached again. In the settings of a galaxy you can choose to keep it on this device.',
-      h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again'))
-    : emptyPage('HELIOS could not start', error.message, h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, 'Try again')));
+    ? emptyPage(tr`You are offline`, tr`Your galaxies are kept on the server, so HELIOS needs a connection to show them. They open as soon as the server can be reached again. In the settings of a galaxy you can choose to keep it on this device.`,
+      h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, tr`Try again`))
+    : emptyPage(tr`HELIOS could not start`, error.message, h('button', { type: 'button', class: 'button', onclick: () => location.reload() }, tr`Try again`)));
   if (isOffline) {
     // Any answer at all means the server is back.
     const retry = () => fetch('/api/me').then(() => location.reload(), () => {});

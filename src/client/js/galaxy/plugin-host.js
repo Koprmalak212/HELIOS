@@ -5,6 +5,7 @@ import { h } from '../dom.js';
 import { ask, openDialog, toast } from '../ui.js';
 import { showMarkdown } from './markdown-view.js';
 import { pluginView, readPage } from './plugin-view.js';
+import { tr } from '../../../shared/i18n.js';
 
 /* One plugin that runs. Its code is in a worker, in a frame without a site (src/server/plugins.js), and the only way out is the
    port that is made here. A plugin can send anything over it, so every question is checked: whether the owner allowed
@@ -20,8 +21,8 @@ const SNAPSHOTS = 20;
 
 /** What each thing that a plugin adds needs. */
 const ADDS = { command: ['ui'], block: ['ui'], panel: ['ui'], layer: ['ui'], settings: ['ui'], post: ['ui', 'read'], suggest: ['ui', 'read', 'write'] };
-const ADDED = { command: 'commands', block: 'blocks', panel: 'panels', layer: 'layers', settings: 'settings', post: 'changes to notes', suggest: 'suggestions' };
-const SHORT = { read: 'read stars', write: 'change stars', network: 'reach other sites', ui: 'add to the page' };
+const ADDED = { command: tr`commands`, block: tr`blocks`, panel: tr`panels`, layer: tr`layers`, settings: tr`settings`, post: tr`changes to notes`, suggest: tr`suggestions` };
+const SHORT = { read: tr`read stars`, write: tr`change stars`, network: tr`reach other sites`, ui: tr`add to the page` };
 
 const short = (value, most) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, most);
 const isPlace = (value, most) => Number.isSafeInteger(value) && value >= 0 && value <= most;
@@ -61,7 +62,7 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
     dialog?.close();
     for (const { failed, timer } of waiting.values()) {
       clearTimeout(timer);
-      failed(new Error(problem || `${plugin.name} is off.`));
+      failed(new Error(problem || tr`${plugin.name} is off.`));
     }
     waiting.clear();
     for (const { view } of views.values()) view.stop();
@@ -75,12 +76,12 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
 
   /** Asks the plugin something. Rejects when it answers with an error, or not in time. */
   function call(what, ...args) {
-    if (!port) return Promise.reject(new Error(`${plugin.name} does not run.`));
+    if (!port) return Promise.reject(new Error(tr`${plugin.name} does not run.`));
     return new Promise((done, failed) => {
       const id = lastId += 1;
       const timer = setTimeout(() => {
         waiting.delete(id);
-        failed(new Error(`${plugin.name} did not answer in time.`));
+        failed(new Error(tr`${plugin.name} did not answer in time.`));
       }, ANSWER_WITHIN);
       waiting.set(id, { done, failed, timer });
       port.postMessage({ type: 'call', id, what, args });
@@ -92,11 +93,11 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
 
   const known = (id) => {
     const star = Number.isSafeInteger(id) ? space.star(id) : null;
-    if (!star) throw new Error('This star does not exist.');
+    if (!star) throw new Error(tr`This star does not exist.`);
     return star;
   };
   const text = (value, most = 2_000_000) => {
-    if (typeof value !== 'string' || value.length > most) throw new Error('This text is too long, or it is not a text.');
+    if (typeof value !== 'string' || value.length > most) throw new Error(tr`This text is too long, or it is not a text.`);
     return value;
   };
   const at = (star) => `${space.path}/stars/${star.id}`;
@@ -104,8 +105,8 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
   async function placeOf(path) {
     const parts = text(path, 2000).split('/').map((part) => part.trim()).filter(Boolean);
     const title = parts.pop();
-    if (!title) throw new Error('A star needs a title.');
-    const wrong = parts.length > 10 ? 'These sectors are too deep.' : [title, ...parts].map(nameProblem).find(Boolean);
+    if (!title) throw new Error(tr`A star needs a title.`);
+    const wrong = parts.length > 10 ? tr`These sectors are too deep.` : [title, ...parts].map(nameProblem).find(Boolean);
     if (wrong) throw new Error(wrong);
     let sectorId = null;
     for (const name of parts) {
@@ -168,16 +169,16 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
   function openStar(target) {
     const [name, heading] = target.split('#');
     const found = space.names.resolve(name.replace(/\.md$/i, ''), space.currentStar()?.sectorId ?? null);
-    if (!found) throw new Error(`There is no star “${short(name, 120)}”.`);
+    if (!found) throw new Error(tr`There is no star “${short(name, 120)}”.`);
     space.app.go(space.starPath(found) + (heading ? `#${encodeURIComponent(heading)}` : ''));
   }
   async function showDialog(root, tree) {
-    if (document.querySelector('dialog[open]')) throw new Error('Another window is open.');
+    if (document.querySelector('dialog[open]')) throw new Error(tr`Another window is open.`);
     const box = h('div', { class: 'plugin-box' });
     // Before the window opens, so that the first field in it gets the cursor.
     mount(root, box).draw(tree);
     const opened = openDialog({ class: 'plugin-dialog', 'aria-label': plugin.name, 'data-root': root }, box,
-      h('div', { class: 'plugin-dialog-foot' }, h('span', { class: 'quiet' }, `From the plugin ${plugin.name}`), h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Close')));
+      h('div', { class: 'plugin-dialog-foot' }, h('span', { class: 'quiet' }, tr`From the plugin ${plugin.name}`), h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, tr`Close`)));
     dialog = opened.dialog;
     await opened.closed;
     dialog = null;
@@ -188,9 +189,9 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
     const reply = (about) => port?.postMessage({ type: 'answer', id, ...about });
     try {
       const [needs, work] = Object.hasOwn(ASKS, what) ? ASKS[what] : [];
-      if (!work || !Array.isArray(args)) throw new Error('HELIOS does not know this question.');
-      if (needs && !has(needs)) throw new Error(`${plugin.name} is not allowed to ${SHORT[needs]}.`);
-      if (needs === 'write' && !space.mayEdit) throw new Error('You can only read this galaxy.');
+      if (!work || !Array.isArray(args)) throw new Error(tr`HELIOS does not know this question.`);
+      if (needs && !has(needs)) throw new Error(tr`${plugin.name} is not allowed to ${SHORT[needs]}.`);
+      if (needs === 'write' && !space.mayEdit) throw new Error(tr`You can only read this galaxy.`);
       let value;
       if (needs === 'write') {
         const turn = line.then(() => work(...args));
@@ -206,7 +207,7 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
   /* What it shows */
 
   const openSite = async (address) => {
-    if (await ask('Open this address?', `The plugin ${plugin.name} made a link to ${short(address, 600)}`, 'Open it')) window.open(address, '_blank', 'noopener,noreferrer');
+    if (await ask(tr`Open this address?`, tr`The plugin ${plugin.name} made a link to ${short(address, 600)}`, tr`Open it`)) window.open(address, '_blank', 'noopener,noreferrer');
   };
   function mount(root, box, options = {}, star = space.currentStar()) {
     const view = pluginView(box, {
@@ -300,7 +301,7 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
     if (!Object.hasOwn(ADDS, kind) || typeof name !== 'string' || added[kind].size >= MOST_NAMED) return;
     const missing = ADDS[kind].find((one) => !has(one));
     if (missing) {
-      host.problem = `It wants to add ${ADDED[kind]}, but is not allowed to ${SHORT[missing]}.`;
+      host.problem = tr`It wants to add ${ADDED[kind]}, but is not allowed to ${SHORT[missing]}.`;
       return;
     }
     if (kind === 'block' && !/^[\w+#.-]{1,40}$/.test(name)) return;
@@ -312,7 +313,7 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
     const now = Math.floor(performance.now() / 1000);
     if (now !== second) [second, count] = [now, 0];
     count += 1;
-    if (count > MOST_MESSAGES) return stop('It sent too much at once, so HELIOS stopped it.');
+    if (count > MOST_MESSAGES) return stop(tr`It sent too much at once, so HELIOS stopped it.`);
     if (data === null || typeof data !== 'object') return undefined;
     missed = 0;
     switch (data.type) {
@@ -343,7 +344,7 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
         clearTimeout(starting);
         host.state = 'running';
         return changed();
-      case 'failed': return stop(`It did not start. ${short(data.message, 500)}`);
+      case 'failed': return stop(tr`It did not start. ${short(data.message, 500)}`);
       case 'problem':
         host.problem = short(data.message, 500);
         console.warn(`Plugin ${plugin.name}: ${host.problem}`);
@@ -373,7 +374,7 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
     else if (typeof event.data?.problem === 'string') stop(short(event.data.problem, 300));
   }
   addEventListener('message', onFrame);
-  const starting = setTimeout(() => stop('It did not start in time.'), START_WITHIN);
+  const starting = setTimeout(() => stop(tr`It did not start in time.`), START_WITHIN);
   const beating = setInterval(() => {
     const now = performance.now();
     for (const [root, one] of views) {
@@ -384,7 +385,7 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
     if (host.state !== 'running') return;
     // After the computer slept, one answer can be late. Twice in a row is a plugin that hangs.
     if (missed >= 2) {
-      stop('It did not answer any more, so HELIOS stopped it.');
+      stop(tr`It did not answer any more, so HELIOS stopped it.`);
       return;
     }
     missed += 1;
@@ -396,4 +397,4 @@ export function runPlugin(plugin, space, { rows, rowOf, changed }) {
 
 /** What a plugin may do, as words in a line. */
 export const allowedWords = ({ permissions, hosts }) => Object.keys(PERMISSIONS).filter((one) => permissions.includes(one))
-  .map((one) => (one === 'network' ? `reach ${hosts.join(', ')}` : SHORT[one])).join(', ') || 'nothing but run';
+  .map((one) => (one === 'network' ? tr`reach ${hosts.join(', ')}` : SHORT[one])).join(', ') || tr`nothing but run`;

@@ -1,6 +1,7 @@
 import { withoutNumbers } from '../../../shared/calc.js';
 import { h } from '../dom.js';
 import { copy, icon } from '../ui.js';
+import { tr } from '../../../shared/i18n.js';
 
 // What a note can have besides text: equations, diagrams, graphs and charts. The code that draws each of them is
 // loaded the first time a note needs it, so a note with only text stays as quick as it was.
@@ -28,11 +29,11 @@ function load(kind) {
   return loading.get(kind);
 }
 
-const NAMES = { math: 'equation', mermaid: 'diagram', graph: 'graph', chart: 'chart', query: 'query' };
+const CANNOT = { math: tr`This equation cannot be shown. `, mermaid: tr`This diagram cannot be shown. `, graph: tr`This graph cannot be shown. `, chart: tr`This chart cannot be shown. `, query: tr`This query cannot be shown. ` };
 
 /** The source as it was typed, with what is wrong with it above. Never an empty space. */
 export const problem = (kind, source, message) => h('div', { class: 'drawn-problem', role: 'note' },
-  h('p', {}, h('strong', {}, `This ${NAMES[kind]} cannot be shown. `), message), h('pre', {}, h('code', {}, source)));
+  h('p', {}, h('strong', {}, CANNOT[kind]), message), h('pre', {}, h('code', {}, source)));
 
 /** A button that copies the source. Its label says what that is. */
 export const copyButton = (label, source, done) => h('button', { type: 'button', class: 'button text square drawn-copy', 'aria-label': label, title: label, onclick: () => copy(source, done) }, icon('copy', 18));
@@ -74,7 +75,7 @@ export function drawnBlock(kind, attrs, { space, star, memory, setNumber }) {
       node.ready = load(kind).then(draw, () => {
         node.classList.remove('waiting');
         if (isInline) return;
-        node.replaceChildren(problem(kind, source, 'The part of HELIOS that draws it could not be loaded. Check your connection and open the star again.'));
+        node.replaceChildren(problem(kind, source, tr`The part of HELIOS that draws it could not be loaded. Check your connection and open the star again.`));
       });
     }
     return node;

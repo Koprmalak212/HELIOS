@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 // Formulas for graphs and sums, such as "2x sin(x) + 1". A formula is read into small functions that call each other:
 // nothing typed in a note is ever run as code.
 
@@ -74,7 +75,7 @@ function tokensOf(text, { names, params, guess }) {
         at += 1;
       } else if (sign === '√') tokens.push({ type: 'name', text: 'sqrt' });
       else if ('+-*/^(),|!%°'.includes(sign)) tokens.push({ type: 'sign', text: sign });
-      else fail(`“${rest[0]}” cannot be in a formula.`);
+      else fail(tr`“${rest[0]}” cannot be in a formula.`);
       if (sign === '(') lists.push(last?.type === 'name' ? MANY.has(last.text) : last?.type === 'own' && names.get(last.text).params?.length > 1);
       if (sign === ')') lists.pop();
       at += 1;
@@ -86,7 +87,7 @@ function tokensOf(text, { names, params, guess }) {
 /** "xsin", "pix" and "2ab" have more than one name in a word. The longest name that fits goes first. */
 function wordsIn(word, { names, params, guess }) {
   const tokens = [];
-  const unknown = () => fail(`“${word}” is not a function or a number HELIOS knows. A line above it can give it a value: ${word} = 2`);
+  const unknown = () => fail(tr`“${word}” is not a function or a number HELIOS knows. A line above it can give it a value: ${word} = 2`);
   let hasGuess = false;
   for (let rest = word; rest;) {
     const digits = /^\d+/.exec(rest)?.[0];
@@ -126,23 +127,23 @@ function factorial(n) {
  * are in it, and `steps` is how much work it is. Throws a SourceError that says what is wrong.
  */
 export function compile(text, { params = [], names = new Map(), guess = null } = {}) {
-  if (text.length > MAX_FORMULA) fail(`A formula can have ${MAX_FORMULA} characters at most.`);
+  if (text.length > MAX_FORMULA) fail(tr`A formula can have ${MAX_FORMULA} characters at most.`);
   const uses = new Set();
   const tokens = tokensOf(text, { names, params, guess });
-  if (!tokens.length) fail('There is no formula after the =.');
+  if (!tokens.length) fail(tr`There is no formula after the =.`);
   let steps = 0;
-  const addSteps = (more) => { if ((steps += more) > MAX_STEPS) fail('This formula is too much work.'); };
+  const addSteps = (more) => { if ((steps += more) > MAX_STEPS) fail(tr`This formula is too much work.`); };
   addSteps(tokens.length);
   let at = 0;
   let depth = 0;
   let bars = 0; // how many |…| are open, so that the next | closes one
   const is = (...signs) => tokens[at]?.type === 'sign' && signs.includes(tokens[at].text);
   const take = (sign) => {
-    if (!is(sign)) fail(tokens[at] ? `There should be a “${sign}” before “${tokens[at].text}”.` : `A “${sign}” is missing at the end.`);
+    if (!is(sign)) fail(tokens[at] ? tr`There should be a “${sign}” before “${tokens[at].text}”.` : tr`A “${sign}” is missing at the end.`);
     at += 1;
   };
   const deeper = (read) => {
-    if ((depth += 1) > MAX_DEPTH) fail('This formula has too many parts inside each other.');
+    if ((depth += 1) > MAX_DEPTH) fail(tr`This formula has too many parts inside each other.`);
     const result = read();
     depth -= 1;
     return result;
@@ -172,7 +173,7 @@ export function compile(text, { params = [], names = new Map(), guess = null } =
         left = isTimes ? (x) => a(x) * b(x) : (x) => a(x) / b(x);
       } else if (startsValue()) {
         // "2x", "x sin(x)" and "2(x + 1)" are products. "10 20" is not: a sign was forgotten.
-        if (tokens[at].type === 'number' && tokens[at - 1].type === 'number') fail(`There should be a sign between “${tokens[at - 1].text}” and “${tokens[at].text}”.`);
+        if (tokens[at].type === 'number' && tokens[at - 1].type === 'number') fail(tr`There should be a sign between “${tokens[at - 1].text}” and “${tokens[at].text}”.`);
         const b = power();
         left = (x) => a(x) * b(x);
       } else return left;
@@ -220,15 +221,15 @@ export function compile(text, { params = [], names = new Map(), guess = null } =
     const { value: number, params: wanted, run } = names.get(name);
     uses.add(name);
     if (!wanted) return () => number;
-    if (!is('(')) fail(`${name} is a function, so it needs a number: ${name}(${wanted.join(', ')}).`);
+    if (!is('(')) fail(tr`${name} is a function, so it needs a number: ${name}(${wanted.join(', ')}).`);
     const inner = list();
-    if (inner.length !== wanted.length) fail(`${name} takes ${wanted.length === 1 ? 'one number' : `${wanted.length} numbers`}.`);
+    if (inner.length !== wanted.length) fail(tr`${name} takes ${wanted.length === 1 ? tr`one number` : tr`${wanted.length} numbers`}.`);
     addSteps(names.get(name).steps);
     return (x) => run(inner.map((one) => one(x)));
   }
   function value() {
     const token = tokens[at];
-    if (!token) fail('The formula stops too early.');
+    if (!token) fail(tr`The formula stops too early.`);
     at += 1;
     if (token.type === 'number') return () => token.value;
     if (token.type === 'param') {
@@ -249,7 +250,7 @@ export function compile(text, { params = [], names = new Map(), guess = null } =
       let inner;
       if (is('(')) inner = list();
       else inner = [deeper(power)];
-      if (inner.length > 1 && !MANY.has(token.text)) fail(`${token.text} takes one number.`);
+      if (inner.length > 1 && !MANY.has(token.text)) fail(tr`${token.text} takes one number.`);
       const result = (x) => run(...inner.map((one) => one(x)));
       return raised ? (x) => result(x) ** raised(x) : result;
     }
@@ -265,11 +266,11 @@ export function compile(text, { params = [], names = new Map(), guess = null } =
       take('|');
       return (x) => Math.abs(inner(x));
     }
-    return fail(`There is something missing before “${token.text}”.`);
+    return fail(tr`There is something missing before “${token.text}”.`);
   }
 
   const whole = sum();
-  if (at < tokens.length) fail(`“${tokens[at].text}” is not in its place.`);
+  if (at < tokens.length) fail(tr`“${tokens[at].text}” is not in its place.`);
   return { uses, steps, at: (numbers = []) => whole(numbers) };
 }
 
@@ -282,6 +283,6 @@ export function formula(text, options) {
 /** A number that may be written as a formula, such as -2pi. */
 export function constant(text, options) {
   const value = compile(text, options).at();
-  if (!Number.isFinite(value)) fail(`“${text.trim()}” is not a number.`);
+  if (!Number.isFinite(value)) fail(tr`“${text.trim()}” is not a number.`);
   return value;
 }

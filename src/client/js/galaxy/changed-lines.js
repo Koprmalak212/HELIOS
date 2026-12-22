@@ -1,6 +1,7 @@
 import { h } from '../dom.js';
 import { plural } from '../format.js';
 import { lineDiff } from './diff.js';
+import { tr } from '../../../shared/i18n.js';
 
 /** Unchanged lines that stay around a change. */
 const AROUND = 2;
@@ -17,9 +18,9 @@ export function changedLines(from, to) {
     else {
       let end = i;
       while (end < lines.length && !isNear[end]) end += 1;
-      rows.push(h('span', { class: 'skipped' }, `${plural(end - i, 'line')} the same`));
+      rows.push(h('span', { class: 'skipped' }, tr`${plural(end - i, 'line', 'lines')} the same`));
       i = end - 1;
     }
   }
-  return h('div', { class: 'changes', role: 'group', 'aria-label': 'Changes' }, rows);
+  return h('div', { class: 'changes', role: 'group', 'aria-label': tr`Changes` }, rows);
 }

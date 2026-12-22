@@ -31,6 +31,7 @@ import { starTexts } from './texts.js';
 import { backupView } from './backup.js';
 import { backupsView } from './backups.js';
 import { wreckageView } from './wreckage.js';
+import { tr } from '../../../shared/i18n.js';
 
 const VIEWS = [
   [/^\/$/, startView],
@@ -62,10 +63,10 @@ async function startView(space, options) {
 }
 
 const emptyGalaxy = (space) => (space.mayEdit
-  ? emptyPage('This galaxy is empty', 'Light the first star. A star is a note, and the links between stars draw the map.',
-    h('button', { type: 'button', class: 'button primary', onclick: () => space.lightStar(null) }, 'Light the first star'),
-    h('a', { class: 'button text', href: `${space.base}/settings` }, 'Import notes'))
-  : emptyPage('This galaxy is empty', 'Nobody has lit a star here yet.'));
+  ? emptyPage(tr`This galaxy is empty`, tr`Light the first star. A star is a note, and the links between stars draw the map.`,
+    h('button', { type: 'button', class: 'button primary', onclick: () => space.lightStar(null) }, tr`Light the first star`),
+    h('a', { class: 'button text', href: `${space.base}/settings` }, tr`Import notes`))
+  : emptyPage(tr`This galaxy is empty`, tr`Nobody has lit a star here yet.`));
 
 /** After the tree changed, a device that keeps the galaxy gets what is new in it, this much later. */
 const SYNC_AFTER = 10_000;
@@ -161,7 +162,7 @@ export async function openWorkspace(app, id) {
     },
     /** Creates the star of a link that is being typed, and stays where you are. */
     async lightFromLink(target, from) {
-      if (await attempt(() => api.post(`${path}/follow`, { target, from }))) toast(`“${target}” is a new star.`);
+      if (await attempt(() => api.post(`${path}/follow`, { target, from }))) toast(tr`“${target}” is a new star.`);
     },
     /** Opens today's star, or the one of this week or this month, and lights it when there is none. */
     openToday: () => space.openPeriod('today'),
@@ -169,14 +170,14 @@ export async function openWorkspace(app, id) {
       const found = await attempt(() => api.post(`${path}/${which}`));
       if (!found) return;
       app.go(`${space.starPath(found.id)}${found.isNew ? '?write' : ''}`);
-      if (found.carried) toast(`${found.carried === 1 ? 'One open task is' : `${found.carried} open tasks are`} carried over from the last daily star.`);
+      if (found.carried) toast(tr`${found.carried === 1 ? tr`One open task is` : tr`${found.carried} open tasks are`} carried over from the last daily star.`);
     },
     /** Opens the star a [[target]] leads to, and lights it when there is none. */
     async follow(target, from) {
       const found = await attempt(() => api.post(`${path}/follow`, { target, from }));
       if (!found) return;
       app.go(`${space.starPath(found.id)}${found.isNew ? '?write' : ''}`);
-      if (found.isNew) toast(`“${space.star(found.id).title}” is a new star.`);
+      if (found.isNew) toast(tr`“${space.star(found.id).title}” is a new star.`);
     },
     /** Returns the id of the new sector. */
     async addSector(parentId) {
@@ -188,27 +189,27 @@ export async function openWorkspace(app, id) {
       // What you typed just before has to be in it.
       await live.settled(1500);
       const kept = await attempt(() => api.post(`${path}/stars/${star}/versions`));
-      if (kept) toast(kept.isNew ? 'This version is kept in the history.' : 'The last version in the history is already the same.');
+      if (kept) toast(kept.isNew ? tr`This version is kept in the history.` : tr`The last version in the history is already the same.`);
     },
     changeStar: (star, change) => attempt(() => api.put(`${path}/stars/${star.id}`, { title: star.title, sectorId: star.sectorId, ...change })),
     changeSector: (sector, change) => attempt(() => api.put(`${path}/sectors/${sector.id}`, { name: sector.name, parentId: sector.parentId, ...change })),
     async deleteStar(star) {
-      if (!await ask(`Delete “${star.title}”?`, 'It moves to Wreckage, where editors can restore it for 30 days.', 'Delete star')) return;
+      if (!await ask(tr`Delete “${star.title}”?`, tr`It moves to Wreckage, where editors can restore it for 30 days.`, tr`Delete star`)) return;
       // What was typed a moment ago goes along to Wreckage.
       await live.settled(1500);
       if (!await attempt(() => api.del(`${path}/stars/${star.id}`))) return;
-      toast(`“${star.title}” is in Wreckage.`);
+      toast(tr`“${star.title}” is in Wreckage.`);
     },
     async deleteSector(sector) {
       const inside = space.stars.filter((star) => space.above(star.sectorId).includes(sector.id)).length;
-      const stars = plural(inside, 'star');
+      const stars = plural(inside, 'star', 'stars');
       const isSure = inside
-        ? await ask(`Delete “${sector.name}” and ${stars}?`, 'They move to Wreckage, where editors can restore them for 30 days.', `Delete sector and ${stars}`)
-        : await ask(`Delete “${sector.name}”?`, 'There are no stars in it. It moves to Wreckage, where editors can restore it for 30 days.', 'Delete sector');
+        ? await ask(tr`Delete “${sector.name}” and ${stars}?`, tr`They move to Wreckage, where editors can restore them for 30 days.`, tr`Delete sector and ${stars}`)
+        : await ask(tr`Delete “${sector.name}”?`, tr`There are no stars in it. It moves to Wreckage, where editors can restore it for 30 days.`, tr`Delete sector`);
       if (!isSure) return;
       await live.settled(1500);
       if (!await attempt(() => api.del(`${path}/sectors/${sector.id}`))) return;
-      toast(`“${sector.name}” is in Wreckage.`);
+      toast(tr`“${sector.name}” is in Wreckage.`);
     },
   });
 
@@ -239,12 +240,12 @@ export async function openWorkspace(app, id) {
       try {
         const { link } = await api.post(`${path}/public-links`, target);
         await navigator.clipboard.writeText(publicAddress(link.token));
-        toast(`Read-only link to “${name}” copied. Anybody who has it can read it, without an account. Galaxy settings lists your links.`);
+        toast(tr`Read-only link to “${name}” copied. Anybody who has it can read it, without an account. Galaxy settings lists your links.`);
       } catch (error) {
         if (error instanceof ApiError) return toast(error.message);
         // The browser did not allow copying: the link is on the settings page.
         space.app.go(`${space.base}/settings`);
-        toast('The read-only link is in the list under “Read-only links”.');
+        toast(tr`The read-only link is in the list under “Read-only links”.`);
       }
     },
   });
@@ -328,7 +329,7 @@ export async function openWorkspace(app, id) {
       device.on('aside', ({ galaxy, star, title }) => {
         if (galaxy !== id) return;
         live.forget(star);
-        toast(`HELIOS could not take what you wrote in “${title}”. It is kept on this device: you find it under Your galaxies.`);
+        toast(tr`HELIOS could not take what you wrote in “${title}”. It is kept on this device: you find it under Your galaxies.`);
         if (space.currentStar()?.id === star) app.reload();
       }),
     );
@@ -357,11 +358,11 @@ export async function openWorkspace(app, id) {
       return true;
     },
     isBusy: isTyping,
-    held: (star, person) => toast(`${person.name} went to “${space.star(star)?.title ?? 'another star'}”. You follow when you are done typing.`),
+    held: (star, person) => toast(tr`${person.name} went to “${space.star(star)?.title ?? tr`another star`}”. You follow when you are done typing.`),
     stopped: (why, person) => {
       emit('follow');
-      if (why === 'yourself') toast(`You went your own way, so you stopped following ${person.name}.`);
-      if (why === 'left') toast(`${person.name} left the galaxy, so you stopped following.`);
+      if (why === 'yourself') toast(tr`You went your own way, so you stopped following ${person.name}.`);
+      if (why === 'left') toast(tr`${person.name} left the galaxy, so you stopped following.`);
     },
   });
   live.on('people', () => {
@@ -379,7 +380,7 @@ export async function openWorkspace(app, id) {
   Object.assign(space, {
     followPerson(userId) {
       if (follow.start(userId, space.currentStar()?.id ?? null, space.current)) emit('follow');
-      else toast('They are not here any more.');
+      else toast(tr`They are not here any more.`);
     },
     unfollowPerson: () => follow.stop(),
   });
@@ -387,7 +388,7 @@ export async function openWorkspace(app, id) {
   live.on('role', ({ role }) => {
     if (role === space.galaxy.role) return;
     space.galaxy.role = role;
-    toast(role === 'viewer' ? 'You can now only read this galaxy.' : `You are now ${role} of this galaxy.`);
+    toast(role === 'viewer' ? tr`You can now only read this galaxy.` : tr`You are now ${role} of this galaxy.`);
     drawn = null;
     app.reload();
   });
@@ -404,7 +405,7 @@ export async function openWorkspace(app, id) {
   live.on('state', () => {
     if (!live.isOnline) wasOffline = true;
     const line = document.querySelector('.offline-note');
-    if (line) line.textContent = live.isOnline ? '' : 'Offline, reconnecting…';
+    if (line) line.textContent = live.isOnline ? '' : tr`Offline, reconnecting…`;
   });
   live.on('ended', async (reason) => {
     if (reason === 'signed-out') {
@@ -417,7 +418,7 @@ export async function openWorkspace(app, id) {
     const { name } = space.galaxy;
     app.leaveGalaxy();
     app.go('/', { replace: true });
-    toast(`“${name}” is closed: it was deleted, or you are no longer in its crew.`);
+    toast(tr`“${name}” is closed: it was deleted, or you are no longer in its crew.`);
   });
 
   /* Pages and the frame around them */
@@ -448,8 +449,8 @@ export async function openWorkspace(app, id) {
       const found = VIEWS.find(([pattern]) => pattern.test(rest));
       if (found) return found[1](space, { params: rest.match(found[0]).slice(1), query });
       return {
-        title: 'Not found',
-        content: h('div', { class: 'narrow' }, emptyPage('There is nothing at this address', 'The link may be old or mistyped.', h('a', { class: 'button', href: space.base }, 'Go to the galaxy'))),
+        title: tr`Not found`,
+        content: h('div', { class: 'narrow' }, emptyPage(tr`There is nothing at this address`, tr`The link may be old or mistyped.`, h('a', { class: 'button', href: space.base }, tr`Go to the galaxy`))),
       };
     },
 
@@ -509,7 +510,7 @@ export async function openWorkspace(app, id) {
 }
 
 const header = (space, brand, toggleDrawer) => h('header', { class: 'bar' },
-  h('button', { type: 'button', class: 'button text square drawer-button', 'aria-label': 'Stars and sectors', 'aria-expanded': 'false', onclick: toggleDrawer }, icon('menu')),
+  h('button', { type: 'button', class: 'button text square drawer-button', 'aria-label': tr`Stars and sectors`, 'aria-expanded': 'false', onclick: toggleDrawer }, icon('menu')),
   brand(),
   space.galaxy.cluster && clusterName(space.galaxy.cluster, { class: 'galaxy-name galaxy-cluster' }),
   h('a', { class: 'galaxy-name', href: space.base }, space.galaxy.name),
@@ -525,13 +526,13 @@ const navLink = (space, href, label, name) => h('a', { href: space.base + href }
 /** "Since you were last here", with how many stars others changed. Only there when there is something. */
 function newsLink(space) {
   const count = h('span', { class: 'nav-count' });
-  const link = h('a', { href: `${space.base}/since`, class: 'news-link' }, icon('news', 18), h('span', {}, 'Since your last visit'), count);
+  const link = h('a', { href: `${space.base}/since`, class: 'news-link' }, icon('news', 18), h('span', {}, tr`Since your last visit`), count);
   const draw = () => {
     const news = space.news();
     // The page itself stays reachable while it is open.
     link.hidden = !news && space.current !== '/since';
     count.textContent = news ? String(news) : '';
-    link.setAttribute('aria-label', news ? `Since your last visit, ${news === 1 ? '1 star' : `${news} stars`}` : 'Since your last visit');
+    link.setAttribute('aria-label', news ? tr`Since your last visit, ${news === 1 ? tr`1 star` : tr`${news} stars`}` : tr`Since your last visit`);
   };
   space.on('news', draw);
   space.on('page', draw);
@@ -540,20 +541,20 @@ function newsLink(space) {
 }
 
 const sidebar = (space) => h('div', { class: 'sidebar' },
-  h('button', { type: 'button', class: 'warp-button', onclick: () => warp(space) }, icon('search', 16), h('span', {}, 'Warp to…'), h('kbd', {}, navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K')),
-  h('nav', { 'aria-label': 'Galaxy' },
-    navLink(space, '', 'Star Map', 'map'),
+  h('button', { type: 'button', class: 'warp-button', onclick: () => warp(space) }, icon('search', 16), h('span', {}, tr`Warp to…`), h('kbd', {}, navigator.platform.startsWith('Mac') ? '⌘ K' : tr`Ctrl K`)),
+  h('nav', { 'aria-label': tr`Galaxy` },
+    navLink(space, '', tr`Star Map`, 'map'),
     newsLink(space),
-    h('button', { type: 'button', onclick: space.openToday }, icon('today', 18), 'Today’s star'),
-    navLink(space, '/daily', 'Daily stars', 'calendar'),
-    navLink(space, '/tasks', 'Tasks', 'task'),
-    navLink(space, '/tags', 'Tags', 'tag'),
-    navLink(space, '/properties', 'Properties', 'table'),
-    navLink(space, '/search', 'Search', 'search')),
+    h('button', { type: 'button', onclick: space.openToday }, icon('today', 18), tr`Today’s star`),
+    navLink(space, '/daily', tr`Daily stars`, 'calendar'),
+    navLink(space, '/tasks', tr`Tasks`, 'task'),
+    navLink(space, '/tags', tr`Tags`, 'tag'),
+    navLink(space, '/properties', tr`Properties`, 'table'),
+    navLink(space, '/search', tr`Search`, 'search')),
   shelfView(space),
   treeView(space),
-  h('nav', { class: 'side-foot', 'aria-label': 'Crew and settings' },
-    navLink(space, '/crew', 'Crew', 'crew'),
-    navLink(space, '/settings', 'Settings', 'settings'),
-    space.mayEdit && navLink(space, '/wreckage', 'Wreckage', 'wreckage'),
-    space.mayEdit && navLink(space, '/backups', 'Backups', 'backup')));
+  h('nav', { class: 'side-foot', 'aria-label': tr`Crew and settings` },
+    navLink(space, '/crew', tr`Crew`, 'crew'),
+    navLink(space, '/settings', tr`Settings`, 'settings'),
+    space.mayEdit && navLink(space, '/wreckage', tr`Wreckage`, 'wreckage'),
+    space.mayEdit && navLink(space, '/backups', tr`Backups`, 'backup')));

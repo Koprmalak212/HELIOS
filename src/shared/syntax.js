@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 // The grammar of [[links]], #tags and titles. The server and the browser both use this file, so
 // what the page shows as a link is exactly what the server stored as one.
 
@@ -287,9 +288,9 @@ const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
 
 /** Why a name cannot be used, or null. Stars and sectors become files and folders in an export. */
 export function nameProblem(name) {
-  if (/[\\/:*?"<>|#^[\]]/.test(name)) return 'Leave out \\ / : * ? " < > | # ^ [ and ]. They do not work in links or file names.';
-  if (/^\.|\.$/.test(name)) return 'A name cannot start or end with a dot.';
-  if (RESERVED.test(name)) return 'Windows does not allow this as a file name. Choose another one.';
+  if (/[\\/:*?"<>|#^[\]]/.test(name)) return tr`Leave out \\ / : * ? " < > | # ^ [ and ]. They do not work in links or file names.`;
+  if (/^\.|\.$/.test(name)) return tr`A name cannot start or end with a dot.`;
+  if (RESERVED.test(name)) return tr`Windows does not allow this as a file name. Choose another one.`;
   return null;
 }
 

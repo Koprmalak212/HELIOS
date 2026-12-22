@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { sayIn } from './speech.js';
 
 /**
  * How the service worker answers a request: 'shell' tries the server and falls back to the kept page, 'asset' takes
@@ -125,7 +126,7 @@ self.addEventListener('push', (event) => {
     const shown = await self.registration.getNotifications();
     const last = shown[shown.length - 1];
     if (last) await self.registration.showNotification(last.title, { body: last.body, tag: last.tag, data: last.data, icon: ICON, silent: true });
-    else await show({ tag: 'helios-inbox', title: 'HELIOS', body: 'There is something new in your inbox.', url: '/inbox' });
+    else await show({ tag: 'helios-inbox', title: 'HELIOS', body: SOMETHING_NEW[(self.navigator.language || 'en').slice(0, 2)] || SOMETHING_NEW.en, url: '/inbox' });
   }));
 });
 self.addEventListener('notificationclick', (event) => {
@@ -143,6 +144,9 @@ self.addEventListener('notificationclick', (event) => {
 `;
 
 /** The service worker for these files. */
+/** What a notification says when there is nothing more to tell, in the language of the browser. */
+const SOMETHING_NEW = Object.fromEntries(['en', 'nl'].map((language) => [language, sayIn(language)('There is something new in your inbox.')]));
+
 export const workerSource = ({ version, files, extras = [] }) => `// HELIOS ${version}: the page shell, kept for when there is no connection. Notes are never kept here.
 'use strict';
 const CACHE = ${JSON.stringify(`helios-${version}`)};
@@ -150,6 +154,7 @@ const FILES = ${JSON.stringify(files)};
 const EXTRAS = ${JSON.stringify(extras)};
 const SHELL_PATIENCE = ${SHELL_PATIENCE};
 const routeFor = ${routeFor.toString()};
+const SOMETHING_NEW = ${JSON.stringify(SOMETHING_NEW)};
 ${WORKER}`;
 
 /** What a browser needs to install HELIOS as an app. */

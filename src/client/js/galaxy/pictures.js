@@ -2,6 +2,7 @@ import * as Y from 'yjs';
 import { DEVICE_OTHER_FILE, FILE_MB, PICTURE_MB, PICTURE_TYPES } from '../../../shared/picture-files.js';
 import { api } from '../api.js';
 import { toast } from '../ui.js';
+import { tr } from '../../../shared/i18n.js';
 
 const isPicture = (file) => PICTURE_TYPES.includes(file.type);
 const isOther = (file) => DEVICE_OTHER_FILE.test(file.name);
@@ -17,19 +18,20 @@ export const picturesIn = (transfer) => [...transfer?.files ?? []].filter((file)
 export function pictureAdder(space, note) {
   return async function add(files, at = note.text.length) {
     if (!files.length) return;
-    if (!note.isSynced) return toast('Pictures and files can be added when HELIOS is connected again.');
+    if (!note.isSynced) return toast(tr`Pictures and files can be added when HELIOS is connected again.`);
     const place = Y.createRelativePositionFromTypeIndex(note.text, Math.min(at, note.text.length));
     const anyFile = files.some((file) => !isPicture(file));
-    toast(files.length === 1 ? `Adding the ${anyFile ? 'file' : 'picture'}…` : `Adding ${files.length} ${anyFile ? 'files' : 'pictures'}…`);
+    if (files.length === 1) toast(anyFile ? tr`Adding the file…` : tr`Adding the picture…`);
+    else toast(anyFile ? tr`Adding ${files.length} files…` : tr`Adding ${files.length} pictures…`);
     const lines = [];
     for (const file of files) {
       if (!isPicture(file) && !isOther(file)) {
-        toast(`“${file.name}” is not a picture (PNG, JPEG, GIF or WebP), or a PDF, Word, Excel, PowerPoint or sound file.`);
+        toast(tr`“${file.name}” is not a picture (PNG, JPEG, GIF or WebP), or a PDF, Word, Excel, PowerPoint or sound file.`);
         continue;
       }
       const most = isPicture(file) ? PICTURE_MB : FILE_MB;
       if (file.size > most * 1024 * 1024) {
-        toast(`“${file.name}” is larger than ${most} MB.`);
+        toast(tr`“${file.name}” is larger than ${most} MB.`);
         continue;
       }
       try {
@@ -44,6 +46,7 @@ export function pictureAdder(space, note) {
     const before = index > 0 && text[index - 1] !== '\n' ? '\n' : '';
     const after = index < text.length && text[index] !== '\n' ? '\n' : '';
     note.text.insert(index, `${before}${lines.join('\n')}${after}`);
-    toast(lines.length === 1 ? `The ${anyFile ? 'file' : 'picture'} is added.` : `${lines.length} ${anyFile ? 'files' : 'pictures'} are added.`);
+    if (lines.length === 1) toast(anyFile ? tr`The file is added.` : tr`The picture is added.`);
+    else toast(anyFile ? tr`${lines.length} files are added.` : tr`${lines.length} pictures are added.`);
   };
 }

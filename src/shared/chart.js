@@ -2,6 +2,7 @@
 // from a table in the same note, or from what the stars of the galaxy have in common. chart-draw.js draws them.
 import { SourceError } from './formula.js';
 import { numberText, SERIES } from './plot.js';
+import { tr } from './i18n.js';
 
 export const TYPES = ['bar', 'line', 'scatter', 'pie'];
 const MOST_SERIES = SERIES.length;
@@ -57,19 +58,19 @@ function readJson(text, options) {
   try {
     data = JSON.parse(text);
   } catch (error) {
-    fail(`The JSON is not right: ${error.message.replace(/^JSON\.parse: /, '')}.`);
+    fail(tr`The JSON is not right: ${error.message.replace(/^JSON\.parse: /, '')}.`);
   }
   if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
     // { "type": "pie", "data": […] }: options and numbers in one. { "x": 3, "y": 4 } is only numbers.
     for (const name of OPTIONS) if (typeof data[name] === 'string') options[name] ??= data[name];
     if (Array.isArray(data.labels) && Array.isArray(data.series)) {
-      return [['', ...data.series.map((one, i) => String(one?.name ?? `Series ${i + 1}`))],
+      return [['', ...data.series.map((one, i) => String(one?.name ?? tr`Series ${i + 1}`))],
         ...data.labels.map((name, i) => [name, ...data.series.map((one) => (one?.values ?? one?.data)?.[i])])];
     }
     data = data.data ?? Object.entries(data).filter(([, value]) => typeof value === 'number');
     if (!Array.isArray(data) && data !== null && typeof data === 'object') data = Object.entries(data);
   }
-  if (!Array.isArray(data) || !data.length) return fail('The JSON should be a list, such as [{"month": "Jan", "sales": 3}].');
+  if (!Array.isArray(data) || !data.length) return fail(tr`The JSON should be a list, such as [{"month": "Jan", "sales": 3}].`);
   if (Array.isArray(data[0])) return data.map((row) => (Array.isArray(row) ? row : [row]));
   if (typeof data[0] === 'object' && data[0] !== null) {
     const names = [...new Set(data.flatMap((row) => Object.keys(row ?? {})))];
@@ -94,21 +95,21 @@ export function readChart(source) {
   const body = lines.join('\n').trim();
   const rows = !body ? null : /^[[{]/.test(body) ? readJson(body, options) : readCsv(body);
   const type = (options.type || 'bar').toLowerCase().replace(/^(columns?|bars)$/, 'bar').replace(/^(lines|area)$/, 'line').replace(/^(points?|dots)$/, 'scatter').replace(/^(donut|doughnut)$/, 'pie');
-  if (!TYPES.includes(type)) fail(`“${options.type}” is not a type of chart. Choose bar, line, scatter or pie.`);
+  if (!TYPES.includes(type)) fail(tr`“${options.type}” is not a type of chart. Choose bar, line, scatter or pie.`);
   const data = options.data?.toLowerCase() ?? '';
-  if (rows && data) fail('This chart has rows of its own and a “data:” line. Keep one of the two.');
-  if (!rows && !data) fail('Write rows such as “Jan, 12” under the options, or “data: table” for the first table in this star.');
-  if (data && !/^(table\b|stars$)/.test(data)) fail(`“data: ${options.data}” is not known. Use “data: table” or “data: stars”.`);
+  if (rows && data) fail(tr`This chart has rows of its own and a “data:” line. Keep one of the two.`);
+  if (!rows && !data) fail(tr`Write rows such as “Jan, 12” under the options, or “data: table” for the first table in this star.`);
+  if (data && !/^(table\b|stars$)/.test(data)) fail(tr`“data: ${options.data}” is not known. Use “data: table” or “data: stars”.`);
   return { ...options, type, rows, from: rows ? 'rows' : data === 'stars' ? 'stars' : 'table' };
 }
 
 /** The table that "data: table", "data: table 2" or "data: table Costs" means. `tables` is [{ heading, rows }]. */
 export function tableFor(chart, tables) {
   const which = chart.data.replace(/^table\s*/i, '').trim();
-  if (!tables?.length) return fail('There is no table in this star.');
+  if (!tables?.length) return fail(tr`There is no table in this star.`);
   if (!which) return tables[0].rows;
-  if (/^\d+$/.test(which)) return tables[Number(which) - 1]?.rows ?? fail(`There is no table ${which} in this star. It has ${tables.length}.`);
-  return tables.find((one) => one.heading?.toLowerCase() === which.toLowerCase())?.rows ?? fail(`There is no table under a heading “${which}” in this star.`);
+  if (/^\d+$/.test(which)) return tables[Number(which) - 1]?.rows ?? fail(tr`There is no table ${which} in this star. It has ${tables.length}.`);
+  return tables.find((one) => one.heading?.toLowerCase() === which.toLowerCase())?.rows ?? fail(tr`There is no table under a heading “${which}” in this star.`);
 }
 
 /**
@@ -121,7 +122,7 @@ export function starRows(chart, stars, sectorName = () => null) {
   const counts = new Map(); // what it is called in lower case → { name, count }
   const valuesOf = (star) => {
     if (/^tags?$/.test(by)) return star.tags.map((one) => `#${one}`);
-    if (/^sectors?$/.test(by)) return [sectorName(star.sectorId) ?? 'No sector'];
+    if (/^sectors?$/.test(by)) return [sectorName(star.sectorId) ?? tr`No sector`];
     const value = Object.entries(star.properties).find(([name]) => name.toLowerCase() === by)?.[1];
     return [value].flat().filter((one) => one !== undefined && one !== null && one !== '').map(String);
   };
@@ -139,13 +140,13 @@ export function starRows(chart, stars, sectorName = () => null) {
   }
   if (!counts.size) {
     const where = tag || chart.sector ? ' here' : '';
-    fail(/^(tags?|sectors?)$/.test(by) ? `There are no stars to count${where}.` : `No star${where} has the property “${chart.by || 'status'}”. Give stars one, between two lines of --- at the top: “${chart.by || 'status'}: done”.`);
+    fail(/^(tags?|sectors?)$/.test(by) ? tr`There are no stars to count${where}.` : tr`No star${where} has the property “${chart.by || 'status'}”. Give stars one, between two lines of --- at the top: “${chart.by || 'status'}: done”.`);
   }
   const sorted = [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'en', { numeric: true }));
   const rest = sorted.slice(MOST_GROUPS);
   const rows = sorted.slice(0, MOST_GROUPS).map(({ name, count }) => [name, count]);
-  if (rest.length) rows.push([`${rest.length} others`, rest.reduce((sum, { count }) => sum + count, 0)]);
-  return [[chart.by || 'status', 'Stars'], ...rows];
+  if (rest.length) rows.push([tr`${rest.length} others`, rest.reduce((sum, { count }) => sum + count, 0)]);
+  return [[chart.by || 'status', tr`Stars`], ...rows];
 }
 
 /* From rows to series */
@@ -155,35 +156,35 @@ export function starRows(chart, stars, sectorName = () => null) {
  * `first` says what they are, and `xs` are the places from left to right in a scatter chart, as numbers.
  */
 export function seriesOf(chart, rows) {
-  if (rows.length > MOST_ROWS) fail(`A chart can have ${MOST_ROWS.toLocaleString('en')} rows at most. This one has ${rows.length.toLocaleString('en')}.`);
+  if (rows.length > MOST_ROWS) fail(tr`A chart can have ${MOST_ROWS.toLocaleString('en')} rows at most. This one has ${rows.length.toLocaleString('en')}.`);
   const width = Math.max(...rows.map((row) => row.length));
-  if (width < 2) fail('Each row needs a name and a number, such as “Jan, 12”.');
+  if (width < 2) fail(tr`Each row needs a name and a number, such as “Jan, 12”.`);
   const isHead = rows.length > 1 && rows[0].length > 1 && rows[0].slice(1).every((cell) => readNumber(cell) === null);
-  const head = isHead ? rows[0].map((cell) => String(cell ?? '')) : Array.from({ length: width }, (_, i) => (i ? (width > 2 ? `Series ${i}` : chart.title || 'Value') : ''));
-  while (head.length < width) head.push(`Series ${head.length}`);
+  const head = isHead ? rows[0].map((cell) => String(cell ?? '')) : Array.from({ length: width }, (_, i) => (i ? (width > 2 ? tr`Series ${i}` : chart.title || tr`Value`) : ''));
+  while (head.length < width) head.push(tr`Series ${head.length}`);
   const body = rows.slice(isHead ? 1 : 0);
   const column = (name) => {
     const at = head.findIndex((one) => one.trim().toLowerCase() === name.trim().toLowerCase());
-    return at >= 0 ? at : fail(`There is no column “${name.trim()}”. There are: ${head.filter(Boolean).join(', ')}.`);
+    return at >= 0 ? at : fail(tr`There is no column “${name.trim()}”. There are: ${head.filter(Boolean).join(', ')}.`);
   };
   const first = chart.x ? column(chart.x) : 0;
   const isNumeric = (at) => body.some((row) => readNumber(row[at]) !== null);
   const wanted = chart.y ? chart.y.split(',').filter((name) => name.trim()).map(column) : head.map((_, at) => at).filter((at) => at !== first && isNumeric(at));
-  if (!wanted.length) fail('There are no numbers in it. Each row needs a name and a number, such as “Jan, 12”.');
+  if (!wanted.length) fail(tr`There are no numbers in it. Each row needs a name and a number, such as “Jan, 12”.`);
   const wrong = wanted.find((at) => !isNumeric(at));
-  if (wrong !== undefined) fail(`There are no numbers in the column “${head[wrong]}”.`);
-  if (wanted.length > MOST_SERIES) fail(`A chart can have ${MOST_SERIES} series at most. Choose them with a line such as “y: ${head[wanted[0]]}, ${head[wanted[1]]}”.`);
+  if (wrong !== undefined) fail(tr`There are no numbers in the column “${head[wrong]}”.`);
+  if (wanted.length > MOST_SERIES) fail(tr`A chart can have ${MOST_SERIES} series at most. Choose them with a line such as “y: ${head[wanted[0]]}, ${head[wanted[1]]}”.`);
   const { type } = chart;
-  const series = wanted.slice(0, type === 'pie' ? 1 : MOST_SERIES).map((at) => ({ name: head[at] || 'Value', values: body.map((row) => readNumber(row[at])) }));
+  const series = wanted.slice(0, type === 'pie' ? 1 : MOST_SERIES).map((at) => ({ name: head[at] || tr`Value`, values: body.map((row) => readNumber(row[at])) }));
   const xs = type === 'scatter' ? body.map((row) => readNumber(row[first])) : null;
-  if (xs && !xs.some((x) => x !== null)) fail(`A scatter chart needs numbers in its first column${head[first] ? `, “${head[first]}”` : ''}.`);
-  if (type === 'pie' && series[0].values.some((value) => value < 0)) fail('A pie cannot show numbers below zero. Choose “type: bar”.');
-  if (type === 'pie' && !series[0].values.some((value) => value > 0)) fail('All numbers in this pie are zero.');
-  if (type === 'bar' && body.length > MOST_BARS) fail(`Bars for ${body.length} rows are too thin to see. Choose “type: line”.`);
+  if (xs && !xs.some((x) => x !== null)) fail(tr`A scatter chart needs numbers in its first column${head[first] ? `, “${head[first]}”` : ''}.`);
+  if (type === 'pie' && series[0].values.some((value) => value < 0)) fail(tr`A pie cannot show numbers below zero. Choose “type: bar”.`);
+  if (type === 'pie' && !series[0].values.some((value) => value > 0)) fail(tr`All numbers in this pie are zero.`);
+  if (type === 'bar' && body.length > MOST_BARS) fail(tr`Bars for ${body.length} rows are too thin to see. Choose “type: line”.`);
   return { type, title: chart.title ?? '', names: body.map((row) => String(row[first] ?? '')), series, xs, first: head[first] };
 }
 
 /** The same as a table, so that no number is only in a picture. */
 export const tableOf = ({ names, series, first }) => ({
-  head: [first || 'Name', ...series.map((one) => one.name)], rows: names.map((name, i) => [name, ...series.map(({ values }) => numberText(values[i]))]),
+  head: [first || tr`Name`, ...series.map((one) => one.name)], rows: names.map((name, i) => [name, ...series.map(({ values }) => numberText(values[i]))]),
 });

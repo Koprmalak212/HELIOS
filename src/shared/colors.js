@@ -1,6 +1,7 @@
+import { tr } from './i18n.js';
 // Used for a person's cursor, name label and initials. Dark text is readable on all of them.
 export const CREW_COLORS = ['#ff8a73', '#f7a94b', '#cfc94f', '#63cf90', '#48c9d6', '#78aeff', '#b79bff', '#f48fc8'];
-export const CREW_COLOR_NAMES = ['Coral', 'Amber', 'Lime', 'Mint', 'Cyan', 'Blue', 'Violet', 'Pink'];
+export const CREW_COLOR_NAMES = [tr`Coral`, tr`Amber`, tr`Lime`, tr`Mint`, tr`Cyan`, tr`Blue`, tr`Violet`, tr`Pink`];
 
 // For groups on the Star Map: sectors or tags. The order matters. In the first eight, neighbours can be told
 // apart with every kind of colour vision on the map's background. The owner asked on 2026-12-14 for every

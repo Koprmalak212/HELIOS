@@ -5,6 +5,7 @@ import { formatted } from './templates.js';
 import { dayAfter, lastDayOf, mondayOf, monthAfter, monthOf, weekdayOf } from './periods.js';
 import { SourceError } from './formula.js';
 import { nameKey } from './syntax.js';
+import { tr } from './i18n.js';
 
 const MAX_QUERY = 4000;
 const MAX_DEEP = 40;
@@ -38,7 +39,7 @@ export function asText(value) {
   if (Array.isArray(value)) return value.map(asText).join(', ');
   if (isDate(value)) return value.time ? `${value.date} ${value.time}` : value.date;
   if (isLink(value)) return value.title;
-  if (isSpan(value)) return [value.months && `${value.months} months`, value.days && `${value.days} days`].filter(Boolean).join(', ');
+  if (isSpan(value)) return [value.months && tr`${value.months} months`, value.days && tr`${value.days} days`].filter(Boolean).join(', ');
   return String(value);
 }
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
@@ -66,7 +67,7 @@ function tokensOf(source) {
   while (TOKEN.lastIndex < source.length) {
     const from = TOKEN.lastIndex;
     const match = TOKEN.exec(source);
-    if (!match) fail(`HELIOS does not understand it near “${source.slice(from, from + 24).split('\n')[0]}”.`);
+    if (!match) fail(tr`HELIOS does not understand it near “${source.slice(from, from + 24).split('\n')[0]}”.`);
     const [all, text, link, tag, number, word, mark] = match;
     const kind = text !== undefined ? 'text' : link ? 'link' : tag ? 'tag' : number ? 'number' : word ? 'word' : mark ? 'mark' : null;
     if (kind) tokens.push({ kind, value: text !== undefined ? text.replace(/\\(.)/g, '$1') : all, from, to: from + all.length });
@@ -84,23 +85,23 @@ const COMPARES = new Set(['=', '!=', '<', '>', '<=', '>=']);
  * { name, of, where, sort, limit }. Throws a SourceError with words for the page.
  */
 export function readQuery(source) {
-  if (source.length > MAX_QUERY) fail('This query is too long.');
+  if (source.length > MAX_QUERY) fail(tr`This query is too long.`);
   const text = source.replace(/^[ \t]*\/\/.*$/gm, (line) => ' '.repeat(line.length));
   const tokens = tokensOf(text);
   let at = 0;
   let deep = 0;
   const here = () => tokens[at];
-  const near = () => (here() ? `near “${text.slice(here().from, here().from + 24).split('\n')[0]}”` : 'at the end');
+  const near = () => (here() ? tr`near “${text.slice(here().from, here().from + 24).split('\n')[0]}”` : tr`at the end`);
   const isWord = (word, token = here()) => token?.kind === 'word' && token.value.toLowerCase() === word;
   const isMark = (mark, token = here()) => token?.kind === 'mark' && token.value === mark;
   const isClause = () => here()?.kind === 'word' && CLAUSES.has(here().value.toLowerCase());
   const takeWord = (word) => isWord(word) && Boolean(at += 1);
   const takeMark = (mark) => isMark(mark) && Boolean(at += 1);
-  const need = (mark) => takeMark(mark) || fail(`There should be a “${mark}” ${near()}.`);
+  const need = (mark) => takeMark(mark) || fail(tr`There should be a “${mark}” ${near()}.`);
   /** Brackets in brackets in brackets end somewhere. */
   function inside(read) {
     deep += 1;
-    if (deep > MAX_DEEP) fail('This query has too many brackets in each other.');
+    if (deep > MAX_DEEP) fail(tr`This query has too many brackets in each other.`);
     const found = read();
     deep -= 1;
     return found;
@@ -132,7 +133,7 @@ export function readQuery(source) {
 
   function single() {
     const token = here();
-    if (!token) fail('The query stops too early.');
+    if (!token) fail(tr`The query stops too early.`);
     at += 1;
     if (token.kind === 'text') return { is: 'value', value: token.value };
     if (token.kind === 'number') return { is: 'value', value: Number(token.value) };
@@ -149,7 +150,7 @@ export function readQuery(source) {
       return { is: 'list', items };
     }
     if (isMark('-', token)) return { is: '-', left: { is: 'value', value: 0 }, right: inside(single) };
-    if (token.kind !== 'word') fail(`HELIOS does not understand “${token.value}” there.`);
+    if (token.kind !== 'word') fail(tr`HELIOS does not understand “${token.value}” there.`);
     const name = token.value.toLowerCase();
     if (takeMark('(')) {
       // date(today), date(2026-12-16) and dur(7 days) hold words, not a value.
@@ -166,18 +167,18 @@ export function readQuery(source) {
       }
       const given = isMark(')') ? [] : listOf(either);
       need(')');
-      if (!Object.hasOwn(FUNCTIONS, name)) fail(`HELIOS does not know the function ${token.value}(). It knows ${Object.keys(FUNCTIONS).join(', ')}.`);
+      if (!Object.hasOwn(FUNCTIONS, name)) fail(tr`HELIOS does not know the function ${token.value}(). It knows ${Object.keys(FUNCTIONS).join(', ')}.`);
       return { is: 'call', name, given };
     }
     if (name === 'true' || name === 'false') return { is: 'value', value: name === 'true' };
     if (name === 'null') return { is: 'value', value: null };
     // this.status and this.file.name are those of the star that the query is in.
-    if (name === 'this' && takeMark('.')) return { is: 'this', of: here()?.kind === 'word' ? inside(single) : fail(`After “this.” comes a property, ${near()}.`) };
+    if (name === 'this' && takeMark('.')) return { is: 'this', of: here()?.kind === 'word' ? inside(single) : fail(tr`After “this.” comes a property, ${near()}.`) };
     if (name === 'rows') return { is: 'rows', of: takeMark('.') ? inside(single) : { is: 'file', part: 'link' } };
     if (name !== 'file' || !takeMark('.')) return { is: 'property', key: name };
     const part = here()?.kind === 'word' ? tokens[at].value.toLowerCase() : '';
     at += 1;
-    if (!Object.hasOwn(FILE, part)) fail(`HELIOS does not know file.${part}. It knows ${Object.keys(FILE).map((one) => `file.${one}`).join(', ')}.`);
+    if (!Object.hasOwn(FILE, part)) fail(tr`HELIOS does not know file.${part}. It knows ${Object.keys(FILE).map((one) => `file.${one}`).join(', ')}.`);
     return { is: 'file', part };
   }
   function listOf(read) {
@@ -201,8 +202,8 @@ export function readQuery(source) {
     }
     if (token?.kind === 'text') return { is: 'sector', path: token.value.split('/').map(nameKey).filter(Boolean).join('/') };
     if (token?.kind === 'tag') return { is: 'tag', tag: token.value.slice(1).toLowerCase() };
-    if (token?.kind === 'link') return fail('FROM with a link to a star does not work here. Use a “sector” between quotes, or a #tag.');
-    return fail('After FROM comes a “sector” between quotes, or a #tag.');
+    if (token?.kind === 'link') return fail(tr`FROM with a link to a star does not work here. Use a “sector” between quotes, or a #tag.`);
+    return fail(tr`After FROM comes a “sector” between quotes, or a #tag.`);
   }
 
   /* The query itself */
@@ -210,11 +211,11 @@ export function readQuery(source) {
   const query = { kind: null, withStar: true, columns: [], source: null, where: [], sort: [], limit: null, group: null };
   let part = query; // what the next WHERE, SORT and LIMIT are for
   const [first] = tokens;
-  if (!first) fail('This query is empty. It starts with TABLE or LIST, such as: TABLE status FROM "Moons".');
+  if (!first) fail(tr`This query is empty. It starts with TABLE or LIST, such as: TABLE status FROM "Moons".`);
   const kind = first.kind === 'word' ? first.value.toLowerCase() : '';
-  if (kind === 'task') fail('A query for tasks does not work here. The Tasks page of the galaxy has them all.');
-  if (Object.hasOwn(NOT_HERE, kind)) fail(`${NOT_HERE[kind]} does not work here. TABLE and LIST do.`);
-  if (kind !== 'table' && kind !== 'list') fail('A query starts with TABLE or LIST, such as: TABLE status FROM "Moons".');
+  if (kind === 'task') fail(tr`A query for tasks does not work here. The Tasks page of the galaxy has them all.`);
+  if (Object.hasOwn(NOT_HERE, kind)) fail(tr`${NOT_HERE[kind]} does not work here. TABLE and LIST do.`);
+  if (kind !== 'table' && kind !== 'list') fail(tr`A query starts with TABLE or LIST, such as: TABLE status FROM "Moons".`);
   query.kind = kind;
   at += 1;
   if (isWord('without') && isWord('id', tokens[at + 1])) {
@@ -226,7 +227,7 @@ export function readQuery(source) {
     const of = either();
     let name = text.slice(from, tokens[at - 1].to).replace(/\s+/g, ' ');
     if (takeWord('as')) {
-      if (!['text', 'word'].includes(here()?.kind)) fail(`After AS comes a name, ${near()}.`);
+      if (!['text', 'word'].includes(here()?.kind)) fail(tr`After AS comes a name, ${near()}.`);
       name = tokens[at].value;
       at += 1;
     }
@@ -234,14 +235,14 @@ export function readQuery(source) {
   };
   if (here() && !isClause()) query.columns = kind === 'table' ? listOf(column) : [column()];
   while (here()) {
-    const clause = isClause() ? tokens[at].value.toLowerCase() : fail(`HELIOS does not understand it ${near()}.`);
-    if (Object.hasOwn(NOT_HERE, clause)) fail(`${NOT_HERE[clause]} does not work here. FROM, WHERE, SORT, GROUP BY and LIMIT do.`);
+    const clause = isClause() ? tokens[at].value.toLowerCase() : fail(tr`HELIOS does not understand it ${near()}.`);
+    if (Object.hasOwn(NOT_HERE, clause)) fail(tr`${NOT_HERE[clause]} does not work here. FROM, WHERE, SORT, GROUP BY and LIMIT do.`);
     at += 1;
     if (clause === 'from') query.source = sources();
     else if (clause === 'where') part.where.push(either());
     else if (clause === 'group') {
-      if (query.group) fail('GROUP BY can be there once.');
-      if (!takeWord('by')) fail(`After GROUP comes BY, ${near()}.`);
+      if (query.group) fail(tr`GROUP BY can be there once.`);
+      if (!takeWord('by')) fail(tr`After GROUP comes BY, ${near()}.`);
       part = { ...column(), where: [], sort: [], limit: null };
       query.group = part;
     }
@@ -253,13 +254,13 @@ export function readQuery(source) {
         return { of, isDown };
       }));
     } else {
-      if (here()?.kind !== 'number') fail(`After LIMIT comes a number, ${near()}.`);
+      if (here()?.kind !== 'number') fail(tr`After LIMIT comes a number, ${near()}.`);
       part.limit = Math.floor(Number(tokens[at].value));
       at += 1;
     }
   }
-  if (kind === 'list' && !query.withStar && !query.columns.length) fail('LIST WITHOUT ID needs something to show, such as: LIST WITHOUT ID status.');
-  if (kind === 'table' && !query.withStar && !query.columns.length) fail('TABLE WITHOUT ID needs something to show, such as: TABLE WITHOUT ID file.link, status.');
+  if (kind === 'list' && !query.withStar && !query.columns.length) fail(tr`LIST WITHOUT ID needs something to show, such as: LIST WITHOUT ID status.`);
+  if (kind === 'table' && !query.withStar && !query.columns.length) fail(tr`TABLE WITHOUT ID needs something to show, such as: TABLE WITHOUT ID file.link, status.`);
   return query;
 }
 
@@ -268,7 +269,7 @@ export function readQuery(source) {
 function spanOf(words) {
   const span = { months: 0, days: 0 };
   const parts = [...words.matchAll(/(\d+)\s*(years?|yrs?|months?|mo|weeks?|wks?|days?|[dwy])\b/gi)];
-  if (!parts.length) fail(`“dur(${words})” is not a time HELIOS knows. Use days, weeks, months or years, such as dur(7 days).`);
+  if (!parts.length) fail(tr`“dur(${words})” is not a time HELIOS knows. Use days, weeks, months or years, such as dur(7 days).`);
   for (const [, count, unit] of parts) {
     if (/^y/i.test(unit)) span.months += Number(count) * 12;
     else if (/^mo/i.test(unit)) span.months += Number(count);
@@ -291,7 +292,7 @@ function dayNamed(words, { today, time }) {
     today, now: today, tomorrow: () => dayAfter(today, 1), yesterday: () => dayAfter(today, -1),
     sow: () => mondayOf(today), eow: () => dayAfter(mondayOf(today), 6), som: `${month}-01`, eom: () => lastDayOf(month), soy: `${today.slice(0, 4)}-01-01`, eoy: `${today.slice(0, 4)}-12-31`,
   };
-  if (!Object.hasOwn(known, words)) return dateOf(words) ?? fail(`“${words}” is not a day HELIOS knows. Use date(today), or a date as 2026-12-16.`);
+  if (!Object.hasOwn(known, words)) return dateOf(words) ?? fail(tr`“${words}” is not a day HELIOS knows. Use date(today), or a date as 2026-12-16.`);
   return { date: typeof known[words] === 'function' ? known[words]() : known[words], time: words === 'now' ? time : null };
 }
 
@@ -404,7 +405,7 @@ export function runQuery(query, stars, about) {
   }
   return {
     kind: query.kind,
-    head: [...(query.withStar ? [group ? group.name : 'Star'] : []), ...query.columns.map(({ name }) => name)],
+    head: [...(query.withStar ? [group ? group.name : tr`Star`] : []), ...query.columns.map(({ name }) => name)],
     rows: found.map((one) => ({ star: one.id ?? null, cells: [...(query.withStar ? [group ? one.key : FILE.link(one)] : []), ...query.columns.map(({ of }) => valueOf(of, one, about))] })),
   };
 }

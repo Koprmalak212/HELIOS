@@ -4,6 +4,7 @@ import { h, s } from '../dom.js';
 import { icon } from '../ui.js';
 import { problem } from './blocks.js';
 import { legend, nodeOf, numbers, onWidth, readout } from './block-plot.js';
+import { tr } from '../../../shared/i18n.js';
 
 const HEIGHT = 320;
 const LEAST = 1e-6;
@@ -100,10 +101,10 @@ export function draw(node, attrs, { setNumber }) {
   const tip = readout(() => width);
   const box = h('div', {
     class: 'drawn-plot graph-plot', tabindex: 0, role: 'group',
-    'aria-label': `Graph of ${graph.functions.map((one) => one.name).join(' and ')}. Arrow keys move it, plus and minus zoom, and 0 goes back.`,
+    'aria-label': tr`Graph of ${graph.functions.map((one) => one.name).join(tr` and `)}. Arrow keys move it, plus and minus zoom, and 0 goes back.`,
   }, picture, tip.nodes);
   const numbersBelow = numbers(() => ({ head: ['x', ...graph.functions.map((one) => one.name)], rows: pointsOf(graph, view.x).map((row) => row.map(numberText)) }));
-  const reset = h('button', { type: 'button', class: 'button text', hidden: true, onclick: () => show(home) }, 'Reset');
+  const reset = h('button', { type: 'button', class: 'button text', hidden: true, onclick: () => show(home) }, tr`Reset`);
 
   const sliders = slidersOf((slider, value) => {
     values = { ...values, [slider.id]: value };
@@ -239,8 +240,8 @@ export function draw(node, attrs, { setNumber }) {
     box,
     sliders.list,
     h('div', { class: 'drawn-tools' }, numbersBelow, reset,
-      h('button', { type: 'button', class: 'button text square', 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoom(1 / STEP) }, icon('minus', 18)),
-      h('button', { type: 'button', class: 'button text square', 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoom(STEP) }, icon('plus', 18))),
+      h('button', { type: 'button', class: 'button text square', 'aria-label': tr`Zoom out`, title: tr`Zoom out`, onclick: () => zoom(1 / STEP) }, icon('minus', 18)),
+      h('button', { type: 'button', class: 'button text square', 'aria-label': tr`Zoom in`, title: tr`Zoom in`, onclick: () => zoom(STEP) }, icon('plus', 18))),
   ].filter(Boolean));
   sliders.show(graph.sliders);
   onWidth(box, (next) => {

@@ -1,6 +1,7 @@
 // Equations on a read-only page. That page has no scripts and no fonts of its own, so they are MathML, which browsers
 // draw themselves. KaTeX makes the tree; it is written here, with only the elements and attributes below.
 import { mathProblem, mathTree } from '../shared/math.js';
+import { tr } from '../shared/i18n.js';
 
 const ELEMENTS = new Set(['math', 'mrow', 'mi', 'mn', 'mo', 'ms', 'mtext', 'mspace', 'mfrac', 'msqrt', 'mroot', 'msub', 'msup', 'msubsup',
   'munder', 'mover', 'munderover', 'mmultiscripts', 'mprescripts', 'none', 'mtable', 'mtr', 'mtd', 'mlabeledtr', 'mstyle', 'mpadded', 'mphantom', 'menclose', 'semantics']);
@@ -63,6 +64,6 @@ export function mathHtml(tex, isBlock, escape) {
   try {
     return build(mathTree(tex, isBlock, 'mathml'));
   } catch (error) {
-    return `<code>${escape(tex)}</code> <em>This equation cannot be shown: ${escape(mathProblem(error))}</em>`;
+    return `<code>${escape(tex)}</code> <em>${escape(tr`This equation cannot be shown: ${mathProblem(error)}`)}</em>`;
   }
 }

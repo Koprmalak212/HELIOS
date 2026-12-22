@@ -2,8 +2,10 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { STORED_NAME } from '../../shared/picture-files.js';
+import { tr } from '../../shared/i18n.js';
 import { needs } from '../access.js';
 import { escape, noteHtml, page, PUBLIC_HEADERS } from '../public-page.js';
+import { pageIn } from '../speech.js';
 import { fileHeaders } from './pictures.js';
 import { check, HttpError, id, optional } from '../validate.js';
 
@@ -88,13 +90,13 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
     limit: publicLimit,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    handler: (req, res) => res.status(429).type('html').send(page({ title: 'Too many requests', body: '<p>Wait a few minutes, then try again.</p>' })),
+    handler: (req, res) => res.status(429).type('html').send(pageIn(req, () => page({ title: tr`Too many requests`, body: `<p>${escape(tr`Wait a few minutes, then try again.`)}</p>` }))),
   }));
 
-  const notFound = (res) => res.status(404).type('html').send(page({
-    title: 'This link does not work',
-    body: '<p>This link does not work any more, or it was never right. Ask whoever sent it for a new one.</p>',
-  }));
+  const notFound = (req, res) => res.status(404).type('html').send(pageIn(req, () => page({
+    title: tr`This link does not work`,
+    body: `<p>${escape(tr`This link does not work any more, or it was never right. Ask whoever sent it for a new one.`)}</p>`,
+  })));
 
   /** What a link shares: the star, or the stars and sectors of the sector at any depth. Null when it is gone. */
   function shared(token) {
@@ -112,9 +114,9 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
     return { ...link, base: `/p/${token}`, stars, sectors, sector };
   }
 
-  function starPage(res, link, starId) {
+  function starPage(req, res, link, starId) {
     const star = link.stars.has(starId) && starOf.get(starId, link.galaxyId);
-    if (!star) return notFound(res);
+    if (!star) return notFound(req, res);
     const { resolve } = index.resolverFor(link.galaxyId);
     /** What the page may know of a star it shows. A link out of what is shared leads nowhere, and is not told apart from a typo. */
     const from = ({ id, sectorId }) => {
@@ -136,12 +138,14 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
         },
       };
     };
-    const body = noteHtml(star.body, from(star));
-    const back = link.sector ? `<p><a href="${escape(link.base)}">All stars in ${escape(link.sector.name)}</a></p>` : '';
-    res.type('html').send(page({ title: star.title, eyebrow: link.sector?.name, body: `${back}<article>${body}</article>` }));
+    res.type('html').send(pageIn(req, () => {
+      const body = noteHtml(star.body, from(star));
+      const back = link.sector ? `<p><a href="${escape(link.base)}">${escape(tr`All stars in ${link.sector.name}`)}</a></p>` : '';
+      return page({ title: star.title, eyebrow: link.sector?.name, body: `${back}<article>${body}</article>` });
+    }));
   }
 
-  function sectorPage(res, link) {
+  function sectorPage(req, res, link) {
     const sectors = sectorsIn.all(link.galaxyId).filter((sector) => link.sectors.has(sector.id));
     const stars = starsIn.all(link.galaxyId).filter((star) => link.stars.has(star.id));
     const tree = (sectorId) => {
@@ -152,19 +156,19 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
       return items.length ? `<ul class="stars">${items.join('')}</ul>` : '';
     };
     const list = tree(link.sector.id);
-    res.type('html').send(page({ title: link.sector.name, eyebrow: 'Sector', body: list || '<p>There are no stars in it yet.</p>' }));
+    res.type('html').send(pageIn(req, () => page({ title: link.sector.name, eyebrow: tr`Sector`, body: list || `<p>${escape(tr`There are no stars in it yet.`)}</p>` })));
   }
 
   router.get('/:token', (req, res) => {
     const link = shared(req.params.token);
-    if (!link) return notFound(res);
-    return link.sector ? sectorPage(res, link) : starPage(res, link, link.starId);
+    if (!link) return notFound(req, res);
+    return link.sector ? sectorPage(req, res, link) : starPage(req, res, link, link.starId);
   });
 
   router.get('/:token/star/:star', (req, res) => {
     const link = shared(req.params.token);
-    if (!link || !/^\d{1,15}$/.test(req.params.star)) return notFound(res);
-    starPage(res, link, Number(req.params.star));
+    if (!link || !/^\d{1,15}$/.test(req.params.star)) return notFound(req, res);
+    starPage(req, res, link, Number(req.params.star));
   });
 
   // Only the pictures and files that a shared star shows, with the address of that star.
@@ -172,9 +176,9 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
     const link = shared(req.params.token);
     const { name } = req.params;
     const star = /^\d{1,15}$/.test(req.params.star) ? Number(req.params.star) : null;
-    if (!link || !STORED_NAME.test(name) || !link.stars.has(star) || !shows.get(star, link.galaxyId, `pictures/${name}`)) return notFound(res);
+    if (!link || !STORED_NAME.test(name) || !link.stars.has(star) || !shows.get(star, link.galaxyId, `pictures/${name}`)) return notFound(req, res);
     const found = pictures.find(link.galaxyId, name);
-    if (!found) return notFound(res);
+    if (!found) return notFound(req, res);
     res.sendFile(found.file, {
       // The name is checked already. Without this, a data folder inside a folder such as ~/.helios serves nothing.
       dotfiles: 'allow',
@@ -183,6 +187,6 @@ export function publicPages({ db, docs, index, pictures, publicLimit = PUBLIC_LI
     }, (error) => { if (error && !res.headersSent) next(new HttpError(404, 'This picture is not here.')); });
   });
 
-  router.use((req, res) => notFound(res));
+  router.use((req, res) => notFound(req, res));
   return router;
 }

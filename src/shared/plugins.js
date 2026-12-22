@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 // What a plugin is: a manifest.json and a main.js, as in Obsidian. Read by the page before somebody installs it, and by
 // the server when they do.
 
@@ -6,10 +7,10 @@ export const MAX_SETTINGS = 100_000;
 
 /** What a plugin can be allowed, in the words that an owner reads before installing it. */
 export const PERMISSIONS = {
-  read: 'Titles, text, tags, links and properties of every star in the galaxy',
-  write: 'Light, change, rename and delete them, as whoever is using the plugin',
-  network: 'Only the sites named here. What it reads can then leave this server',
-  ui: 'Commands, blocks in notes, panels, settings, messages and layers on the Star Map',
+  read: tr`Titles, text, tags, links and properties of every star in the galaxy`,
+  write: tr`Light, change, rename and delete them, as whoever is using the plugin`,
+  network: tr`Only the sites named here. What it reads can then leave this server`,
+  ui: tr`Commands, blocks in notes, panels, settings, messages and layers on the Star Map`,
 };
 
 const KEY = /^[a-z0-9][a-z0-9-]{0,59}$/i;
@@ -19,8 +20,8 @@ export function readHosts(list) {
   const hosts = (Array.isArray(list) ? list : String(list ?? '').split(/[\s,]+/)).filter((one) => typeof one === 'string' && one.trim())
     .map((one) => one.trim().toLowerCase().replace(/^https:\/\//, '').replace(/[/?#].*$/, ''));
   const wrong = hosts.find((host) => !HOST.test(host));
-  if (wrong !== undefined) throw new Error(`“${wrong.slice(0, 60)}” is not the name of a site, like api.example.com.`);
-  if (hosts.length > 10) throw new Error('A plugin can reach at most ten sites.');
+  if (wrong !== undefined) throw new Error(tr`“${wrong.slice(0, 60)}” is not the name of a site, like api.example.com.`);
+  if (hosts.length > 10) throw new Error(tr`A plugin can reach at most ten sites.`);
   return [...new Set(hosts)];
 }
 const words = (value, max) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -32,14 +33,14 @@ export function readManifest(source) {
     try {
       found = JSON.parse(source.replace(/^\uFEFF/, ''));
     } catch {
-      throw new Error('The manifest.json is not valid JSON.');
+      throw new Error(tr`The manifest.json is not valid JSON.`);
     }
   }
-  if (found === null || typeof found !== 'object' || Array.isArray(found)) throw new Error('The manifest.json does not describe a plugin.');
-  if (typeof found.id !== 'string' || !KEY.test(found.id)) throw new Error('The manifest.json needs an “id” of letters, numbers and hyphens.');
+  if (found === null || typeof found !== 'object' || Array.isArray(found)) throw new Error(tr`The manifest.json does not describe a plugin.`);
+  if (typeof found.id !== 'string' || !KEY.test(found.id)) throw new Error(tr`The manifest.json needs an “id” of letters, numbers and hyphens.`);
   const name = words(found.name, 80);
   const version = words(found.version, 40);
-  if (!name || !version) throw new Error('The manifest.json needs a “name” and a “version”.');
+  if (!name || !version) throw new Error(tr`The manifest.json needs a “name” and a “version”.`);
   // A plugin made for Obsidian names no permissions. Its owner chooses, starting from the least that does something.
   const isNamed = Array.isArray(found.permissions);
   return {

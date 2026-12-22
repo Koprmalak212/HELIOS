@@ -3,6 +3,7 @@ import { nameKey } from '../../../shared/syntax.js';
 import { h } from '../dom.js';
 import { plural } from '../format.js';
 import { field, icon, menuButton, openDialog } from '../ui.js';
+import { locale, tr } from '../../../shared/i18n.js';
 
 const PAGE = 50; // cards shown in a column at a time
 
@@ -26,7 +27,7 @@ function askFor(title, fields, action, done, after) {
     fields,
     h('div', { class: 'form-actions' },
       h('button', { class: 'button primary' }, action),
-      h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, 'Cancel'))));
+      h('button', { type: 'button', class: 'button text', onclick: () => dialog.close() }, tr`Cancel`))));
   dialog.querySelector('input').select();
 }
 
@@ -35,13 +36,13 @@ const names = (text) => [...new Map(text.split(',').map((name) => name.trim()).f
 /** Asks for the property that a new board goes by, and its columns. Nothing is written in a star for it. */
 export function newBoardDialog(known, make) {
   const name = h('input', { name: 'key', required: true, maxlength: 60, autocomplete: 'off', value: known.has('status') ? '' : 'status' });
-  const lanes = h('input', { name: 'lanes', maxlength: 600, autocomplete: 'off', value: 'To do, Doing, Done' });
-  askFor('New board', [
-    field('Property', name, { hint: 'The stars are in columns by this line at the top of their note.' }),
-    field('Columns', lanes, { hint: 'With commas between them. A star is only changed once you move it.' }),
-  ], 'Make the board', (values) => {
+  const lanes = h('input', { name: 'lanes', maxlength: 600, autocomplete: 'off', value: tr`To do, Doing, Done` });
+  askFor(tr`New board`, [
+    field(tr`Property`, name, { hint: tr`The stars are in columns by this line at the top of their note.` }),
+    field(tr`Columns`, lanes, { hint: tr`With commas between them. A star is only changed once you move it.` }),
+  ], tr`Make the board`, (values) => {
     const key = values.key.trim().toLowerCase();
-    if (!isPropertyName(key)) return 'A property has a name of letters, numbers and spaces, like “status”. Tags cannot be one.';
+    if (!isPropertyName(key)) return tr`A property has a name of letters, numbers and spaces, like “status”. Tags cannot be one.`;
     make(key, names(values.lanes));
   });
 }
@@ -51,7 +52,7 @@ export function newBoardDialog(known, make) {
  * the order of the columns, and drawn() when a drag is over.
  */
 export function boardView(space, on) {
-  const box = h('div', { class: 'board', role: 'group', 'aria-label': 'Board' });
+  const box = h('div', { class: 'board', role: 'group', 'aria-label': tr`Board` });
   const limits = new Map(); // column → cards shown
   let state = null; // what is on the board now: { key, lanes, without }
   let dragged = null; // { star, lane }
@@ -63,15 +64,15 @@ export function boardView(space, on) {
   const mayMove = (star) => space.mayEdit && !star.inText?.includes(state.key);
 
   function card(star, lane, fields) {
-    const others = () => [...state.lanes, ...lane.id ? [{ id: '', name: `No ${state.key}` }] : []]
+    const others = () => [...state.lanes, ...lane.id ? [{ id: '', name: tr`No ${state.key}` }] : []]
       .filter((one) => one.id !== lane.id)
-      .map((one) => [`Move to ${one.id ? one.name : `“${one.name}”`}`, () => move(star, lane, one, true)]);
+      .map((one) => [tr`Move to ${one.id ? one.name : `“${one.name}”`}`, () => move(star, lane, one, true)]);
     const facts = fields.filter((key) => key !== state.key && valuesOf(star, key).length);
     return h('li', { class: 'board-card', draggable: mayMove(star) && 'true', 'data-star': star.id },
       h('a', { href: space.starPath(star.id), draggable: 'false', 'data-focus': `card ${star.id} ${lane.id}` }, star.title),
-      mayMove(star) && menuButton({ class: 'button text square', 'aria-label': `Move “${star.title}”`, 'data-focus': `move ${star.id} ${lane.id}` }, icon('more', 16), others),
+      mayMove(star) && menuButton({ class: 'button text square', 'aria-label': tr`Move “${star.title}”`, 'data-focus': `move ${star.id} ${lane.id}` }, icon('more', 16), others),
       star.sectorId && h('p', { class: 'quiet' }, space.names.pathOf(star.sectorId).join(' / ')),
-      space.mayEdit && !mayMove(star) && h('p', { class: 'quiet' }, `“${state.key}” is in its text`),
+      space.mayEdit && !mayMove(star) && h('p', { class: 'quiet' }, tr`“${state.key}” is in its text`),
       facts.length > 0 && h('dl', {}, facts.map((key) => h('div', {}, h('dt', {}, key), h('dd', {}, valuesOf(star, key).join(', '))))));
   }
 
@@ -84,21 +85,21 @@ export function boardView(space, on) {
       show(lane.id);
     };
     const choices = () => [
-      index > 0 && ['Move column left', () => swap(-1)],
-      index < state.lanes.length - 1 && ['Move column right', () => swap(1)],
-      !lane.total && ['Remove column', () => {
+      index > 0 && [tr`Move column left`, () => swap(-1)],
+      index < state.lanes.length - 1 && [tr`Move column right`, () => swap(1)],
+      !lane.total && [tr`Remove column`, () => {
         on.keep(order().filter((name) => nameKey(name) !== lane.id));
         box.querySelector('.lane-new button')?.focus();
       }],
     ];
-    const name = lane.id ? lane.name : `No ${state.key}`;
-    const node = h('section', { class: 'lane', 'data-lane': lane.id, 'aria-label': `${name}, ${plural(lane.stars.length, 'star')}` },
+    const name = lane.id ? lane.name : tr`No ${state.key}`;
+    const node = h('section', { class: 'lane', 'data-lane': lane.id, 'aria-label': `${name}, ${plural(lane.stars.length, 'star', 'stars')}` },
       h('header', {},
         h('h2', {}, name),
-        h('span', { class: 'quiet', 'aria-hidden': 'true' }, lane.stars.length.toLocaleString('en')),
-        lane.id && (state.lanes.length > 1 || !lane.total) && menuButton({ class: 'button text square', 'aria-label': `Column “${name}”`, 'data-focus': `lane ${lane.id}` }, icon('more', 16), choices)),
+        h('span', { class: 'quiet', 'aria-hidden': 'true' }, lane.stars.length.toLocaleString(locale())),
+        lane.id && (state.lanes.length > 1 || !lane.total) && menuButton({ class: 'button text square', 'aria-label': tr`Column “${name}”`, 'data-focus': `lane ${lane.id}` }, icon('more', 16), choices)),
       h('ul', {}, lane.stars.slice(0, limit).map((star) => card(star, lane, fields))),
-      lane.stars.length > limit && h('button', { type: 'button', class: 'button text', onclick: () => { limits.set(lane.id, limit + PAGE); redraw(); } }, `Show ${Math.min(PAGE, lane.stars.length - limit)} more`));
+      lane.stars.length > limit && h('button', { type: 'button', class: 'button text', onclick: () => { limits.set(lane.id, limit + PAGE); redraw(); } }, tr`Show ${Math.min(PAGE, lane.stars.length - limit)} more`));
     return node;
   }
 
@@ -117,7 +118,7 @@ export function boardView(space, on) {
     box.replaceChildren(
       ...state.lanes.map((lane, index) => section(lane, index, fields)),
       section({ id: '', name: '', stars: state.without }, -1, fields),
-      space.mayEdit ? h('div', { class: 'lane lane-new' }, h('button', { type: 'button', class: 'button text', onclick: addLane }, icon('plus', 18), 'Add column')) : '',
+      space.mayEdit ? h('div', { class: 'lane lane-new' }, h('button', { type: 'button', class: 'button text', onclick: addLane }, icon('plus', 18), tr`Add column`)) : '',
     );
     box.scrollLeft = scrollLeft;
     if (focus) focusOn(focus);
@@ -135,9 +136,9 @@ export function boardView(space, on) {
 
   function addLane() {
     let id = null;
-    askFor('Add column', [field('Name', h('input', { name: 'name', required: true, maxlength: 100, autocomplete: 'off' }), { hint: `Moving a star here writes “${state.key}:” and this name at the top of its note.` })], 'Add column', ({ name }) => {
-      if (!name.trim()) return 'Give the column a name.';
-      if (state.lanes.some((lane) => lane.id === nameKey(name))) return 'There is a column with this name already.';
+    askFor(tr`Add column`, [field(tr`Name`, h('input', { name: 'name', required: true, maxlength: 100, autocomplete: 'off' }), { hint: tr`Moving a star here writes “${state.key}:” and this name at the top of its note.` })], tr`Add column`, ({ name }) => {
+      if (!name.trim()) return tr`Give the column a name.`;
+      if (state.lanes.some((lane) => lane.id === nameKey(name))) return tr`There is a column with this name already.`;
       id = nameKey(name);
       on.keep([...order(), name.trim()]);
     }, () => show(id));

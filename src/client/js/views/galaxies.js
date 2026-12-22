@@ -6,6 +6,7 @@ import { galaxyPicture } from '../galaxy-picture.js';
 import { sunPortrait } from '../sun-portrait.js';
 import { clusterName, empty, field, form, icon, onDemand } from '../ui.js';
 import { deletedCard, fromFile } from './deleted.js';
+import { tr } from '../../../shared/i18n.js';
 
 /** For a galaxy in a cluster that not everybody in it can open: who can. */
 const reach = (cluster) => cluster && cluster.openTo !== 'member' && h('span', { class: 'reach' }, icon('lock', 15), OPEN_TO[cluster.openTo]);
@@ -15,12 +16,12 @@ export const galaxyRow = (galaxy) => h('li', {}, h('a', { class: 'galaxy-row', h
   h('span', { class: 'galaxy-text' },
     h('strong', {}, galaxy.name),
     h('span', {}, [
-      plural(galaxy.stars, 'star'),
-      galaxy.crew > 1 ? `crew of ${galaxy.crew}` : 'only you',
+      plural(galaxy.stars, 'star', 'stars'),
+      galaxy.crew > 1 ? tr`crew of ${galaxy.crew}` : tr`only you`,
       ROLE[galaxy.role].toLowerCase(),
     ].join(', ')),
     reach(galaxy.cluster)),
-  galaxy.updatedAt && h('span', { class: 'galaxy-when' }, `Last change ${moment(galaxy.updatedAt)}`)));
+  galaxy.updatedAt && h('span', { class: 'galaxy-when' }, tr`Last change ${moment(galaxy.updatedAt)}`)));
 
 /** Your own galaxies first, then those of each cluster under its name. */
 function lists(galaxies) {
@@ -44,10 +45,10 @@ export async function galaxiesView(app) {
   const unsent = app.device && await (await import('../device/cards.js')).unsentCard(app);
   if (isHere) {
     return {
-      title: 'Your galaxies',
+      title: tr`Your galaxies`,
       content: h('div', { class: 'home' }, portrait, h('div', { class: 'home-list' },
-        h('div', { class: 'page-head' }, h('h1', {}, 'Your galaxies')),
-        h('p', { class: 'home-note', role: 'status' }, 'You are offline. These galaxies are kept on this device. The others come back with the connection.'),
+        h('div', { class: 'page-head' }, h('h1', {}, tr`Your galaxies`)),
+        h('p', { class: 'home-note', role: 'status' }, tr`You are offline. These galaxies are kept on this device. The others come back with the connection.`),
         unsent,
         lists(galaxies))),
     };
@@ -57,28 +58,28 @@ export async function galaxiesView(app) {
   const deleted = deletedCard(app, (await api.get('/galaxies/deleted')).galaxies);
   // Managers and owners of a cluster can make a galaxy in it.
   const fillable = clusters.filter((cluster) => cluster.rank !== 'member');
-  const made = onDemand({ label: 'New galaxy', isPrimary: true, isOpen: !galaxies.length }, (close) => h('section', { class: 'card', 'aria-labelledby': 'new-galaxy' },
-    h('h2', { id: 'new-galaxy' }, 'New galaxy'),
+  const made = onDemand({ label: tr`New galaxy`, isPrimary: true, isOpen: !galaxies.length }, (close) => h('section', { class: 'card', 'aria-labelledby': 'new-galaxy' },
+    h('h2', { id: 'new-galaxy' }, tr`New galaxy`),
     form({
-      action: 'Create galaxy',
-      busy: 'Creating…',
-      extra: close && h('button', { type: 'button', class: 'button text', onclick: close }, 'Cancel'),
+      action: tr`Create galaxy`,
+      busy: tr`Creating…`,
+      extra: close && h('button', { type: 'button', class: 'button text', onclick: close }, tr`Cancel`),
       submit: async ({ cluster, ...values }) => app.go(`/g/${(await api.post('/galaxies', { ...values, cluster: cluster || null })).galaxy.id}`),
     },
-    field('Name', h('input', { name: 'name', maxlength: 80, autocomplete: 'off', required: true })),
-    fillable.length > 0 && field('Belongs to', h('select', { name: 'cluster' },
-      h('option', { value: '' }, 'Only you'),
+    field(tr`Name`, h('input', { name: 'name', maxlength: 80, autocomplete: 'off', required: true })),
+    fillable.length > 0 && field(tr`Belongs to`, h('select', { name: 'cluster' },
+      h('option', { value: '' }, tr`Only you`),
       fillable.map((cluster) => h('option', { value: cluster.id }, cluster.name))),
-    { hint: 'In a cluster it opens for everybody in it. Its settings can keep it for managers or owners.' })),
+    { hint: tr`In a cluster it opens for everybody in it. Its settings can keep it for managers or owners.` })),
     fromFile(app)));
   return {
-    title: 'Your galaxies',
+    title: tr`Your galaxies`,
     content: h('div', { class: 'home' },
       portrait,
       h('div', { class: 'home-list' },
-        h('div', { class: 'page-head' }, h('h1', {}, 'Your galaxies'), made.button),
-        !galaxies.length && h('section', { class: 'card' }, empty('No galaxies yet',
-          'A galaxy holds the notes of one project. Create your first one below, or open an invite link from somebody else.')),
+        h('div', { class: 'page-head' }, h('h1', {}, tr`Your galaxies`), made.button),
+        !galaxies.length && h('section', { class: 'card' }, empty(tr`No galaxies yet`,
+          tr`A galaxy holds the notes of one project. Create your first one below, or open an invite link from somebody else.`)),
         made.box,
         unsent,
         folders,
